@@ -252,6 +252,8 @@ auto mission_herc_ai::navigation(size_t id) -> navigation_unit {
   navigation_unit n;
   n.position = a.position;
   n.heading = a.heading;
+  n.pitch = a.pitch;
+  n.roll = a.roll;
   n.destination = s.destination;
   n.standing = s.policy.standing;
   n.cruise = s.cruise;

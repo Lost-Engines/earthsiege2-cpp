@@ -43,9 +43,9 @@ flight_controller::flight_controller(flight_parameters const &parameters, vec3<i
   s.throttle = throttle;
   s.angles = angles;
   s.position = position;
-  auto frame = rotation_transform(angles);
-  frame.translation = position;
-  s.inverse = inverse_transform(frame);
+  // The original constructs this cache before assigning the mission pose.
+  // The first control tick replaces its identity transform.
+  s.inverse = {};
 }
 void flight_controller::control(std::array<int32_t, 4> const &axes, std::array<bool, 4> const &damage,
                                 int16_t delta, bool lever, int32_t ground) {

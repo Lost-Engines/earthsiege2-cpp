@@ -7,7 +7,7 @@ auto unit(binary_reader &f) -> navigation_unit {
   for(auto *v : {&a.position, &a.destination})
     for(auto &x : *v)
       x = f.integer<int32_t>();
-  for(auto *v : {&a.heading, &a.speed, &a.cruise, &a.standing})
+  for(auto *v : {&a.heading, &a.speed, &a.cruise, &a.standing, &a.pitch, &a.roll})
     *v = f.integer<int16_t>();
   a.turbo_charge = f.integer<int32_t>();
   for(auto *v : {&a.turbo_active, &a.radar_setting, &a.scan_order, &a.player, &a.radar})
@@ -22,7 +22,7 @@ int main(int argc, char **argv) {
     auto raw = read_file(argv[1]);
     binary_reader f{raw, "navigation"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2NAV01")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2NAV02")
       f.fail("magic");
     auto count = f.integer<uint32_t>();
     for(uint32_t i = 0; i < count; ++i) {

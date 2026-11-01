@@ -104,6 +104,26 @@ auto mission_runtime::results() -> mission_results {
   return collect_mission_results(success, flags[20], actors, indices.at(player()), squad,
                                  combat_->recovered_weapons);
 }
+void mission_runtime::select_player_target(int target) {
+  cockpit_selection = target;
+}
+void mission_runtime::choose_player_target(bool nearest) {
+  std::vector<combatant> objects;
+  for(auto const &u : combat_->ordered_units())
+    if(!u.waiting)
+      objects.push_back(u);
+  auto const &self = combat_->unit(player());
+  if(nearest) {
+    int target = nearest_player_target(objects, self);
+    // The native nearest command leaves the existing selection when none qualify.
+    if(target >= 0)
+      select_player_target(target);
+  } else {
+    auto list = player_shortlist(objects, self);
+    select_player_target(cycle_target(list, shortlist_head, cockpit_selection.value_or(self.target)));
+    shortlist_head = list.empty() ? -1 : list.front();
+  }
+}
 void mission_runtime::prepare_draw() {
   if(prepared_tick == ticks)
     return;
@@ -111,10 +131,21 @@ void mission_runtime::prepare_draw() {
   // Player_PerFrameCockpitUpdate runs after the systems pass, before drawing.
   auto const &self = combat_->unit(player());
   auto &h = *combat_->herc(player());
+  int target = cockpit_selection.value_or(self.target);
+  if(cockpit_visible && target >= 0 && !player_targetable(self, combat_->unit(target)))
+    target = -1;
   h.update_selection(self.target >= 0 ? combat_distance(self, combat_->unit(self.target)) : 0,
                      missile_input.driving);
   for(auto &w : h.weapons)
     push_energy_gauge(w);
+  // Cockpit commands change the view selection first. The original publishes
+  // it to the HERC here, after weapon-selection and gauge exchange.
+  if(target != self.target) {
+    h.power.lamp = false;
+    combat_->select_target(player(), target);
+    synchronize_component_target();
+  }
+  cockpit_selection.reset();
   effects_->flush();
   ordnance_->flush();
   pods_->flush();

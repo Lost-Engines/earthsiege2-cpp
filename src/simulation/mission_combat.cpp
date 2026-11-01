@@ -101,7 +101,10 @@ struct mission_combat::callbacks : herc_damage_effects,
   void destroyed(size_t i, bool &major) override {
     auto &b = *m.bodies[id];
     auto const &piece = (b.herc ? b.herc->table : b.table).pieces.at(i);
-    auto p = component_position(i);
+    // Destruction transforms the anchor through the composed bone/world frame.
+    // Aim points round those transforms separately. They can differ by one unit.
+    auto frame = m.component_frame(id, i);
+    auto p = frame.translation;
     if(piece.sequence >= 0) {
       if(!major) {
         if(piece.flags & 2) {
@@ -122,7 +125,7 @@ struct mission_combat::callbacks : herc_damage_effects,
         effect(type, p);
     }
     combat_event e{combat_event_kind::debris, int(id), -1, piece.debris < 0 ? 2 : piece.debris, p};
-    e.frame = m.component_frame(id, i);
+    e.frame = frame;
     m.events.emit(e);
   }
   void weapon(size_t slot, int16_t, int16_t after) override {
@@ -437,7 +440,9 @@ void mission_combat::sync(size_t id) {
     u.active = h.radar;
     u.sight_height = t.aim_height;
     u.shared_sight_transform = !t.threads;
-    u.omnidirectional = !t.vehicle;
+    // All structure-class vtables retain Base_BearingInSensorArc_Always,
+    // including the mobile vehicles serialized in the base catalogue.
+    u.omnidirectional = true;
     b.impact.dead = h.dead;
     b.impact.stages = h.parts.empty() ? 0 : h.parts[0].stages;
   } else {

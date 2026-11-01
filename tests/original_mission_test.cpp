@@ -1,4 +1,5 @@
 #include "render/scene_renderer.h"
+#include "support/mission_controls.h"
 #include "support/mission_snapshot.h"
 #include <iostream>
 using namespace earthsiege2;
@@ -40,6 +41,11 @@ int main(int argc, char **argv) try {
                             return renderer.replace_model(scene, id);
                           }};
     world.settings(script.header[7], script.header[5]);
+    int command{};
+    world.primary_command = [&](pilot_controls &input) {
+      fixture::mission_command(world, command, input);
+      return false;
+    };
     fixture::mission_snapshot expected;
     for(uint32_t tick = 0; tick < count; ++tick) {
       if(tick) {
@@ -50,8 +56,9 @@ int main(int argc, char **argv) try {
         input.pitch = controls.integer<int16_t>();
         input.fire = controls.integer<uint8_t>();
         controls.integer<uint8_t>();
-        if(controls.integer<int16_t>())
-          f.fail("unsupported input command");
+        command = controls.integer<int16_t>();
+        // Captures inject a built device packet, after native button-latch filtering.
+        world.ordnance().trigger_latched = false;
         if(world.step(input))
           f.fail(name + " ended before final captured tick");
       }

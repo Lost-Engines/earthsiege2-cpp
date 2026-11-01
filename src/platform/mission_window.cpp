@@ -211,6 +211,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     visuals.draw(target, renderer, scene, world, camera);
   };
   auto draw_content = [&] {
+    world.cockpit_visible = cockpit_view != 4;
     int active_view = view_destination >= 0 ? view_destination : cockpit_view;
     bool changed = active_view != motion.mode;
     motion.change_view(active_view);
@@ -444,23 +445,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   unsigned rendered{};
   framebuffer transition_source;
   bool stop{}, centre{};
-  int shortlist_head = -1;
-  auto choose_target = [&](bool nearest = false) {
-    std::vector<combatant> objects;
-    for(auto const &u : world.combat().ordered_units())
-      if(!u.waiting)
-        objects.push_back(u);
-    auto const &self = world.combat().unit(player);
-    int target;
-    if(nearest)
-      target = nearest_player_target(objects, self);
-    else {
-      auto list = player_shortlist(objects, self);
-      target = cycle_target(list, shortlist_head, self.target);
-      shortlist_head = list.empty() ? -1 : list[0];
-    }
-    world.combat().select_target(player, target);
-  };
+  auto choose_target = [&](bool nearest = false) { world.choose_player_target(nearest); };
   int pressed_widget = -1;
   auto hit_control = [&](std::array<int, 2> p) {
     if(cockpit_view == 4)
@@ -896,7 +881,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       world.combat().refresh();
     }
     if(key == SDLK_SEMICOLON)
-      world.combat().select_target(player, -1);
+      world.select_player_target(-1);
     if(key == SDLK_RETURN || key == SDLK_QUOTE)
       choose_target(key == SDLK_QUOTE);
   };
@@ -1011,6 +996,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         controls.centre = std::exchange(centre, false);
       }
       accumulator -= 40;
+      world.cockpit_visible = cockpit_view != 4;
       if(world.step(controls, delta)) {
         result.ended = true;
         result.status = world.final_status;

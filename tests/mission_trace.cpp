@@ -1,6 +1,7 @@
 // Diagnostic companion to the analysis tree's original-process tick probe.
 #include "render/scene_renderer.h"
 #include "simulation/mission_runtime.h"
+#include "support/mission_controls.h"
 #include <algorithm>
 #include <fstream>
 #include <iomanip>
@@ -26,6 +27,11 @@ int main(int argc, char **argv) try {
                           return renderer.replace_model(scene, id);
                         }};
   world.settings(script.header[7], script.header[5]);
+  int command{};
+  world.primary_command = [&](pilot_controls &input) {
+    fixture::mission_command(world, command, input);
+    return false;
+  };
   std::ofstream out{argv[4]};
   if(!out)
     throw std::runtime_error{"cannot create trace"};
@@ -92,6 +98,21 @@ int main(int argc, char **argv) try {
                                                            : world.aircraft().state(unit.id).brain;
         out << ",\"state\":" << state.index << ",\"countdown\":" << state.countdown
             << ",\"state_ticks\":" << state.elapsed;
+      }
+      if(actor.kind == actor_kind::herc && world.aircraft().flies(unit.id)) {
+        auto const &f = world.aircraft().state(unit.id).flight->state();
+        out << ",\"flight\":{\"body\":";
+        array(f.body);
+        out << ",\"world\":";
+        array(f.world);
+        out << ",\"rates\":";
+        array(f.rates);
+        out << ",\"throttle\":" << f.throttle << ",\"bank_rate\":" << f.bank_rate << ",\"inverse\":";
+        std::array<int32_t, 12> inverse;
+        std::copy(f.inverse.basis.begin(), f.inverse.basis.end(), inverse.begin());
+        std::copy(f.inverse.translation.begin(), f.inverse.translation.end(), inverse.begin() + 9);
+        array(inverse);
+        out << '}';
       }
       if(actor.kind == actor_kind::herc)
         out << ",\"speed\":"
@@ -167,6 +188,8 @@ int main(int argc, char **argv) try {
                   << ",\"target\":" << s.target;
               if constexpr(std::is_same_v<std::decay_t<decltype(s)>, bullet_state>)
                 out << ",\"power\":" << s.power;
+              else
+                out << ",\"component\":" << s.component << ",\"beep\":" << s.beep;
             }
           },
           entry.state);
@@ -210,9 +233,10 @@ int main(int argc, char **argv) try {
       controls.pitch = input_stream.integer<int16_t>();
       controls.fire = input_stream.integer<uint8_t>();
       input_stream.integer<uint8_t>();
-      if(input_stream.integer<int16_t>())
-        throw std::runtime_error{"command traces require a command handler"};
+      command = input_stream.integer<int16_t>();
     }
+    // Captures inject a built device packet, after native button-latch filtering.
+    world.ordnance().trigger_latched = false;
     auto done = world.step(controls);
     snapshot();
     world.prepare_draw();

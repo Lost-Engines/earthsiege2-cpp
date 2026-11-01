@@ -78,6 +78,17 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
       field(key + "countdown", b.countdown);
       field(key + "state_ticks", b.elapsed);
     }
+    if(a.kind == actor_kind::herc && world.aircraft().flies(u.id)) {
+      auto const &f = world.aircraft().state(u.id).flight->state();
+      array(key + "flight/body", f.body);
+      array(key + "flight/world", f.world);
+      array(key + "flight/rates", f.rates);
+      field(key + "flight/throttle", f.throttle);
+      field(key + "flight/bank_rate", f.bank_rate);
+      array(key + "flight/inverse", f.inverse.basis);
+      for(auto x : f.inverse.translation)
+        out[key + "flight/inverse"].push_back(x);
+    }
     if(a.kind == actor_kind::herc) {
       auto walker = world.motion().walker(u.id);
       field(key + "speed", walker ? walker->state().speed : 0);
@@ -140,6 +151,11 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
             field(key + "target", identity(s.target));
             if constexpr(std::is_same_v<std::decay_t<decltype(s)>, bullet_state>)
               field(key + "power", s.power);
+            else {
+              if(s.target >= 0)
+                field(key + "component", s.component);
+              field(key + "beep", s.beep);
+            }
           }
         },
         entry.state);

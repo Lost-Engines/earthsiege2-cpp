@@ -8,6 +8,7 @@ struct steering_command {
 struct navigation_unit {
   vec3<int32_t> position{}, destination{};
   int16_t heading{}, speed{}, cruise{}, standing{};
+  int16_t pitch{}, roll{};
   int32_t turbo_charge{};
   bool turbo_active{}, radar_setting{}, scan_order{}, player{}, radar{};
 };

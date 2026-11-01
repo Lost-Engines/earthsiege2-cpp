@@ -44,6 +44,9 @@ int main(int argc, char **argv) try {
   scene.actors[target].position = scene.actors[player].position;
   scene.actors[target].position[1] += 10000;
   combat.refresh();
+  // This frozen fixture bypasses detection; seed the contact needed to keep
+  // the cockpit selection valid while exercising component-lock behaviour.
+  combat.unit(player).contacts.push_back(target);
   combat.select_target(player, target);
   world.timing.frozen = true;
   world.step({});

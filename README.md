@@ -28,7 +28,7 @@ subtitles. Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Three controlled mission runs now
+cockpit and flash the original impact palette. Nine controlled mission runs now
 match the original simulator tick by tick. Complete moving-cockpit comparisons
 and wider gameplay coverage remain under development.
 
@@ -197,11 +197,11 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 2,636 tick snapshots and 34,737,069 values: actor ordering,
+captures now compare 8,274 tick snapshots and 114,878,879 values: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The three v1.1 runs cover 1,024 combat ticks, 512 ticks combining movement,
-turret control and fire, and 768 ticks with a four-member squad, building
-destruction and complete debris-state comparison. A v1.0 run matches through tick 328; its next visibility
+The nine v1.1 runs cover driving and turret control, four-member squads,
+building and HERC destruction, all four missile ammunition types and Razor
+flight. The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
 check differs because of the documented older terrain-ray bug. The reference
 remains v1.1. See [process comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons).
 
@@ -225,10 +225,11 @@ Landskimmer flight controller matches 5,660 original snapshots over 130
 trajectories. Their movement and contact handling match another 3,072 cases
 and 28,136 ordered terrain, damage, debris, sound and convergence calls.
 Terrain answers and damage outcomes are supplied at the boundaries of those
-movement tests; complete original-process airborne comparisons remain outstanding.
+movement tests; the complete-process Razor run separately checks 768 airborne
+updates and the squadmates following its pitch and bank.
 
-Route following, formation placement and navigation dispatch match 4,776 original
-decisions. Obstacle avoidance matches another 1,536 cases, including all 1,106
+Route following, formation placement and navigation dispatch match 5,288 original
+decisions, including 512 formations with pitched and banked leaders. Obstacle avoidance matches another 1,536 cases, including all 1,106
 probe endpoints and the original friendly firing-line and backing-bias rules.
 Their terrain and shape answers are supplied inputs. The mission AI adapter
 now connects these decisions to live walking, collision, aiming and combat.

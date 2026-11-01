@@ -36,6 +36,8 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   int32_t clock{}, death_countdown{-1};
   uint64_t ticks{};
   std::optional<uint64_t> prepared_tick;
+  std::optional<int> cockpit_selection;
+  int shortlist_head{-1};
   model_transform camera_;
   std::vector<combat_event> notices;
   auto input() -> int16_t override;
@@ -75,6 +77,7 @@ public:
   std::function<bool(pilot_controls &)> primary_command;
   int final_status{-1};
   int effects_detail{2}, herc_detail{4};
+  bool cockpit_visible{true};
   mission_runtime(resource_store const &resources, mission_script const &script, mission_scene &scene,
                   std::span<model_rig const> rigs, std::span<squad_member const> squad,
                   std::span<int16_t const, 1000> flags, std::function<model_rig(size_t)> rebuild_model);
@@ -82,6 +85,8 @@ public:
   void settings(int level, bool infinite_ammunition = false, bool throttle_lever = false);
   auto step(pilot_controls const &input, int16_t delta = 81) -> bool;
   void prepare_draw();
+  void select_player_target(int target);
+  void choose_player_target(bool nearest = false);
   void cycle_target_component();
   auto target_component() const -> std::optional<int>;
   auto target_point() const -> vec3<int32_t>;

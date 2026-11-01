@@ -1,7 +1,7 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare three controlled
+the shipped data, and complete-process captures now compare nine controlled
 v1.1 mission runs tick by tick. Remaining coverage is listed below.
 
 ## Complete original-process comparisons
@@ -14,14 +14,14 @@ exported exclusively from those captures, with no C++-generated expected values.
 
 The retained runs are the first campaign mission's 1,024-tick drive/fire
 encounter, a 512-tick movement/turret/fire sequence, a 768-tick four-member
-squad/destruction run, and the first 328 ticks of the same combat controls in
-v1.0. Together they check 2,636 snapshots and
-34,737,069 values. Actor ordering, position/orientation, AI state and timers,
+squad/destruction run, five missile runs, a 768-tick Razor flight and the first
+328 ticks of the same combat controls in v1.0. Together they check 8,274 snapshots and
+114,878,879 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
-simulation RNG word agree. The v1.1 runs cover 40.5, 20.25 and 30.375 simulated
-seconds. The squad run also checks firing-line points and every captured debris
-state.
+simulation RNG word agree. Each v1.1 run covers between 20.25 and 40.5 simulated seconds. Squad, missile
+and flight runs also check firing lines and debris. The Razor capture adds its
+complete flight state, including the initial identity cache.
 
 The older build first disagrees at tick 329: a building-to-HERC terrain ray
 reports a hit without an intersection point, where v1.1 reports none. Radar and
@@ -53,6 +53,19 @@ The comparisons exposed and corrected these integration errors:
   Using its component centre changed later ground-contact and child-burst timing.
 - Avoidance sees the newly expired reversing timer, rather than its previous
   copy in the walking state.
+- Cockpit target changes reach the HERC after weapon selection and gauge exchange.
+  The nearest-target command leaves selection unchanged if no candidate qualifies.
+- Mobile structure-class vehicles retain the base class's all-direction sight arc.
+- Destruction transforms component anchors through composed matrices; targeting
+  rounds the bone and world transformations separately.
+- Formation offsets use the XY portion of the leader's full rotation, including
+  pitch and bank, while retaining the original vertical offset.
+
+Missile component indices are checked only with a target: the original does not
+initialize or read that word on targetless rounds, and recycled bullet bytes can
+remain there. Raw captures preserve it. The fixture's supplied inputs replace
+already-built device packets, so the C++ diagnostic bypasses device trigger-latch
+filtering at that boundary. Native input fixtures separately check the latch.
 
 The analysis tools are `trace_original_mission.py`, `compare_mission_traces.py`,
 `export_cpp_mission_traces.py` and `check_original_trace_versions.py`. The C++

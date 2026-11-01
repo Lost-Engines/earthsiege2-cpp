@@ -31,8 +31,11 @@ auto steer_to_point(navigation_unit &unit, vec3<int32_t> const &point, bool &arr
 }
 auto steer_formation(navigation_unit const &unit, navigation_unit const &leader, vec3<int32_t> const &offset)
     -> steering_command {
-  auto frame = rotation_transform({0, 0, leader.heading});
-  auto post = rotate_vector(offset, frame);
+  // Native formation uses the XY block of the leader's cached 3D matrix.
+  // Pitch and bank affect that block, while the authored Z offset stays vertical.
+  auto frame = rotation_transform({leader.pitch, leader.roll, leader.heading});
+  auto post = rotate_vector({offset[0], offset[1], 0}, frame);
+  post[2] = offset[2];
   for(size_t i = 0; i < 3; ++i)
     post[i] = wrap_long(int64_t(post[i]) + leader.position[i]);
   auto distance = ground_distance(unit.position, post);
@@ -44,6 +47,7 @@ auto steer_formation(navigation_unit const &unit, navigation_unit const &leader,
       vec3<int32_t> delta{};
       for(size_t i = 0; i < 3; ++i)
         delta[i] = wrap_long(int64_t(unit.position[i]) - post[i]);
+      delta[2] = 0;
       delta = rotate_vector(delta, inverse_transform(frame));
       return {wrap_word(-((error >> 6) + (wrap_long(-int64_t(delta[0])) >> 5))),
               wrap_word(leader.speed + (wrap_long(-int64_t(delta[1])) >> 5)), 0};
