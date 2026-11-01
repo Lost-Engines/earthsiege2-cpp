@@ -1,4 +1,5 @@
 #include "mfd_display.h"
+#include "render/ui_primitives.h"
 #include <algorithm>
 namespace earthsiege2 {
 namespace {
@@ -21,6 +22,7 @@ mfd_display::mfd_display(resource_store const &r, mission_script const &script, 
       strings{read_string_groups(r.read("str/strings0.str"))}, player{self} {
   comm_plates = read_bitmaps(r.read("hba/mfd.hba"));
   comm_yellow = read_font(r.read("hfn/cpylw.hfn"));
+  missile_red = read_font(r.read("hfn/cpred.hfn"));
   comm_off = read_font(r.read("hfn/cpoff.hfn"));
   map_bounds = mission_map_bounds(script);
   terrain_map = build_navigation_map(scene.ground, map_bounds);
@@ -94,31 +96,69 @@ auto mfd_display::read_subject(int id, mission_scene const &scene, mission_comba
   return s;
 }
 void mfd_display::set_mode(int value) {
-  if(value < 0 || value > 4)
-    return; // Other pages are connected separately.
-  if(value != selected_mode) {
-    selected_mode = value;
-    changed = true;
-  }
+  changed = selection.select(value) || changed;
 }
 void mfd_display::select() {
-  if(selected_mode == 0)
+  if(selection.selected == 0)
     roster_cursor = (roster_cursor + 1) % roster.size();
-  if(selected_mode == 0 || selected_mode == 4)
-    latches[selected_mode == 4].scramble_requested = true;
+  if(selection.selected == 0 || selection.selected == 4)
+    latches[selection.selected == 4].scramble_requested = true;
 }
 void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission_scene const &scene,
                        mission_combat const &combat, cockpit_instruments const &instruments, int16_t twist,
                        uint32_t now, int pressed) {
+  if(selection.selected == 5) {
+    auto area = layout.rect(952);
+    area.left += 36;
+    int width = area.right - area.left + 1, height = area.bottom - area.top + 1;
+    if(missile_frame.width() != width || missile_frame.height() != height) {
+      missile_frame = framebuffer{width, height};
+      changed = true;
+    }
+    bool paint = changed || missile_state.update(missile.tracked, false, missile.locked) == 1;
+    if(paint) {
+      changed = false;
+      missile.now = now;
+      auto picture = missile_state.paint(missile);
+      rectangle whole{0, 0, width - 1, height - 1};
+      if(picture.kind == missile_picture::world) {
+        missile_frame.fill({0, 0, width - 2, height - 1}, logical[16]);
+        if(render_missile)
+          render_missile(missile_frame, picture);
+        int x = (width - 1) / 2, y = (height - 1) / 2;
+        missile_frame.fill({0, y, width - 1, y}, logical[19]);
+        missile_frame.fill({x, 0, x, height - 1}, logical[19]);
+        draw_ellipse(missile_frame, {x, y}, y / 2, y / 2, logical[19]);
+      } else {
+        missile_frame.fill(whole, picture.background == 17 ? 17 : logical.at(picture.background));
+        if(picture.kind != missile_picture::flash) {
+          auto label = [&](int id, rectangle r, font const &face, int colour) {
+            if(colour)
+              missile_frame.fill(r, uint8_t(colour));
+            cockpit_label(missile_frame, face, strings.at(35).at(id).text, r, 2);
+          };
+          if(picture.kind == missile_picture::ready)
+            label(1, {30, 42, 166, 62}, missile_red, 0);
+          label(picture.kind == missile_picture::ready ? 2 : 3, {30, 56, 166, 76}, missile_red, 0);
+          label(4, {74, 84, 122, 104}, picture.lock_font == 3 ? comm_yellow : fonts[3],
+                logical.at(picture.lock_background));
+        }
+      }
+    }
+    bitmap image{
+        unsigned(width), unsigned(height), 0, {missile_frame.pixels().begin(), missile_frame.pixels().end()}};
+    frame.image(image, area.left, area.top);
+    instruments.draw_mfd_chrome(frame, layout, selection.selected, pressed);
+    return;
+  }
   bool due = now > refresh;
   if(due)
     refresh = now + 30;
-  if(selected_mode == 3) {
+  if(selection.selected == 3) {
     instruments.draw_scanner(frame, layout, twist, pressed);
     return;
   }
-  if(selected_mode == 2) {
-    instruments.draw_mfd_chrome(frame, layout, selected_mode, pressed);
+  if(selection.selected == 2) {
     auto r = layout.rect(952);
     r.left += 36;
     auto previous_clip = frame.clip();
@@ -131,10 +171,11 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
     frame.fill({centre[0] - 2, centre[1], centre[0] + 2, centre[1]}, logical[16]);
     frame.fill({centre[0], centre[1] - 2, centre[0], centre[1] + 2}, logical[16]);
     frame.clip(previous_clip);
+    instruments.draw_mfd_chrome(frame, layout, selection.selected, pressed);
     return;
   }
-  if(selected_mode == 1) {
-    instruments.draw_mfd_chrome(frame, layout, selected_mode, pressed);
+  if(selection.selected == 1) {
+    instruments.draw_mfd_chrome(frame, layout, selection.selected, pressed);
     auto r = layout.rect(952);
     vec2<int> o{r.left + 36, r.top};
     auto saved = frame.clip();
@@ -160,10 +201,10 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
     frame.clip(saved);
     return;
   }
-  size_t index = selected_mode == 4;
+  size_t index = selection.selected == 4;
   auto &latch = latches[index];
   auto &page = pages[index];
-  int parked = selected_mode == 0 ? int(roster[roster_cursor]) : combat.unit(player).target;
+  int parked = selection.selected == 0 ? int(roster[roster_cursor]) : combat.unit(player).target;
   auto paint = [&] {
     bool neutralised =
         latch.subject >= 0 && (combat.unit(latch.subject).destroyed || combat.unit(latch.subject).immobile);
@@ -189,7 +230,7 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
     latch.update_scramble(now);
     paint();
   }
-  instruments.draw_mfd_chrome(frame, layout, selected_mode, pressed);
+  instruments.draw_mfd_chrome(frame, layout, selection.selected, pressed);
   auto panel = layout.rect(952);
   vec2<int> offset{panel.left + 36, panel.top};
   auto previous_clip = frame.clip();

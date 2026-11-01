@@ -79,6 +79,9 @@ public:
   auto tick_count() const -> uint64_t {
     return ticks;
   }
+  auto missile_driving() const -> bool {
+    return missile_input.driving;
+  }
   auto elapsed() const -> int32_t {
     return clock;
   }

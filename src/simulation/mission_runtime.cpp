@@ -109,6 +109,16 @@ auto mission_runtime::player() const -> size_t {
   return *combat_->player();
 }
 auto mission_runtime::input() -> int16_t {
+  if(!controls.fire)
+    ordnance_->trigger_latched = false;
+  if(ordnance_->trigger_latched)
+    controls.fire = false;
+  missile_input.held = controls.fire;
+  missile_input.axes = {controls.turn, controls.throttle};
+  if(!timing.frozen) {
+    missile_input.driving = false;
+    combat_->herc(player())->trigger.eo[0] = 0;
+  }
   return timing.delta;
 }
 auto mission_runtime::oldest(actor_pool pool) -> std::optional<size_t> {
@@ -175,6 +185,9 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
   auto h = combat_->herc(id);
   if(h->health.destroyed)
     return false;
+  controls.fire = missile_input.held;
+  controls.turn = missile_input.axes[0];
+  controls.throttle = missile_input.axes[1];
   if(aircraft_->flies(id)) {
     if(!state.frozen)
       aircraft_->control(id, {controls.turn, controls.throttle, controls.twist, controls.pitch}, state.delta);
@@ -188,6 +201,7 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
     ordnance_->fire(pilot_->input(controls, state.delta, unlimited).shots);
     combat_->unit(id).twist = pilot_->turret().twist;
   }
+  missile_input.driving = missile_input.driving || h->trigger.eo[0];
   return false;
 }
 void mission_runtime::action_timers() {
@@ -199,7 +213,7 @@ void mission_runtime::actions() {
 void mission_runtime::view() {
   auto const &self = combat_->unit(player());
   combat_->herc(player())->update_selection(
-      self.target >= 0 ? combat_distance(self, combat_->unit(self.target)) : 0, false);
+      self.target >= 0 ? combat_distance(self, combat_->unit(self.target)) : 0, missile_input.driving);
   camera_ = pilot_->eye();
   aircraft_->camera(camera_.translation);
 }

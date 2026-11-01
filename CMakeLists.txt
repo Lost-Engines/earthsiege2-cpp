@@ -10,6 +10,7 @@ add_library(earthsiege2_core
   src/render/navigation_map.cpp
   src/render/flash_comm.cpp
   src/render/mfd_display.cpp
+  src/render/missile_camera.cpp
   src/render/mfd_status.cpp
   src/resources/paper_doll.cpp
   src/render/gunsight.cpp
@@ -224,6 +225,16 @@ if(BUILD_TESTING)
   add_executable(mfd_live_test tests/mfd_live_test.cpp)
   target_link_libraries(mfd_live_test PRIVATE earthsiege2_core)
   add_test(NAME mfd_live COMMAND mfd_live_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/mfd-captures")
+  add_test(NAME missile_scenes COMMAND scene_frame_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/missile-scenes.bin" --missile)
+  add_executable(untextured_terrain_test tests/untextured_terrain_test.cpp)
+  target_link_libraries(untextured_terrain_test PRIVATE earthsiege2_core)
+  add_test(NAME untextured_terrain COMMAND untextured_terrain_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/untextured-terrain.bin")
+  add_executable(mission_missile_test tests/mission_missile_test.cpp)
+  target_link_libraries(mission_missile_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_missile COMMAND mission_missile_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/missile-captures")
+  add_executable(missile_camera_test tests/missile_camera_test.cpp)
+  target_link_libraries(missile_camera_test PRIVATE earthsiege2_core)
+  add_test(NAME missile_camera COMMAND missile_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/missile-camera.bin")
   add_executable(mfd_status_test tests/mfd_status_test.cpp)
   target_link_libraries(mfd_status_test PRIVATE earthsiege2_core)
   add_test(NAME mfd_status COMMAND mfd_status_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mfd-status.bin")

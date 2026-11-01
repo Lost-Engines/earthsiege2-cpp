@@ -171,14 +171,16 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
   auto const surface{surface_of(scene.ground)};
   region.update(surface.columns, surface.rows, surface.cell_shift, surface.highest, view.position,
                 view.angles, view.projection, view.bounds, view.detail);
-  sky_view sky;
-  sky.scale = view.projection.perspective_shift - 8;
-  sky.projection_shift = view.projection.perspective_shift;
-  sky.centre = view.projection.centre;
-  sky.pitch = view.angles[0];
-  sky.roll = view.angles[1];
-  sky.bounds = view.bounds;
-  draw_sky(target, world, sky);
+  if(view.sky) {
+    sky_view sky;
+    sky.scale = view.projection.perspective_shift - 8;
+    sky.projection_shift = view.projection.perspective_shift;
+    sky.centre = view.projection.centre;
+    sky.pitch = view.angles[0];
+    sky.roll = view.angles[1];
+    sky.bounds = view.bounds;
+    draw_sky(target, world, sky);
+  }
   scene_order_view order_view{
       surface.cell_shift, {static_cast<int32_t>(surface.columns), static_cast<int32_t>(surface.rows)},
       view.position,      {},
@@ -240,7 +242,15 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
         ++command;
       if(command > first) {
         auto const batch{std::span{commands}.subspan(first, command - first)};
-        ground_renderer.draw(target, batch, view, ground_pages, remap, &object_renderer.texture_state());
+        if(view.terrain_textures)
+          ground_renderer.draw(target, batch, view, ground_pages, remap, &object_renderer.texture_state());
+        else
+          for(auto const &command : batch) {
+            draw_untextured_terrain(target, command, view, palette_data, remap, shade_levels);
+            // The native flat writer resets the structure ramps after resolving
+            // this polygon's colour, affecting subsequent cells and objects.
+            shading.apply(palette_data, 7, 0, 0);
+          }
         fog_bias = batch.back().fog_bias;
       }
       draw_bucket(cell);

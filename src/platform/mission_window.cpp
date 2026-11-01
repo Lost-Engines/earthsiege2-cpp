@@ -123,7 +123,7 @@ public:
     return -1;
   }
 };
-auto held_controls(Uint8 const *keys, bool razor) -> pilot_controls {
+auto held_controls(Uint8 const *keys, bool razor, bool missile) -> pilot_controls {
   auto held = [&](SDL_Scancode a, SDL_Scancode b) { return bool(keys[a] || keys[b]); };
   std::array<bool, 14> states{held(SDL_SCANCODE_KP_7, SDL_SCANCODE_HOME),
                               held(SDL_SCANCODE_KP_8, SDL_SCANCODE_UP),
@@ -140,6 +140,10 @@ auto held_controls(Uint8 const *keys, bool razor) -> pilot_controls {
                               bool(razor && keys[SDL_SCANCODE_KP_MINUS]),
                               bool(razor && keys[SDL_SCANCODE_KP_PLUS])};
   auto axes = keyboard_axes(states);
+  if(missile) {
+    axes[1] = int16_t(-axes[1]);
+    axes[2] = axes[3] = 0;
+  }
   return {axes[0], axes[1], axes[2], axes[3], bool(keys[SDL_SCANCODE_SPACE]), false, false};
 }
 } // namespace
@@ -214,6 +218,17 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   view.projection = cockpit.projection();
   view.bounds = cockpit.viewport();
   view.attached = player;
+  mfd.render_missile = [&](framebuffer &target, missile_camera_picture const &picture) {
+    scene_view camera;
+    camera.position = picture.position;
+    camera.angles = picture.angles;
+    camera.projection.perspective_shift = 7;
+    camera.projection.near_distance = 128;
+    camera.projection.centre = {(target.width() - 1) / 2, (target.height() - 1) / 2};
+    camera.bounds = {0, 0, target.width() - 1, target.height() - 1};
+    camera.sky = camera.terrain_textures = false;
+    visuals.draw(target, renderer, scene, world, camera);
+  };
   auto draw = [&] {
     view.position = world.camera().translation;
     view.angles = transform_angles(world.camera());
@@ -231,12 +246,32 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     update_scanner(instruments.scanner, self, world.combat().ordered_units());
     int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
     instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor);
-    if(radio.transmission().image && mfd.mode() != 5) {
+    mfd.synchronize(h.power.selected >= 0 &&
+                    ammunition_kind(h.weapons.at(h.power.selected), world.combat().catalog.projectiles) == 3);
+    auto &ordnance = world.ordnance();
+    mfd.missile.tracked = ordnance.missile().has_value();
+    mfd.missile.live = ordnance.missile_live();
+    mfd.missile.strike = ordnance.missile_strike;
+    mfd.missile.locked = h.power.lamp;
+    int missiles = 0;
+    for(auto const &w : h.weapons)
+      if(ammunition_kind(w, world.combat().catalog.projectiles) != 5)
+        missiles += w.rounds;
+    mfd.missile.ammunition = missiles != 0;
+    if(mfd.missile.live) {
+      auto const &round = std::get<rocket_state>(ordnance.entry(*ordnance.missile()).state);
+      mfd.missile.position = round.position;
+      mfd.missile.angles = round.angles;
+    }
+    if(radio.transmission().image && !mfd.holds_missile()) {
       instruments.draw_mfd_chrome(frame, cockpit.layout(), mfd.mode(), mfd_pressed);
       radio.draw_transmission(frame, cockpit.layout());
     } else
       mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
                uint32_t(world.elapsed()) >> 5, mfd_pressed);
+    ordnance.missile_strike = mfd.missile.strike;
+    if(!mfd.missile.tracked)
+      ordnance.release_camera();
     hud_target_input target;
     target.selected = self.target >= 0;
     target.armed = target.selected;
@@ -522,7 +557,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(frames)
       accumulator = 40;
     while(accumulator >= 40 && !result.closed && !result.ended) {
-      auto controls = held_controls(SDL_GetKeyboardState(nullptr), razor);
+      auto controls = held_controls(SDL_GetKeyboardState(nullptr), razor, world.missile_driving());
       controls.stop = std::exchange(stop, false);
       controls.centre = std::exchange(centre, false);
       accumulator -= 40;

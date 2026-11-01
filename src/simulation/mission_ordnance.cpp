@@ -153,8 +153,12 @@ auto mission_ordnance::tick(size_t id, int16_t delta, int difficulty, rocket_inp
               c.aim = s.component >= 0 ? combat.component_point(s.target, s.component)
                                        : combat.target_point(s.target);
             }
+            s.tracked = player_missile == id;
             auto done =
                 tick_rocket(s, rockets.at(s.subtype), p, counts(true, s.subtype), delta, c, input, cb);
+            missile_strike = missile_strike || s.strike;
+            if(done && s.latched[0])
+              trigger_latched = true;
             return done;
           }
         }
@@ -177,8 +181,6 @@ void mission_ordnance::flush() {
         slots[*e.next]->previous = e.previous;
       else
         last = e.previous;
-      if(player_missile == id)
-        player_missile.reset();
       e.next.reset();
       e.previous.reset();
       free.push_back(*id);

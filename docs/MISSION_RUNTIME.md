@@ -47,7 +47,7 @@ Complete-world comparisons still require the remaining systems listed below.
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
 - Remaining modal-panel lifecycle and composed original UI frames.
-- Targeting-pod component selection, player-flown missile integration and the
+- Targeting-pod component selection and the
   remaining cockpit controls.
 - Remaining cockpit/HUD instruments, sounds and recorded demo playback. The SDL
   loop now drives the live mission; the static camera is available with `--preview`.
@@ -163,7 +163,7 @@ shield palette entries follow actual charge divided by the base shield capacity.
 The energy meter receives the reactor pool as a Q10 fraction of 10,000. The
 original compass, throttle sprites and torso rotation indicator are drawn at
 their device-pixel positions. The weapon console, scanner and F1/F5 status pages
-are connected as described below. The other MFD modes, startup animations and
+are connected as described below, together with all six MFD modes. Startup animations and
 damage dropouts remain to be connected.
 
 `cockpit_test` compares 324 complete LED framebuffer CRCs, 234 throttle positions,
@@ -198,8 +198,8 @@ a number selects single-weapon fire; W returns to chain cycling. `fire_chain_tes
 compares 4,096 original decisions, including empty groups and unavailable mounts.
 The player now uses the existing verified torso tracking and convergence routines
 for ATT. Manual torso movement overrides tracking for that tick; centring clears
-ATT, and losing the target starts its original idle timer. Full cockpit timing,
-EO missile handover and widget repaint order need further comparisons.
+ATT, and losing the target starts its original idle timer. EO missile handover
+is connected below. Full cockpit timing and widget repaint order need further comparisons.
 
 Turbo pods now start with 2,000 charge, require more than 600 to engage, consume
 35 per systems tick and request up to 20 from the reactor during the same tick.
@@ -484,3 +484,53 @@ concurrent-slot overwrite is repaired as documented in the README.
 
 The heads-down squad panel, in-flight message preference controls, external-view
 transitions and positional battle sounds remain separate integration work.
+
+
+## Missile camera and EO guidance
+
+F6 now draws the original missile display. Selecting an EO launcher automatically
+saves the current page and opens it. A manual page choice lasts until the EO
+condition ends, when the saved page returns. The original holding flag also gates
+radio portraits, even when the pilot manually chooses another page. Starting with
+F6 already selected preserves the original saved-mode/holding corner case.
+
+The camera follows the last rocket fired by the player, regardless of subtype.
+It adds the original signed Q14 500-unit offset along the round's horizontal
+right axis and copies all three angles. The inset uses focal shift 7, near plane
+128, no horizon, and the original flat terrain writer. It retains the rightmost
+background column, black cross and radius-30 ring. The idle page uses the
+launcher ammunition sum and original READY TO / LAUNCH / NONE / LOCK labels.
+The dirty byte retains the preceding image when no refresh is requested. The
+unidentified screen enable field is kept at its default zero; no additional
+runtime writer has been established.
+
+Holding the trigger steers an EO round and consumes the movement axes and fire
+byte before the player's input pass. Release permanently changes the round to
+unguided subtype 0. The weapon chain stays on its current launcher through the
+release tick. A guided impact latches fire until release. Only the currently
+tracked rocket can raise the flash; older player rockets no longer trigger it.
+The camera keeps its stale handle after pool removal until the painter finishes
+the 30-coarse-tick flash and detects the missing round.
+
+`missile_camera_test` matches 8,192 native mode transitions, 4,096 paint plans
+and 256 dirty-byte updates. Rendering and widget calls are explicit boundaries
+in those captures. `untextured_terrain_test` compares 512 complete original
+rasters. `missile_scenes` matches eleven full terrain/actor frames at the actual
+195 by 121 inset size, including all ten theaters. The native fixture supplies
+model resource storage and verified distance-ramp bindings, with the same
+controlled poses and bank packing as the normal scene comparisons.
+
+The final two-pixel discrepancy in a distant quad exposed a winding-order error:
+`0x4841af` tests the projected polygon's signed area before viewport clipping,
+and reverses it when the area is nonpositive. The flat terrain pass now follows
+that order. Rounding can reverse a thin projected quad even with correct 3D
+facing. Main model painters retain their separately verified authored winding. The
+navigation map title now paints after its map image too, following the original
+MFD repaint order.
+
+`mission_missile_test` exercises launch, both steering axes, consumed controls,
+release, camera draws, manual page overrides, older-round impacts and the
+post-impact trigger latch in a real mission. SDL checks additionally use actual
+keyboard events for F6, weapon selection, held-fire guidance and page overrides.
+These checks do not establish full original cockpit repaint scheduling or a
+complete battle's input/RNG history.

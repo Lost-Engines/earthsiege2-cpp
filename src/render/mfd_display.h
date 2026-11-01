@@ -2,6 +2,7 @@
 #include "render/cockpit_instruments.h"
 #include "render/flash_comm.h"
 #include "render/mfd_status.h"
+#include "render/missile_camera.h"
 #include "render/navigation_map.h"
 #include <map>
 namespace earthsiege2 {
@@ -28,7 +29,10 @@ class mfd_display {
   bitmap terrain_map;
   std::vector<bitmap> comm_plates;
   font comm_yellow, comm_off;
-  int selected_mode{3};
+  mfd_mode selection;
+  missile_camera_state missile_state;
+  framebuffer missile_frame{195, 121};
+  font missile_red;
   bool changed{true};
   uint32_t refresh{};
   std::array<status_latch, 2> latches;
@@ -39,10 +43,18 @@ class mfd_display {
 
 public:
   flash_comm comm;
+  missile_camera_input missile;
+  std::function<void(framebuffer &, missile_camera_picture const &)> render_missile;
+  void synchronize(bool eo) {
+    changed = selection.synchronize(eo) || changed;
+  }
+  auto holds_missile() const -> bool {
+    return selection.holding != -1;
+  }
   mfd_display(resource_store const &resources, mission_script const &script, mission_scene const &scene,
               std::span<squad_member const> squad, size_t player);
   auto mode() const -> int {
-    return selected_mode;
+    return selection.selected;
   }
   void set_mode(int value);
   void select();

@@ -11,7 +11,7 @@ struct terrain_surface {
   std::span<terrain_cell const> cells;
 };
 
-auto surface_of(terrain const &ground)->terrain_surface;
+auto surface_of(terrain const &ground) -> terrain_surface;
 
 struct terrain_view {
   vec3<int32_t> position{};
@@ -28,16 +28,20 @@ struct terrain_command {
   uint32_t texture{}, fog_bias{};
   uint8_t shade{};
   bool perspective{}, quadratic{};
-  auto operator==(terrain_command const &) const->bool = default;
+  auto operator==(terrain_command const &) const -> bool = default;
 };
 
 /// Ground commands retain the original cell order for interleaving scene objects.
-auto terrain_commands(terrain_surface const &ground, terrain_view const &view,
-                      terrain_region const &region, std::span<terrain_material const> materials,
-                      unsigned int shade_levels, unsigned int fog_slices)->std::vector<terrain_command>;
+auto terrain_commands(terrain_surface const &ground, terrain_view const &view, terrain_region const &region,
+                      std::span<terrain_material const> materials, unsigned int shade_levels,
+                      unsigned int fog_slices) -> std::vector<terrain_command>;
+
+void draw_untextured_terrain(framebuffer &target, terrain_command const &command, terrain_view const &view,
+                             palette const &colours, bytes remap, unsigned int shade_levels);
 
 class terrain_renderer {
   texture_workspace workspace;
+
 public:
   void draw(framebuffer &target, std::span<terrain_command const> commands, terrain_view const &view,
             std::span<bitmap const> pages, bytes remap, texture_workspace *shared_workspace = nullptr);

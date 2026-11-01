@@ -82,7 +82,9 @@ allocation, and plus/minus adjust weapon power. Alt+R cycles scanner range;
 R changes passive/active radar. The corresponding console and scanner buttons
 also accept clicks. F1 shows player/squad status, F2 opens Flash Comm, F3 shows
 the rotating navigation map, F4 restores the scanner, and F5 shows the selected
-target. SELECT cycles the F1 roster or the F5 targets.
+target. F6 opens the missile camera. Arming an EO launcher selects it automatically;
+hold Space and use the arrow keys to guide the missile. Releasing Space leaves
+the missile flying straight. SELECT cycles the F1 roster or the F5 targets.
 Status pages include the original damage diagrams, condition labels and
 selection scramble. Left clicks activate on release over the pressed control;
 releasing outside cancels. Right clicks act on the release position.
@@ -91,8 +93,8 @@ In Flash Comm, click an order or select it with A/G/H/O/C/E/F. Comma and period
 move through the list; X or XMIT sends it. Double-clicking an order also sends it.
 Alt plus its letter sends an order from other screens. SCAN/EMCON and
 FIRE AT WILL/HOLD FIRE change after an accepted transmission. Squad members
-apply these orders and produce the original reply events. Pilot communications,
-missile camera, heads-down controls and external views remain in progress.
+apply these orders, with the original voices, portraits and captions.
+Heads-down controls and external views remain in progress.
 
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
 Shift speeds up movement and right drag turns the camera. Escape exits inspection.
@@ -402,3 +404,11 @@ single-speaker timing matches both retail executables, including exact event
 boundaries and frames skipped during a delayed update. Overlapping replies can
 therefore both finish. The original reply-selection weighting is retained: for
 three-recording replies, a nonzero roll still selects recording two.
+
+
+The missile camera preserves the original 128-pixel focal length, side-mounted
+viewpoint, untextured ground, crosshair and impact flash. Eleven assembled
+missile-view frames match the original renderer across all ten theaters.
+Keyboard and mission tests cover guidance, trigger release, impact latching,
+automatic display switching and manual display overrides. These checks use
+explicit scene snapshots; a complete original cockpit run is a separate check.

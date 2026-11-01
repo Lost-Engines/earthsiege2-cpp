@@ -12,6 +12,7 @@ namespace earthsiege2 {
 
 struct scene_view : terrain_view {
   std::optional<size_t> attached;
+  bool sky{true}, terrain_textures{true};
 };
 
 struct scene_render_counts {

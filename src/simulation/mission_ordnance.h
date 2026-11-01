@@ -32,6 +32,14 @@ class mission_ordnance {
   void sound(int id, vec3<int32_t> const &p);
 
 public:
+  bool missile_strike{}, trigger_latched{};
+  void release_camera() {
+    player_missile.reset();
+  }
+  auto missile_live() const -> bool {
+    return player_missile && !slots.at(*player_missile)->pending &&
+           std::holds_alternative<rocket_state>(slots.at(*player_missile)->state);
+  }
   mission_ordnance(resource_store const &resources, mission_scene &scene, mission_combat &combat,
                    combat_events &events);
   auto oldest() const -> std::optional<size_t> {
