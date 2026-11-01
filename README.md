@@ -142,6 +142,15 @@ requests. They cover component aiming, homing, manual EO guidance, ECM,
 proximity fuzes, animation and expiry. Hit answers are supplied at the collision
 boundary; moving-world delivery and drawing remain integration work.
 
+Shot delivery separately matches 2,052 original object sweeps and 1,024 blast
+sweeps, with 14,972 ordered calls. HERC recipients match 2,048 shield
+intersections, 2,688 blasts and 4,032 direct body hits, including the damage
+core, 13,620 effect requests and 1,325 destructions. Building/flyer recipients
+match 6,144 cases and 8,643 calls. Beam construction matches 768 original
+shots, 1,050 tracers, all 4,046 vertices and 10,500 lifetime updates. Recipient
+tests supply collision results and component positions; these establish the
+combat consumers without claiming a complete battle replay.
+
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
 ```sh

@@ -5,6 +5,10 @@ struct projectile_type {
   int16_t type{}, subtype{}, shield_damage{}, armour_damage{}, splash{}, speed{};
   std::array<int16_t, 4> shield_effects{}, ground_effects{}, armour_effects{};
 };
+struct beam_type {
+  int16_t half_width{}, colour{}, frame{};
+};
+auto read_beam_types(bytes source) -> std::vector<beam_type>;
 struct bullet_type {
   int16_t shape{}, lifetime{}, clip_radius{}, interval{}, fire_sound{}, scatter{}, lifetime_rate{};
 };

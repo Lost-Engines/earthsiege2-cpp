@@ -15,6 +15,15 @@ auto read_projectile_types(bytes source) -> std::vector<projectile_type> {
   f.require_end();
   return result;
 }
+auto read_beam_types(bytes source) -> std::vector<beam_type> {
+  binary_reader f{source, "beam table"};
+  std::vector<beam_type> result(f.integer<uint16_t>());
+  for(auto &t : result)
+    for(auto *p : {&t.half_width, &t.colour, &t.frame})
+      *p = f.integer<int16_t>();
+  f.require_end();
+  return result;
+}
 auto read_bullet_types(bytes source) -> std::vector<bullet_type> {
   binary_reader f{source, "bullet table"};
   std::vector<bullet_type> result(f.integer<uint16_t>());

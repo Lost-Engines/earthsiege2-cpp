@@ -5,6 +5,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/simulation/object_impact.cpp
+  src/simulation/beams.cpp
+  src/simulation/herc_impact.cpp
+  src/simulation/hit_delivery.cpp
   src/simulation/projectile_motion.cpp
   src/simulation/firing.cpp
   src/simulation/systems.cpp
@@ -104,6 +108,18 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(object_impact_test tests/object_impact_test.cpp)
+  target_link_libraries(object_impact_test PRIVATE earthsiege2_core)
+  add_test(NAME object_impact COMMAND object_impact_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/other-impacts.bin")
+  add_executable(beams_test tests/beams_test.cpp)
+  target_link_libraries(beams_test PRIVATE earthsiege2_core)
+  add_test(NAME beams COMMAND beams_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/beams.bin")
+  add_executable(herc_impact_test tests/herc_impact_test.cpp)
+  target_link_libraries(herc_impact_test PRIVATE earthsiege2_core)
+  add_test(NAME herc_impact COMMAND herc_impact_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/impacts.bin")
+  add_executable(hit_delivery_test tests/hit_delivery_test.cpp)
+  target_link_libraries(hit_delivery_test PRIVATE earthsiege2_core)
+  add_test(NAME hit_delivery COMMAND hit_delivery_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/hits.bin")
   add_executable(projectile_motion_test tests/projectile_motion_test.cpp)
   target_link_libraries(projectile_motion_test PRIVATE earthsiege2_core)
   add_test(NAME projectile_motion COMMAND projectile_motion_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/projectile-motion.bin")
