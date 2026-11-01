@@ -7,8 +7,10 @@ analysis and native executable comparisons in `../earthsiege2-reverse`.
 Format and function leads were cross-checked with the MIT-licensed Open Siege
 and Herculan research. The pinned Herculan revision is
 `efaf7b1e25b1dd0536730d789ab6c3f677430603`. The analysis repository's
-`reference_sources/README.md` records the sources and their scope. New code is
-written from those documented formats and independently checked behaviour.
+`reference_sources/README.md` records the sources and their scope. The mission compiler also adapts the loading, merge and export rules in
+Herculan's `MissionGenerator.cs`; its MIT notice is retained in
+[licenses/HERCULAN-LICENSE.txt](licenses/HERCULAN-LICENSE.txt). Its output is
+compared independently with captures from the original VSHELL executable.
 
 Original Earthsiege 2 artwork, sound, recordings and game data belong to their
 respective rights holders.

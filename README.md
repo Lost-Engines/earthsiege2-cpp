@@ -5,7 +5,7 @@ Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
 
 The first increment supplies bounded resource readers, the original archive
 priority rules, bitmap/font decoding, complete model hierarchies, verified integer
-transforms and a visible SDL window. The application
+transforms, the mission compiler and a visible SDL window. The application
 currently displays the original shell backdrops; game integration is in
 progress. Left/right change the preview and Escape exits.
 
@@ -40,7 +40,9 @@ all effective payload checksums and decoded image/font/palette/string contents.
 The model comparison covers every hierarchy field, material, BSP node and
 animation table. Integer tests include 256 rotations captured from the original
 executables, 4,096 transform compositions, 4,096 arithmetic boundary sets and
-8,192 original-generator draws.
+8,192 original-generator draws. The mission compiler matches 156 original
+compilations, including 34 campaign continuity cases, and 400 debrief selections
+with their exact text, flags and final random-generator states.
 They are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
 `scripts/export_resource_fixtures.py` with the analysis environment.
