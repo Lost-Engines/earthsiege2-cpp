@@ -117,6 +117,14 @@ boundaries. AI scheduling matches all 29 descriptors, 203 state installs,
 1,015 tick counts, 2,436 dispatch traces and 70 initial order mappings. Actual
 behavior bodies are called through explicit boundaries in the scheduler test.
 
+Armor and shields match 180 original writes, 3,050 component readouts, 3,660
+weighted internal spills, 652 consecutive cascade hits and 2,400 shield
+transitions across all supplied damage tables. Weapon consumers match 53
+constructors, 276 range boundaries, 4,400 readiness cases, 2,400 capacitor
+updates, 2,048 AI choices and 3,968 condition notifications. The cascade test
+isolates destruction visuals; projectile spawning and full HERC consequences
+remain separate integration work.
+
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
 ```sh
