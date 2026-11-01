@@ -41,3 +41,8 @@ used: the retail game applies those acceleration increments directly.
 Terrain ray and slope traversal also adapt Herculan's `HeightGrid.RayWalk`.
 The C++ comparisons use original v1.1 instruction captures, preserving its
 failed-intersection handling and the original diagonal-plane arithmetic.
+
+AI state mapping and sensor virtual-function roles also use Herculan's
+`BehaviourState`, `MechObject.Ai` and `Detection` research as references. The
+independent analysis and original executable fixtures establish the port's
+integer behavior, including original LOS cache and shared-transform quirks.

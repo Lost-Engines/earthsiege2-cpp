@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Original v1.1 state descriptor data, checked by the native dispatch fixtures.
+static constexpr std::array<behaviour_descriptor,22> mech_states{{
+  {"deciding", 0, 0, 3, false, false, true},
+  {"player", 10, 1, 3, true, true, false},
+  {"player fly", 10, 1, 3, true, true, false},
+  {"attacking", 50000, 2, 0, true, true, true},
+  {"flanking", 50000, 2, 0, true, true, true},
+  {"facing off", 50000, 2, 0, true, true, true},
+  {"attacking base", 50000, 2, 0, true, true, true},
+  {"attacking flyer", 50000, 2, 0, true, true, true},
+  {"patrolling", 10, 1, 3, true, true, true},
+  {"travelling", 10, 1, 3, true, true, true},
+  {"following", 10, 1, 3, true, true, true},
+  {"bulldog travel", 10, 9, 3, true, true, true},
+  {"search/destroy", 10, 1, 3, true, true, true},
+  {"sleeping", 10, 9, 3, true, true, true},
+  {"skirting", 10, 3, 0, true, true, true},
+  {"guarding", 10, 5, 3, true, true, true},
+  {"driving off en", 50000, 6, 0, true, true, true},
+  {"ramming", 10, 9, 0, true, true, true},
+  {"fleeing", 15000, 18, 5, true, true, true},
+  {"in limbo", 10, 33, 6, false, false, false},
+  {"dead", 0, 33, 6, true, true, false},
+  {"disabled", 0, 33, 7, true, true, false},
+}};
+static constexpr std::array<behaviour_descriptor,7> flyer_states{{
+  {"deciding", 0, 0, -1, false, false, true},
+  {"attacking", 50000, 1, -1, true, true, true},
+  {"patrolling", 5000, 0, -1, true, true, true},
+  {"search and destroy", 5000, 0, -1, true, true, true},
+  {"sleeping", 500, 1, -1, false, false, false},
+  {"scouting", 5000, 0, -1, true, true, true},
+  {"dead", 500, 1, -1, false, false, false},
+}};

@@ -110,6 +110,13 @@ complete RNG state. The six combat steering states match 4,864 original
 decisions and their range checks, timers, completion flags and aim requests.
 These tests observe movement and firing commands before world integration.
 
+Complete detection histories match 1,280 original ticks, 4,289 terrain rays,
+2,092 engagement actions and 1,746 sighting calls. The histories include HERC
+torso direction; their aim-node height and radio delivery are controlled
+boundaries. AI scheduling matches all 29 descriptors, 203 state installs,
+1,015 tick counts, 2,436 dispatch traces and 70 initial order mappings. Actual
+behavior bodies are called through explicit boundaries in the scheduler test.
+
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
 ```sh
