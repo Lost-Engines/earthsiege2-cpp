@@ -1,7 +1,7 @@
 #include "shell_runtime.h"
 #include "audio_output.h"
 #include "media/movie.h"
-#include "mission_preview.h"
+#include "mission_window.h"
 #include "shell/frontend.h"
 #include <algorithm>
 #include <deque>
@@ -307,7 +307,9 @@ void run_shell(resource_store const &resources, shell_run_options options) {
           audio.stop(music_voice);
           music_voice = 0;
           auto squad = export_squad(ui.current_game());
-          running = preview_mission(display, resources, ui.current_mission().script, squad.members);
+          running = !play_mission(display, resources, ui.current_mission().script, squad.members,
+                                  ui.current_game().flags)
+                         .closed;
           display.title("Earthsiege 2 C++");
           ui.move(-1, -1);
           background();

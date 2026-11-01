@@ -1,4 +1,5 @@
 #include "platform/mission_preview.h"
+#include "platform/mission_window.h"
 #include "platform/shell_runtime.h"
 #include "platform/window.h"
 #include "resources/resource_store.h"
@@ -23,7 +24,7 @@ auto number(std::string const &text) -> unsigned int {
 auto run(int argc, char **argv) -> int {
   std::filesystem::path data{ES2_DEFAULT_DATA}, screenshot, script_path, squad_path;
   unsigned int scale{}, frames{};
-  bool inspect{};
+  bool inspect{}, preview{};
   shell_run_options options;
   options.manual = ES2_DEFAULT_MANUAL;
   for(int i{1}; i < argc; ++i) {
@@ -45,6 +46,8 @@ auto run(int argc, char **argv) -> int {
       script_path = next();
     else if(argument == "--squad")
       squad_path = next();
+    else if(argument == "--preview")
+      preview = true;
     else if(argument == "--inspect")
       inspect = true;
     else if(argument == "--save-dir")
@@ -60,7 +63,8 @@ auto run(int argc, char **argv) -> int {
           << "Earthsiege 2 C++\n  --data DIRECTORY  Original installation or VOL directory\n  --scale N      "
              "   Integer window scale (default: fit desktop)\n  --frames N        Exit after N frames "
              "(automation)\n  --screenshot FILE Save the final canvas as a PPM\n  --script FILE     Inspect "
-             "a compiled original mission (script.dat)\n  --squad FILE      Load its player.mec squad\n  "
+             "a compiled original mission (script.dat)\n  --squad FILE      Run with its player.mec squad\n  "
+             "--preview         Use the free-camera inspection view\n  "
              "--inspect         List the effective archive resources\n  --save-dir PATH   Override the "
              "per-user save directory\n  --skip-intro      Start at the main menu\n  --no-movies       Skip "
              "all AVI presentations\n  --no-audio        Run without opening an audio device\n";
@@ -81,7 +85,13 @@ auto run(int argc, char **argv) -> int {
   if(!script_path.empty()) {
     auto const script{read_mission_script(read_file(script_path))};
     auto const squad{squad_path.empty() ? squad_data{} : read_squad(read_file(squad_path))};
-    preview_mission(resources, script, squad.members, scale, frames, screenshot);
+    if(preview || squad.members.empty())
+      preview_mission(resources, script, squad.members, scale, frames, screenshot);
+    else {
+      window display{scale};
+      std::array<int16_t, 1000> flags{};
+      play_mission(display, resources, script, squad.members, flags, frames, screenshot);
+    }
     return EXIT_SUCCESS;
   }
   options.data = data;

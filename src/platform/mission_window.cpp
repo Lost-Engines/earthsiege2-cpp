@@ -1,0 +1,288 @@
+#include "mission_window.h"
+#include "render/cockpit_renderer.h"
+#include "render/mission_visuals.h"
+#include "resources/strings.h"
+#include "simulation/device_input.h"
+#include <algorithm>
+#include <iostream>
+#include <utility>
+namespace earthsiege2 {
+namespace {
+class status_panel {
+  std::vector<bitmap> plates, buttons;
+  font title_face, body_face, button_face, pressed_face;
+  std::vector<std::vector<attributed_string>> strings;
+
+public:
+  explicit status_panel(resource_store const &r)
+      : plates{read_bitmaps(r.read("hba/gnl_alrt.hba"))}, buttons{read_bitmaps(r.read("hba/alert.hba"))},
+        title_face{read_font(r.read("hfn/title.hfn"))}, body_face{read_font(r.read("hfn/green6x8.hfn"))},
+        button_face{read_font(r.read("hfn/active.hfn"))}, pressed_face{read_font(r.read("hfn/pushed.hfn"))},
+        strings{read_string_groups(r.read("str/gnl_alrt.str"))} {}
+  auto show(window &display, framebuffer const &background, palette const &colours, int status, bool &closed)
+      -> int {
+    if(status < 0 || status >= 20)
+      return -1;
+    bool small = status < 2;
+    int count = (status == 0 || status == 2 || status == 3 || status == 7 || status == 8 || status == 17 ||
+                 status == 18)
+                    ? 1
+                    : 2;
+    int width = small ? 178 : 444, height = small ? 68 : 218, x = (640 - width) / 2, y = (480 - height) / 2;
+    auto caption = [&](size_t group, size_t index) -> std::string const & {
+      return strings.at(group).at(index).text;
+    };
+    std::vector<std::string> body;
+    if(!small)
+      for(int i = 0; i < 4; ++i) {
+        auto const &line = caption(2, status * 4 + i);
+        if(line.empty())
+          break;
+        body.push_back(line);
+      }
+    std::vector<rectangle> rects;
+    for(int i = 0; i < count; ++i) {
+      int bx = small ? 28 : count == 1 ? 160 : i ? 240 : 82;
+      int by = small ? (count == 1 ? 24 : i ? 42 : 16) : 160;
+      rects.push_back({x + bx, y + by, x + bx + 122, y + by + 18});
+    }
+    auto hit = [&](int px, int py) {
+      for(int i = 0; i < count; ++i)
+        if(rects[i].contains(px, py))
+          return i;
+      return -1;
+    };
+    auto text = [&](framebuffer &frame, font const &face, std::string const &value, int left, int top,
+                    int right) {
+      frame.text(face, value, (left + right - face.text_width(value)) / 2, top + face.baseline);
+    };
+    int focus{}, down = -1, answer = -1;
+    uint64_t close_at{};
+    while(!closed) {
+      SDL_Event event;
+      while(display.poll(event)) {
+        if(event.type == SDL_QUIT) {
+          closed = true;
+          return -1;
+        }
+        if(answer >= 0)
+          continue;
+        if(event.type == SDL_KEYDOWN && !event.key.repeat) {
+          if(event.key.keysym.sym == SDLK_TAB)
+            focus = (focus + 1) % count;
+          if(event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_KP_ENTER)
+            answer = focus;
+          if(event.key.keysym.sym == SDLK_ESCAPE)
+            answer = 0;
+        }
+        if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
+          auto p = display.pointer_position();
+          down = hit(p[0], p[1]);
+          if(down >= 0)
+            focus = down;
+        }
+        if(event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT) {
+          auto p = display.pointer_position();
+          if(down >= 0 && down == hit(p[0], p[1]))
+            answer = down;
+          down = -1;
+        }
+      }
+      auto frame = background;
+      frame.clip({0, 0, 639, 479});
+      frame.image(plates.at(small ? 1 : 0), x, y);
+      text(frame, title_face, caption(0, status), x, y, x + width);
+      int row = body.size() == 1 ? 1 : 0;
+      for(auto const &line : body) {
+        text(frame, body_face, line, x + 100, y + 60 + 20 * row, x + 344);
+        ++row;
+      }
+      for(int i = 0; i < count; ++i) {
+        auto r = rects[i];
+        bool pressed = answer == i || down == i;
+        frame.image(buttons.at(pressed ? 1 : 0), r.left, r.top);
+        text(frame, pressed ? pressed_face : button_face, caption(1, status * 2 + i), r.left, r.top, r.right);
+      }
+      display.present(frame, colours);
+      if(answer >= 0) {
+        if(!close_at)
+          close_at = SDL_GetTicks64() + 96;
+        if(SDL_GetTicks64() >= close_at)
+          return answer;
+      }
+      SDL_Delay(8);
+    }
+    return -1;
+  }
+};
+auto held_controls(Uint8 const *keys, bool razor) -> pilot_controls {
+  auto held = [&](SDL_Scancode a, SDL_Scancode b) { return bool(keys[a] || keys[b]); };
+  std::array<bool, 14> states{held(SDL_SCANCODE_KP_7, SDL_SCANCODE_HOME),
+                              held(SDL_SCANCODE_KP_8, SDL_SCANCODE_UP),
+                              held(SDL_SCANCODE_KP_9, SDL_SCANCODE_PAGEUP),
+                              held(SDL_SCANCODE_KP_4, SDL_SCANCODE_LEFT),
+                              held(SDL_SCANCODE_KP_6, SDL_SCANCODE_RIGHT),
+                              held(SDL_SCANCODE_KP_1, SDL_SCANCODE_END),
+                              held(SDL_SCANCODE_KP_2, SDL_SCANCODE_DOWN),
+                              held(SDL_SCANCODE_KP_3, SDL_SCANCODE_PAGEDOWN),
+                              bool(keys[SDL_SCANCODE_M]),
+                              bool(keys[SDL_SCANCODE_J]),
+                              bool(keys[SDL_SCANCODE_K]),
+                              bool(keys[SDL_SCANCODE_I]),
+                              bool(razor && keys[SDL_SCANCODE_KP_MINUS]),
+                              bool(razor && keys[SDL_SCANCODE_KP_PLUS])};
+  auto axes = keyboard_axes(states);
+  return {axes[0], axes[1], axes[2], axes[3], bool(keys[SDL_SCANCODE_SPACE]), false, false};
+}
+} // namespace
+auto play_mission(window &display, resource_store const &resources, mission_script const &script,
+                  std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
+                  unsigned int frames, std::filesystem::path const &screenshot) -> mission_window_result {
+  scene_loader loader{resources};
+  auto scene = loader.load(script, squad);
+  scene_renderer renderer{resources, scene};
+  auto rigs = renderer.rigs(scene);
+  mission_runtime world{resources,
+                        script,
+                        scene,
+                        rigs,
+                        squad,
+                        flags,
+                        [&](size_t id) {return renderer.replace_model(scene,id); }};
+  world.settings(std::clamp<int>(script.header[7], 0, 3));
+  auto player = world.player();
+  auto &h = *world.combat().herc(player);
+  bool razor = world.aircraft().flies(player);
+  cockpit_renderer cockpit{resources, h.profile().field(80)};
+  mission_visuals visuals{resources};
+  status_panel panel{resources};
+  framebuffer frame;
+  palette colours = renderer.colours();
+  mission_window_result result;
+  scene_view view;
+  view.projection = cockpit.projection();
+  view.bounds = cockpit.viewport();
+  view.attached = player;
+  auto draw = [&] {
+    view.position = world.camera().translation;
+    view.angles = transform_angles(world.camera());
+    visuals.draw(frame, renderer, scene, world, view);
+    int throttle = razor ? world.aircraft().state(player).flight->state().throttle
+                         : world.motion().walker(player)->state().throttle;
+    auto shield = [&](int charge) {
+      return h.health.shields.original > 0 ? charge * 1024 / h.health.shields.original : 0;
+    };
+    colours =
+        cockpit.draw(frame, renderer.colours(),
+                     {int(h.power.pool) * 1024 / 10000, shield(h.health.shields.front),
+                      shield(h.health.shields.rear), throttle, view.angles[2], world.pilot().turret().twist});
+  };
+  uint64_t previous = SDL_GetTicks64();
+  double accumulator{};
+  auto modal = [&](int status) {
+    if(frames)
+      return -1;
+    draw();
+    int answer = panel.show(display, frame, colours, status, result.closed);
+    previous = SDL_GetTicks64();
+    accumulator = 0;
+    return answer;
+  };
+  world.show_alert = modal;
+  display.title("Earthsiege 2 C++");
+  unsigned rendered{};
+  bool stop{}, centre{};
+  int shortlist_head = -1;
+  constexpr std::array<int, 20> ending_button{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
+  while(!result.closed && !result.ended) {
+    SDL_Event event;
+    while(display.poll(event)) {
+      if(event.type == SDL_QUIT)
+        result.closed = true;
+      if(event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+        modal(0);
+        continue;
+      }
+      if(event.type != SDL_KEYDOWN)
+        continue;
+      auto key = event.key.keysym.sym;
+      bool alt = event.key.keysym.mod & KMOD_ALT, ctrl = event.key.keysym.mod & KMOD_CTRL;
+      if(key == SDLK_p && !alt && !ctrl) {
+        modal(0);
+        continue;
+      }
+      if(key == SDLK_q) {
+        int status = ctrl ? 1 : world.rules().query();
+        int answer = modal(status);
+        if(status >= 0 && size_t(status) < ending_button.size() && answer == ending_button[status]) {
+          result.status = status;
+          result.ended = true;
+          result.closed = ctrl;
+        }
+        continue;
+      }
+      if(alt || ctrl) {
+        if(alt && key == SDLK_w)
+          h.select_next(-1);
+        continue;
+      }
+      if(key == SDLK_KP_5)
+        stop = true;
+      if(key == SDLK_BACKSPACE)
+        centre = true;
+      if(key == SDLK_w)
+        h.select_next();
+      if(key == SDLK_l)
+        h.toggle_link();
+      if(key == SDLK_r) {
+        h.health.radar = !h.health.radar;
+        world.combat().refresh();
+      }
+      if(key == SDLK_SEMICOLON)
+        world.combat().select_target(player, -1);
+      if(key == SDLK_RETURN || key == SDLK_QUOTE) {
+        std::vector<combatant> objects;
+        for(auto const &u : world.combat().ordered_units())
+          if(!u.waiting)
+            objects.push_back(u);
+        auto const &self = world.combat().unit(player);
+        int target;
+        if(key == SDLK_QUOTE)
+          target = nearest_player_target(objects, self);
+        else {
+          auto list = player_shortlist(objects, self);
+          target = cycle_target(list, shortlist_head, self.target);
+          shortlist_head = list.empty() ? -1 : list[0];
+        }
+        world.combat().select_target(player, target);
+      }
+    }
+    auto now = SDL_GetTicks64();
+    accumulator = std::min(accumulator + double(now - previous), 250.0);
+    previous = now;
+    if(frames)
+      accumulator = 40;
+    while(accumulator >= 40 && !result.closed && !result.ended) {
+      auto controls = held_controls(SDL_GetKeyboardState(nullptr), razor);
+      controls.stop = std::exchange(stop, false);
+      controls.centre = std::exchange(centre, false);
+      accumulator -= 40;
+      if(world.step(controls)) {
+        result.ended = true;
+        result.status = world.final_status;
+      }
+      world.take_events();
+    }
+    draw();
+    display.present(frame, colours);
+    if(frames && ++rendered >= frames)
+      break;
+    SDL_Delay(4);
+  }
+  if(!screenshot.empty())
+    frame.save(screenshot, colours);
+  std::cout << "Mission: " << world.tick_count() << " live ticks, " << scene.actors.size()
+            << " actors, status " << result.status << '\n';
+  return result;
+}
+} // namespace earthsiege2

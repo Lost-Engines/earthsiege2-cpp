@@ -1,6 +1,40 @@
 #include "device_input.h"
 #include "simulation/fixed_math.h"
 namespace earthsiege2 {
+auto keyboard_axes(std::span<bool const, 14> held) -> std::array<int16_t, 4> {
+  constexpr std::array<std::array<int, 2>, 14> steps{{{-1, -1},
+                                                      {0, -1},
+                                                      {1, -1},
+                                                      {-1, 0},
+                                                      {1, 0},
+                                                      {-1, 1},
+                                                      {0, 1},
+                                                      {1, 1},
+                                                      {0, -1},
+                                                      {-1, 0},
+                                                      {1, 0},
+                                                      {0, 1},
+                                                      {0, -1},
+                                                      {0, 1}}};
+  std::array<int16_t, 4> out{};
+  for(size_t i = 0; i < 8; ++i)
+    if(held[i]) {
+      bool diagonal = steps[i][0] && steps[i][1];
+      if(diagonal)
+        out[0] = out[1] = 0;
+      out[0] += steps[i][0] * 128;
+      out[1] += steps[i][1] * 128;
+      if(diagonal)
+        break;
+    }
+  for(size_t i = 8; i < 14; ++i)
+    if(held[i]) {
+      out[2] = steps[i][0] * 128;
+      out[3] = steps[i][1] * 128;
+      break;
+    }
+  return out;
+}
 auto device_input::snapshot() const -> std::vector<uint8_t> {
   binary_writer w;
   w.integer(command);

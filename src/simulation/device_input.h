@@ -11,6 +11,8 @@ struct device_input {
   int16_t delta{};
   auto snapshot() const -> std::vector<uint8_t>;
 };
+// Key order: keypad 7,8,9,4,6,1,2,3, then M,J,K,I,keypad minus,plus.
+auto keyboard_axes(std::span<bool const, 14> held) -> std::array<int16_t, 4>;
 struct input_latch {
   bool enabled{}, held{};
 };

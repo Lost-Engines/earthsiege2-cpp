@@ -51,8 +51,8 @@ Complete-world comparisons still require the remaining systems listed below.
 - Result accounting and modal alerts in the host application.
 - Player target-point selection, weapon-chain management, equipment pods and
   the complete cockpit controls.
-- Original cockpit/HUD drawing, sounds, recorded demo playback and an SDL mission
-  loop. Launching a mission still opens the inspection view.
+- Remaining cockpit/HUD instruments, sounds and recorded demo playback. The SDL
+  loop now drives the live mission; the static camera is available with `--preview`.
 
 ## Checks
 
@@ -150,3 +150,31 @@ stub. A further 1,024 original beam draws compare clipped endpoint projection,
 corner coordinates and UVs, including 703 visible ribbons. World-to-view input
 and polygon submission are controlled boundaries in that capture; the software
 rasterizer has its own original-output tests.
+
+## Live window and first cockpit instruments
+
+The SDL host uses a 25 Hz fixed accumulator, with the original normal delta of
+81 for each tick. A stalled window accumulates at most 250 ms; modal panels stop
+the accumulator. Automated `--frames` runs advance one tick per output frame.
+This scheduling choice makes live tests repeatable; recorded demos will use
+their recorded deltas instead.
+
+The canopy and viewport use HB0, HD0 and VUE. The high resolution canvas remains
+640 by 480 with square pixels. COCKPIT.DPL supplies the selected 24-colour scheme;
+shield palette entries follow actual charge divided by the base shield capacity.
+The energy meter receives the reactor pool as a Q10 fraction of 10,000. The
+original compass, throttle sprites and torso rotation indicator are drawn at
+their device-pixel positions. The remaining MFD and weapon-console widgets,
+startup animations and damage dropouts are still to be connected.
+
+`cockpit_test` compares 324 complete LED framebuffer CRCs, 234 throttle positions,
+2,049 shield palettes and 2,048 compass positions with v1.1 original instructions.
+It also loads and draws all nine high resolution cockpits from the shipped data.
+`keyboard_axes_test` covers every one of the 16,384 fourteen-key combinations in
+the original axis builder. Host scancode mapping, device bindings and complete
+widget repaint order are separate from those captures.
+
+Pause and mission-status panels use GNL_ALRT, ALERT, the original fonts and
+STR text. Keyboard and pointer input can dismiss them. Button flash timing and
+full panel lifecycle still need comparison; campaign result handoff is not
+yet attached to the live mission exit.

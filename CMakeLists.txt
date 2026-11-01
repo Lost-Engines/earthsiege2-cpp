@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/resources/cockpit.cpp
+  src/render/cockpit_renderer.cpp
   src/simulation/drop_pod.cpp
   src/simulation/mission_drop_pods.cpp
   src/simulation/mission_logic.cpp
@@ -113,7 +115,7 @@ add_library(earthsiege2_core
 )
 target_include_directories(earthsiege2_core PUBLIC src)
 target_compile_options(earthsiege2_core PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic>)
-add_executable(earthsiege2 src/main.cpp src/platform/window.cpp src/platform/mission_preview.cpp)
+add_executable(earthsiege2 src/main.cpp src/platform/window.cpp src/platform/mission_preview.cpp src/platform/mission_window.cpp)
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game" ES2_DEFAULT_MANUAL="${CMAKE_CURRENT_SOURCE_DIR}/assets/manual/index.html")
 find_package(PkgConfig REQUIRED)
@@ -126,6 +128,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(keyboard_axes_test tests/keyboard_axes_test.cpp)
+  target_link_libraries(keyboard_axes_test PRIVATE earthsiege2_core)
+  add_test(NAME keyboard_axes COMMAND keyboard_axes_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/keyboard-axes.bin")
+  add_executable(cockpit_test tests/cockpit_test.cpp)
+  target_link_libraries(cockpit_test PRIVATE earthsiege2_core)
+  add_test(NAME cockpit COMMAND cockpit_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/cockpit-gauges.bin")
   add_executable(drop_pod_test tests/drop_pod_test.cpp)
   target_link_libraries(drop_pod_test PRIVATE earthsiege2_core)
   add_test(NAME drop_pods COMMAND drop_pod_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/drop-pods.bin")

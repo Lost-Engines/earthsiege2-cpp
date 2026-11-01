@@ -12,10 +12,11 @@ briefings, the route map, crew assignment, weapon fitting, component repairs,
 chassis construction and the armory are interactive. The original recorded shell
 music, click sounds, AVI presentations and illustrated manual are included.
 
-Launching a mission currently opens an inspection view of the assembled sky,
-terrain, buildings and equipped HERCs. Live simulation, the cockpit and recorded
-demo playback are still being connected. This is a work in progress, not yet a
-playable reconstruction.
+Launching a mission opens a live cockpit. Walking and flying movement, AI,
+weapons, collisions, reinforcements and mission rules run together. The cockpit
+currently displays its original canopy, compass, energy, throttle and shield
+gauges. Other instruments, sound, effects and the return of mission results to
+the campaign remain under development.
 
 ## Build and run
 
@@ -48,16 +49,23 @@ Esc, Space or a mouse click skips a playing movie. Skipping either introduction
 part also skips the remaining part. The Online Manual button opens the bundled
 illustrated manual in the default browser.
 
-An original compiled mission can be inspected with:
+An original compiled mission and its squad can be run directly with:
 
 ```sh
 ./build/earthsiege2 --script /path/to/SCRIPT.DAT --squad /path/to/PLAYER.MEC
 ```
 
-In this inspection mode, WASD moves the camera, Q/E changes height, Shift speeds
-up movement and holding the right mouse button turns the view. Actors retain
-their initial poses; this mode does not yet simulate a battle. Escape returns
-to the shell after a menu launch, or exits a command-line inspection.
+In a live mission, arrows or the keypad drive, J/K turn the torso, I/M tilt it,
+Backspace centres it, keypad 5 stops, and Space fires. W selects the next weapon
+(Alt+W the previous); L toggles linked fire. Enter cycles forward targets,
+apostrophe selects the nearest and semicolon clears selection. R toggles radar.
+P pauses, Q opens mission status and Ctrl+Q asks to exit. In the Razor, the
+movement pair controls roll and pitch; J/K control rudder and keypad +/- throttle.
+
+Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
+Shift speeds up movement and right drag turns the camera. Escape exits inspection.
+Omitting `--squad` also selects inspection, since there is no player to control.
+`--frames` advances one simulation tick per captured frame in live mode.
 
 ## Mission integration
 
@@ -73,8 +81,8 @@ combat ratings and ramming movement. The launch-speed connection matches 24
 original dispatch captures covering
 walkers and flying HERCs. The live mission driver now advances ground and aircraft
 AI, movement, weapons, reinforcements and mission rules together. Five authored
-missions run with both player chassis classes in integration tests. Displaying
-that runtime in the window is the next connection. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
+missions run with both player chassis classes in integration tests. The SDL host
+uses this same driver. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
 
 ## Validation
 
@@ -167,7 +175,8 @@ Projectile checks match 1,484 bullet spawns, 13,653 bullet ticks, 1,517 missile
 spawns and 16,097 missile ticks, with 32,683 ordered sound, collision and blast
 requests. They cover component aiming, homing, manual EO guidance, ECM,
 proximity fuzes, animation and expiry. Hit answers are supplied at the collision
-boundary; moving-world delivery and drawing remain integration work.
+boundary. Moving-world delivery and projectile drawing are exercised separately
+by the mission integration tests.
 
 Shot delivery separately matches 2,052 original object sweeps and 1,024 blast
 sweeps, with 14,972 ordered calls. HERC recipients match 2,048 shield
@@ -242,8 +251,8 @@ intentionally deferred while game integration is under development.
 The mission rule interpreter now joins real actor health to group orders,
 reinforcement triggers and objective state. Native fixtures cover the counter and
 objective decisions; a TRAIN8 integration check follows its reinforcement waves
-and base-defense objective. The SDL mission host remains an inspection view while
-AI, cockpit controls and result accounting are connected. Drop pods now follow
+and base-defense objective. The SDL mission host runs the connected world;
+complete cockpit controls and result accounting remain in progress. Drop pods follow
 their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 
