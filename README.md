@@ -247,3 +247,7 @@ normal handling is unchanged and covered by the contact fixtures.
 
 See [NOTICE.md](NOTICE.md) and
 [assets/README.md](assets/README.md) for resource provenance and attribution.
+
+The joined walking actor also matches 3,440 original movement/control steps
+and 43,344 joint poses across twenty chassis. Its persistent histories cover
+turns, reversals and blocked-step recovery, with controlled contact inputs.

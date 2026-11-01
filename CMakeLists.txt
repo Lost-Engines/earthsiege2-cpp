@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/simulation/walking_actor.cpp
   src/simulation/object_impact.cpp
   src/simulation/beams.cpp
   src/simulation/herc_impact.cpp
@@ -108,6 +109,9 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(walking_actor_test tests/walking_actor_test.cpp)
+  target_link_libraries(walking_actor_test PRIVATE earthsiege2_core)
+  add_test(NAME joined_walking COMMAND walking_actor_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/walking-actor.bin")
   add_executable(object_impact_test tests/object_impact_test.cpp)
   target_link_libraries(object_impact_test PRIVATE earthsiege2_core)
   add_test(NAME object_impact COMMAND object_impact_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/other-impacts.bin")
