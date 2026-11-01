@@ -4,6 +4,7 @@
 #include "render/scene_order.h"
 #include "render/terrain_renderer.h"
 #include "simulation/herc_model.h"
+#include "simulation/model_rig.h"
 #include "simulation/mission_scene.h"
 
 namespace earthsiege2 {
@@ -41,6 +42,7 @@ public:
   ~scene_renderer();
   scene_renderer(scene_renderer const &) = delete;
   auto operator=(scene_renderer const &)->scene_renderer & = delete;
+  auto rigs(mission_scene const &scene) -> std::vector<model_rig>;
   auto colours() const->palette const &;
   auto draw(framebuffer &target, mission_scene const &scene, scene_view const &view)->scene_render_counts;
 };

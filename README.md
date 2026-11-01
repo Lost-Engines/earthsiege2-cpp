@@ -251,3 +251,9 @@ See [NOTICE.md](NOTICE.md) and
 The joined walking actor also matches 3,440 original movement/control steps
 and 43,344 joint poses across twenty chassis. Its persistent histories cover
 turns, reversals and blocked-step recovery, with controlled contact inputs.
+
+Shared simulation/render poses now pass 2,700 original-code movement steps
+(32,400 joint poses) on the captured first-mission terrain, including 21 blocked
+steps. Another 3,360 probes match the original building-footprint consumer.
+Other actors remain static in this capture; damage recipients and presentation
+are boundaries, and the RNG starts from an explicit reset state.

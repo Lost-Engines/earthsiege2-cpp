@@ -1,0 +1,279 @@
+#include "mission_motion.h"
+#include "simulation/avoidance.h"
+#include "simulation/collision_geometry.h"
+#include "simulation/fixed_math.h"
+#include "simulation/model_math.h"
+#include <algorithm>
+#include <numeric>
+#include <tuple>
+namespace earthsiege2 {
+struct mission_motion::body {
+  std::unique_ptr<walking_actor> walking;
+  footstep_state feet;
+};
+mission_motion::mission_motion(resource_store const &resources, mission_scene &s,
+                               std::span<model_rig const> r, motion_effects &e)
+    : scene{s}, rigs{r.begin(), r.end()}, structures{read_structure_types(resources.read("dat/bases.dat"))},
+      effects{e} {
+  if(rigs.size() != scene.actors.size())
+    throw std::runtime_error{"movement rig count differs from scene"};
+  for(size_t id = 0; id < rigs.size(); ++id) {
+    auto const &a = scene.actors[id];
+    auto const &rig = rigs[id];
+    if(!rig.root || !rig.pose)
+      throw std::runtime_error{"incomplete movement rig"};
+    auto b = std::make_unique<body>();
+    bool player = a.kind == actor_kind::herc && a.group == 0 && a.slot == 0;
+    if(player)
+      player_id = id;
+    if(a.kind == actor_kind::herc && rig.profile && !rig.profile->field(78)) {
+      auto const &shape = std::get<shape_part>(rig.root->content);
+      if(!shape.animation)
+        throw std::runtime_error{"walking HERC has no animation"};
+      b->walking = std::make_unique<walking_actor>(*rig.profile, *shape.animation, a.position,
+                                                   vec3<int16_t>{a.pitch, a.roll, a.heading}, player);
+      // The five-byte array ends at the first negative entry.
+      size_t shadows{};
+      while(shadows < 5 && rig.profile->raw[112 + shadows] < 128)
+        ++shadows;
+      b->feet.shadows.resize(shadows);
+    }
+    bodies.push_back(std::move(b));
+  }
+  order.resize(bodies.size());
+  std::iota(order.begin(), order.end(), 0);
+  std::ranges::stable_sort(order, [&](auto a, auto b) {
+    auto key = [&](size_t id) {
+      auto const &v = scene.actors[id];
+      int pool = v.kind == actor_kind::structure ? 1 : v.kind == actor_kind::herc ? 2 : 3;
+      return std::tuple{pool, v.group != 0, v.roster};
+    };
+    return key(a) < key(b);
+  });
+}
+mission_motion::~mission_motion() = default;
+auto mission_motion::walker(size_t id) -> walking_actor * {
+  return bodies.at(id)->walking.get();
+}
+auto mission_motion::walker(size_t id) const -> walking_actor const * {
+  return bodies.at(id)->walking.get();
+}
+auto mission_motion::feet(size_t id) -> footstep_state & {
+  return bodies.at(id)->feet;
+}
+void mission_motion::sync(size_t id) {
+  auto const &s = walker(id)->state();
+  auto &a = scene.actors.at(id);
+  a.position = s.position;
+  a.pitch = s.angles[0];
+  a.roll = s.angles[1];
+  a.heading = s.angles[2];
+}
+auto mission_motion::player_eye() const -> vec3<int32_t> {
+  if(!player_id)
+    return {};
+  auto const id = *player_id;
+  auto const &a = scene.actors[id];
+  auto const &r = rigs[id];
+  auto frame = rotation_transform({a.pitch, a.roll, a.heading});
+  frame.translation = a.position;
+  auto node = model_part_node(*r.root, r.profile->field(10));
+  if(node < 0)
+    return a.position;
+  return transform_point(r.pose->transforms().at(node).translation, frame);
+}
+auto mission_motion::contacts() const -> std::vector<contact_body> {
+  std::vector<contact_body> result;
+  for(auto id : order) {
+    auto const &a = scene.actors[id];
+    contact_body c;
+    c.id = int(id);
+    c.kind = a.kind == actor_kind::herc ? 0 : a.kind == actor_kind::structure ? 1 : 2;
+    c.position = a.position;
+    c.angles = {a.pitch, a.roll, a.heading};
+    c.waiting = a.waiting;
+    c.player = player_id == id;
+    if(auto w = walker(id)) {
+      c.position = w->state().position;
+      c.angles = w->state().angles;
+      c.speed = w->state().speed;
+    }
+    if(rigs[id].profile) {
+      auto const &p = *rigs[id].profile;
+      c.body_radius = c.collision_radius = p.field(110);
+      c.mass = p.field(76);
+      auto node = model_part_node(*rigs[id].root, p.field(10));
+      if(node >= 0)
+        c.eye_height = wrap_word(rigs[id].pose->transforms().at(node).translation[2]);
+    } else if(a.kind == actor_kind::structure) {
+      auto const &t = structures.at(a.type);
+      c.body_radius = t.hit_radius;
+      c.collision_radius = t.threads && (a.condition || t.hulk < 0) ? t.hit_radius : 0;
+    }
+    result.push_back(c);
+  }
+  return result;
+}
+auto mission_motion::volume(size_t id) const -> collision_heightfield const * {
+  auto const &a = scene.actors[id];
+  if(a.kind != actor_kind::structure)
+    return nullptr;
+  auto const &t = structures.at(a.type);
+  if((t.threads && (a.condition || t.hulk < 0)) || (!a.condition && t.hulk < 0 && t.components.size() <= 1))
+    return nullptr;
+  auto const &shape = std::get<shape_part>(rigs[id].root->content);
+  return shape.collision && !shape.collision->cells.empty() ? &*shape.collision : nullptr;
+}
+auto mission_motion::blocked_by_structure(vec3<int32_t> const &point) const -> bool {
+  // This pass intentionally includes structures awaiting deployment, as retail does.
+  for(auto id : order)
+    if(auto grid = volume(id)) {
+      auto const &a = scene.actors[id];
+      vec3<int32_t> relative{wrap_long(int64_t(point[0]) - a.position[0]),
+                             wrap_long(int64_t(point[1]) - a.position[1]), 0};
+      if(fast_distance_2d(relative[0], relative[1]) >= rigs[id].root->header.radius)
+        continue;
+      relative = rotate_vector(relative, inverse_transform(rotation_transform({0, 0, a.heading})));
+      if(grid_height(*grid, relative, 0))
+        return true;
+    }
+  return false;
+}
+auto mission_motion::shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &end) const
+    -> std::optional<int32_t> {
+  std::optional<int32_t> nearest;
+  for(auto id : order)
+    if(auto grid = volume(id)) {
+      auto const &a = scene.actors[id];
+      auto frame = rotation_transform({a.pitch, a.roll, a.heading});
+      frame.translation = a.position;
+      auto inverse = inverse_transform(frame);
+      if(auto hit = grid_ray(*grid, transform_point(start, inverse), transform_point(end, inverse), 0)) {
+        auto p = transform_point(*hit, frame);
+        auto distance =
+            fast_distance_2d(wrap_long(int64_t(p[0]) - start[0]), wrap_long(int64_t(p[1]) - start[1]));
+        nearest = nearest ? std::min(*nearest, distance) : distance;
+      }
+    }
+  return nearest;
+}
+struct mission_motion::callbacks : walking_contacts,
+                                   walk_contact_world,
+                                   footstep_effects,
+                                   gait_effects,
+                                   avoidance_world {
+  mission_motion &m;
+  size_t id;
+  unsigned int difficulty{};
+  std::span<vec2<int32_t> const> firing_line;
+  callbacks(mission_motion &m, size_t id) : m{m}, id{id} {}
+  auto height(vec3<int32_t> const &p) -> int32_t override {
+    return m.scene.ground.height_at(p[0], p[1]);
+  }
+  auto normal(vec3<int32_t> const &p) -> std::optional<vec3<int16_t>> override {
+    return m.scene.ground.normal_at(p[0], p[1]);
+  }
+  auto volume(vec3<int32_t> const &p, int16_t) -> bool override {
+    return m.blocked_by_structure(p);
+  }
+  auto shape(vec3<int32_t> const &a, vec3<int32_t> const &b) -> std::optional<int32_t> override {
+    return m.shape_ray(a, b);
+  }
+  auto terrain(vec3<int32_t> const &a, vec3<int32_t> const &b) -> std::optional<vec3<int32_t>> override {
+    return m.scene.ground.ray(a, b, true);
+  }
+  void bump(int who) override {
+    m.effects.bump(who);
+  }
+  void blast(int who, int16_t damage, vec3<int32_t> const &p, int16_t radius, int owner) override {
+    m.effects.blast(who, damage, p, radius, owner);
+  }
+  void component(int who, int16_t part, int16_t amount) override {
+    m.effects.damage(who, part, amount);
+  }
+  void shake(int value) override {
+    m.effects.shake(id, value);
+  }
+  void sound(int value) override {
+    sound(value, m.walker(id)->state().position);
+  }
+  void sound(int value, vec3<int32_t> const &p) override {
+    m.effects.sound(id, value, p);
+  }
+  void kick() override {
+    m.effects.shake(id, 1);
+  }
+  auto blocked(walking_state &s, model_instance const &) -> bool override {
+    auto objects = m.contacts();
+    auto self = std::ranges::find(objects, int(id), &contact_body::id);
+    slide_state slide{s.sliding, s.slide_velocity, s.saved_position[2], difficulty};
+    auto result = walking_contact(*self, objects, slide, m.scene.random, *this);
+    s.sliding = slide.active;
+    s.slide_velocity = slide.velocity;
+    return result.blocked;
+  }
+  void feet(walking_state &s, model_instance &pose) override {
+    auto const &rig = m.rigs[id];
+    auto eye = m.player_eye();
+    update_footsteps(m.feet(id), *rig.profile, *rig.root, pose.transforms(),
+                     m.walker(id)->controller().playback().state(), s.position, s.angles, eye, s.player,
+                     s.rate, *this);
+  }
+  void spread_damage(int16_t maximum, int16_t odds) override {
+    m.effects.spread_damage(id, maximum, odds);
+  }
+  void avoid(int16_t &turn, int16_t &desired, bool ignore) override {
+    auto const &w = *m.walker(id);
+    auto const &s = w.state();
+    avoidance_state self;
+    self.id = id;
+    self.position = s.position;
+    self.angles = s.angles;
+    self.speed = s.speed;
+    self.bias = s.bias;
+    self.reverse_speed = w.controller().profile().field(2);
+    self.unstick = s.unstick;
+    self.backing = s.backing;
+    self.leader_player = m.scene.actors[id].group == 0;
+    std::vector<avoidance_body> others;
+    for(auto const &c : m.contacts())
+      others.push_back({c.id, c.position, c.collision_radius, c.waiting});
+    steering_command command{turn, desired, 0};
+    avoid_obstacles(self, others, firing_line, command, ignore, *this);
+    turn = command.turn;
+    desired = command.speed;
+  }
+};
+void mission_motion::move(size_t id, int16_t delta, unsigned int difficulty) {
+  auto w = walker(id);
+  if(!w || scene.actors[id].waiting)
+    return;
+  callbacks cb{*this, id};
+  cb.difficulty = difficulty;
+  w->move(*rigs[id].pose, delta, scene.random, cb);
+  sync(id);
+}
+void mission_motion::drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
+                           bool ignore_obstacles, std::span<vec2<int32_t> const> firing_line) {
+  auto w = walker(id);
+  if(!w || scene.actors[id].waiting)
+    return;
+  callbacks cb{*this, id};
+  cb.firing_line = firing_line;
+  auto const &p = w->state().position;
+  context.normal = scene.ground.normal_at(p[0], p[1]);
+  w->drive(turn, desired, delta, context, cb, ignore_obstacles);
+  sync(id);
+}
+void mission_motion::pilot(size_t id, int16_t turn, int16_t axis, int16_t delta, gait_context context,
+                           bool incremental, int16_t direction) {
+  auto w = walker(id);
+  if(!w || scene.actors[id].waiting)
+    return;
+  callbacks cb{*this, id};
+  auto const &p = w->state().position;
+  context.normal = scene.ground.normal_at(p[0], p[1]);
+  w->pilot(turn, axis, delta, context, cb, incremental, direction);
+  sync(id);
+}
+} // namespace earthsiege2

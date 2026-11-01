@@ -27,6 +27,7 @@ class herc_model {
 public:
   herc_model(resource_store const &resources, std::string const &stem, std::string const &bank);
   void equip(std::span<loadout_slot const> slots);
+  auto root() const -> model_part const &;
   auto profile() const->chassis_profile const &;
   auto instance()->model_instance &;
   auto animation() const->animation_list const &;

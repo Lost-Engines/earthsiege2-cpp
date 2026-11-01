@@ -102,6 +102,7 @@ void herc_model::equip(std::span<loadout_slot const> slots) {
   }
 }
 
+auto herc_model::root() const -> model_part const & { return geometry.roots.at(0); }
 auto herc_model::profile() const->chassis_profile const & { return profile_data; }
 auto herc_model::instance()->model_instance & { return pose_state; }
 auto herc_model::animation() const->animation_list const & { return *std::get<shape_part>(geometry.roots[0].content).animation; }

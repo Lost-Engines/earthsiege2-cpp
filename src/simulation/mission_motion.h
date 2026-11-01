@@ -1,0 +1,57 @@
+#pragma once
+#include "simulation/footsteps.h"
+#include "simulation/mission_scene.h"
+#include "simulation/model_rig.h"
+#include "simulation/walk_contacts.h"
+#include "simulation/walking_actor.h"
+#include <memory>
+namespace earthsiege2 {
+class motion_effects {
+public:
+  virtual ~motion_effects() = default;
+  virtual void bump(size_t actor) = 0;
+  virtual void blast(size_t actor, int16_t damage, vec3<int32_t> const &centre, int16_t radius,
+                     int owner) = 0;
+  virtual void damage(size_t actor, int16_t component, int16_t amount) = 0;
+  virtual void spread_damage(size_t actor, int16_t maximum, int16_t odds) = 0;
+  virtual void sound(size_t actor, int id, vec3<int32_t> const &position) = 0;
+  virtual void shake(size_t actor, int value) = 0;
+};
+// Movement and physical contacts for the scene's walkers. The mission driver
+// calls move before AI/control and calls the player's pilot pass after groups.
+class mission_motion {
+  struct body;
+  struct callbacks;
+  mission_scene &scene;
+  std::vector<model_rig> rigs;
+  std::vector<structure_type> structures;
+  std::vector<std::unique_ptr<body>> bodies;
+  std::vector<size_t> order;
+  motion_effects &effects;
+  std::optional<size_t> player_id;
+  void sync(size_t id);
+  auto contacts() const -> std::vector<contact_body>;
+  auto volume(size_t id) const -> collision_heightfield const *;
+
+public:
+  mission_motion(resource_store const &resources, mission_scene &scene, std::span<model_rig const> rigs,
+                 motion_effects &effects);
+  ~mission_motion();
+  mission_motion(mission_motion const &) = delete;
+  auto operator=(mission_motion const &) -> mission_motion & = delete;
+  auto player() const -> std::optional<size_t> {
+    return player_id;
+  }
+  auto walker(size_t id) -> walking_actor *;
+  auto walker(size_t id) const -> walking_actor const *;
+  auto feet(size_t id) -> footstep_state &;
+  auto player_eye() const -> vec3<int32_t>;
+  auto blocked_by_structure(vec3<int32_t> const &point) const -> bool;
+  auto shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &end) const -> std::optional<int32_t>;
+  void move(size_t id, int16_t delta, unsigned int difficulty = 1);
+  void drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
+             bool ignore_obstacles = false, std::span<vec2<int32_t> const> firing_line = {});
+  void pilot(size_t id, int16_t turn, int16_t axis, int16_t delta, gait_context context,
+             bool incremental = true, int16_t direction = 0);
+};
+} // namespace earthsiege2

@@ -1,0 +1,11 @@
+#pragma once
+#include "resources/herc.h"
+#include "simulation/model_instance.h"
+namespace earthsiege2 {
+// The renderer and simulation share one pose. The owning model must outlive it.
+struct model_rig {
+  model_part const *root{};
+  model_instance *pose{};
+  chassis_profile const *profile{};
+};
+} // namespace earthsiege2

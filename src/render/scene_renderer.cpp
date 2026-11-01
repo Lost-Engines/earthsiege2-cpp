@@ -58,6 +58,16 @@ scene_renderer::scene_renderer(resource_store const &r, mission_scene const &sce
 }
 
 scene_renderer::~scene_renderer() = default;
+auto scene_renderer::rigs(mission_scene const &scene) -> std::vector<model_rig> {
+  if(scene.actors.size() != visuals.size()) throw std::runtime_error{"model rig count differs from scene"};
+  std::vector<model_rig> result;
+  for(size_t i = 0; i < visuals.size(); ++i) {
+    auto &v = *visuals[i];
+    if(v.herc) result.push_back({&v.herc->root(), &v.herc->instance(), &v.herc->profile()});
+    else result.push_back({&v.geometry.roots.at(scene.actors[i].root), v.instance.get(), nullptr});
+  }
+  return result;
+}
 auto scene_renderer::colours() const->palette const & { return palette_data; }
 
 auto scene_renderer::objects(mission_scene const &scene)->std::vector<scene_object> {
@@ -92,7 +102,7 @@ auto scene_renderer::objects(mission_scene const &scene)->std::vector<scene_obje
 
 void scene_renderer::draw_actor(framebuffer &target, scene_actor const &actor, size_t id, model_view const &view) {
   auto &v{*visuals.at(id)};
-  auto placement{rotation_transform({0, 0, actor.heading})}; placement.translation = actor.position;
+  auto placement{rotation_transform({actor.pitch, actor.roll, actor.heading})}; placement.translation = actor.position;
   model_environment const environment{palette_data, remap.subspan(fog_bias), sun};
   try {
   if(v.herc) v.herc->draw(object_renderer, target, placement, view, environment);
