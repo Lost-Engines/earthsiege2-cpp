@@ -47,8 +47,7 @@ Complete-world comparisons still require the remaining systems listed below.
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
 - Remaining modal-panel lifecycle and composed original UI frames.
-- Targeting-pod component selection and the
-  remaining cockpit controls.
+- Preferences, remaining developer camera commands and joystick bindings.
 - Remaining cockpit/HUD instruments, sounds and recorded demo playback. The SDL
   loop now drives the live mission; the static camera is available with `--preview`.
 
@@ -582,8 +581,8 @@ Regeneration tools are `export_cpp_hdd_state.py`, `export_cpp_hdd_paint.py` and
 `export_cpp_hdd_markers.py` in the analysis repository. The three repairs to empty
 weapon names and hidden click regions are recorded in the top-level README.
 
-Preferences, external views and complete original cockpit frames remain to be
-connected or compared. A complete battle comparison remains a separate integration check.
+Preferences and complete original cockpit frames remain to be connected or
+compared. A complete battle comparison remains a separate integration check.
 
 
 ## Cockpit power-up and damaged sensors
@@ -653,3 +652,35 @@ When the last eligible part disappears, the original resolver requests component
 The C++ getter returns the object's origin for an invalid index, while retaining
 the original one-frame component flag and subsequent loss of lock. This prevents
 an out-of-bounds read without inventing another target component.
+
+
+## External camera
+
+V opens the outside view and V or Escape returns to the cockpit. Arrow/stick
+axes orbit the selected HERC; holding the trigger changes the vertical axis to
+zoom. Enter and Tab alternate camera and HERC control. N visits squadmates,
+which always retain camera control. Each HERC keeps its own distance, angles
+and rates, including after returning to the cockpit. Hidden cockpit widgets
+reject their keys and clicks while outside. The player's death opens and locks
+the original walker or Razor orbit until the existing death countdown completes.
+
+`view_camera_test` compares 9,216 persistent steering and update states in both
+retail executables, including 9,292 ordered terrain queries. It covers free,
+orbit and chase modes, signed wrapping, pitch/range limits, ground rollback,
+rate damping and all 50 chase-history entries. Terrain heights and normals are
+supplied boundaries; matrix math and interpolation execute in the original.
+The chase path retains the original one-frame interval mismatch. Its all-zero
+history guard returns the newest position instead of looping forever; normal
+entry is gated until 50 frames have elapsed.
+
+Four native caption plans verify the shipped font metrics, viewport band,
+identity labels and control labels. A real-mission test checks input routing,
+squad camera retention, free movement, chase gating and death-camera locking.
+SDL additionally checks eleven keyboard/window interactions, with captures in
+`analysis/cpp/live-external`. These are independent camera and integration
+checks, rather than a complete recorded original battle.
+
+The core also implements free and chase movement. Ctrl+F from outside enters
+free movement; the remaining developer spectator transitions and joystick-only
+chase binding are still integration work. The live camera runs on the same
+fixed simulation steps as the current SDL host.

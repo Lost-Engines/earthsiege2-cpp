@@ -15,6 +15,7 @@ add_library(earthsiege2_core
   src/render/flash_comm.cpp
   src/render/mfd_display.cpp
   src/render/missile_camera.cpp
+  src/render/mission_camera.cpp
   src/render/mfd_status.cpp
   src/resources/paper_doll.cpp
   src/render/gunsight.cpp
@@ -70,6 +71,7 @@ add_library(earthsiege2_core
   src/simulation/herc_policy.cpp
   src/simulation/behaviour.cpp
   src/simulation/sensors.cpp
+  src/simulation/view_camera.cpp
   src/simulation/targeting_pod.cpp
   src/simulation/targeting.cpp
   src/simulation/tactics.cpp
@@ -161,6 +163,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(mission_camera_test tests/mission_camera_test.cpp)
+  target_link_libraries(mission_camera_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_camera COMMAND mission_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/camera-captures")
+  add_executable(view_camera_test tests/view_camera_test.cpp)
+  target_link_libraries(view_camera_test PRIVATE earthsiege2_core)
+  add_test(NAME view_camera COMMAND view_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/external-camera.bin")
   add_executable(pod_highlight_test tests/pod_highlight_test.cpp)
   target_link_libraries(pod_highlight_test PRIVATE earthsiege2_core)
   add_test(NAME pod_highlight COMMAND pod_highlight_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/pod-highlight.bin")

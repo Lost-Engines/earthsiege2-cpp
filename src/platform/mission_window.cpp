@@ -6,6 +6,7 @@
 #include "render/gunsight.h"
 #include "render/heads_down_display.h"
 #include "render/mfd_display.h"
+#include "render/mission_camera.h"
 #include "render/mission_visuals.h"
 #include "render/panel_lifecycle.h"
 #include "render/squad_communications.h"
@@ -168,6 +169,16 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   auto player = world.player();
   auto &h = *world.combat().herc(player);
   bool razor = world.aircraft().flies(player);
+  mission_camera external_camera{scene, world};
+  auto camera_font = read_font(resources.read("hfn/green6x8.hfn"));
+  auto camera_strings = read_string_groups(resources.read("str/strings0.str"));
+  std::vector<std::string> pilot_names;
+  for(auto const &g : read_string_groups(resources.read("str/pilots.str")))
+    for(auto const &n : g)
+      pilot_names.push_back(n.text);
+  binary_reader camera_colours{resources.read("dat/colors.dat")};
+  camera_colours.seek(38);
+  int outside_colour = camera_colours.integer<int16_t>();
   cockpit_renderer cockpit{resources, h.profile().field(80)};
   mission_visuals visuals{resources};
   cockpit_instruments instruments{resources};
@@ -241,11 +252,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   auto draw = [&] {
     int active_view = view_destination >= 0 ? view_destination : cockpit_view;
-    view.projection = cockpit.projection(active_view);
-    view.bounds = cockpit.viewport(active_view);
+    view.attached = player;
+    view.projection = cockpit.projection(active_view == 4 ? 0 : active_view);
+    view.bounds = cockpit.viewport(active_view == 4 ? 0 : active_view);
     view.position = world.camera().translation;
     view.angles = transform_angles(world.camera());
-    if(view.bounds.bottom > 0)
+    if(active_view != 4 && view.bounds.bottom > 0)
       visuals.draw(frame, renderer, scene, world, view);
     else
       frame.clear();
@@ -273,6 +285,34 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   {shield(h.health.shields.front), shield(h.health.shields.rear)}, uint16_t(self.heading),
                   presentation_random);
     hdd.sensor_state(panels.hdd_dark);
+    if(active_view == 4) {
+      auto const &camera = external_camera.current();
+      view.position = camera.position;
+      view.angles = camera.angles;
+      view.projection = {9, 256, 256, {320, 180}};
+      view.bounds = {0, 0, 639, 389};
+      view.attached.reset();
+      frame.clear(uint8_t(outside_colour));
+      visuals.draw(frame, renderer, scene, world, view);
+      colours = renderer.colours();
+      frame.clip({0, 0, 639, 479});
+      frame.fill({0, 390, 639, 479}, uint8_t(outside_colour));
+      std::string name;
+      auto actor = external_camera.viewed();
+      if(actor == player)
+        name = camera_strings.at(17).at(0).text;
+      else if(scene.actors[actor].roster >= 0 && size_t(scene.actors[actor].roster) < squad.size())
+        name = pilot_names.at(squad[scene.actors[actor].roster].pilot);
+      int top = std::min(389 + (479 - 389) / 2 - int(camera_font.height) / 2, 478 - int(camera_font.height));
+      int bottom = top + int(camera_font.height);
+      frame.text(camera_font, camera_strings.at(36).at(0).text + name, 100, bottom);
+      frame.text(camera_font,
+                 camera_strings.at(36).at(1).text +
+                     camera_strings.at(36).at(external_camera.camera_control() ? 2 : 3).text,
+                 430, bottom);
+      return;
+    }
+
     colours = cockpit.draw(frame, renderer.colours(),
                            {int(h.power.pool) * 1024 / 10000, panels.shields[0], panels.shields[1], throttle,
                             int16_t(panels.heading), world.pilot().turret().twist, panels.hud_dark},
@@ -403,6 +443,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   int pressed_widget = -1;
   auto hit_control = [&](std::array<int, 2> p) {
+    if(cockpit_view == 4)
+      return -1;
     if(cockpit_view == 1) {
       int widget = hdd.hit(p);
       return widget >= 0 ? widget + 200 : -1;
@@ -510,6 +552,36 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         continue;
       auto key = event.key.keysym.sym;
       bool alt = event.key.keysym.mod & KMOD_ALT, ctrl = event.key.keysym.mod & KMOD_CTRL;
+      if(!alt && !ctrl && key == SDLK_v) {
+        if(!external_camera.locked())
+          queue_view(cockpit_view == 4 ? 3 : 2);
+        continue;
+      }
+      if(cockpit_view == 4) {
+        if(key == SDLK_ESCAPE && !alt && !ctrl) {
+          if(!external_camera.locked())
+            queue_view(3);
+          continue;
+        }
+        if(!alt && !ctrl && (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_TAB)) {
+          external_camera.toggle_control();
+          continue;
+        }
+        if(key == SDLK_n && !alt && !ctrl) {
+          external_camera.next();
+          continue;
+        }
+        if(key == SDLK_f && ctrl && !alt) {
+          external_camera.free();
+          continue;
+        }
+        // The original hides the widget tree outside: these bindings do not
+        // reach weapon rows, displays, scan controls or the targeting pod.
+        if((key >= SDLK_F1 && key <= SDLK_F11) || (key >= SDLK_0 && key <= SDLK_9) || key == SDLK_r ||
+           key == SDLK_SEMICOLON || key == SDLK_d || key == SDLK_l || key == SDLK_BACKQUOTE ||
+           (alt && key != SDLK_w))
+          continue;
+      }
       if(key >= SDLK_F1 && key <= SDLK_F6 && !alt && !ctrl) {
         mfd.set_mode(key - SDLK_F1);
         if(cockpit_view == 1)
@@ -628,7 +700,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
             continue;
         }
       }
-      if(!ctrl && cockpit_view != 1) {
+      if(!ctrl && cockpit_view != 1 && cockpit_view != 4) {
         int row = -1;
         switch(key) {
         case SDLK_a:
@@ -755,6 +827,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       auto controls = cockpit_view == 1
                           ? pilot_controls{}
                           : held_controls(SDL_GetKeyboardState(nullptr), razor, world.missile_driving());
+      if(external_camera.camera_control())
+        controls = held_controls(SDL_GetKeyboardState(nullptr), false, false);
+      external_camera.input(controls);
       controls.stop = std::exchange(stop, false);
       controls.centre = std::exchange(centre, false);
       accumulator -= 40;
@@ -762,6 +837,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         result.ended = true;
         result.status = world.final_status;
       }
+      if(h.health.destroyed && !world.timing.frozen && !external_camera.locked()) {
+        external_camera.death(razor);
+        cockpit_view = 4;
+        view_destination = view_command = -1;
+      }
+      external_camera.tick(81);
       auto coarse = uint32_t(world.elapsed()) >> 5;
       for(auto const &event : world.take_events()) {
         messages.handle(event, coarse);
@@ -783,6 +864,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       radio.update(coarse, world.combat());
     }
     draw();
+    if(view_destination >= 0 && (view_destination == 4 || cockpit_view == 4)) {
+      cockpit_view = view_destination;
+      view_destination = view_command = -1;
+      view_cooldown = 2;
+    }
     if(view_destination >= 0) {
       auto origin = cockpit.layout().views[cockpit_view].origin;
       auto dest = cockpit.layout().views[view_destination].origin;
@@ -815,7 +901,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       --view_cooldown;
     else if(view_command >= 0) {
       transition_source = frame;
-      view_destination = view_command == 0   ? 1
+      if(view_command == 2)
+        external_camera.enter();
+      if(view_command == 3)
+        external_camera.leave();
+      view_destination = view_command == 2   ? 4
+                         : view_command == 3 ? 0
+                         : view_command == 0 ? 1
                          : view_command == 1 ? 0
                          : view_command == 4 ? 2
                          : view_command == 5 ? 3

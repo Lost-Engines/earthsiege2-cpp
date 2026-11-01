@@ -329,6 +329,14 @@ and missing-part rules are covered by 8,192 cross-build state observations and
 7,560 native display plans. Automatic turret tracking keeps its separate aim
 point. Details and test boundaries are in [MISSION_RUNTIME.md](docs/MISSION_RUNTIME.md).
 
+Outside views now use the original fixed-point camera. V opens the view, arrows
+orbit, Space plus Up/Down zooms, Enter or Tab swaps camera/HERC control, and N
+visits the squad. V or Escape returns inside. Camera angles and distance are
+retained separately for each squadmate. The walker and Razor death cameras
+are connected. Native tests cover 9,216 camera updates in both retail builds.
+Joystick chase selection and the remaining developer spectator bindings still
+need connecting.
+
 ## Deliberate fixes
 
 An exhausted Targeting Pod component list uses the target's origin for its
