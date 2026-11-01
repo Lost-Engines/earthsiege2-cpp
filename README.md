@@ -76,11 +76,18 @@ cycles the three groups, W and Alt+W cycle their weapons, and L links matching
 paired weapons. T toggles automatic turret tracking. Brackets adjust shield
 allocation, and plus/minus adjust weapon power. Alt+R cycles scanner range;
 R changes passive/active radar. The corresponding console and scanner buttons
-also accept clicks. F1 shows player/squad status, F3 shows the rotating navigation map, F4 restores the scanner, and
-F5 shows the selected target. SELECT cycles the F1 roster or the F5 targets.
+also accept clicks. F1 shows player/squad status, F2 opens Flash Comm, F3 shows
+the rotating navigation map, F4 restores the scanner, and F5 shows the selected
+target. SELECT cycles the F1 roster or the F5 targets.
 Status pages include the original damage diagrams, condition labels and
 selection scramble. Left clicks activate on release over the pressed control;
-releasing outside cancels. Right clicks act on the release position. Flash comm,
+releasing outside cancels. Right clicks act on the release position.
+
+In Flash Comm, click an order or select it with A/G/H/O/C/E/F. Comma and period
+move through the list; X or XMIT sends it. Double-clicking an order also sends it.
+Alt plus its letter sends an order from other screens. SCAN/EMCON and
+FIRE AT WILL/HOLD FIRE change after an accepted transmission. Squad members
+apply these orders and produce the original reply events. Pilot communications,
 missile camera, heads-down controls and external views remain in progress.
 
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
@@ -305,6 +312,10 @@ their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 
 ## Deliberate fixes
+
+The original JOIN ON ME broadcast ranks recipients using an uninitialized stack
+value. Here each eligible recipient starts with a neutral score, so distance
+determines the order. Other broadcasts keep their original state-based ranking.
 
 Target-box sizing uses a one-unit divisor if the target and player have identical
 horizontal coordinates. The original divides by zero in that case. The normal

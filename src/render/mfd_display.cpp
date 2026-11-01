@@ -19,6 +19,9 @@ mfd_display::mfd_display(resource_store const &r, mission_script const &script, 
       fonts{read_font(r.read("hfn/white.hfn")), read_font(r.read("hfn/red.hfn")),
             read_font(r.read("hfn/cpgreen.hfn")), read_font(r.read("hfn/cpblue.hfn"))},
       strings{read_string_groups(r.read("str/strings0.str"))}, player{self} {
+  comm_plates = read_bitmaps(r.read("hba/mfd.hba"));
+  comm_yellow = read_font(r.read("hfn/cpylw.hfn"));
+  comm_off = read_font(r.read("hfn/cpoff.hfn"));
   map_bounds = mission_map_bounds(script);
   terrain_map = build_navigation_map(scene.ground, map_bounds);
   binary_reader colours{r.read("dat/colors.dat")};
@@ -91,7 +94,7 @@ auto mfd_display::read_subject(int id, mission_scene const &scene, mission_comba
   return s;
 }
 void mfd_display::set_mode(int value) {
-  if(value != 0 && value != 2 && value != 3 && value != 4)
+  if(value < 0 || value > 4)
     return; // Other pages are connected separately.
   if(value != selected_mode) {
     selected_mode = value;
@@ -128,6 +131,33 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
     frame.fill({centre[0] - 2, centre[1], centre[0] + 2, centre[1]}, logical[16]);
     frame.fill({centre[0], centre[1] - 2, centre[0], centre[1] + 2}, logical[16]);
     frame.clip(previous_clip);
+    return;
+  }
+  if(selected_mode == 1) {
+    instruments.draw_mfd_chrome(frame, layout, selected_mode, pressed);
+    auto r = layout.rect(952);
+    vec2<int> o{r.left + 36, r.top};
+    auto saved = frame.clip();
+    frame.clip({o[0], o[1], r.right, r.bottom});
+    for(auto const &c : comm.paint(strings.at(0), pressed == 10)) {
+      if(c[0] == 0)
+        frame.fill(shifted({c[2], c[3], c[4], c[5]}, o), uint8_t(c[1]));
+      else if(c[0] == 2)
+        frame.image(comm_plates.at(c[1]), o[0] + c[2], o[1] + c[3], true);
+      else {
+        auto const &face = c[2] == 4 ? comm_off : c[2] == 2 ? comm_yellow : fonts[2];
+        auto const &text = strings[0].at(c[3]).text;
+        auto area = shifted({10, 28 + c[1] * 14, 190, 42 + c[1] * 14}, o);
+        cockpit_label(frame, face, text, area, 1);
+        if(c[4] >= 0 && size_t(c[4]) < text.size()) {
+          int x = area.left + face.text_width(std::string_view(text).substr(0, c[4]));
+          int y = area.top + ((area.bottom - area.top) >> 1) + (face.ink_height >> 1) + 1 - face.ink_height;
+          auto const &hotkey = (comm.flags[c[1]] & 1) ? comm_off : fonts[1];
+          frame.text(hotkey, std::string_view(text).substr(c[4], 1), x, y + hotkey.baseline);
+        }
+      }
+    }
+    frame.clip(saved);
     return;
   }
   size_t index = selected_mode == 4;

@@ -147,6 +147,8 @@ auto cockpit_instruments::mfd_button(cockpit_layout const &layout, int x, int y,
       return i;
   if((mode == 0 || mode == 4) && relative({50, 2, 95, 11}, o).contains(x, y))
     return 7;
+  if(mode == 1 && relative({50, 2, 95, 11}, o).contains(x, y))
+    return 10;
   if(mode == 3)
     return scanner_button(layout, x, y);
   return -1;
@@ -162,10 +164,11 @@ void cockpit_instruments::draw_mfd_chrome(framebuffer &frame, cockpit_layout con
     cockpit_label(frame, i == mode ? dark : white, "F" + std::to_string(i + 1), r);
   }
   cockpit_label(frame, white, caption(5, mode), relative({4, 0, 40, 9}, o), 1);
-  if(mode == 0 || mode == 4) {
+  if(mode == 0 || mode == 1 || mode == 4) {
+    int button = mode == 1 ? 10 : 7;
     auto r = relative({50, 2, 95, 11}, o);
-    frame.image(mfd.at(pressed == 7 ? 6 : 5), r.left, r.top, true);
-    cockpit_label(frame, pressed == 7 ? dark : white, caption(5, 7), r);
+    frame.image(mfd.at(pressed == button ? 6 : 5), r.left, r.top, true);
+    cockpit_label(frame, pressed == button ? dark : white, caption(5, button), r);
   }
 }
 void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const &layout, int16_t twist,

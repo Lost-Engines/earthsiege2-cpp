@@ -7,6 +7,7 @@ find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/resources/cockpit.cpp
   src/render/navigation_map.cpp
+  src/render/flash_comm.cpp
   src/render/mfd_display.cpp
   src/render/mfd_status.cpp
   src/resources/paper_doll.cpp
@@ -15,6 +16,7 @@ add_library(earthsiege2_core
   src/render/cockpit_renderer.cpp
   src/render/cockpit_instruments.cpp
   src/render/ui_primitives.cpp
+  src/simulation/squad_commands.cpp
   src/simulation/fire_chain.cpp
   src/resources/effects.cpp
   src/render/effect_lighting.cpp
@@ -180,6 +182,12 @@ if(BUILD_TESTING)
   add_executable(keyboard_axes_test tests/keyboard_axes_test.cpp)
   target_link_libraries(keyboard_axes_test PRIVATE earthsiege2_core)
   add_test(NAME keyboard_axes COMMAND keyboard_axes_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/keyboard-axes.bin")
+  add_executable(flash_comm_test tests/flash_comm_test.cpp)
+  target_link_libraries(flash_comm_test PRIVATE earthsiege2_core)
+  add_test(NAME flash_comm COMMAND flash_comm_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/flash-comm.bin" "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(squad_commands_test tests/squad_commands_test.cpp)
+  target_link_libraries(squad_commands_test PRIVATE earthsiege2_core)
+  add_test(NAME squad_commands COMMAND squad_commands_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/squad-commands.bin")
   add_executable(navigation_map_test tests/navigation_map_test.cpp)
   target_link_libraries(navigation_map_test PRIVATE earthsiege2_core)
   add_test(NAME navigation_map COMMAND navigation_map_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/navigation-map.bin")

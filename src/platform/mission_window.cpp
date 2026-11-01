@@ -262,10 +262,29 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     for(int i = 0; i < 3; ++i)
       if(cockpit.layout().rect(484 + 16 * i).contains(p[0], p[1]))
         return 32 + i;
+    if(mfd.mode() == 1) {
+      auto panel = cockpit.layout().rect(952);
+      int row = flash_comm::hit(p[0] - panel.left - 36, p[1] - panel.top);
+      if(row >= 0)
+        return 100 + row;
+    }
     int button = instruments.mfd_button(cockpit.layout(), p[0], p[1], mfd.mode());
     return button >= 0 ? 64 + button : -1;
   };
-  auto click_control = [&](int widget, bool right) {
+  auto transmit = [&] {
+    bool accepted = world.ai().broadcast_command(int16_t(mfd.comm.verb(mfd.comm.row)));
+    mfd.comm.transmitted(accepted);
+  };
+  auto click_control = [&](int widget, bool right, bool twice = false) {
+    if(widget >= 100) {
+      int row = widget - 100;
+      if(twice && row == mfd.comm.selected) {
+        mfd.comm.row = row;
+        transmit();
+      } else
+        mfd.comm.selected = row;
+      return;
+    }
     if(widget < 32) {
       h.select_row(widget, right);
       return;
@@ -287,6 +306,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         choose_target();
       mfd.select();
     }
+    if(button == 10 && !twice)
+      transmit();
     if(button == 8)
       instruments.scanner.range_index = (instruments.scanner.range_index + 1) % 3;
     if(button == 9)
@@ -310,13 +331,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
         pressed_widget = hit_control(display.pointer_position());
-        mfd_pressed = pressed_widget >= 64 ? pressed_widget - 64 : -1;
+        mfd_pressed = pressed_widget >= 64 && pressed_widget < 100 ? pressed_widget - 64 : -1;
       }
       if(event.type == SDL_MOUSEBUTTONUP) {
         int released = hit_control(display.pointer_position());
         bool right = event.button.button == SDL_BUTTON_RIGHT;
         if(released >= 0 && (right || (event.button.button == SDL_BUTTON_LEFT && released == pressed_widget)))
-          click_control(released, right);
+          click_control(released, right, event.button.clicks >= 2);
         pressed_widget = -1;
         mfd_pressed = -1;
       }
@@ -327,6 +348,53 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       if(key >= SDLK_F1 && key <= SDLK_F6 && !alt && !ctrl) {
         mfd.set_mode(key - SDLK_F1);
         continue;
+      }
+      if(!ctrl) {
+        int row = -1;
+        switch(key) {
+        case SDLK_a:
+          row = 0;
+          break;
+        case SDLK_g:
+          row = 1;
+          break;
+        case SDLK_h:
+          row = 2;
+          break;
+        case SDLK_o:
+          row = 3;
+          break;
+        case SDLK_c:
+        case SDLK_e:
+          row = 4;
+          break;
+        case SDLK_f:
+          row = 5;
+          break;
+        }
+        if(row >= 0 && (alt || mfd.mode() == 1)) {
+          if(alt) {
+            mfd.comm.row = row;
+            int verb = mfd.comm.verb(row);
+            if((key != SDLK_c || verb == 4) && (key != SDLK_e || verb == 7))
+              transmit();
+          }
+          if(mfd.mode() == 1)
+            mfd.comm.selected = row;
+          continue;
+        }
+        if(!alt && mfd.mode() == 1 && (key == SDLK_COMMA || key == SDLK_PERIOD)) {
+          mfd.comm.step(key == SDLK_COMMA ? -1 : 1);
+          continue;
+        }
+        if(!alt && mfd.mode() == 1 && key == SDLK_x) {
+          transmit();
+          continue;
+        }
+        if(!alt && (mfd.mode() == 0 || mfd.mode() == 4) && key == SDLK_d) {
+          click_control(71, false);
+          continue;
+        }
       }
       if(key == SDLK_p && !alt && !ctrl) {
         modal(0);

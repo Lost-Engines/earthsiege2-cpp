@@ -1,7 +1,7 @@
 #pragma once
-#include "simulation/herc_policy.h"
 #include "simulation/mission_ordnance.h"
 #include "simulation/mission_rules.h"
+#include "simulation/squad_commands.h"
 #include "simulation/tactics.h"
 #include "simulation/torso.h"
 namespace earthsiege2 {
@@ -12,16 +12,16 @@ struct herc_ai_scratch {
   bool flee_left{}, skirt_started{}, skirt_left{}, ram_phase{};
   int16_t skirt_saved{-1}, skirt_los{}, ram_timer{};
 };
-struct mission_herc_state {
+struct mission_herc_state : squad_command_state {
   herc_policy_state policy;
   herc_ai_scratch scratch;
   std::unique_ptr<torso_controller> torso;
-  vec3<int32_t> destination{}, skirt_point{};
-  bool fire_at_will{}, radar_order{}, suppress_think{}, selection_suppressed{}, blocked{}, bumped{};
-  int16_t cruise{}, required_tier{}, damage_window{};
-  int guard_target{-1}, latched_weapon{-1};
+  vec3<int32_t> skirt_point{};
+  bool radar_order{}, suppress_think{}, selection_suppressed{}, blocked{}, bumped{};
+  int16_t cruise{}, damage_window{};
+  int latched_weapon{-1};
 };
-class mission_herc_ai : private herc_policy_world {
+class mission_herc_ai : private squad_command_world {
   mission_scene &scene;
   mission_combat &combat;
   mission_motion &motion;
@@ -45,6 +45,11 @@ class mission_herc_ai : private herc_policy_world {
     return states.at(id).policy;
   }
   auto health(size_t id) const -> policy_health override;
+  auto squad_state(size_t id) -> squad_command_state & override {
+    return states.at(id);
+  }
+  auto guarded_unit(size_t id) -> int override;
+  auto player_selection() const -> int override;
   void select(size_t id, int target) override;
   void ordered(size_t id, int target) override;
   auto acquire(size_t id, int16_t mask, int16_t cone) -> int override;
@@ -88,6 +93,8 @@ public:
   auto state(size_t id) const -> mission_herc_state const & {
     return states.at(id);
   }
+  auto send_command(size_t recipient, squad_command const &order, int prior_reply = 0) -> bool;
+  auto broadcast_command(int16_t verb) -> bool;
   void settings(int level);
   void install(size_t id, herc_state state) override;
   void initial(size_t id) override;

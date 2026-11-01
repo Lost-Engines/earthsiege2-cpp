@@ -39,6 +39,27 @@ mission_herc_ai::mission_herc_ai(resource_store const &resources, mission_script
     install(id, h->health.state);
   }
 }
+auto mission_herc_ai::guarded_unit(size_t id) -> int {
+  return rules.order_target(scene.actors.at(id).group);
+}
+auto mission_herc_ai::player_selection() const -> int {
+  return combat.player() ? combat.unit(*combat.player()).target : -1;
+}
+auto mission_herc_ai::send_command(size_t recipient, squad_command const &order, int prior_reply) -> bool {
+  if(!combat.herc(recipient) || combat.unit(recipient).destroyed || recipient == order.issuer)
+    return false;
+  pull(recipient);
+  bool accepted = receive_squad_command(recipient, order, prior_reply, *this);
+  publish(recipient);
+  return accepted;
+}
+auto mission_herc_ai::broadcast_command(int16_t verb) -> bool {
+  if(!combat.player())
+    return false;
+  squad_command order{.verb = verb, .issuer = *combat.player()};
+  return broadcast_squad_command(members(order.issuer), order, *this,
+                                 [&](size_t id, int prior) { return send_command(id, order, prior); });
+}
 void mission_herc_ai::settings(int level) {
   if(level < 0 || level > 3)
     throw std::runtime_error{"AI difficulty outside 0..3"};

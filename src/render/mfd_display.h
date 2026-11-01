@@ -1,5 +1,6 @@
 #pragma once
 #include "render/cockpit_instruments.h"
+#include "render/flash_comm.h"
 #include "render/mfd_status.h"
 #include "render/navigation_map.h"
 #include <map>
@@ -25,6 +26,8 @@ class mfd_display {
   size_t roster_cursor{}, player;
   rectangle map_bounds;
   bitmap terrain_map;
+  std::vector<bitmap> comm_plates;
+  font comm_yellow, comm_off;
   int selected_mode{3};
   bool changed{true};
   uint32_t refresh{};
@@ -35,6 +38,7 @@ class mfd_display {
   auto diagram(std::string const &stem) -> diagram_asset const &;
 
 public:
+  flash_comm comm;
   mfd_display(resource_store const &resources, mission_script const &script, mission_scene const &scene,
               std::span<squad_member const> squad, size_t player);
   auto mode() const -> int {

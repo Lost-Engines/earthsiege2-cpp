@@ -108,7 +108,7 @@ was incorrect; it is the rating-valid flag.
 
 The scanner activation flag also remains separate from the radar visibility
 flag. Patrol loops close by repeating a waypoint reference, not simply by
-repeating its coordinates. Player firing-line avoidance and squad-console commands remain to be connected.
+repeating its coordinates. Player firing-line avoidance remains to be connected. Squad commands are described below.
 Turbo-pod use is connected, as described below.
 
 ## Live mission driver and aircraft
@@ -380,8 +380,8 @@ all 21 real diagrams, 1,024 retention steps, 2,048 complete component-readout
 arrays, 1,024 scramble updates and 128 full pixel recolouring walks. The original
 v1.1 painter executes; object records, damage-query virtuals and final draw/label
 sinks are explicit boundaries. These are not whole original cockpit captures.
-`mfd_live_test` draws 190 target pages from four compiled missions, exercising 37
-distinct resource bindings. The SDL check covers F1, F5 and SELECT hold/cancel.
+`mfd_live_test` draws the target pages from four compiled missions, exercising
+37 distinct resource bindings and a four-member player squad. The SDL check covers F1, F5 and SELECT hold/cancel.
 Component selection/highlighting through the targeting pod, the other MFD/HDD
 pages and startup/dropout sequencing remain to be connected.
 
@@ -403,3 +403,25 @@ The source builder admits last-column linear wrapping and reads one row past its
 allocation on the top edge. The 122-compilation audit reaches the latter only in
 C2_08 and C3_09. Out-of-allocation samples use transparent zero rather than heap
 contents. This small rendering repair is documented in the README.
+
+
+## Flash Comm and squad orders
+
+F2 now paints the original six-order panel, hotkeys, selection outline and XMIT
+feedback. Mouse selection, double-click transmission, keyboard navigation and
+Alt shortcuts call the live squad receiver. Replies enter the existing gameplay
+event stream; message presentation and speech are the next integration step.
+
+The receiver preserves refusal conditions, tactical-state changes, radar and
+fire latches, target selection, guard destinations and reply suppression. The
+broadcaster ranks available squadmates and stops after the first acceptance for
+ATTACK MY TARGET and HELP ME. Even a refused repeated GUARD, PATROL or GOTO
+request updates its stored destination, matching the original.
+
+`squad_commands_test` compares 4,096 original receiver cases and 2,048 broadcast
+sequences. Acquisition and state-entry callbacks are controlled boundaries in
+these captures. `flash_comm_test` checks 1,024 verb/toggle cases and 256 native
+paint plans. The live test applies radar, fire, movement and join orders to a
+four-member squad. The SDL check selects F2, sends SCAN and EMCON, and verifies
+XMIT press/release feedback. JOIN ON ME's undefined ranking value is repaired as
+described in the README.
