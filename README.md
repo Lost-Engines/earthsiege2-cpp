@@ -82,6 +82,12 @@ briefings and PLAYER.MEC. Another 33 original save restorations check stock orde
 and stale tails; eight exports cover sparse loadouts and all squad sizes. All
 420 campaign decision cases and 11,264 promotion results match the original
 shell. The three replay squads also round-trip without adding an unlock trailer.
+Post-mission accounting matches 80 complete original debriefs and their final
+random states, including repairs, salvage, construction, pilot losses and campaign
+endings. Two consecutive fifty-mission histories match every compiled mission
+and resulting save. These histories supply battle results explicitly. Another
+36 launch comparisons cover all practice missions, all chassis and difficulties,
+day/night and ammo/damage choices, and the three instant-action missions.
 
 The fixtures are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses

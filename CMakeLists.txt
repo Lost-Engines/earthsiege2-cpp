@@ -6,6 +6,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/campaign/career.cpp
+  src/campaign/economy.cpp
+  src/campaign/debrief.cpp
+  src/campaign/practice.cpp
   src/resources/save_game.cpp
   src/resources/campaign_catalog.cpp
   src/render/bitmap_raster.cpp
@@ -53,6 +56,12 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(campaign_journey_test tests/campaign_journey_test.cpp)
+  target_link_libraries(campaign_journey_test PRIVATE earthsiege2_core)
+  add_test(NAME campaign_journeys COMMAND campaign_journey_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/campaign-journeys.bin")
+  add_executable(debrief_test tests/debrief_test.cpp)
+  target_link_libraries(debrief_test PRIVATE earthsiege2_core)
+  add_test(NAME debrief_accounting COMMAND debrief_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/debrief-accounting.bin")
   add_executable(campaign_rules_test tests/campaign_rules_test.cpp)
   target_link_libraries(campaign_rules_test PRIVATE earthsiege2_core)
   add_test(NAME campaign_rules COMMAND campaign_rules_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/campaign-rules.bin")
