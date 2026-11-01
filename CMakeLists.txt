@@ -6,6 +6,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/resources/replay.cpp
+  src/simulation/walk_contacts.cpp
+  src/simulation/footsteps.cpp
   src/simulation/walking.cpp
   src/simulation/locomotion.cpp
   src/simulation/device_input.cpp
@@ -83,6 +85,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(contacts_test tests/contacts_test.cpp)
+  target_link_libraries(contacts_test PRIVATE earthsiege2_core)
+  add_test(NAME walking_contacts COMMAND contacts_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/contacts.bin")
+  add_executable(feet_test tests/feet_test.cpp)
+  target_link_libraries(feet_test PRIVATE earthsiege2_core)
+  add_test(NAME footsteps COMMAND feet_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/feet.bin")
   add_executable(walking_test tests/walking_test.cpp)
   target_link_libraries(walking_test PRIVATE earthsiege2_core)
   add_test(NAME walking_recovery COMMAND walking_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/walking.bin")

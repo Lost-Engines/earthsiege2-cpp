@@ -82,7 +82,10 @@ chassis profiles. Complete root motion and blocked-step recovery match 3,200
 original snapshots, including every joint pose, collision call and random state.
 Acceleration uses the original per-update steps; animation integrates elapsed
 time. Terrain-contact answers are controlled in the recovery fixtures, so these
-checks do not yet cover a moving HERC in a complete world.
+checks do not yet cover a moving HERC in a complete world. Contact responses
+separately match 1,536 original cases covering object order, collision momentum,
+sliding and landing damage. Footstep and shadow handling match 3,200 cases,
+including 4,640 shadow placements, 367 sounds and 516 cockpit kicks.
 
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
@@ -173,6 +176,10 @@ original continues seven entries into adjacent executable data; no supplied
 mission writes those seven flags. The native comparison covers those inputs
 and verifies that they are safely ignored here. See the analysis's
 `docs/CAMPAIGN.md` for the original defect and its scope.
+
+A player stepping onto ground with no surface normal is blocked. The original
+can dereference a null normal while attempting to slide off-map. Valid terrain
+normal handling is unchanged and covered by the contact fixtures.
 
 See [NOTICE.md](NOTICE.md) and
 [assets/README.md](assets/README.md) for resource provenance and attribution.
