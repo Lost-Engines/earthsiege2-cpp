@@ -130,7 +130,9 @@ public:
   auto tick_systems(size_t id, int16_t delta, int32_t clock) -> std::vector<shot_request>;
   void airframe_contact(size_t actor, int16_t component, vec3<int32_t> const &position, int16_t armour,
                         int16_t shield);
-  void tick_building(size_t id, int16_t delta, int detail = 2);
+  void tick_building(size_t id, int16_t delta, int detail = 2, bool idle = true);
+  void seek_building(size_t id, int sequence, uint16_t fraction);
+  void pose_building(size_t id);
   auto ray(projectile_ray shot, int excluded = -1) -> int32_t;
   auto explosion(vec3<int32_t> const &position, int32_t radius, int16_t damage, int owner, int excluded = -1)
       -> bool;

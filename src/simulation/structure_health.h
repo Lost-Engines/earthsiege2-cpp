@@ -30,5 +30,5 @@ void damage_structure(structure_health &state, structure_type const &type, int16
                       int owner, random_state &random, structure_effects &effects);
 void tick_structure(structure_health &state, structure_type const &type, std::span<uint16_t> cells,
                     std::span<uint16_t const> cell_counts, vec3<int16_t> const &angles, int16_t delta,
-                    int detail, random_state &random, structure_effects &effects);
+                    int detail, random_state &random, structure_effects &effects, bool idle = true);
 } // namespace earthsiege2

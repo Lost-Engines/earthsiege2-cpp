@@ -30,6 +30,7 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
   rules_ = std::make_unique<mission_rules>(r, script, s, *combat_, *motion_, flags,
                                            static_cast<mission_rule_events &>(*this));
   ordnance_ = std::make_unique<mission_ordnance>(r, s, *combat_, static_cast<combat_events &>(*this));
+  buildings_ = std::make_unique<mission_structures>(r, s, *combat_, *motion_, *rules_, *ordnance_);
   pods_ = std::make_unique<mission_drop_pods>(r, s, *combat_, *rules_, static_cast<combat_events &>(*this));
   hercs_ = std::make_unique<mission_herc_ai>(r, script, s, *combat_, *motion_, *rules_, *ordnance_,
                                              static_cast<combat_events &>(*this));
@@ -38,6 +39,13 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
   effects_->carrier_velocity = [this](size_t id) {
     auto &v = aircraft_->state(id);
     return v.flight ? v.flight->state().world : vec3<int32_t>{};
+  };
+  buildings_->target_speed = [this](size_t id) {
+    auto &v = aircraft_->state(id);
+    if(v.flight)
+      return wrap_word(v.flight->state().body[1]);
+    auto w = motion_->walker(id);
+    return w ? world_travel_speed(w->state().speed, false) : int16_t{};
   };
   hercs_->flying_move = [this](size_t id, int16_t dt) { aircraft_->move(id, dt); };
   pilot_ = std::make_unique<mission_pilot>(s, *motion_, player(), rigs[player()], *combat_->herc(player()));
@@ -148,7 +156,7 @@ auto mission_runtime::group_of(actor_pool, size_t id) const -> size_t {
   return scene.actors.at(id).group;
 }
 void mission_runtime::structure(size_t id) {
-  combat_->tick_building(id, timing.delta);
+  buildings_->tick(id, timing.delta);
 }
 void mission_runtime::deploy(size_t g) {
   rules_->tick_deployment(g);

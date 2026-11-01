@@ -17,7 +17,8 @@ mission_rules::mission_rules(resource_store const &resources, mission_script con
       actions(script.table(mission_block::actions).size()), group_states(scene.groups.size()),
       objective_states(script.table(mission_block::objectives).size()),
       herc_formations{read_mobile_formations(resources.read("dat/mforms.dat"), false)},
-      flyer_formations{read_mobile_formations(resources.read("dat/fforms.dat"), true)} {
+      flyer_formations{read_mobile_formations(resources.read("dat/fforms.dat"), true)},
+      base_formations{read_base_formations(resources.read("dat/bforms.dat"))} {
   for(auto const &t : script.table(mission_block::timers))
     timers.push_back(wrap_long(int64_t(t.at(1)) * 2048));
   for(size_t i = 0; i < 3; ++i)
@@ -125,8 +126,12 @@ auto mission_rules::route_completed(size_t g, int ref) const -> bool {
 auto mission_rules::formation_offset(size_t id) const -> vec3<int32_t> {
   auto const &a = scene.actors.at(id);
   auto const &g = scene.groups.at(a.group);
-  if(!a.slot || g.formation < 0 || a.kind == actor_kind::structure)
+  if(!a.slot || g.formation < 0)
     return {};
+  if(a.kind == actor_kind::structure) {
+    auto const &member = base_formations.at(g.formation).members.at(a.slot - 1);
+    return {member.x, member.y, 0};
+  }
   return (a.kind == actor_kind::flyer ? flyer_formations : herc_formations).at(g.formation).at(a.slot - 1);
 }
 auto mission_rules::neutralised(size_t id) const -> bool {

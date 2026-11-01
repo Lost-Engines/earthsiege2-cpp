@@ -1,6 +1,7 @@
 #pragma once
 #include "resources/model.h"
 #include "simulation/random_state.h"
+#include <functional>
 namespace earthsiege2 {
 struct contact_body {
   int id{};
@@ -31,6 +32,9 @@ public:
   virtual void shake(int value) = 0;
   virtual void sound(int id) = 0;
 };
+auto vehicle_contact(contact_body const &self, std::span<contact_body const> others,
+                     std::function<void(int)> const &bump,
+                     std::function<bool(vec3<int32_t> const &, int16_t)> const &volume) -> bool;
 auto walking_contact(contact_body const &self, std::span<contact_body const> others, slide_state &slide,
                      random_state &random, walk_contact_world &world) -> walk_contact_result;
 } // namespace earthsiege2

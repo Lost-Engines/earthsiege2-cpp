@@ -144,20 +144,30 @@ auto mission_motion::volume(size_t id) const -> collision_heightfield const * {
   auto const &shape = std::get<shape_part>(rigs[id].root->content);
   return shape.collision && !shape.collision->cells.empty() ? &*shape.collision : nullptr;
 }
-auto mission_motion::blocked_by_structure(vec3<int32_t> const &point) const -> bool {
+auto mission_motion::blocked_by_structure(vec3<int32_t> const &point, int excluded) const -> bool {
   // This pass intentionally includes structures awaiting deployment, as retail does.
   for(auto id : order)
-    if(auto grid = volume(id)) {
+    if(auto grid = int(id) == excluded ? nullptr : volume(id)) {
       auto const &a = scene.actors[id];
       vec3<int32_t> relative{wrap_long(int64_t(point[0]) - a.position[0]),
                              wrap_long(int64_t(point[1]) - a.position[1]), 0};
       if(fast_distance_2d(relative[0], relative[1]) >= rigs[id].root->header.radius)
         continue;
-      relative = rotate_vector(relative, inverse_transform(rotation_transform({0, 0, a.heading})));
+      auto frame = rotation_transform({a.pitch, a.roll, a.heading});
+      frame.basis[4] = frame.basis[5] = frame.basis[6] = frame.basis[7] = 0;
+      frame.type = 1;
+      relative = rotate_vector(relative, inverse_transform(frame));
       if(grid_height(*grid, relative, 0))
         return true;
     }
   return false;
+}
+auto mission_motion::vehicle_blocked(size_t id) -> bool {
+  auto objects = contacts();
+  auto self = std::ranges::find(objects, int(id), &contact_body::id);
+  return vehicle_contact(
+      *self, objects, [&](int other) { effects.bump(other); },
+      [&](vec3<int32_t> const &p, int16_t) { return blocked_by_structure(p, int(id)); });
 }
 auto mission_motion::shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &end) const
     -> std::optional<std::pair<size_t, int32_t>> {

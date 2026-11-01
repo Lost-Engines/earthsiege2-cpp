@@ -108,8 +108,8 @@ was incorrect; it is the rating-valid flag.
 
 The scanner activation flag also remains separate from the radar visibility
 flag. Patrol loops close by repeating a waypoint reference, not simply by
-repeating its coordinates. Turbo-pod use, player firing-line
-avoidance and squad-console commands remain to be connected.
+repeating its coordinates. Player firing-line avoidance and squad-console commands remain to be connected.
+Turbo-pod use is connected, as described below.
 
 ## Live mission driver and aircraft
 
@@ -283,5 +283,40 @@ fixtures include those transitions. Terrain keeps its precomputed lighting.
 `mission_effects_test` also checks capacity, settled/secondary debris, attachment
 movement, fire eviction, Moon filtering, deferred light release and rendered
 HERC destruction. Captures are in the analysis's `analysis/cpp/destruction`.
-The full suite currently has 82 passing tests. Isolated native comparisons and
+The full suite currently has 85 passing tests. Isolated native comparisons and
 the joined C++ checks are distinct from a complete original battle replay.
+
+## Armed structures and convoys
+
+`mission_structures` joins gun/missile towers, the landed transport and ground
+vehicles to the shared combat, pose, ordnance, route and movement systems.
+Tower acquisition uses the live object list. Seeks update the real barrel node
+before either muzzle is transformed. Gun lead reads the target's current travel
+speed. The transport retains three independent targets and nine firing clocks;
+only its rocket dispatch temporarily installs a shared object target.
+
+Damage and collapse still run before the class-specific update. Plain buildings
+keep their idle animation; armed buildings use the turret's flash sequence. The
+initial flash timer comes from BASES.DAT, so a turret with a nonzero interval can
+play that sequence once before its first shot.
+
+Vehicles select the first surviving mobile member of the first four group slots.
+The leader follows the authored route. Followers use BFORMS offsets, rotated by
+the original first member's attitude even after another member takes over.
+Movement samples the ground at four points using the previous full attitude.
+A blocked step restores position and all angles from before navigation, then
+starts reverse recovery. Vehicle contacts bump other objects or check building
+volumes; they do not use the walking HERC's terrain-normal and contact-damage path.
+
+The authored Mobile Missile placements belong to groups led by missile towers.
+The original class gate therefore gives them the plain building update: they
+stay parked and do not fire. The integration test checks this C2_01 case alongside
+firing and damage for gun towers, missile towers and the landed transport. Both
+C1_06 convoys move toward their destinations and replace destroyed leaders.
+
+`structure_weapons_test` compares 4,096 tower and 4,096 transport updates, including
+RNG, target references, animation seeks and shot frames. `vehicle_routes_test`
+compares 4,096 full convoy updates and 2,048 contact tests. The original navigation,
+leader selection, formation calculation and terrain-query coordinates execute in
+these captures. Waypoint storage, terrain heights and collision answers remain
+supplied boundaries. The joined tests use the real mission stores and terrain.

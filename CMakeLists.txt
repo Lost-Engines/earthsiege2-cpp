@@ -22,6 +22,9 @@ add_library(earthsiege2_core
   src/simulation/mission_rules.cpp
   src/simulation/mission_ordnance.cpp
   src/simulation/mission_combat.cpp
+  src/simulation/mission_structures.cpp
+  src/simulation/ground_vehicle.cpp
+  src/simulation/structure_weapons.cpp
   src/simulation/structure_health.cpp
   src/simulation/mission_pilot.cpp
   src/simulation/torso.cpp
@@ -183,6 +186,15 @@ if(BUILD_TESTING)
   add_executable(mission_combat_test tests/mission_combat_test.cpp)
   target_link_libraries(mission_combat_test PRIVATE earthsiege2_core)
   add_test(NAME mission_combat COMMAND mission_combat_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin")
+  add_executable(mission_structures_test tests/mission_structures_test.cpp)
+  target_link_libraries(mission_structures_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_structures COMMAND mission_structures_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin")
+  add_executable(vehicle_routes_test tests/vehicle_routes_test.cpp)
+  target_link_libraries(vehicle_routes_test PRIVATE earthsiege2_core)
+  add_test(NAME vehicle_routes COMMAND vehicle_routes_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/vehicle-routes.bin" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/vehicle-contacts.bin")
+  add_executable(structure_weapons_test tests/structure_weapons_test.cpp)
+  target_link_libraries(structure_weapons_test PRIVATE earthsiege2_core)
+  add_test(NAME structure_weapons COMMAND structure_weapons_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/structure-weapons.bin")
   add_executable(structure_health_test tests/structure_health_test.cpp)
   target_link_libraries(structure_health_test PRIVATE earthsiege2_core)
   add_test(NAME structure_health COMMAND structure_health_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/structure-health.bin")

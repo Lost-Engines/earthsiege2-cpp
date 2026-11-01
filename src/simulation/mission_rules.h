@@ -30,6 +30,7 @@ class mission_rules {
   std::vector<mission_group_state> group_states;
   std::vector<objective_state> objective_states;
   std::vector<std::vector<vec3<int32_t>>> routes, herc_formations, flyer_formations;
+  std::vector<base_formation> base_formations;
   std::array<std::vector<int>, 3> rosters;
   int32_t min_x{INT32_MAX}, min_y{INT32_MAX}, max_x{INT32_MIN}, max_y{INT32_MIN};
   int16_t poll_interval{}, alert_delay{}, message_lockout{}, announced_status{}, held_status{-1};

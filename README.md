@@ -19,6 +19,8 @@ console and scanner. Returning from a mission settles damage, salvage and kills,
 shows the debrief and prepares the next mission. Death and campaign defeat offer
 a replay from the pre-mission autosave. Explosions cast dynamic lights; destroyed
 components throw their original wreckage and gun models, with attached fires.
+Gun and missile towers and landed transports fire their weapons. Convoys follow
+routes and formations, with surviving vehicles taking over a lost leader.
 Other instruments, mission sound and wider gameplay coverage remain under development.
 
 ## Build and run
@@ -96,6 +98,14 @@ walkers and flying HERCs. The live mission driver now advances ground and aircra
 AI, movement, weapons, reinforcements and mission rules together. Five authored
 missions run with both player chassis classes in integration tests. The SDL host
 uses this same driver. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
+
+Armed structures use their original acquisition, aiming, barrel transforms and
+firing windows. The transport tracks three independent stations and loses their
+weapons as its components are destroyed. Convoys retain the original terrain
+alignment, formation offsets, collision rollback and reverse recovery. Comparisons
+cover 4,096 tower updates, 4,096 transport updates, 4,096 complete convoy updates
+and 2,048 vehicle contact tests against the v1.1 executable. Live checks also
+exercise firing, hits and leader replacement in authored missions.
 
 ## Effects
 
@@ -284,7 +294,7 @@ The mission rule interpreter now joins real actor health to group orders,
 reinforcement triggers and objective state. Native fixtures cover the counter and
 objective decisions; a TRAIN8 integration check follows its reinforcement waves
 and base-defense objective. The SDL mission host runs the connected world;
-complete cockpit controls and result accounting remain in progress. Drop pods follow
+remaining cockpit controls and mission audio are still in progress. Drop pods follow
 their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 

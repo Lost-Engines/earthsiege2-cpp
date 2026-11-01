@@ -4,6 +4,22 @@
 #include <algorithm>
 #include <cstdlib>
 namespace earthsiege2 {
+auto vehicle_contact(contact_body const &a, std::span<contact_body const> others,
+                     std::function<void(int)> const &bump,
+                     std::function<bool(vec3<int32_t> const &, int16_t)> const &volume) -> bool {
+  for(auto const &b : others) {
+    if(b.id == a.id || b.waiting || !b.collision_radius)
+      continue;
+    vec3<int32_t> delta;
+    for(size_t i = 0; i < 3; ++i)
+      delta[i] = wrap_long(int64_t(a.position[i]) - b.position[i]);
+    if(fast_distance(delta) < int(a.body_radius) + b.collision_radius) {
+      bump(b.id);
+      return true;
+    }
+  }
+  return volume(a.position, a.body_radius);
+}
 auto walking_contact(contact_body const &a, std::span<contact_body const> others, slide_state &slide,
                      random_state &random, walk_contact_world &world) -> walk_contact_result {
   walk_contact_result result;

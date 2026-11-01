@@ -60,7 +60,7 @@ void damage_structure(structure_health &s, structure_type const &t, int16_t inde
 }
 void tick_structure(structure_health &s, structure_type const &t, std::span<uint16_t> cells,
                     std::span<uint16_t const> counts, vec3<int16_t> const &angles, int16_t delta, int detail,
-                    random_state &random, structure_effects &effects) {
+                    random_state &random, structure_effects &effects, bool idle) {
   auto dependents = [&](this auto const &self, size_t index) -> void {
     for(size_t j = 0; j < s.parts.size(); ++j)
       if(t.components[j].parent == int(index) && s.parts[j].damage < t.components[j].maximum_damage) {
@@ -124,7 +124,7 @@ void tick_structure(structure_health &s, structure_type const &t, std::span<uint
         dependents(i);
     }
   }
-  if(s.dead)
+  if(s.dead || !idle)
     return;
   if(t.cell_sequence >= 0) {
     s.timer = countdown(s.timer, delta);

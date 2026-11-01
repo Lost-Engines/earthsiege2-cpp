@@ -48,7 +48,8 @@ public:
   void replace_rig(size_t id, model_rig rig);
   auto feet(size_t id) -> footstep_state &;
   auto player_eye() const -> vec3<int32_t>;
-  auto blocked_by_structure(vec3<int32_t> const &point) const -> bool;
+  auto blocked_by_structure(vec3<int32_t> const &point, int excluded = -1) const -> bool;
+  auto vehicle_blocked(size_t actor) -> bool;
   auto shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &end) const
       -> std::optional<std::pair<size_t, int32_t>>;
   auto shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &end) const -> std::optional<int32_t>;

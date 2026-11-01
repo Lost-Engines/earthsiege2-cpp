@@ -5,6 +5,7 @@
 #include "simulation/mission_herc_ai.h"
 #include "simulation/mission_pilot.h"
 #include "simulation/mission_results.h"
+#include "simulation/mission_structures.h"
 #include "simulation/mission_tick.h"
 namespace earthsiege2 {
 // Owns the live state. A window and a deterministic replay use the same driver.
@@ -19,6 +20,7 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   std::unique_ptr<mission_herc_ai> hercs_;
   std::unique_ptr<mission_aircraft> aircraft_;
   std::unique_ptr<mission_pilot> pilot_;
+  std::unique_ptr<mission_structures> buildings_;
   std::array<std::vector<size_t>, 2> pools;
   std::vector<structure_type> structures;
   pilot_controls controls;
@@ -95,6 +97,9 @@ public:
   }
   auto effects() -> mission_effects & {
     return *effects_;
+  }
+  auto buildings() -> mission_structures & {
+    return *buildings_;
   }
   auto pods() -> mission_drop_pods & {
     return *pods_;

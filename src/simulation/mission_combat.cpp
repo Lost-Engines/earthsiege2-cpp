@@ -706,7 +706,16 @@ void mission_combat::airframe_contact(size_t id, int16_t component, vec3<int32_t
   direct_herc_damage(h->health, h->table, impact_context(id), component, p, ray, scene.random, cb);
   sync(id);
 }
-void mission_combat::tick_building(size_t id, int16_t delta, int detail) {
+void mission_combat::seek_building(size_t id, int sequence, uint16_t fraction) {
+  auto &threads = bodies.at(id)->threads;
+  if(size_t(sequence) < threads.size())
+    threads[sequence]->seek(int16_t(sequence), int16_t(fraction));
+}
+void mission_combat::pose_building(size_t id) {
+  callbacks cb{*this, id};
+  cb.pose(100);
+}
+void mission_combat::tick_building(size_t id, int16_t delta, int detail, bool idle) {
   auto &b = *bodies.at(id);
   if(!b.structure || scene.actors[id].waiting)
     return;
@@ -719,7 +728,7 @@ void mission_combat::tick_building(size_t id, int16_t delta, int detail) {
   auto const &shape = std::get<shape_part>(rigs[id].root->content);
   std::vector<uint16_t> counts(shape.cell_frame_counts.begin(), shape.cell_frame_counts.end());
   tick_structure(h, t, rigs[id].pose->cell_frames(), counts, {a.pitch, a.roll, a.heading}, delta, detail,
-                 scene.random, cb);
+                 scene.random, cb, idle);
   a.position = h.position;
   if(h.hulk && !was_hulk) {
     if(!rebuild_model)
