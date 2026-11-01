@@ -1,22 +1,25 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare ten controlled
-v1.1 mission runs tick by tick. Remaining coverage is listed below.
+the shipped data, and complete-process captures now compare eleven controlled
+v1.1 mission runs through the documented comparison limits tick by tick. Remaining coverage is listed below.
 
 ## Complete original-process comparisons
 
 `original_mission_test` compares the C++ runtime with raw memory snapshots from
 complete original DBSIM processes under Wine. Only the timestep (81) and device
-input block are supplied. The original loads and runs its terrain, actors,
+input block are supplied in the unmodified runs. The separately labelled
+`training-8-safe-aim` run also bounds-checks one confirmed original component
+read, as described below. The original loads and runs its terrain, actors,
 animation, collision, AI, sensors, combat and rendering itself. The fixture is
 exported exclusively from those captures, with no C++-generated expected values.
 
 The retained runs are the first campaign mission's 1,024-tick drive/fire
 encounter, a 512-tick movement/turret/fire sequence, a 768-tick four-member
 squad/destruction run, five missile runs, a 768-tick Razor flight, the first
-training mission through tick 4,341, and the first 328 ticks of the same combat controls in v1.0. Together they check 12,616 snapshots and
-122,842,107 values. Actor ordering, position/orientation, AI state and timers,
+training mission through tick 4,341, and the first 328 ticks of the same combat controls in v1.0. Defence training adds an unmodified 1,936-tick prefix and a separately guarded
+2,048-tick run. Together they check 16,602 snapshots and
+142,796,301 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
 simulation RNG word agree. The battle excerpts cover 20.25 to 40.5 simulated seconds; the training run covers 171.69 seconds and matches the original success dialog and all 80 result-file bytes. Squad, missile
@@ -74,6 +77,18 @@ The analysis tools are `trace_original_mission.py`, `compare_mission_traces.py`,
 `export_cpp_mission_traces.py` and `check_original_trace_versions.py`. The C++
 `mission_trace` diagnostic emits the corresponding runtime observations. These
 runs establish one complete training outcome alongside the battle excerpts.
+Defence training exposed a second flyer's altitude fallback running before its
+formation offset, and its formation tracker using heading alone. Both now
+follow the original ordering and full leader rotation.
+
+At tick 1,937 the original AI aims at a building whose last component has just
+died. Its selector returns -1 and the position getter reads three words before
+the component array. The reconstruction uses the building origin. A separate
+original run with only this negative-index guard agrees on every captured field
+through tick 2,048. Its fixture is labelled `training-8-safe-aim`; the unmodified
+fixture stops immediately before the bad read. Four-build instruction checks
+confirm the defect. This deliberate fix is not hidden by ignoring turret fields.
+
 Further mission outcomes, moving-cockpit pixels, all effect-pool internals,
 presentation RNG and final host audio remain separate comparisons.
 

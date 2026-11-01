@@ -135,7 +135,6 @@ auto scene_loader::load(mission_script const &script, std::span<squad_member con
       actor.heading = angle >= 0 ? heading(angle) : group.heading;
       if(base && angle < 0 && slot) actor.heading = wrap_word(actor.heading + base->members.at(slot - 1).heading);
       if(actor.kind != actor_kind::flyer) actor.position[2] = scene.ground.height_at(actor.position[0], actor.position[1]) + actor.ride;
-      else if(!actor.position[2]) actor.position[2] = 5000;
       if(position < 0 && slot) {
         vec3<int32_t> offset;
         if(base) { auto const &m{base->members.at(slot - 1)}; offset = {m.x, m.y, 0}; }
@@ -144,6 +143,8 @@ auto scene_loader::load(mission_script const &script, std::span<squad_member con
         auto delta{rotate_vector(offset, rotation_transform({0, 0, leader_angle}))}; delta[2] = offset[2];
         for(size_t axis{}; axis < 3; ++axis) actor.position[axis] += delta[axis];
       }
+      // Flyer_AttachToGroup supplies the fallback after formation placement.
+      if(actor.kind == actor_kind::flyer && !actor.position[2]) actor.position[2] = 5000;
       if(actor.kind == actor_kind::structure) scene.ground.mark_footprint({actor.position[0], actor.position[1]}, actor.radius);
       if(gi) claims[key] = scene.actors.size();
       group.actors.push_back(scene.actors.size()); scene.actors.push_back(std::move(actor));

@@ -28,7 +28,7 @@ subtitles. Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Nine controlled mission runs now
+cockpit and flash the original impact palette. Eleven controlled mission runs now
 match the original simulator tick by tick. Complete moving-cockpit comparisons
 and wider gameplay coverage remain under development.
 
@@ -197,12 +197,14 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 12,616 tick snapshots and 122,842,107 values: actor ordering,
+captures now compare 16,602 tick snapshots and 142,796,301 values: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The ten v1.1 runs cover driving and turret control, four-member squads,
+The eleven v1.1 runs cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first training route through its success dialog and a byte-exact
-original `RESULTS.DAT`. The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
+original `RESULTS.DAT`. Defence training adds a further unmodified prefix and
+a separately labelled original run with the destroyed-building bounds guard.
+The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
 check differs because of the documented older terrain-ray bug. The reference
 remains v1.1. See [process comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons).
 
@@ -390,7 +392,11 @@ on disconnection.
 
 An exhausted Targeting Pod component list uses the target's origin for its
 one-frame invalid component request. The original HERC position getter indexes
-before its component array. The lock's timing and subsequent loss are retained.
+before its component array. The lock's timing and subsequent loss are retained. The AI also
+uses the building origin when its last component has died. The original forwards
+component -1 to the structure position getter and reads before its array. This
+occurs during defence training; the documented guarded-original comparison
+isolates its effect from other gameplay differences.
 
 Empty weapon slots stay blank in the heads-down damage list. The original reuses
 name pointers from a previous subject, allowing an empty slot to inherit a

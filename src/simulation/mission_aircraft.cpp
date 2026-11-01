@@ -195,14 +195,15 @@ void mission_aircraft::follow(size_t id) {
     auto l = target(*lead);
     auto point = l.position;
     auto offset = rules.formation_offset(id);
-    auto cosine = model_cosine(l.heading), sine = model_cosine(l.heading - 16384);
+    auto cosine = model_cosine(l.heading);
     point[0] =
         wrap_long(int64_t(point[0]) + wrap_word((int64_t(8192) * model_cosine(l.heading + 16384)) >> 14));
     point[1] = wrap_long(int64_t(point[1]) + wrap_word((int64_t(8192) * cosine) >> 14));
-    point[0] = wrap_long(int64_t(point[0]) +
-                         ((int64_t(offset[0]) * cosine - int64_t(offset[1]) * sine + 8192) >> 14));
-    point[1] = wrap_long(int64_t(point[1]) +
-                         ((int64_t(offset[0]) * sine + int64_t(offset[1]) * cosine + 8192) >> 14));
+    auto const &leader_actor = scene.actors[*lead];
+    auto frame = rotation_transform({leader_actor.pitch, leader_actor.roll, leader_actor.heading});
+    auto formed = rotate_vector({offset[0], offset[1], 0}, frame);
+    point[0] = wrap_long(int64_t(point[0]) + formed[0]);
+    point[1] = wrap_long(int64_t(point[1]) + formed[1]);
     point[2] = wrap_long(int64_t(point[2]) + offset[2]);
     vec3<int32_t> difference;
     for(size_t i = 0; i < 3; ++i)

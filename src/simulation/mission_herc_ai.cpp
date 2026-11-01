@@ -397,6 +397,8 @@ void mission_herc_ai::aim(size_t id, int target, int16_t aspect) {
     while(first < building->parts.size() &&
           building->parts[first].damage >= t.components[first].maximum_damage)
       ++first;
+    // With no live parts the original passes -1 and reads before its array.
+    // Keep the bounded component lookup, which falls back to the building origin.
     point = combat.component_point(target, first);
   }
   auto distance = ground_distance(a.position, point);
