@@ -14,7 +14,7 @@ inline auto combat_unit(binary_reader &f) -> combatant {
   auto flags = f.integer<uint32_t>();
   int bit{};
   for(auto *x : {&a.radar, &a.destroyed, &a.immobile, &a.collapsed, &a.unarmed, &a.invulnerable, &a.player,
-                 &a.courtesy, &a.leader_player, &a.descriptor, &a.engaged})
+                 &a.courtesy, &a.leader_player, &a.descriptor, &a.committed})
     *x = (flags >> bit++) & 1;
   a.order_verb = f.integer<int16_t>();
   a.order_kind = f.integer<int16_t>();

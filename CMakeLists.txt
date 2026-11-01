@@ -29,6 +29,7 @@ add_library(earthsiege2_core
   src/simulation/weapons.cpp
   src/resources/damage.cpp
   src/simulation/damage.cpp
+  src/simulation/herc_policy.cpp
   src/simulation/behaviour.cpp
   src/simulation/sensors.cpp
   src/simulation/targeting.cpp
@@ -174,6 +175,9 @@ if(BUILD_TESTING)
   add_executable(damage_test tests/damage_test.cpp)
   target_link_libraries(damage_test PRIVATE earthsiege2_core)
   add_test(NAME component_damage COMMAND damage_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/damage.bin")
+  add_executable(herc_policy_test tests/herc_policy_test.cpp)
+  target_link_libraries(herc_policy_test PRIVATE earthsiege2_core)
+  add_test(NAME herc_policy COMMAND herc_policy_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/herc-policy.bin")
   add_executable(behaviour_test tests/behaviour_test.cpp)
   target_link_libraries(behaviour_test PRIVATE earthsiege2_core)
   add_test(NAME ai_dispatch COMMAND behaviour_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/behaviour.bin")

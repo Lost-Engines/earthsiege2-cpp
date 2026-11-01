@@ -123,7 +123,7 @@ auto acquire_target(std::span<combatant const> objects, combatant const &a, int1
     auto mul = [&](int factor) { score = wrap_word((wrap_word(score) * factor) >> 10); };
     if(!(mask & 2) && b.target == a.id)
       mul(std::array{1500, 2000, 2500}[rating]);
-    if(b.descriptor && !b.engaged && !b.player)
+    if(b.descriptor && !b.committed && !b.player)
       mul(std::array{600, 400, 200}[rating]);
     if(b.target != -1 && b.target != a.id)
       mul(std::array{700, 850, 1000}[rating]);

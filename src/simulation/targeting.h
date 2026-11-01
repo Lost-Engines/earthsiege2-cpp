@@ -11,7 +11,9 @@ struct combatant {
   int16_t heading{}, twist{}, side{}, rating{}, holders{};
   int target{-1};
   bool radar{}, destroyed{}, immobile{}, collapsed{}, unarmed{}, invulnerable{};
-  bool player{}, courtesy{}, leader_player{}, descriptor{true}, engaged{};
+  bool player{}, courtesy{}, leader_player{}, descriptor{true}, committed{};
+  // Mission engagement (+0x9e) persists independently of the AI descriptor flag.
+  bool engaged{};
   std::vector<int> contacts;
   int16_t order_verb{}, order_kind{-1};
   int order_target{-1}, order_group{-1}, resolved_order_target{-1};

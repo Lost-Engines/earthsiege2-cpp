@@ -85,3 +85,10 @@ Unknown objective conditions retain the preceding record's answer, as in the
 executable. For an unsupported first record the C++ reducer starts from false;
 the original inherits a caller register. Authored valid conditions do not use
 that fallback.
+
+The HERC combat policy now matches 10,240 original decisions: retreat, component
+aiming, combat reassessment and reactions to incoming fire. The capture compares
+target reference counts, decision state, timers, ordered callbacks and complete
+RNG state. Acquisition and recursive group dispatch are observed boundaries;
+the live AI adapter must supply them. AI commitment is a descriptor flag, separate
+from the persistent mission engagement flag at object offset `+0x9e`.
