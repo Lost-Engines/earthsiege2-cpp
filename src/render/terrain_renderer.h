@@ -40,7 +40,7 @@ class terrain_renderer {
   texture_workspace workspace;
 public:
   void draw(framebuffer &target, std::span<terrain_command const> commands, terrain_view const &view,
-            std::span<bitmap const> pages, bytes remap);
+            std::span<bitmap const> pages, bytes remap, texture_workspace *shared_workspace = nullptr);
 };
 
 } // namespace earthsiege2

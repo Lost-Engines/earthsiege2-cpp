@@ -6,9 +6,10 @@ Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
 The implementation includes bounded resource readers, original archive priority
 rules, bitmap/font decoding, complete model hierarchies and animation, the
 indexed software renderer, terrain generation and drawing, the mission compiler
-and a visible SDL window. The application
-currently displays the original shell backdrops; game integration is in
-progress. Left/right change the preview and Escape exits.
+and a visible SDL window. The application currently displays the original shell
+backdrops; game integration is in progress. Left/right change the preview and
+Escape exits. An assembled mission preview draws the original sky, terrain,
+buildings and equipped HERCs together.
 
 ## Build and run
 
@@ -29,6 +30,16 @@ black borders when a resized window does not match its aspect ratio.
 `--scale N` chooses the initial integer scale. `--inspect` lists the effective
 resources and their source archives. `--frames N --screenshot output.ppm` runs a
 bounded window capture for automation.
+
+An original compiled mission can be inspected with:
+
+```sh
+./build/earthsiege2 --script /path/to/SCRIPT.DAT --squad /path/to/PLAYER.MEC
+```
+
+In this inspection mode, WASD moves the camera, Q/E changes height, Shift speeds
+up movement and holding the right mouse button turns the view. Actors retain
+their initial poses; this mode does not yet simulate a battle.
 
 ## Validation
 
@@ -59,6 +70,11 @@ match, as do 60 complete ground frames and their 11,622 draw commands. Mission
 assembly matches 123 analysis snapshots with 4,179 actor placements, including
 base footprints, shared group members and the captured original starting squad.
 Another 256 original cases cover mixed-object filing and per-cell drawing order.
+Distance shading matches 8,580 original band selections. Eleven assembled
+frames match every indexed pixel, covering all ten environments at both native
+resolutions, 78 object draws and 2,629 ground polygons. These use explicit
+mission snapshots, default actor poses and controlled texture-bank packing;
+they do not yet include live simulation, the cockpit or effects.
 
 The fixtures are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
@@ -67,6 +83,17 @@ analysis repository. Fixture regeneration uses
 Original executable comparisons, remaining integration work and evidence
 boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. CI is
 intentionally deferred while game integration is under development.
+
+## Deliberate fixes
+
+Four building roots in `BASES_AN.DTS` contain 18 BSP records whose transform
+indices exceed the model's transform array. The original renderer reads beyond
+that array at some distant detail levels. Guarded original-code fixtures
+reproduce five invalid reads in twelve views in each of four supplied builds.
+The scene renderer treats only those invalid references as object-space planes,
+using the format's existing `-1` sentinel. Archive data and valid references
+remain intact. Details and original traces are in the analysis's
+`docs/ENVIRONMENT_AND_RENDERING.md` and `analysis/rendering/native-invalid-bsp.json`.
 
 See [NOTICE.md](NOTICE.md) and
 [assets/README.md](assets/README.md) for resource provenance and attribution.

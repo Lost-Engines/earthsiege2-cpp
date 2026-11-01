@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 #include "platform/window.h"
+#include "platform/mission_preview.h"
 #include "resources/resource_store.h"
 
 namespace earthsiege2 {
@@ -18,7 +19,7 @@ auto number(std::string const &text)->unsigned int {
 }
 
 auto run(int argc, char **argv)->int {
-  std::filesystem::path data{ES2_DEFAULT_DATA}, screenshot;
+  std::filesystem::path data{ES2_DEFAULT_DATA}, screenshot, script_path, squad_path;
   unsigned int scale{}, frames{};
   bool inspect{};
   for(int i{1}; i < argc; ++i) {
@@ -31,9 +32,11 @@ auto run(int argc, char **argv)->int {
     else if(argument == "--scale") scale = number(next());
     else if(argument == "--frames") frames = number(next());
     else if(argument == "--screenshot") screenshot = next();
+    else if(argument == "--script") script_path = next();
+    else if(argument == "--squad") squad_path = next();
     else if(argument == "--inspect") inspect = true;
     else if(argument == "--help") {
-      std::cout << "Earthsiege 2 C++\n  --data DIRECTORY  Original installation or VOL directory\n  --scale N         Integer window scale (default: fit desktop)\n  --frames N        Exit after N frames (automation)\n  --screenshot FILE Save the final canvas as a PPM\n  --inspect         List the effective archive resources\n";
+      std::cout << "Earthsiege 2 C++\n  --data DIRECTORY  Original installation or VOL directory\n  --scale N         Integer window scale (default: fit desktop)\n  --frames N        Exit after N frames (automation)\n  --screenshot FILE Save the final canvas as a PPM\n  --script FILE     Inspect a compiled original mission (script.dat)\n  --squad FILE      Load its player.mec squad\n  --inspect         List the effective archive resources\n";
       return EXIT_SUCCESS;
     } else throw std::runtime_error{"unknown option: " + argument};
   }
@@ -44,6 +47,12 @@ auto run(int argc, char **argv)->int {
         std::cout << (target == program::shell ? "shell" : "simulator") << '\t' << name << '\t' << reference.archive_name << '\t' << reference.entry->size << '\n';
       }
     }
+    return EXIT_SUCCESS;
+  }
+  if(!script_path.empty()) {
+    auto const script{read_mission_script(read_file(script_path))};
+    auto const squad{squad_path.empty() ? squad_data{} : read_squad(read_file(squad_path))};
+    preview_mission(resources, script, squad.members, scale, frames, screenshot);
     return EXIT_SUCCESS;
   }
   auto const colours{read_palette(resources.read("dpl/bay.dpl", program::shell))};

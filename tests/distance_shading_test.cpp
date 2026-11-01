@@ -1,0 +1,36 @@
+#include <cstdlib>
+#include <iostream>
+#include <stdexcept>
+#include "render/distance_shading.h"
+#include "resources/resource_store.h"
+
+int main(int argc, char **argv) {
+  using namespace earthsiege2;
+  try {
+    if(argc != 3) throw std::runtime_error{"expected resources and distance-shading fixtures"};
+    resource_store resources{argv[1]};
+    std::vector<distance_shading> worlds;
+    for(int i{}; i < 10; ++i) worlds.emplace_back(
+      read_world_settings(resources.read("wld/world" + std::to_string(i) + ".wld")), resources.read("dat/shades.dat"));
+    auto const data{read_file(argv[2])}; binary_reader file{data};
+    auto const count{file.integer<uint32_t>()};
+    for(unsigned int i{}; i < count; ++i) {
+      auto const world{file.integer<int32_t>()}, tag{file.integer<int32_t>()};
+      auto const radius{file.integer<int32_t>()}, distance{file.integer<int32_t>()};
+      auto const band{file.integer<int32_t>()}, ranges{file.integer<int32_t>()};
+      auto const &shading{worlds.at(world)};
+      std::vector<std::array<int16_t, 3>> expected;
+      for(int j{}; j < ranges; ++j) {
+        std::array<int16_t, 3> range;
+        for(auto &v : range) v = file.integer<int16_t>();
+        expected.push_back(range);
+      }
+      if(shading.band(tag, distance, radius) != static_cast<size_t>(band) ||
+         shading.selected_ranges(tag, distance, radius) != expected)
+        throw std::runtime_error{"distance-shading case " + std::to_string(i) + " differs"};
+    }
+    file.require_end();
+    std::cout << count << " original distance bands and palette bindings match\n";
+    return EXIT_SUCCESS;
+  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
+}

@@ -108,6 +108,12 @@ auto herc_model::animation() const->animation_list const & { return *std::get<sh
 auto herc_model::radius() const->int16_t { return geometry.roots[0].header.radius; }
 auto herc_model::centre() const->vec3<int16_t> { return geometry.roots[0].header.centre; }
 
+auto herc_model::camera_node() const->std::optional<model_transform> {
+  auto const *part{find(geometry.roots[0], profile_data.field(10))};
+  if(!part || part->header.transform < 0) return {};
+  return pose_state.transforms()[part->header.transform];
+}
+
 auto herc_model::draw(model_renderer &renderer, framebuffer &target, model_transform const &placement,
                       model_view const &view, model_environment const &environment)->unsigned int {
   model_detail detail{view.actor_detail};

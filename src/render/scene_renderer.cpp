@@ -1,0 +1,166 @@
+#include "scene_renderer.h"
+#include <algorithm>
+#include <map>
+#include <stdexcept>
+#include "simulation/model_math.h"
+
+namespace earthsiege2 {
+
+struct scene_renderer::visual {
+  std::unique_ptr<herc_model> herc;
+  model_resource geometry;
+  std::unique_ptr<model_instance> instance;
+  texture_atlas atlas;
+  std::vector<bitmap> images;
+  std::vector<texture_descriptor> descriptors;
+};
+
+scene_renderer::scene_renderer(resource_store const &r, mission_scene const &scene) : resources{r},
+  world{read_world_settings(r.read("wld/world" + std::to_string(scene.world) + ".wld"))},
+  palette_data{read_palette(r.read("dpl/world" + std::to_string(scene.world) + ".dpl"))},
+  shading{world, r.read("dat/shades.dat")}, materials{read_material_table(r.read("dat/mat0.dat"))},
+  ground_pages{read_bitmaps(r.read("dba/" + world.names[3] + ".dba"))},
+  remap{r.read("rmp/world" + std::to_string(scene.world) + ".rmp")},
+  structures{read_structure_types(r.read("dat/bases.dat"))} {
+  binary_reader header{remap}; shade_levels = header.integer<uint32_t>(); fog_slices = header.integer<uint32_t>();
+  remap = remap.subspan(8);
+  if(!shade_levels || !fog_slices || remap.size() != static_cast<size_t>(shade_levels) * fog_slices * 256)
+    throw std::runtime_error{"invalid world colour-remapping table"};
+  for(auto const &actor : scene.actors) {
+    auto v{std::make_unique<visual>()};
+    if(actor.kind == actor_kind::herc) {
+      auto const stem{actor.model.substr(4, actor.model.size() - 8)};
+      v->herc = std::make_unique<herc_model>(r, stem, actor.bank);
+      v->herc->equip(actor.weapons);
+    } else {
+      v->geometry = read_model(r.read(actor.model));
+      auto &shape{v->geometry.roots.at(actor.root)};
+      v->instance = std::make_unique<model_instance>(std::get<shape_part>(shape.content));
+      // Four BASES_AN roots retain stale bone indices in their distant BSPs.
+      // Retail reads beyond the pose array. Keep those planes in object space.
+      auto const repair{[&](this auto const &self, model_part &part)->void {
+        std::visit([&](auto &value) {
+          if constexpr(std::is_same_v<std::decay_t<decltype(value)>, bsp_part>)
+            for(auto &node : value.nodes) if(node.transform >= 0 && static_cast<size_t>(node.transform) >= v->instance->transforms().size()) node.transform = -1;
+          if constexpr(requires { value.children; }) for(auto &child : value.children) self(child);
+        }, part.content);
+      }};
+      repair(shape);
+      for(auto const &[cell, frame] : actor.cells) {
+        if(cell < 0 || static_cast<size_t>(cell) >= v->instance->cell_frames().size()) throw std::runtime_error{"actor cell state outside model"};
+        v->instance->cell_frames()[cell] = frame;
+      }
+      if(!actor.bank.empty()) v->images = read_bitmaps(r.read(actor.bank));
+      v->descriptors = v->atlas.add(v->images);
+    }
+    visuals.push_back(std::move(v));
+  }
+}
+
+scene_renderer::~scene_renderer() = default;
+auto scene_renderer::colours() const->palette const & { return palette_data; }
+
+auto scene_renderer::objects(mission_scene const &scene)->std::vector<scene_object> {
+  if(scene.actors.size() != visuals.size()) throw std::runtime_error{"scene renderer requires rebuilt visuals after actor creation"};
+  std::vector<scene_object> result;
+  for(size_t i{}; i < scene.actors.size(); ++i) {
+    auto const &a{scene.actors[i]};
+    scene_object o; o.id = i; o.position = a.position; o.radius = a.radius; o.waiting = a.waiting;
+    switch(a.kind) {
+      case actor_kind::herc: {
+        o.pool = 2; o.tag = 7;
+        auto const &h{*visuals[i]->herc}; o.body_radius = h.profile().field(110);
+        if(auto const node{h.camera_node()}) o.aim_height = node->translation[2];
+        break;
+      }
+      case actor_kind::flyer: o.pool = 3; o.tag = 6; break;
+      case actor_kind::structure:
+        o.pool = 1; o.tag = 5;
+        o.body_radius = structures.at(a.type).hit_radius; o.aim_height = structures.at(a.type).aim_height;
+        break;
+    }
+    result.push_back(o);
+  }
+  // Original pools allocate the player squad first, then the mission rosters.
+  // Group membership changes placement and allegiance, not pool creation order.
+  std::ranges::stable_sort(result, [&](auto const &a, auto const &b) {
+    auto const &aa{scene.actors[a.id]}, &bb{scene.actors[b.id]};
+    return std::tuple{a.pool, aa.group != 0, aa.roster} < std::tuple{b.pool, bb.group != 0, bb.roster};
+  });
+  return result;
+}
+
+void scene_renderer::draw_actor(framebuffer &target, scene_actor const &actor, size_t id, model_view const &view) {
+  auto &v{*visuals.at(id)};
+  auto placement{rotation_transform({0, 0, actor.heading})}; placement.translation = actor.position;
+  model_environment const environment{palette_data, remap.subspan(fog_bias), sun};
+  try {
+  if(v.herc) v.herc->draw(object_renderer, target, placement, view, environment);
+  else object_renderer.draw(target, v.geometry.roots.at(actor.root), *v.instance, placement, view, environment,
+                            {&v.atlas, v.descriptors, v.images});
+  } catch(std::exception const &error) { throw std::runtime_error{actor.model + " root " + std::to_string(actor.root) + ": " + error.what()}; }
+}
+
+auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene_view const &view)->scene_render_counts {
+  scene_render_counts counts;
+  auto const surface{surface_of(scene.ground)};
+  region.update(surface.columns, surface.rows, surface.cell_shift, surface.highest, view.position, view.angles, view.projection, view.bounds, view.detail);
+  sky_view sky; sky.scale = view.projection.perspective_shift - 8; sky.projection_shift = view.projection.perspective_shift;
+  sky.centre = view.projection.centre; sky.pitch = view.angles[0]; sky.roll = view.angles[1]; sky.bounds = view.bounds;
+  draw_sky(target, world, sky);
+  scene_order_view order_view{surface.cell_shift, {static_cast<int32_t>(surface.columns), static_cast<int32_t>(surface.rows)},
+                              view.position, {}, view.attached, region.radius << surface.cell_shift};
+  if(!region.polygon.empty()) {
+    auto const [xmin, xmax]{std::ranges::minmax_element(region.polygon, {}, [](auto const &p) { return p[0]; })};
+    auto const [ymin, ymax]{std::ranges::minmax_element(region.polygon, {}, [](auto const &p) { return p[1]; })};
+    order_view.cell_bounds = {(*xmin)[0], (*ymin)[1], (*xmax)[0], (*ymax)[1]};
+  }
+  auto const entries{objects(scene)};
+  auto const submitted{submit_scene(order_view, entries, [&](auto const &p) { return terrain_face_visible(scene.ground, p, view.position); })};
+  std::map<vec2<int32_t>, std::span<size_t const>> buckets;
+  for(auto const &bucket : submitted.buckets) buckets.emplace(bucket.cell, bucket.objects);
+  model_view object_view;
+  auto camera{rotation_transform(view.angles)}; camera.translation = view.position;
+  object_view.camera = inverse_transform(camera); object_view.projection = view.projection; object_view.bounds = view.bounds;
+  auto const draw_bucket{[&](vec2<int32_t> const &cell) {
+    auto const it{buckets.find(cell)}; if(it == buckets.end()) return;
+    for(auto const &entry : order_cell(order_view, entries, it->second)) {
+      auto const &actor{scene.actors.at(entry.id)};
+      auto const tag{actor.kind == actor_kind::herc ? 7 : actor.kind == actor_kind::flyer ? 6 : 5};
+      shading.apply(palette_data, tag, entry.distance, entry.radius);
+      fog_bias = fog_slice(entry.distance, order_view.visibility, fog_slices) * shade_levels * 256;
+      draw_actor(target, actor, entry.id, object_view); ++counts.objects;
+    }
+    buckets.erase(it);
+  }};
+  auto const commands{terrain_commands(surface, view, region, materials.materials, shade_levels, fog_slices)};
+  counts.terrain_polygons = commands.size();
+  if(region.visible) {
+    int const heading{view.angles[2] == -32768 ? 32767 : std::abs(view.angles[2])};
+    auto const cells{terrain_cell_order(region.polygon, {view.position[0] >> surface.cell_shift, view.position[1] >> surface.cell_shift}, heading > 8192 && heading < 24576)};
+    size_t command{};
+    for(auto const &cell : cells) {
+      auto const first{command};
+      while(command < commands.size() && commands[command].cell == cell) ++command;
+      if(command > first) {
+        auto const batch{std::span{commands}.subspan(first, command - first)};
+        ground_renderer.draw(target, batch, view, ground_pages, remap, &object_renderer.texture_state());
+        fog_bias = batch.back().fog_bias;
+      }
+      draw_bucket(cell); ++counts.cells;
+    }
+    if(command != commands.size()) throw std::runtime_error{"terrain commands disagree with cell traversal"};
+  }
+  for(auto id : submitted.outside) { draw_actor(target, scene.actors.at(id), id, object_view); ++counts.objects; }
+  // The original always visits an external player's flying-HERC cell last.
+  for(size_t id{}; id < scene.actors.size(); ++id) if(scene.actors[id].kind == actor_kind::herc && scene.actors[id].group == 0 && scene.actors[id].slot == 0) {
+    if(visuals[id]->herc->profile().field(78) && view.attached != id) {
+      auto const cached{std::ranges::find_if(submitted.cached, [&](auto const &pair) { return pair.first == id; })};
+      if(cached != submitted.cached.end() && cached->second) draw_bucket(*cached->second);
+    }
+    break;
+  }
+  return counts;
+}
+
+} // namespace earthsiege2

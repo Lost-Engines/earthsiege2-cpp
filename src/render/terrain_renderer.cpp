@@ -77,7 +77,8 @@ auto terrain_commands(terrain_surface const &ground, terrain_view const &view,
 }
 
 void terrain_renderer::draw(framebuffer &target, std::span<terrain_command const> commands, terrain_view const &view,
-                            std::span<bitmap const> pages, bytes remap) {
+                            std::span<bitmap const> pages, bytes remap, texture_workspace *shared_workspace) {
+  auto &state{shared_workspace ? *shared_workspace : workspace};
   texture_view const projection{view.projection.perspective_shift, view.projection.near_distance, view.projection.centre, view.bounds};
   for(auto const &command : commands) {
     if(command.texture >= pages.size()) throw std::runtime_error{"terrain texture outside bank"};
@@ -88,8 +89,8 @@ void terrain_renderer::draw(framebuffer &target, std::span<terrain_command const
     auto const vertices{project_texture(command.points, command.uv, shades, projection, 1, command.perspective)};
     texture_style const style{1, command.shade, false, command.quadratic};
     auto const ramp{remap.subspan(command.fog_bias)};
-    if(command.perspective) draw_perspective_texture(target, vertices, page.pixels, ramp, view.bounds, style, workspace);
-    else draw_linear_texture(target, vertices, page.pixels, ramp, view.bounds, style, workspace);
+    if(command.perspective) draw_perspective_texture(target, vertices, page.pixels, ramp, view.bounds, style, state);
+    else draw_linear_texture(target, vertices, page.pixels, ramp, view.bounds, style, state);
   }
 }
 

@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <optional>
 #include "render/model_renderer.h"
 #include "resources/herc.h"
 #include "resources/resource_store.h"
@@ -31,6 +32,7 @@ public:
   auto animation() const->animation_list const &;
   auto radius() const->int16_t;
   auto centre() const->vec3<int16_t>;
+  auto camera_node() const->std::optional<model_transform>;
   auto draw(model_renderer &renderer, framebuffer &target, model_transform const &placement,
             model_view const &view, model_environment const &environment)->unsigned int;
 };
