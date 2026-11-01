@@ -8,6 +8,7 @@
 #include "mission_preferences.h"
 #include "render/cockpit_instruments.h"
 #include "render/cockpit_messages.h"
+#include "render/cockpit_motion.h"
 #include "render/cockpit_renderer.h"
 #include "render/gunsight.h"
 #include "render/heads_down_display.h"
@@ -32,8 +33,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   std::span<std::string const> mission_text, bool developer, int music_launch,
                   demo_playback *demo) -> mission_window_result {
   auto write_preferences = demo ? std::filesystem::path{} : preferences_file;
+  cockpit_motion motion;
   std::array<int, 2> recorded_pointer{};
-  auto pointer_position = [&] { return demo ? recorded_pointer : display.pointer_position(); };
+  auto pointer_position = [&] {
+    auto p = demo ? recorded_pointer : display.pointer_position();
+    p[1] += motion.window_y;
+    return p;
+  };
   scene_loader loader{resources};
   auto scene = loader.load(script, squad);
   scene_renderer renderer{resources, scene};
@@ -102,6 +108,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   camera_colours.seek(38);
   int outside_colour = camera_colours.integer<int16_t>();
   cockpit_renderer cockpit{resources, h.profile().field(80)};
+  cockpit_palette cockpit_colours{resources, scene.world, h.profile().field(80)};
   mission_visuals visuals{resources};
   cockpit_instruments instruments{resources};
   mfd_display mfd{resources, script, scene, squad, player};
@@ -203,11 +210,27 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     camera.sky = camera.terrain_textures = false;
     visuals.draw(target, renderer, scene, world, camera);
   };
-  auto draw = [&] {
+  auto draw_content = [&] {
     int active_view = view_destination >= 0 ? view_destination : cockpit_view;
+    bool changed = active_view != motion.mode;
+    motion.change_view(active_view);
+    motion.transitioning = view_destination >= 0;
+    // Sim_RenderFrame captures the shake total before the per-frame cockpit
+    // pass advances it. The new display origin moves the canopy this frame;
+    // the world projection receives the previous total.
+    int previous_shake = motion.total;
+    auto coarse = 1 + (uint32_t(world.elapsed()) >> 5);
+    motion.hit_tick(coarse, presentation_random);
+    motion.step_tick(coarse);
+    int projection_y = motion.window_y - previous_shake - motion.projection_kick;
     view.attached = external_camera.viewed();
     view.projection = cockpit.projection(active_view == 4 ? 0 : active_view);
     view.bounds = cockpit.viewport(active_view == 4 ? 0 : active_view);
+    view.projection.centre[1] += projection_y;
+    // The native shake path subtracts the displacement from both right and
+    // bottom. The display-origin translation cancels the bottom adjustment.
+    view.bounds.right -= motion.total;
+    view.bounds.top = std::max(view.bounds.top, motion.window_y);
     auto attached = external_camera.attached_view();
     view.position = attached.translation;
     view.angles = transform_angles(attached);
@@ -233,7 +256,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                                                    : 0,
                          w.id == 31 ? int(w.charge) : int(w.charge) * 1024 / 1200};
     }
-    auto coarse = 1 + (uint32_t(world.elapsed()) >> 5);
     int sensor = diagram_condition(h.health.components.internal_percent(h.table, 2));
     panels.update(coarse, active_view, view_destination >= 0, mfd.mode(), sensor, row_values,
                   {shield(h.health.shields.front), shield(h.health.shields.rear)}, uint16_t(self.heading),
@@ -248,7 +270,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       view.attached.reset();
       frame.clear(uint8_t(outside_colour));
       visuals.draw(frame, renderer, scene, world, view);
-      colours = renderer.colours();
+      colours = cockpit_colours.colours(motion.impact);
       frame.clip({0, 0, 639, 479});
       frame.fill({0, 390, 639, 479}, uint8_t(outside_colour));
       std::string name;
@@ -268,10 +290,14 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return;
     }
 
-    colours = cockpit.draw(frame, renderer.colours(),
-                           {int(h.power.pool) * 1024 / 10000, panels.shields[0], panels.shields[1], throttle,
-                            int16_t(panels.heading), world.pilot().turret().twist, panels.hud_dark},
-                           active_view);
+    if((active_view == 0 || motion.transitioning) && panels.shield_armed)
+      cockpit_colours.update(motion.impact, panels.shields, h.health.shields.balance, changed,
+                             panels.shield_filling);
+    colours = cockpit_colours.colours(motion.impact);
+    cockpit.paint(frame,
+                  {int(h.power.pool) * 1024 / 10000, panels.shields[0], panels.shields[1], throttle,
+                   int16_t(panels.heading), world.pilot().turret().twist, panels.hud_dark},
+                  active_view);
     if(active_view == 1) {
       hdd.draw(frame, uint32_t(world.elapsed()) >> 5,
                gunsight.marker.present ? std::optional{gunsight.marker.position} : std::nullopt);
@@ -341,7 +367,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       target.radius = world.combat().model(self.target).root->header.radius;
     }
     if(!panels.hud_dark)
-      cockpit.target(frame, target);
+      cockpit.target(frame, target, 0, projection_y);
     auto const &actor = scene.actors[player];
     int speed;
     if(razor) {
@@ -362,6 +388,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                      cursor, h.auto_track, uint32_t(world.elapsed()) >> 5});
     messages.draw(frame, cockpit.layout(), uint32_t(world.elapsed()) >> 5);
     radio.draw_caption(frame, cockpit.layout());
+  };
+  auto draw = [&] {
+    draw_content();
+    if(motion.mode != 4)
+      cockpit.scroll(frame, motion.window_y, motion.mode);
   };
   uint64_t previous = SDL_GetTicks64();
   double accumulator{};
@@ -1001,7 +1032,15 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         listener.translation = external_camera.current().position;
       }
       sounds.camera(listener);
+      motion.change_view(cockpit_view);
+      motion.transitioning = view_destination >= 0;
       for(auto const &event : world.take_events()) {
+        if(event.actor == int(player)) {
+          if(event.kind == combat_event_kind::shake)
+            motion.hit(coarse + 1, presentation_random);
+          if(event.kind == combat_event_kind::step_kick)
+            motion.step(coarse + 1);
+        }
         sounds.handle(event);
         messages.handle(event, coarse);
         radio.handle(event, coarse);
@@ -1052,6 +1091,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       view_destination = -1;
       view_command = -1;
       view_cooldown = 2;
+      motion.finish_slide();
       previous = SDL_GetTicks64();
       accumulator = 0;
     }

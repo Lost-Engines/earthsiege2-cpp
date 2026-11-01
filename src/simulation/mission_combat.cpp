@@ -763,6 +763,9 @@ void mission_combat::spread_damage(size_t id, int16_t maximum, int16_t odds) {
 void mission_combat::sound(size_t id, int type, vec3<int32_t> const &p) {
   notify(combat_event_kind::sound, int(id), -1, type, p);
 }
+void mission_combat::step_kick(size_t id) {
+  notify(combat_event_kind::step_kick, int(id));
+}
 void mission_combat::shake(size_t id, int value) {
   notify(combat_event_kind::shake, int(id), -1, value);
 }

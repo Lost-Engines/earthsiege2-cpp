@@ -31,8 +31,24 @@ public:
   }
   auto projection(int view = 0) const -> camera_projection;
   auto viewport(int view = 0) const -> rectangle;
-  void target(framebuffer &frame, hud_target_input input, int view = 0) const;
+  void target(framebuffer &frame, hud_target_input input, int view = 0, int projection_y = 0) const;
+  void paint(framebuffer &frame, cockpit_values const &values, int view = 0) const;
+  void scroll(framebuffer &frame, int offset, int view = 0) const;
   auto draw(framebuffer &frame, palette const &world, cockpit_values const &values, int view = 0) const
       -> palette;
+};
+// Each original palette retains its own shield-ring colours across flashes.
+class cockpit_palette {
+  std::array<palette, 2> palettes;
+  std::array<int, 2> last_shields{};
+  int last_balance{512};
+  unsigned dirty{};
+
+public:
+  cockpit_palette(resource_store const &resources, int world, int scheme);
+  void update(bool impact, std::array<int, 2> shields, int balance, bool repaint, bool filling = false);
+  auto colours(bool impact) const -> palette const & {
+    return palettes[impact];
+  }
 };
 } // namespace earthsiege2

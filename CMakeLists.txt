@@ -8,6 +8,7 @@ add_library(earthsiege2_core
   src/media/mission_audio.cpp
   src/media/audio_mixer.cpp
   src/simulation/preferences.cpp
+  src/render/cockpit_motion.cpp
   src/render/alert_panel.cpp
   src/simulation/alert_panel.cpp
   src/render/preferences_panel.cpp
@@ -175,6 +176,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(cockpit_composition_test tests/cockpit_composition_test.cpp)
+  target_link_libraries(cockpit_composition_test PRIVATE earthsiege2_core)
+  add_test(NAME cockpit_composition COMMAND cockpit_composition_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/cockpit-composition.bin")
+  add_executable(cockpit_motion_test tests/cockpit_motion_test.cpp)
+  target_link_libraries(cockpit_motion_test PRIVATE earthsiege2_core)
+  add_test(NAME cockpit_motion COMMAND cockpit_motion_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/cockpit-motion.bin")
   add_executable(demo_sdl_test tests/demo_sdl_test.cpp src/platform/window.cpp src/platform/mission_alert.cpp src/platform/mission_preferences.cpp)
   target_link_libraries(demo_sdl_test PRIVATE earthsiege2_core SDL2::SDL2)
   add_test(NAME demo_dialogs COMMAND demo_sdl_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")

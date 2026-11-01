@@ -67,6 +67,7 @@ public:
   std::array<int, 2> shields{};
   uint16_t heading{};
   bool hud_dark{}, hdd_dark{}, mfd_blocked{}, mfd_ready{};
+  bool shield_armed{}, shield_filling{};
   int scanner_frame{-1}, mfd_wipe{-1};
   explicit cockpit_panels(bool flyer = false);
   void update(uint32_t now, int view, bool transition, int mode, int sensor,

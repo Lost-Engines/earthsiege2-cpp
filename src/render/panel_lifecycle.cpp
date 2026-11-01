@@ -192,6 +192,8 @@ void cockpit_panels::update(uint32_t now, int view, bool transition, int mode, i
         p.done = true;
     }
   }
+  shield_armed = power_.shield.armed;
+  shield_filling = shield_armed && !power_.shield.done;
   if(view == 0 || transition) {
     shields = power_.shield.done    ? facings
               : power_.shield.armed ? power_.shield.shields(now, facings)

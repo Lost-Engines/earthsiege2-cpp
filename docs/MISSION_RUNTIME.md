@@ -47,8 +47,8 @@ Complete-world comparisons still require the remaining systems listed below.
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
 - Composed original UI frames, including transitions between cockpit views.
-- Deployment camera movement, cockpit bob/shake and their original coarse-clock
-  interaction with playback.
+- Complete frame scheduling, including original coarse-clock interaction with
+  playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
 - Other developer commands beyond the connected camera selection/input keys.
 - Complete camera/audio scheduling traces and original WAV-length behaviour.
   The static scene inspection view remains available with `--preview`.
@@ -971,3 +971,42 @@ already diverges from its recordings; a controlled original/C++ battle trace is
 still needed to locate our additional differences. In particular, deployment
 camera motion and complete coarse-clock presentation scheduling remain open.
 The complete suite has 129 passing tests after this change.
+
+
+## Cockpit impact flashes and footstep kicks
+
+The motion adapter now distinguishes footstep kicks from hit/landing shake
+events. The player camera still rides the animated model node. Footsteps add
+the original ten-value projection curve behind the fixed canopy; hits alternate
+normal/impact palettes and scroll the whole indexed image. Click coordinates
+follow the moved widgets. View changes clear the band and retain the original
+slide rearming latch.
+
+`cockpit_motion_test` compares 12,288 persistent native states and complete
+presentation RNG histories. `cockpit_composition_test` adds 3,072 original
+frame/projection states and 2,880 paired-palette histories across every world
+and cockpit scheme. Native fixtures come from v1.0 and v1.1 DBSIM through
+`export_cpp_cockpit_motion.py` and `export_cpp_cockpit_composition.py` in the
+analysis tree. Host clock, raster output and widget translation are explicit
+boundaries. The second fixture executes the original frame and cockpit-update
+ordering, including projection installation, rather than arranging the two
+effect ticks independently.
+
+The frame saves the shake offset before updating it. Consequently the canopy
+uses the new offset while the world projection uses the old one. Repeated hits
+disarm the band without clearing the flash timer; the saved palette phase
+determines whether alternation continues. Passing the step deadline without
+visiting it exactly can retain the last kick. These are native branches, not
+fitted visual effects. Each world/impact palette also retains its own shield
+ring colours, updated only by the gauge's dirty/repaint path.
+
+All 131 CTests and the ordinary twenty-interaction SDL cockpit test pass.
+These checks do not establish complete moving-cockpit pixel agreement. The
+modern fresh-frame compositor still needs native pixel comparisons for side
+view restoration strips and view transitions. Original launch timing remains
+separate from the verified motion arithmetic.
+
+The lift-start and separate death-flash code identified in the reference are
+unused Earthsiege 1 leftovers whose required artwork does not ship. They are
+not additional retail features to implement. Drop-pod deployment and the real
+death camera already run in the mission.

@@ -81,6 +81,10 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
   auto shields = shield_colours(v.front, v.rear);
   for(size_t i = 0; i < shields.size(); ++i)
     set(66 + i, shields[i]);
+  paint(frame, v, view);
+  return colours;
+}
+void cockpit_renderer::paint(framebuffer &frame, cockpit_values const &v, int view) const {
   frame.clip({0, 0, 639, 479});
   auto const &mask = masks.at(view);
   auto const &art = canopies.at(std::min(view, 2));
@@ -98,7 +102,7 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
                   frame.pixels().begin() + size_t(y) * 640);
   }
   if(view != 0)
-    return colours;
+    return;
   draw_energy_meter(frame, layout_.rect(564), v.energy);
   auto track = layout_.rect(1016);
   auto top = [&](int value) {
@@ -107,7 +111,7 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
   frame.image(throttle[1], track.left, top(v.throttle));
   frame.image(throttle.at(0), track.left + layout_.words[1072 / 4] * 2, top(0));
   if(v.hud_dark)
-    return colours;
+    return;
   auto tape = layout_.rect(1104);
   auto slice = heading_position(v.heading, tape.right - tape.left, tape.left);
   frame.clip({tape.left, 0, tape.right, 479});
@@ -120,12 +124,59 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
   int left = bar_x + (twist + 0x38e3) * 180 / (0x38e3 * 2) + (twist < 0) - 30;
   frame.image(hud.at(11), bar_x, bar_y - 4, true);
   frame.image(hud.at(std::abs(int(v.twist)) > 299 ? 12 : 13), left, bar_y, true);
-  return colours;
 }
-void cockpit_renderer::target(framebuffer &frame, hud_target_input input, int view) const {
+void cockpit_renderer::target(framebuffer &frame, hud_target_input input, int view, int projection_y) const {
   input.projection = projection(view);
+  input.projection.centre[1] += projection_y;
   input.reticle = layout_.point(1136);
   input.area = layout_.rect(1148);
   draw_target_indicator(frame, target_indicator(input, hud), hud, masks.at(view));
+}
+void cockpit_renderer::scroll(framebuffer &frame, int offset, int view) const {
+  if(!offset)
+    return;
+  auto source = frame;
+  int first = layout_.views[1].origin[1] * 2;
+  for(int y = 0; y < frame.height(); ++y)
+    for(int x = 0; x < frame.width(); ++x) {
+      int sy = y + offset;
+      uint8_t colour{};
+      if(sy >= 0 && sy < 480)
+        colour = source.pixels()[size_t(sy) * 640 + x];
+      else if(view == 0 && sy >= 480 && sy - first < 480)
+        colour = canopies[1].pixels[size_t(sy - first) * 640 + x];
+      else if(view == 1 && sy < 0 && first + sy >= 0)
+        colour = canopies[0].pixels[size_t(first + sy) * 640 + x];
+      frame.pixels()[size_t(y) * 640 + x] = colour;
+    }
+}
+cockpit_palette::cockpit_palette(resource_store const &r, int world, int scheme) {
+  palettes[0] = read_palette(r.read("dpl/world" + std::to_string(world) + ".dpl"));
+  palettes[1] = read_palette(r.read("dpl/impact" + std::to_string(world) + ".dpl"));
+  for(int impact = 0; impact < 2; ++impact) {
+    auto bank = read_palette(r.read(impact ? "dpl/impactcp.dpl" : "dpl/cockpit.dpl"));
+    for(int i = 0; i < 24; ++i) {
+      auto rgb = bank.dac_colours.at(32 + scheme * 24 + i);
+      palettes[impact].dac_colours[42 + i] = rgb;
+      palettes[impact].colours[42 + i] = display_colour(rgb);
+    }
+  }
+  update(false, {}, 512, true);
+}
+void cockpit_palette::update(bool impact, std::array<int, 2> shields, int balance, bool repaint,
+                             bool filling) {
+  if(shields != last_shields || balance != last_balance || filling)
+    dirty = 2;
+  if(repaint || dirty == 2) {
+    auto rings = shield_colours(shields[0], shields[1]);
+    for(size_t i = 0; i < rings.size(); ++i) {
+      palettes[impact].dac_colours[66 + i] = rings[i];
+      palettes[impact].colours[66 + i] = display_colour(rings[i]);
+    }
+  }
+  if(!repaint && dirty)
+    --dirty;
+  last_shields = shields;
+  last_balance = balance;
 }
 } // namespace earthsiege2

@@ -27,7 +27,8 @@ tones. Squadmates answer with their recorded speech, animated portraits and
 subtitles. Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
-tracks. Complete moving-cockpit comparisons and wider gameplay coverage remain
+tracks. Footsteps move the world projection behind the canopy; hits shake the
+cockpit and flash the original impact palette. Complete moving-cockpit comparisons and wider gameplay coverage remain
 under development.
 
 ## Build and run
@@ -542,3 +543,15 @@ Running the recordings exposed a crash in our laser renderer: the unshaded
 texture path incorrectly required a palette translation table. Fullbright laser
 draws now work without one. The native ribbon and raster comparisons still pass,
 and a regression test covers the complete laser draw.
+
+
+Cockpit motion now matches 12,288 original effect states, 3,072 joined
+frame/projection states and 2,880 persistent normal/impact palette pairs in both
+retail Win95 builds. The frame-order check executes the original simulator draw
+loop around its cockpit update, with scene and widget drawing isolated. It
+preserves the one-frame difference between canopy and world shake offsets.
+Shield rings keep their own colours in each palette and follow the original
+two-pass dirty flag. The compositor includes adjacent canopy rows during a
+forward/heads-down shake; side-view strip restoration and complete moving
+original cockpit rasters remain unverified. See
+[Mission runtime](docs/MISSION_RUNTIME.md) for the detailed boundaries.

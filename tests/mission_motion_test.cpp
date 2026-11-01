@@ -20,6 +20,7 @@ struct effects : motion_effects {
       ++footfalls;
   }
   void shake(size_t, int) override {}
+  void step_kick(size_t) override {}
 };
 } // namespace
 int main(int argc, char **argv) {

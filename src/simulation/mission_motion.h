@@ -16,6 +16,7 @@ public:
   virtual void spread_damage(size_t actor, int16_t maximum, int16_t odds) = 0;
   virtual void sound(size_t actor, int id, vec3<int32_t> const &position) = 0;
   virtual void shake(size_t actor, int value) = 0;
+  virtual void step_kick(size_t actor) = 0;
 };
 // Movement and physical contacts for the scene's walkers. The mission driver
 // calls move before AI/control and calls the player's pilot pass after groups.

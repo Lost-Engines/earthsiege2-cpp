@@ -237,7 +237,7 @@ struct mission_motion::callbacks : walking_contacts,
     m.effects.sound(id, value, p);
   }
   void kick() override {
-    m.effects.shake(id, 1);
+    m.effects.step_kick(id);
   }
   auto blocked(walking_state &s, model_instance const &) -> bool override {
     auto objects = m.contacts();

@@ -36,7 +36,8 @@ enum class combat_event_kind {
   squadmate_downed,
   mount_debris,
   sound_local,
-  presentation_random
+  presentation_random,
+  step_kick
 };
 struct combat_event {
   combat_event_kind kind{};
@@ -144,5 +145,6 @@ public:
   void spread_damage(size_t actor, int16_t maximum, int16_t odds) override;
   void sound(size_t actor, int id, vec3<int32_t> const &position) override;
   void shake(size_t actor, int value) override;
+  void step_kick(size_t actor) override;
 };
 } // namespace earthsiege2
