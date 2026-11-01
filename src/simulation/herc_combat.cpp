@@ -442,7 +442,9 @@ auto herc_combat::shoot(bool pressed, bool unlimited, int owner, model_transform
 }
 auto herc_combat::systems(systems_context const &c, combatant const &self, combatant const *target,
                           model_transform const &world, int16_t delta, int32_t clock, random_state &random,
-                          systems_world &effects) -> std::vector<shot_request> {
+                          systems_world &effects,
+                          std::function<void(std::span<shot_request const>)> const &deliver)
+    -> std::vector<shot_request> {
   struct hooks : weapon_tick_hooks {
     herc_combat &a;
     model_transform const &world;
@@ -450,17 +452,24 @@ auto herc_combat::systems(systems_context const &c, combatant const &self, comba
     bool unlimited;
     std::vector<model_transform> bones;
     std::vector<shot_request> shots;
-    hooks(herc_combat &a, model_transform const &world, combatant const &self, bool unlimited)
-        : a{a}, world{world}, self{self}, unlimited{unlimited}, bones{a.bones()} {}
+    std::function<void(std::span<shot_request const>)> const &deliver;
+    hooks(herc_combat &a, model_transform const &world, combatant const &self, bool unlimited,
+          std::function<void(std::span<shot_request const>)> const &deliver)
+        : a{a}, world{world}, self{self}, unlimited{unlimited}, bones{a.bones()}, deliver{deliver} {}
     void begin(size_t i, weapon_state &w, int16_t delta) override {
       begin_firing_tick(w, a.firing[i], delta);
     }
     void end(size_t i, weapon_state &w) override {
       auto next = end_firing_tick(w, a.firing[i], a.catalog.weapons.at(w.id), a.catalog.projectiles,
                                   {world, bones[i], self.id, unlimited, a.travel_speed});
-      shots.insert(shots.end(), next.begin(), next.end());
+      // Deferred weapon releases execute inside energy arbitration, before
+      // shield charging and lock/LOS updates. Damage and RNG are immediate.
+      if(deliver)
+        deliver(next);
+      else
+        shots.insert(shots.end(), next.begin(), next.end());
     }
-  } hooks{*this, world, self, c.unlimited};
+  } hooks{*this, world, self, c.unlimited, deliver};
   power.shield = health.shields;
   tick_power_and_locks(weapons, catalog.projectiles, power, c, self, target, delta, clock, random, effects,
                        &hooks);

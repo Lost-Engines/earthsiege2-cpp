@@ -29,7 +29,7 @@ int main(int argc, char **argv) try {
   mission_runtime world{resources, script, scene, rigs, squad.members, flags, [&](size_t id) {
                           return renderer.replace_model(scene, id);
                         }};
-  world.show_alert = [](int status) { return status == 9 ? 1 : -1; };
+  world.show_alert = fixture::accept_mission_ending;
   int command{};
   bool finished{};
   world.primary_command = [&](pilot_controls &input) {

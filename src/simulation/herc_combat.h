@@ -5,6 +5,7 @@
 #include "simulation/mission_scene.h"
 #include "simulation/model_rig.h"
 #include "simulation/systems.h"
+#include <functional>
 #include <memory>
 namespace earthsiege2 {
 struct combat_catalog {
@@ -72,6 +73,8 @@ public:
   auto shoot(bool pressed, bool unlimited, int owner, model_transform const &world) -> trigger_result;
   auto systems(systems_context const &context, combatant const &self, combatant const *target,
                model_transform const &world, int16_t delta, int32_t clock, random_state &random,
-               systems_world &effects) -> std::vector<shot_request>;
+               systems_world &effects,
+               std::function<void(std::span<shot_request const>)> const &deliver = {})
+      -> std::vector<shot_request>;
 };
 } // namespace earthsiege2

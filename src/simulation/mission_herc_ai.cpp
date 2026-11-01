@@ -707,8 +707,12 @@ auto mission_herc_ai::think(size_t id) -> bool {
     auto result = think_combat(tactic, a, b, v.scratch.tactics, delta);
     drive(id, result.movement);
     aim(id, target, result.aim_aspect);
+    // A hit can destroy the target during aim(), and firing can leave this
+    // HERC unarmed. The original tests completion after both calls.
+    a = tactics(id);
+    auto done = finish_combat(tactic, a, tactics(target), result.after.range);
     p.standing = a.standing;
-    return result.done;
+    return done;
   }
   case herc_state::fleeing:
     return flee(id);

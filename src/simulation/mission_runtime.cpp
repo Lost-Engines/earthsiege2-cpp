@@ -327,7 +327,7 @@ void mission_runtime::detection() {
   combat_->tick_detection(timing.delta);
 }
 void mission_runtime::systems(size_t id) {
-  ordnance_->fire(combat_->tick_systems(id, timing.delta, clock));
+  combat_->tick_systems(id, timing.delta, clock, [&](auto shots) { ordnance_->fire(shots); });
   hercs_->systems(id, timing.delta);
 }
 auto mission_runtime::dead(size_t id) const -> bool {

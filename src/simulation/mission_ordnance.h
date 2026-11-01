@@ -9,6 +9,8 @@ struct ordnance_entry {
   size_t serial{};
   std::optional<size_t> previous, next;
   bool pending{};
+  // The original shared pool retains this latch through bullet/beam reuse.
+  int16_t rocket_beep{};
 };
 // Projectiles and beam segments share one creation-order pool. Finished entries
 // remain allocated until the frame flush; newly fired rounds first move next tick.

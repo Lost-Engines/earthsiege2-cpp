@@ -632,7 +632,9 @@ void mission_combat::tick_detection(int16_t delta) {
   refresh();
   tick_sensors(units, delta, scene.random, *this);
 }
-auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> std::vector<shot_request> {
+auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock,
+                                  std::function<void(std::span<shot_request const>)> const &deliver)
+    -> std::vector<shot_request> {
   auto h = herc(id);
   if(!h || scene.actors[id].waiting)
     return {};
@@ -670,7 +672,7 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> st
   source = int(id);
   h->power.tone_seen = tone_seen;
   h->power.tone_phase = tone_phase;
-  auto shots = h->systems(c, u, target, world(id), delta, clock, scene.random, *this);
+  auto shots = h->systems(c, u, target, world(id), delta, clock, scene.random, *this, deliver);
   tone_seen = h->power.tone_seen;
   tone_phase = h->power.tone_phase;
   source = -1;

@@ -78,7 +78,7 @@ int main(int argc, char **argv) {
       ordnance.flush();
       for(auto const &u : combat.ordered_units())
         if(combat.herc(u.id) && !u.waiting && !u.destroyed) {
-          ordnance.fire(combat.tick_systems(u.id, 81, tick * 81));
+          combat.tick_systems(u.id, 81, tick * 81, [&](auto shots) { ordnance.fire(shots); });
           ai.systems(u.id, 81);
         }
     };

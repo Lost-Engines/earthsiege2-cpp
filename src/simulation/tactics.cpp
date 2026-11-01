@@ -73,7 +73,7 @@ auto combat_geometry(tactical_unit const &a, tactical_unit const &b) -> tactical
           15000,
           30000};
 }
-auto think_combat(combat_tactic tactic, tactical_unit &a, tactical_unit const &b, tactical_state &state,
+auto think_combat(combat_tactic tactic, tactical_unit const &a, tactical_unit const &b, tactical_state &state,
                   int16_t delta) -> tactical_decision {
   auto g = combat_geometry(a, b);
   switch(tactic) {
@@ -119,19 +119,20 @@ auto think_combat(combat_tactic tactic, tactical_unit &a, tactical_unit const &b
   result.movement = move_command(g, state);
   result.after = g;
   result.aim_aspect = g.aspect;
-  if(tactic == combat_tactic::attacking_flyer && g.range > 150000)
-    result.done = true;
-  else {
-    if(tactic == combat_tactic::attacking_flyer)
-      result.done = b.destroyed || out(a);
-    else if(tactic == combat_tactic::attacking_base)
-      result.done =
-          (((a.standing == 4 && a.standing_target != -1) || ordered(a, b)) ? b.destroyed : out(b)) || out(a);
-    else
-      result.done = abandon(a, b) || out(a);
-    if(result.done && a.standing == 4 && a.standing_target == b.id)
-      a.standing = 0;
-  }
   return result;
+}
+auto finish_combat(combat_tactic tactic, tactical_unit &a, tactical_unit const &b, int32_t range) -> bool {
+  if(tactic == combat_tactic::attacking_flyer && range > 150000)
+    return true;
+  bool done;
+  if(tactic == combat_tactic::attacking_flyer)
+    done = b.destroyed || out(a);
+  else if(tactic == combat_tactic::attacking_base)
+    done = (((a.standing == 4 && a.standing_target != -1) || ordered(a, b)) ? b.destroyed : out(b)) || out(a);
+  else
+    done = abandon(a, b) || out(a);
+  if(done && a.standing == 4 && a.standing_target == b.id)
+    a.standing = 0;
+  return done;
 }
 } // namespace earthsiege2

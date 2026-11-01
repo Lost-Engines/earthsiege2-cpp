@@ -43,7 +43,7 @@ int main(int argc, char **argv) try {
                             return renderer.replace_model(scene, id);
                           }};
     if(expected_end)
-      world.show_alert = [](int status) { return status == 9 ? 1 : -1; };
+      world.show_alert = fixture::accept_mission_ending;
     bool finished{};
     int command{};
     world.primary_command = [&](pilot_controls &input) {

@@ -199,9 +199,9 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 16,602 tick snapshots and 142,796,301 values: actor ordering,
+captures now compare 20,554 tick snapshots and 165,688,571 values: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The eleven v1.1 runs cover driving and turret control, four-member squads,
+The twelve v1.1 runs cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first training route through its success dialog and a byte-exact
 original `RESULTS.DAT`. Defence training adds a further unmodified prefix and
@@ -241,7 +241,7 @@ now connects these decisions to live walking, collision, aiming and combat.
 
 Sensor and target-selection checks match 17,180 original gates, 896 cockpit
 cycling steps and 3,980 AI acquisitions, including 5,764 candidate scores and
-complete RNG state. The six combat steering states match 4,864 original
+complete RNG state. The six combat steering states match 4,912 original
 decisions and their range checks, timers, completion flags and aim requests.
 These tests observe movement and firing commands before world integration.
 

@@ -130,7 +130,9 @@ public:
   auto ordered_units() const -> std::span<sensor_unit const> {
     return units;
   }
-  auto tick_systems(size_t id, int16_t delta, int32_t clock) -> std::vector<shot_request>;
+  auto tick_systems(size_t id, int16_t delta, int32_t clock,
+                    std::function<void(std::span<shot_request const>)> const &deliver = {})
+      -> std::vector<shot_request>;
   void airframe_contact(size_t actor, int16_t component, vec3<int32_t> const &position, int16_t armour,
                         int16_t shield);
   void tick_building(size_t id, int16_t delta, int detail = 2, bool idle = true);

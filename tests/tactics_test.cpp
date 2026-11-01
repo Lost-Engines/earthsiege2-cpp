@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
     auto raw = read_file(argv[1]);
     binary_reader f{raw, "tactics"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2TAC01")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2TAC02")
       f.fail("magic");
     auto count = f.integer<uint32_t>();
     for(uint32_t i = 0; i < count; ++i) {
@@ -42,20 +42,38 @@ int main(int argc, char **argv) {
       auto a = unit(f), b = unit(f);
       auto s = state(f);
       auto delta = f.integer<int16_t>();
+      auto effect = f.integer<uint8_t>();
       auto result = think_combat(kind, a, b, s, delta);
+      switch(effect) {
+      case 1:
+        b.destroyed = true;
+        break;
+      case 2:
+        b.immobile = true;
+        break;
+      case 3:
+        b.unarmed = true;
+        break;
+      case 4:
+        a.unarmed = true;
+        break;
+      default:
+        break;
+      }
+      auto completed = finish_combat(kind, a, b, result.after.range);
       auto before = geometry(f), after = geometry(f);
       steering_command command{f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>()};
       bool done = f.integer<uint8_t>();
       auto standing = f.integer<int16_t>();
       auto expected = state(f);
       if(result.before != before || result.after != after || result.movement != command ||
-         result.done != done || a.standing != standing || s != expected) {
+         completed != done || a.standing != standing || s != expected) {
         std::cerr << "before error " << result.before.error << " != " << before.error << "; aspect "
                   << result.before.aspect << " != " << before.aspect << "; range " << result.before.range
                   << " != " << before.range << "; approach " << result.before.approach
                   << " != " << before.approach << "; command " << result.movement.turn << ","
                   << result.movement.speed << " != " << command.turn << "," << command.speed << "; done "
-                  << result.done << " != " << done << "; standing " << a.standing << " != " << standing
+                  << completed << " != " << done << "; standing " << a.standing << " != " << standing
                   << '\n';
         f.fail("case " + std::to_string(i) + " tactic " + std::to_string(int(kind)));
       }

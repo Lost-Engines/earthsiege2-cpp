@@ -23,9 +23,11 @@ struct tactical_decision {
   tactical_geometry before, after;
   steering_command movement;
   int16_t aim_aspect{};
-  bool done{};
 };
 auto combat_geometry(tactical_unit const &self, tactical_unit const &target) -> tactical_geometry;
-auto think_combat(combat_tactic tactic, tactical_unit &self, tactical_unit const &target,
+auto think_combat(combat_tactic tactic, tactical_unit const &self, tactical_unit const &target,
                   tactical_state &state, int16_t delta) -> tactical_decision;
+// Evaluate against live state after locomotion and weapon fire have completed.
+auto finish_combat(combat_tactic tactic, tactical_unit &self, tactical_unit const &target,
+                   int32_t range) -> bool;
 } // namespace earthsiege2

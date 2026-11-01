@@ -95,9 +95,14 @@ void mission_ordnance::fire(std::span<shot_request const> requests) {
         component = nearest_rocket_component(r.frame.translation, r.angles, components);
       }
       std::array<int16_t, 3> recycled{};
-      if(!free.empty())
-        if(auto old = std::get_if<rocket_state>(&slots[free.back()]->state))
-          recycled = {old->timer, old->component, old->beep};
+      if(!free.empty()) {
+        auto const &entry = *slots[free.back()];
+        recycled[2] = entry.rocket_beep;
+        if(auto old = std::get_if<rocket_state>(&entry.state)) {
+          recycled[0] = old->timer;
+          recycled[1] = old->component;
+        }
+      }
       auto state = spawn_rocket(r.subtype, r.frame.translation, r.angles, r.speed, player, lock, target,
                                 owner ? int(owner->kind) : -1, r.owner, rockets.at(r.subtype),
                                 combat.catalog.projectiles, counts(true, r.subtype), component, recycled, cb);
@@ -156,6 +161,7 @@ auto mission_ordnance::tick(size_t id, int16_t delta, int difficulty, rocket_inp
             s.tracked = player_missile == id;
             auto done =
                 tick_rocket(s, rockets.at(s.subtype), p, counts(true, s.subtype), delta, c, input, cb);
+            e.rocket_beep = s.beep;
             missile_strike = missile_strike || s.strike;
             if(done && s.latched[0])
               trigger_latched = true;

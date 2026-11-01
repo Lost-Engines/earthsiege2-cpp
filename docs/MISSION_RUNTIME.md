@@ -1,7 +1,7 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare eleven controlled
+the shipped data, and complete-process captures now compare twelve controlled
 v1.1 mission runs through the documented comparison limits tick by tick. Remaining coverage is listed below.
 
 ## Complete original-process comparisons
@@ -9,7 +9,7 @@ v1.1 mission runs through the documented comparison limits tick by tick. Remaini
 `original_mission_test` compares the C++ runtime with raw memory snapshots from
 complete original DBSIM processes under Wine. Only the timestep (81) and device
 input block are supplied in the unmodified runs. The separately labelled
-`training-8-safe-aim` run also bounds-checks one confirmed original component
+`training-8-extended` run also bounds-checks one confirmed original component
 read, as described below. The original loads and runs its terrain, actors,
 animation, collision, AI, sensors, combat and rendering itself. The fixture is
 exported exclusively from those captures, with no C++-generated expected values.
@@ -18,13 +18,21 @@ The retained runs are the first campaign mission's 1,024-tick drive/fire
 encounter, a 512-tick movement/turret/fire sequence, a 768-tick four-member
 squad/destruction run, five missile runs, a 768-tick Razor flight, the first
 training mission through tick 4,341, and the first 328 ticks of the same combat controls in v1.0. Defence training adds an unmodified 1,936-tick prefix and a separately guarded
-2,048-tick run. Together they check 16,602 snapshots and
-142,796,301 values. Actor ordering, position/orientation, AI state and timers,
+6,000-tick run. Together they check 20,554 snapshots and
+165,688,571 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
-simulation RNG word agree. The battle excerpts cover 20.25 to 40.5 simulated seconds; the training run covers 171.69 seconds and matches the original success dialog and all 80 result-file bytes. Squad, missile
+simulation RNG word agree. The extended defence battle covers 237.3 simulated seconds; the training run covers 171.69 seconds and matches the original success dialog and all 80 result-file bytes. Squad, missile
 and flight runs also check firing lines and debris. The Razor capture adds its
 complete flight state, including the initial identity cache.
+
+The extended defence trace exposed three update-order details now preserved:
+combat completion is checked after shooting, delayed shots execute during
+weapon charging before LOS/lock updates, and the shared projectile pool keeps
+its missile-warning latch through bullet and beam reuse. The last correction
+is checked against every shipped projectile constructor in all four builds.
+The tactical fixture adds 48 post-fire completion cases per build. The defence
+capture has not reached an ending dialog at its final tick.
 
 The older build first disagrees at tick 329: a building-to-HERC terrain ray
 reports a hit without an intersection point, where v1.1 reports none. Radar and
