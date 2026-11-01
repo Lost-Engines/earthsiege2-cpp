@@ -1,0 +1,79 @@
+#pragma once
+#include "campaign/practice.h"
+#include "shell/chrome.h"
+#include "shell/mission_map.h"
+#include <filesystem>
+#include <map>
+namespace earthsiege2 {
+enum class shell_page { main, registration, practice, preferences, mission, saves };
+enum class shell_action { none, quit, mission, demo, credits, manual };
+class shell_frontend {
+  resource_store const &resources;
+  campaign_catalog catalog;
+  random_state random;
+  std::filesystem::path directory;
+  font face, tab_face;
+  std::vector<std::string> strings;
+  std::map<std::string, std::vector<bitmap>> images;
+  palette current_palette;
+  shell_page page{shell_page::main};
+  shell_action pending{};
+  struct hit {
+    int id;
+    rectangle rect;
+    bool press_action{};
+  };
+  std::vector<hit> hits;
+  int pressed{-1};
+  bool name_focus{}, name_changed{};
+  std::string pilot_name;
+  int16_t skill{}, instant{};
+  practice_options practice;
+  std::array<uint8_t, 54> preferences{}, prior_preferences{};
+  saved_game game;
+  std::optional<mission_compilation> mission;
+  std::optional<shell_mission_map> map;
+  bool campaign_mode{true}, have_autosave{};
+  int mission_text_view{1}, mission_text_page{};
+  bool campaign_map{true}, save_return_to_mission{}, renaming{}, save_focus{};
+  int selected_slot{-1};
+  std::string save_name;
+  std::array<std::string, 12> slot_labels;
+  std::array<std::optional<saved_game>, 10> slot_games;
+  void paint_saves(shell_painter &ui, uint32_t ticks);
+  void save_slot(int index);
+  void restore_slot(int index);
+  void write_slot_index();
+  void change_page(shell_page value);
+  auto caption(size_t id) const -> std::string const &;
+  auto art(std::string const &name) -> std::vector<bitmap> const &;
+  auto hit_at(int x, int y) const -> int;
+  void fire(int id, bool right);
+  void control(shell_painter &ui, rectangle r, int id, std::string_view label, bool enabled = true,
+               uint8_t border = 0x22, uint8_t colour = 0x29);
+  void readout(shell_painter &ui, rectangle r, std::string_view value);
+  void heading(shell_painter &ui, rectangle r, size_t title, int first, int last, uint8_t border = 0x15);
+  void paint_main(shell_painter &ui);
+  void paint_registration(shell_painter &ui, uint32_t ticks);
+  void paint_practice(shell_painter &ui);
+  void paint_preferences(framebuffer &frame, shell_painter &ui);
+  void paint_mission(framebuffer &frame, shell_painter &ui);
+  void save_preferences();
+  void save_current();
+  void restore_current();
+
+public:
+  shell_frontend(resource_store const &resources, std::filesystem::path directory, int16_t seed = 0);
+  void paint(framebuffer &frame, uint32_t ticks = 0);
+  void move(int x, int y);
+  void mouse(int x, int y, bool down, bool right = false);
+  void type(std::string_view text);
+  void erase();
+  void enter();
+  auto take_action() -> shell_action;
+  auto colours() const -> palette const &;
+  auto current_page() const -> shell_page;
+  auto current_game() const -> saved_game const &;
+  auto current_mission() const -> mission_compilation const &;
+};
+} // namespace earthsiege2

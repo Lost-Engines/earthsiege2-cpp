@@ -6,7 +6,9 @@ Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
 The implementation includes bounded resource readers, original archive priority
 rules, bitmap/font decoding, complete model hierarchies and animation, the
 indexed software renderer, terrain generation and drawing, the mission compiler
-and a visible SDL window. The application currently displays the original shell
+and a visible SDL window. The shell controller includes registration, practice settings, preferences, native save
+slots, campaign briefings and the route map. Its input flow is tested separately
+while the remaining hangar screens are being integrated. The application currently displays the original shell
 backdrops; game integration is in progress. Left/right change the preview and
 Escape exits. An assembled mission preview draws the original sky, terrain,
 buildings and equipped HERCs together.
@@ -44,7 +46,6 @@ their initial poses; this mode does not yet simulate a battle.
 ## Validation
 
 The shell widget paints match 72 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
-
 
 ```sh
 ctest --test-dir build --output-on-failure
@@ -101,6 +102,14 @@ boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. CI is
 intentionally deferred while game integration is under development.
 
 ## Deliberate fixes
+
+Shell captions are repainted once per frame. The original can repaint a button's
+child label separately at a different baseline, leaving both impressions visible
+(for example, `ACCEPT` after entering a pilot name). The new shell preserves the
+original widget geometry and readout baselines without retaining stale caption
+pixels. The original registration refresh paths are `0043bdee` and `0043bfe1`
+in v1.0; the equivalent v1.1 widget paints are covered by the reference fixtures.
+
 
 Four building roots in `BASES_AN.DTS` contain 18 BSP records whose transform
 indices exceed the model's transform array. The original renderer reads beyond
