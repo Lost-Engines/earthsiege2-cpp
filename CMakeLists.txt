@@ -6,6 +6,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/render/framebuffer.cpp
+  src/render/gouraud_raster.cpp
+  src/render/line_raster.cpp
+  src/render/polygon_raster.cpp
+  src/render/texture_raster.cpp
   src/resources/archive.cpp
   src/resources/artwork.cpp
   src/resources/binary_reader.cpp
@@ -25,6 +29,9 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(raster_test tests/raster_test.cpp)
+  target_link_libraries(raster_test PRIVATE earthsiege2_core)
+  add_test(NAME indexed_raster COMMAND raster_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/raster.bin")
   add_executable(mission_test tests/mission_test.cpp)
   target_link_libraries(mission_test PRIVATE earthsiege2_core)
   add_test(NAME mission_compiler COMMAND mission_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/missions.bin" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/debriefs.bin")

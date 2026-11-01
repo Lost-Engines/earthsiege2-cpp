@@ -42,7 +42,9 @@ animation table. Integer tests include 256 rotations captured from the original
 executables, 4,096 transform compositions, 4,096 arithmetic boundary sets and
 8,192 original-generator draws. The mission compiler matches 156 original
 compilations, including 34 campaign continuity cases, and 400 debrief selections
-with their exact text, flags and final random-generator states.
+with their exact text, flags and final random-generator states. Another 1,536
+frame comparisons cover solid polygons, lines, palette contours, affine textures
+and perspective textures, including the high-resolution path.
 They are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
 `scripts/export_resource_fixtures.py` with the analysis environment.
