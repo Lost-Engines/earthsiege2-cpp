@@ -104,6 +104,12 @@ probe endpoints and the original friendly firing-line and backing-bias rules.
 Their terrain and shape answers are supplied inputs; joining movement and
 combat remains the next integration step.
 
+Sensor and target-selection checks match 17,180 original gates, 896 cockpit
+cycling steps and 3,980 AI acquisitions, including 5,764 candidate scores and
+complete RNG state. The six combat steering states match 4,864 original
+decisions and their range checks, timers, completion flags and aim requests.
+These tests observe movement and firing commands before world integration.
+
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
 ```sh

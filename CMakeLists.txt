@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/simulation/targeting.cpp
+  src/simulation/tactics.cpp
   src/simulation/navigation.cpp
   src/simulation/avoidance.cpp
   src/resources/collision.cpp
@@ -92,6 +94,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(tactics_test tests/tactics_test.cpp)
+  target_link_libraries(tactics_test PRIVATE earthsiege2_core)
+  add_test(NAME tactical_decisions COMMAND tactics_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/tactics.bin")
+  add_executable(targeting_test tests/targeting_test.cpp)
+  target_link_libraries(targeting_test PRIVATE earthsiege2_core)
+  add_test(NAME targeting COMMAND targeting_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/targeting.bin")
   add_executable(navigation_test tests/navigation_test.cpp)
   target_link_libraries(navigation_test PRIVATE earthsiege2_core)
   add_test(NAME navigation COMMAND navigation_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/navigation.bin")
