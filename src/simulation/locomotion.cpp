@@ -1,5 +1,6 @@
 #include "locomotion.h"
 #include "simulation/fixed_math.h"
+#include "simulation/model_math.h"
 #include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
@@ -62,13 +63,56 @@ auto walking_controller::turn_tent(int speed, bool suppressed) const -> int {
   return half < above ? turn - turn * (above - half) / ((forward - 45 - half) * 2)
                       : turn * (above + half) / (half * 2);
 }
-void walking_controller::control(int16_t turn, int16_t desired, int16_t /*delta*/) {
+void walking_controller::control(int16_t turn, int16_t desired, int16_t delta) {
+  struct no_effects : gait_effects {
+    void avoid(int16_t &, int16_t &, bool) override {}
+    void spread_damage(int16_t, int16_t) override {}
+    void sound(int) override {}
+  } effects;
+  gait_context context;
+  control(turn, desired, delta, context, effects);
+}
+void walking_controller::control(int16_t turn, int16_t desired, int16_t delta, gait_context &context,
+                                 gait_effects &effects, bool ignore_obstacles) {
+  if(context.immobile) {
+    turn = 0;
+    desired = 0;
+  } else {
+    context.backoff = countdown_long(context.backoff, delta);
+    if(!context.backoff) {
+      context.backing = false;
+      if(context.normal && desired) {
+        auto forward = rotate_vector({0, desired, 0}, context.body);
+        auto along = wrap_long(int64_t((*context.normal)[0]) * forward[0] +
+                               int64_t((*context.normal)[1]) * forward[1]);
+        auto adjustment = wrap_word(along / 2400);
+        if(desired < 0)
+          adjustment = wrap_word(-int(adjustment));
+        auto value = wrap_word(int(adjustment) + desired);
+        bool flipped = (value < 1 || desired < 1) && (value >= 0 || desired >= 0);
+        desired = flipped ? 0 : value;
+      }
+      desired = std::clamp(desired, type.field(2), type.field(4));
+    } else
+      desired = context.backing ? type.field(2) : type.field(4);
+    if(!context.player)
+      effects.avoid(turn, desired, ignore_obstacles);
+  }
+  if(context.legs_crippled || context.reactor_critical)
+    desired = wrap_word(fixed_multiply(400, desired, 10));
+  else if(context.legs_damaged || context.reactor_degraded)
+    desired = wrap_word(fixed_multiply(750, desired, 10));
+  if(context.turbo_engaged && current.speed && context.turbo_damage < 225) {
+    int scale = 1024 - 204 * (context.turbo_damage / 51);
+    auto bonus = fixed_multiply(fixed_multiply(scale, 1000, 10),
+                                current.speed > 0 ? type.field(4) : type.field(2), 10);
+    desired = wrap_word(int(desired) + int64_t(bonus));
+  }
   int16_t previous = current.speed;
-  desired = std::clamp(desired, type.field(2), type.field(4));
   turn = std::clamp<int16_t>(turn, -256, 256);
   // Original acceleration steps are applied once per tick, without delta scaling.
   current.speed = approach(current.speed, desired, type.field(6)).first;
-  bool suppress = update_gait(turn, previous);
+  bool suppress = update_gait(turn, previous, context, effects);
   int speed = std::abs(int(current.speed));
   if(speed && speed < 45) {
     speed = 45;
@@ -79,7 +123,8 @@ void walking_controller::control(int16_t turn, int16_t desired, int16_t /*delta*
   current.turn_rate = approach(current.turn_rate, desired_turn, type.field(8)).first;
   current.heading = wrap_word(int(current.heading) + current.turn_rate);
 }
-auto walking_controller::update_gait(int16_t turn, int16_t previous) -> bool {
+auto walking_controller::update_gait(int16_t turn, int16_t previous, gait_context &context,
+                                     gait_effects &effects) -> bool {
   auto const &a = thread.state();
   int target = a.request, sequence = a.sequence;
   int speed = std::abs(int(current.speed)), old = std::abs(int(previous));
@@ -95,6 +140,27 @@ auto walking_controller::update_gait(int16_t turn, int16_t previous) -> bool {
   }
   if(a.sequence != a.next_sequence) {
     current.speed = previous;
+    return false;
+  }
+  if(context.immobile && !turning) {
+    auto death = type.field(68);
+    if(sequence == death) {
+      current.animation_rate = 120;
+      if(!context.collapsed && a.frame == a.next_frame) {
+        context.collapsed = true;
+        effects.spread_damage(150, 120);
+        effects.sound(41);
+      }
+    } else {
+      if(target != death) {
+        if(sequence == stop_reverse)
+          thread.set(stop_forward);
+        thread.target(death);
+        if(!context.collapsed)
+          effects.sound(30);
+      }
+      current.animation_rate = 100;
+    }
     return false;
   }
   if(old < speed) {

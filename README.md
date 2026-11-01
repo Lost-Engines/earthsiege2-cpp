@@ -77,7 +77,9 @@ The subsystem callbacks are controlled in these tests; they do not yet prove a
 complete moving mission.
 
 Walking control matches 11,100 original gait snapshots across all twenty walking
-chassis. Another 11,466 cases check throttle handling and all 21 normalized
+chassis. A further 23,040 snapshots cover slopes, damage limits, turbo assistance,
+recovery timers and collapse, including 3,620 ordered effect requests. Another
+11,466 cases check throttle handling and all 21 normalized
 chassis profiles. Complete root motion and blocked-step recovery match 3,200
 original snapshots, including every joint pose, collision call and random state.
 Acceleration uses the original per-update steps; animation integrates elapsed

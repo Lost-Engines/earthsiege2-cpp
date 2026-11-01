@@ -13,17 +13,34 @@ auto apply_throttle(int16_t throttle, int16_t steer, int16_t axis, chassis_profi
 struct gait_state {
   int16_t speed{}, heading{}, turn_rate{}, animation_rate{};
 };
-// Intact walking control. Damage, turbo and AI avoidance supply the requested speed in the actor layer.
+struct gait_context {
+  bool player{true}, immobile{}, legs_damaged{}, legs_crippled{}, reactor_degraded{}, reactor_critical{};
+  bool backing{}, collapsed{}, turbo_engaged{};
+  int32_t backoff{};
+  int16_t turbo_damage{};
+  std::optional<vec3<int16_t>> normal;
+  model_transform body;
+};
+class gait_effects {
+public:
+  virtual ~gait_effects() = default;
+  virtual void avoid(int16_t &turn, int16_t &desired, bool ignore) = 0;
+  virtual void spread_damage(int16_t maximum, int16_t odds) = 0;
+  virtual void sound(int id) = 0;
+};
+// Animation-driven walking control, before root-motion integration.
 class walking_controller {
   chassis_profile type;
   animation_thread thread;
   gait_state current;
-  auto update_gait(int16_t turn, int16_t previous) -> bool;
+  auto update_gait(int16_t turn, int16_t previous, gait_context &context, gait_effects &effects) -> bool;
   auto turn_tent(int speed, bool suppressed) const -> int;
 
 public:
   walking_controller(chassis_profile const &stored, animation_list const &animation);
   void control(int16_t turn, int16_t desired, int16_t delta);
+  void control(int16_t turn, int16_t desired, int16_t delta, gait_context &context, gait_effects &effects,
+               bool ignore_obstacles = false);
   void advance_animation(int16_t delta);
   auto state() const -> gait_state const & {
     return current;
