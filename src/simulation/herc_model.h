@@ -11,6 +11,7 @@ class herc_model {
   struct mounted_shape {
     int16_t part{};
     size_t slot{};
+    bool visible{true};
     std::unique_ptr<model_part> shape;
     std::vector<uint16_t> cells;
   };
@@ -28,7 +29,7 @@ class herc_model {
 public:
   herc_model(resource_store const &resources, std::string const &stem, std::string const &bank);
   void equip(std::span<loadout_slot const> slots);
-  void weapon_cell(size_t slot, uint16_t frame);
+  void weapon_cell(size_t slot, uint16_t frame, bool visible = true);
   auto root() const -> model_part const &;
   auto profile() const -> chassis_profile const &;
   auto instance() -> model_instance &;

@@ -2,11 +2,14 @@
 #include "platform/window.h"
 #include "resources/mission.h"
 #include "resources/resource_store.h"
+#include "resources/save_game.h"
 #include "resources/squad.h"
 namespace earthsiege2 {
 struct mission_window_result {
   bool closed{}, ended{};
   int status{-1};
+  std::optional<mission_results> results;
+  std::array<int16_t, 1000> flags{};
 };
 auto play_mission(window &display, resource_store const &resources, mission_script const &script,
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,

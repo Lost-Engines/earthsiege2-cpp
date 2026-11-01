@@ -1,4 +1,5 @@
 #pragma once
+#include "simulation/combat_scoring.h"
 #include "simulation/firing.h"
 #include "simulation/herc_impact.h"
 #include "simulation/mission_scene.h"
@@ -37,6 +38,7 @@ public:
   std::vector<weapon_state> weapons;
   std::vector<firing_state> firing;
   trigger_state trigger;
+  kill_record score;
   bool collapsed{}, no_salvage{}, ecm_enabled{}, turbo_enabled{}, auto_track{};
   int fire_group{};
   int16_t travel_speed{};

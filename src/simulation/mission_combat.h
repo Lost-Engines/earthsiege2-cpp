@@ -31,7 +31,9 @@ enum class combat_event_kind {
   ground_shape,
   sound_stop,
   sound_pitch,
-  sound_position
+  sound_position,
+  squad_message,
+  squadmate_downed
 };
 struct combat_event {
   combat_event_kind kind{};
@@ -86,6 +88,7 @@ class mission_combat : public motion_effects, private hit_world, private sensor_
 
 public:
   combat_catalog catalog;
+  std::vector<std::array<int16_t, 2>> recovered_weapons;
   mission_combat(resource_store const &resources, mission_scene &scene, std::span<model_rig const> rigs,
                  std::span<squad_member const> squad, combat_events &events,
                  std::function<model_rig(size_t)> rebuild_model);

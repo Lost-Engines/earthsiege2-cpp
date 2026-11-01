@@ -70,10 +70,12 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
     return;
   }
   int stage = game.career.stage;
-  current_palette = read_palette(
-      resources.read(campaign_map ? (stage >= 5 ? "dpl/cam_moon.dpl" : "dpl/cam_er.dpl")
-                                  : "dpl/br_w" + std::to_string(std::clamp(stage, 1, 5)) + ".dpl",
-                     program::shell));
+  bool debrief = !campaign_map && mission_text_view == 4;
+  current_palette =
+      read_palette(resources.read(campaign_map ? (stage >= 5 ? "dpl/cam_moon.dpl" : "dpl/cam_er.dpl")
+                                               : std::string(debrief ? "dpl/db_w" : "dpl/br_w") +
+                                                     std::to_string(std::clamp(stage, 1, 5)) + ".dpl",
+                                  program::shell));
   paint_tabs(frame, 7);
   constexpr rectangle telecomm{7, 43, 275, 299}, map_panel{279, 43, 632, 299}, button_bar{7, 433, 632, 473};
   auto panel = [&](rectangle r, std::string_view title, bool hatch, uint8_t face) {
@@ -85,7 +87,9 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
     clip_scope clip{frame, inside(telecomm, {10, 20, 249, 256})};
     frame.image(art("dba/terradef.dba").at(0), 17, 63);
   }
-  panel(map_panel, campaign_map ? caption(0x76 + stage) + " " + caption(0x7c) : caption(0xb3), true, 0x25);
+  panel(map_panel,
+        campaign_map ? caption(0x76 + stage) + " " + caption(0x7c) : caption(debrief ? 0xb9 : 0xb3), true,
+        0x25);
   rectangle summary{7, 307, 632, campaign_map ? 476 : 423};
   panel(summary, caption(0xaf), false, 0x24);
   std::string text;
@@ -100,32 +104,37 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
     if(stage > 0)
       text = groups.at(0).at(stage - 1).text;
   } else {
-    if(!map)
-      map.emplace(resources, current_mission().script, std::max(1, int(game.strength)));
-    map->draw(frame);
-    auto append = [&](auto const &indices) {
-      for(auto index : indices)
-        if(index >= 0 && size_t(index) < mission->text.size())
-          text += mission->text[index];
-    };
-    if(mission_text_view == 1)
-      append(game.career.briefing);
-    else if(mission_text_view == 2)
-      append(game.career.objectives);
-    else
-      append(game.career.intelligence);
-    ui.panel(button_bar, 0x22);
-    constexpr rectangle buttons[]{
-        {14, 16, 150, 35}, {157, 16, 293, 35}, {301, 16, 437, 35}, {490, 16, 611, 35}};
-    constexpr int captions[]{0xb4, 0xb6, 0xb7, 0xb8};
-    for(int i = 0; i < 4; ++i)
-      control(ui, inside(button_bar, buttons[i]), 420 + i, caption(captions[i]), true,
-              i + 1 == mission_text_view ? 0x20 : 0x22);
+    if(debrief) {
+      paint_report(ui);
+      text = debrief_text;
+    } else {
+      if(!map)
+        map.emplace(resources, current_mission().script, std::max(1, int(game.strength)));
+      map->draw(frame);
+      auto append = [&](auto const &indices) {
+        for(auto index : indices)
+          if(index >= 0 && size_t(index) < mission->text.size())
+            text += mission->text[index];
+      };
+      if(mission_text_view == 1)
+        append(game.career.briefing);
+      else if(mission_text_view == 2)
+        append(game.career.objectives);
+      else
+        append(game.career.intelligence);
+      ui.panel(button_bar, 0x22);
+      constexpr rectangle buttons[]{
+          {14, 16, 150, 35}, {157, 16, 293, 35}, {301, 16, 437, 35}, {490, 16, 611, 35}};
+      constexpr int captions[]{0xb4, 0xb6, 0xb7, 0xb8};
+      for(int i = 0; i < 4; ++i)
+        control(ui, inside(button_bar, buttons[i]), 420 + i, caption(captions[i]), true,
+                i + 1 == mission_text_view ? 0x20 : 0x22);
+    }
     constexpr int tops[]{24, 62, 100, 138, 181, 219, 24, 81};
     constexpr int idle[]{1, 3, 10, 11, 7, 5, 1, 3};
     constexpr int active[]{0, 2, 8, 9, 6, 4, 0, 2};
     auto const &arrows = art("dba/miss_arw.dba");
-    for(int i = 0; i < 8; ++i) {
+    for(int i = debrief ? 6 : 0; i < 8; ++i) {
       int x = i < 6 ? 311 : 583, id = i < 6 ? 430 + i : 424 + i - 6;
       auto r = inside(i < 6 ? map_panel : summary, {x, tops[i], x + 30, tops[i] + 30});
       {
@@ -164,6 +173,7 @@ void shell_frontend::launch() {
   if(launch_refusal >= 0)
     return;
   last_handoff = export_squad(game);
+  simulator_flags = game.flags;
   save_current();
   pending = shell_action::mission;
 }

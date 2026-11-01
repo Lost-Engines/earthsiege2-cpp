@@ -140,10 +140,42 @@ struct mission_combat::callbacks : herc_damage_effects,
   void weapon(size_t slot, int16_t, int16_t after) override {
     m.notify(combat_event_kind::weapon_changed, int(id), int(slot), after);
   }
+  void destroy_mount(size_t component) override {
+    auto &h = *m.bodies.at(id)->herc;
+    for(size_t i = 0; i < h.mounts.size(); ++i)
+      if(size_t(19 + h.mounts[i].slot) == component) {
+        auto &w = h.weapons.at(i);
+        w.destroyed = true;
+        w.model_present = false;
+        m.notify(combat_event_kind::weapon_changed, int(id), int(i), 256);
+        return;
+      }
+  }
+  void recover_mount(size_t component, int16_t condition) override {
+    auto const &h = *m.bodies.at(id)->herc;
+    for(size_t i = 0; i < h.mounts.size(); ++i)
+      if(size_t(19 + h.mounts[i].slot) == component && h.weapons[i].id) {
+        m.recovered_weapons.push_back({int16_t(h.weapons[i].id), condition});
+        return;
+      }
+  }
   void remove_shadow(size_t i) override {
     m.notify(combat_event_kind::shadow_removed, int(id), int(i));
   }
   void credit(int attacker, bool stopped, bool dead) override {
+    if(attacker >= 0)
+      if(auto h = m.herc(attacker)) {
+        auto victim = m.unit(id);
+        victim.destroyed = dead;
+        auto report = credit_neutralisation(h->score, m.unit(attacker), victim,
+                                            m.player_id ? &m.unit(*m.player_id) : nullptr, stopped);
+        if(report.attacker_message >= 0)
+          m.notify(combat_event_kind::squad_message, attacker, 0, report.attacker_message);
+        if(report.victim_message >= 0)
+          m.notify(combat_event_kind::squad_message, int(id), 1, report.victim_message);
+        if(report.squadmate_downed)
+          m.notify(combat_event_kind::squadmate_downed, int(id), attacker);
+      }
     m.notify(combat_event_kind::credit, int(id), attacker, (stopped ? 1 : 0) | (dead ? 2 : 0));
   }
   void report(bool dead) override {
@@ -435,7 +467,7 @@ auto mission_combat::damage_context(size_t id, int attacker) const -> herc_damag
 auto mission_combat::impact_context(size_t id) const -> herc_impact_context {
   auto const &a = scene.actors[id];
   auto const &p = herc(id)->profile();
-  return {{a.pitch, a.roll, a.heading}, p.field(22), p.field(24), player_id == id};
+  return {{a.pitch, a.roll, a.heading}, p.field(22), p.field(24), player_id == id, p.field(84) != 0, a.side};
 }
 void mission_combat::component_damage(size_t id, int16_t index, int16_t amount, int attacker) {
   auto &b = *bodies.at(id);

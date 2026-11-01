@@ -45,7 +45,7 @@ public:
   auto operator=(scene_renderer const &) -> scene_renderer & = delete;
   auto rigs(mission_scene const &scene) -> std::vector<model_rig>;
   auto replace_model(mission_scene const &scene, size_t id) -> model_rig;
-  void weapon_cell(size_t actor, size_t slot, uint16_t frame);
+  void weapon_cell(size_t actor, size_t slot, uint16_t frame, bool visible = true);
   auto colours() const -> palette const &;
   using extra_draw = std::function<void(size_t, model_renderer &, framebuffer &, model_view const &,
                                         model_environment const &)>;

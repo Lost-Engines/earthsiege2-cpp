@@ -225,6 +225,11 @@ void shell_frontend::paint(framebuffer &frame, uint32_t ticks) {
   switch(page) {
   case shell_page::main:
     paint_main(ui);
+    if(end_of_game)
+      paint_end_of_game(ui);
+    break;
+  case shell_page::replay:
+    paint_replay(ui);
     break;
   case shell_page::registration:
     paint_registration(ui, ticks);
@@ -390,6 +395,72 @@ void shell_frontend::finish_campaign_map() {
   mission_inactive = true;
   campaign_map = false;
 }
+auto shell_frontend::mission_flags() const -> std::array<int16_t, 1000> const & {
+  return simulator_flags;
+}
+void shell_frontend::finish_mission(mission_results const &result, std::span<int16_t const, 1000> flags,
+                                    bool debrief) {
+  std::ranges::copy(flags, simulator_flags.begin());
+  binary_writer counters;
+  for(auto value : flags)
+    counters.integer(value);
+  write_file(directory / "mission.var", counters.take());
+  write_file(directory / "results.dat", write_results(result));
+  if(!debrief)
+    return;
+  restore_slot(campaign_mode ? 10 : 11);
+  game.flags = simulator_flags;
+  auto report = process_debrief(resources, catalog, economy, game, result, campaign_mode, preferences[44],
+                                preferences[45] != 0, random);
+  movies.clear();
+  briefing_seen = false;
+  mission_inactive = false;
+  campaign_map = false;
+  mission_text_view = 4;
+  mission_text_page = 0;
+  debrief_text.clear();
+  if(game.state == 0 || game.state == 3) {
+    change_page(shell_page::replay);
+    return;
+  }
+  if(!campaign_mode || game.state == 1) {
+    save_current();
+    if(campaign_mode) {
+      movies.push_back({0x53});
+      movies.push_back({0x54});
+    }
+    change_page(shell_page::main);
+    return;
+  }
+  report_figures[0] = caption(0x146 + result.outcome);
+  report_figures[1] = std::to_string(result.salvage / 1000) + " " + caption(0x149);
+  report_figures[2] = std::to_string(result.recovered_weapons.size() + report.weapons_granted);
+  auto const &p = game.player;
+  std::array<int, 3> own{p.herc_kills, p.base_kills, p.flyer_kills}, total = own;
+  for(int row = 1; row < game.positions; ++row)
+    if(auto pilot = pilot_at_position(game, row); pilot && pilot->active) {
+      total[0] += pilot->herc_kills;
+      total[1] += pilot->base_kills;
+      total[2] += pilot->flyer_kills;
+    }
+  for(int i = 0; i < 3; ++i) {
+    report_figures[3 + i * 2] = std::to_string(own[i]);
+    report_figures[4 + i * 2] = std::to_string(total[i]);
+  }
+  report_figures[9] = std::to_string(report.pilots_lost);
+  if(report.narrative) {
+    auto const &n = *report.narrative;
+    for(auto index : n.lines)
+      if(index >= 0 && size_t(index) < n.text.size())
+        debrief_text += n.text[index];
+    if(n.movie >= 0)
+      movies.push_back({n.movie, {21, 86, 259, 264}});
+  }
+  mission = load_career_mission(resources, catalog, game, random);
+  last_handoff = export_squad(game);
+  map.reset();
+  change_page(shell_page::mission);
+}
 void shell_frontend::queue_briefing() {
   if(!briefing_seen && game.career.movie >= 0)
     movies.push_back({game.career.movie, {21, 86, 259, 264}});
@@ -460,6 +531,22 @@ void shell_frontend::write_slot_index() {
   write_file(directory / "sav/gamefile.str", output.take());
 }
 void shell_frontend::fire(int id, bool right) {
+  if(id == 961) {
+    end_of_game = false;
+    return;
+  }
+  if(id == 962) {
+    save_current();
+    change_page(shell_page::main);
+    return;
+  }
+  if(id == 963) {
+    // The original reloads the autosave without rewriting the simulator's
+    // mission.var. Its per-sortie slots are cleared when the mission loads.
+    restore_slot(campaign_mode ? 10 : 11);
+    pending = shell_action::mission;
+    return;
+  }
   if(id == 960) {
     launch_refusal = -1;
     return;
@@ -601,7 +688,9 @@ void shell_frontend::fire(int id, bool right) {
     break;
   case 5:
     restore_current();
-    change_page(shell_page::mission);
+    end_of_game = game.state != 2;
+    if(!end_of_game)
+      change_page(shell_page::mission);
     break;
   case 6:
     save_return = shell_page::main;

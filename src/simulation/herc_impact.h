@@ -11,7 +11,8 @@ struct herc_impact_state {
 struct herc_impact_context {
   vec3<int16_t> angles{};
   int16_t height{}, radius{};
-  bool player{};
+  bool player{}, destructible_mounts{};
+  int side{};
 };
 class herc_impact_world {
 public:
@@ -24,6 +25,8 @@ public:
   virtual void message(int id) = 0;
   virtual void shake() = 0;
   virtual void debris(int group, vec3<int32_t> const &position) = 0;
+  virtual void destroy_mount(size_t) {}
+  virtual void recover_mount(size_t, int16_t) {}
 };
 auto intersect_shield(shield_state &shield, model_transform const &object_in_ray, int32_t length,
                       int16_t height, int16_t radius, int16_t &incoming) -> int32_t;

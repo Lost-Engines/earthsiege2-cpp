@@ -115,7 +115,7 @@ void run_shell(resource_store const &resources, shell_run_options options) {
   std::optional<uint64_t> startup_start;
   bool started = options.skip_intro, switch_played{};
   std::array<bitmap, 5> startup;
-  if(!started)
+  if(!options.skip_intro)
     for(int i = 0; i < 5; ++i)
       startup[i] =
           read_bitmaps(resources.read("dbm/bay2a_8" + std::to_string(i) + ".dbm", program::shell)).at(0);
@@ -307,9 +307,18 @@ void run_shell(resource_store const &resources, shell_run_options options) {
           audio.stop(music_voice);
           music_voice = 0;
           auto squad = export_squad(ui.current_game());
-          running = !play_mission(display, resources, ui.current_mission().script, squad.members,
-                                  ui.current_game().flags)
-                         .closed;
+          auto outcome = play_mission(display, resources, ui.current_mission().script, squad.members,
+                                      ui.mission_flags());
+          running = !outcome.closed;
+          if(outcome.results)
+            ui.finish_mission(*outcome.results, outcome.flags, outcome.ended && !outcome.closed);
+          if(running && ui.current_page() == shell_page::main && !options.skip_intro) {
+            started = switch_played = false;
+            startup_start.reset();
+          }
+          for(auto request : ui.take_movies())
+            if(!options.no_movies)
+              queue.push_back(request);
           display.title("Earthsiege 2 C++");
           ui.move(-1, -1);
           background();

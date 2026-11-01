@@ -1,5 +1,6 @@
 #pragma once
 #include "campaign/crew.h"
+#include "campaign/debrief.h"
 #include "campaign/practice.h"
 #include "shell/chrome.h"
 #include "shell/hangar_art.h"
@@ -19,7 +20,8 @@ enum class shell_page {
   repair,
   build,
   armory,
-  crew
+  crew,
+  replay
 };
 enum class shell_action { none, quit, mission, demo, credits, manual };
 class shell_frontend {
@@ -55,6 +57,13 @@ class shell_frontend {
   std::optional<mission_compilation> mission;
   std::optional<squad_data> last_handoff;
   std::optional<shell_mission_map> map;
+  std::array<int16_t, 1000> simulator_flags{};
+  std::array<std::string, 10> report_figures;
+  std::string debrief_text;
+  bool end_of_game{};
+  void paint_report(shell_painter &ui);
+  void paint_replay(shell_painter &ui);
+  void paint_end_of_game(shell_painter &ui);
   bool campaign_mode{true}, have_autosave{};
   int mission_text_view{1}, mission_text_page{};
   bool campaign_map{true}, renaming{}, save_focus{};
@@ -126,6 +135,9 @@ public:
   auto take_movies() -> std::vector<shell_movie>;
   auto take_sounds() -> std::vector<bool>; // true: tab switch, false: button press
   void finish_campaign_map();
+  void finish_mission(mission_results const &result, std::span<int16_t const, 1000> flags,
+                      bool debrief = true);
+  auto mission_flags() const -> std::array<int16_t, 1000> const &;
   auto take_action() -> shell_action;
   auto colours() const -> palette const &;
   auto current_page() const -> shell_page;

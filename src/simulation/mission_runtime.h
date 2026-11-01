@@ -3,6 +3,7 @@
 #include "simulation/mission_drop_pods.h"
 #include "simulation/mission_herc_ai.h"
 #include "simulation/mission_pilot.h"
+#include "simulation/mission_results.h"
 #include "simulation/mission_tick.h"
 namespace earthsiege2 {
 // Owns the live state. A window and a deterministic replay use the same driver.
@@ -65,6 +66,7 @@ public:
   void settings(int level, bool infinite_ammunition = false, bool throttle_lever = false);
   auto step(pilot_controls const &input, int16_t delta = 81) -> bool;
   void prepare_draw();
+  auto results() -> mission_results;
   auto player() const -> size_t override;
   auto camera() const -> model_transform const & {
     return camera_;

@@ -81,9 +81,9 @@ auto scene_renderer::replace_model(mission_scene const &scene, size_t id) -> mod
   visuals.at(id) = std::move(replacement);
   return rig;
 }
-void scene_renderer::weapon_cell(size_t actor, size_t slot, uint16_t frame) {
+void scene_renderer::weapon_cell(size_t actor, size_t slot, uint16_t frame, bool visible) {
   if(auto &h = visuals.at(actor)->herc)
-    h->weapon_cell(slot, frame);
+    h->weapon_cell(slot, frame, visible);
 }
 
 scene_renderer::~scene_renderer() = default;

@@ -344,6 +344,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       break;
     SDL_Delay(4);
   }
+  if(result.closed || result.ended) {
+    result.results = world.results();
+    result.flags = world.flags;
+  }
   if(!screenshot.empty())
     frame.save(screenshot, colours);
   std::cout << "Mission: " << world.tick_count() << " live ticks, " << scene.actors.size()

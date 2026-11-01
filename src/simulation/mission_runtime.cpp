@@ -9,6 +9,9 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
                                  std::function<model_rig(size_t)> replace)
     : scene{s}, structures{read_structure_types(r.read("dat/bases.dat"))} {
   std::ranges::copy(counters, flags.begin());
+  // DBSim_LoadScriptDat clears the per-sortie counters after reading mission.var.
+  flags[10] = flags[20] = 0;
+  std::fill(flags.begin() + 21, flags.begin() + 43, int16_t{});
   combat_ = std::make_unique<mission_combat>(r, s, rigs, squad, static_cast<combat_events &>(*this),
                                              [this, replace](size_t id) {
                                                auto rig = replace(id);
@@ -57,6 +60,27 @@ auto mission_runtime::step(pilot_controls const &c, int16_t delta) -> bool {
     clock = wrap_long(int64_t(clock) + timing.delta);
   ++ticks;
   return finished;
+}
+auto mission_runtime::results() -> mission_results {
+  bool success = rules_->evaluate_objectives().status == 9;
+  std::vector<result_actor> actors;
+  std::vector<size_t> indices(scene.actors.size(), size_t(-1));
+  for(auto const &u : combat_->ordered_units())
+    if(auto h = combat_->herc(u.id)) {
+      indices[u.id] = actors.size();
+      result_actor a{
+          &h->health.components, &h->table,     h->profile().field(82), u.side, h->health.destroyed,
+          h->health.immobile,    h->no_salvage, h->score.kills,         {}};
+      for(size_t i = 0; i < h->mounts.size(); ++i)
+        if(h->weapons[i].id && h->weapons[i].id != 27)
+          a.mounts.push_back({int16_t(h->weapons[i].id), h->mounts[i].slot});
+      actors.push_back(std::move(a));
+    }
+  std::vector<size_t> squad;
+  for(auto id : scene.groups.at(scene.actors.at(player()).group).actors)
+    squad.push_back(indices.at(id));
+  return collect_mission_results(success, flags[20], actors, indices.at(player()), squad,
+                                 combat_->recovered_weapons);
 }
 void mission_runtime::prepare_draw() {
   ordnance_->flush();
@@ -217,6 +241,8 @@ auto mission_runtime::alert(int status) -> int {
   return show_alert ? show_alert(status) : -1;
 }
 void mission_runtime::emit(combat_event const &e) {
+  if(e.kind == combat_event_kind::squadmate_downed)
+    flags[10] = wrap_word(int(flags[10]) + 1);
   if(rules_)
     rules_->handle(e);
   if(hercs_)

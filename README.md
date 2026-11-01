@@ -15,8 +15,10 @@ music, click sounds, AVI presentations and illustrated manual are included.
 Launching a mission opens a live cockpit. Walking and flying movement, AI,
 weapons, collisions, reinforcements and mission rules run together. The cockpit
 displays the original canopy, compass, energy, throttle, shield gauges, weapon
-console and scanner. Other instruments, sound, effects and the return of mission results to
-the campaign remain under development.
+console and scanner. Returning from a mission settles damage, salvage and kills,
+shows the debrief and prepares the next mission. Death and campaign defeat offer
+a replay from the pre-mission autosave. Other instruments, mission sound and
+effects remain under development.
 
 ## Build and run
 

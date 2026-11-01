@@ -10,7 +10,7 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
   for(auto const &u : world.combat().ordered_units())
     if(auto h = world.combat().herc(u.id))
       for(size_t i = 0; i < h->firing.size(); ++i)
-        renderer.weapon_cell(u.id, h->mounts[i].slot, h->firing[i].cell);
+        renderer.weapon_cell(u.id, h->mounts[i].slot, h->firing[i].cell, h->weapons[i].model_present);
   struct item {
     bool pod;
     size_t slot;

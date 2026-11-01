@@ -166,6 +166,19 @@ int main(int argc, char **argv) {
             "deferred removal did not retain pool slots");
     rounds.flush();
     require(!rounds.oldest(), "projectile pool did not flush");
+    // Credit must travel from a real owned hit through the HERC consequence
+    // callback, exactly once when a still-mobile opponent is neutralised.
+    auto kills = combat.herc(player)->score.kills[0];
+    shot.owner = int(player);
+    shot.armour = shot.shield = 10000;
+    h.health.shields.front = h.health.shields.rear = 0;
+    for(int attempt = 0; attempt < 12 && !h.health.destroyed && !h.health.immobile; ++attempt)
+      combat.ray(shot);
+    require(h.health.destroyed || h.health.immobile, "owned shot did not neutralise opponent");
+    require(combat.herc(player)->score.kills[0] == kills + 1, "neutralisation did not credit player");
+    for(int attempt = 0; attempt < 3; ++attempt)
+      combat.ray(shot);
+    require(combat.herc(player)->score.kills[0] == kills + 1, "already disabled opponent scored twice");
     // Exercise a complete, real structure collapse and renderer/physics replacement.
     auto types = read_structure_types(resources.read("dat/bases.dat"));
     auto building = std::ranges::find_if(scene.actors, [&](auto const &a) {

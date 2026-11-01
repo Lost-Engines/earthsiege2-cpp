@@ -135,10 +135,13 @@ void herc_model::equip(std::span<loadout_slot const> slots) {
   }
 }
 
-void herc_model::weapon_cell(size_t slot, uint16_t frame) {
+void herc_model::weapon_cell(size_t slot, uint16_t frame, bool visible) {
   auto it = std::ranges::find(fitted, slot, &mounted_shape::slot);
-  if(it != fitted.end() && !it->cells.empty())
-    it->cells[0] = frame;
+  if(it != fitted.end()) {
+    it->visible = visible;
+    if(!it->cells.empty())
+      it->cells[0] = frame;
+  }
 }
 
 auto herc_model::root() const -> model_part const & {
@@ -178,7 +181,8 @@ auto herc_model::draw(model_renderer &renderer, framebuffer &target, model_trans
   model_textures const weapon_textures{&atlas, weapon_descriptors, weapon_images};
   std::vector<model_attachment> attachments;
   for(auto const &mount : fitted)
-    attachments.push_back({mount.part, mount.shape.get(), weapon_textures, mount.cells});
+    attachments.push_back(
+        {mount.part, mount.visible ? mount.shape.get() : nullptr, weapon_textures, mount.cells});
   renderer.draw(target, geometry.roots[root], pose_state, placement, view, environment, textures,
                 attachments);
   return root;

@@ -176,8 +176,8 @@ widget repaint order are separate from those captures.
 
 Pause and mission-status panels use GNL_ALRT, ALERT, the original fonts and
 STR text. Keyboard and pointer input can dismiss them. Button flash timing and
-full panel lifecycle still need comparison; campaign result handoff is not
-yet attached to the live mission exit.
+full panel lifecycle still need comparison. Mission results now return to the
+shell as described below.
 
 ## Weapon console and scanner
 
@@ -206,3 +206,43 @@ Turbo pods now start with 2,000 charge, require more than 600 to engage, consume
 35 per systems tick and request up to 20 from the reactor during the same tick.
 The existing damage-scaled gait bonus reads that state. `turbo_test` checks 2,048
 native charge updates, including depleted reactor budgets and disabled pods.
+
+## Mission results and campaign return
+
+The live runtime writes the original result layout: success, salvage, recovered
+weapons and each squad member's 33 condition words and three kill tallies. It
+reevaluates objectives before writing counters, visits wrecks in reverse actor
+order and preserves recovered-weapon order. The C++ results match 968 complete
+original result files, including 128 mixed squads with equipped enemy wrecks.
+The fixture owns the actor records, private files and clear-of-threats answer.
+
+Kill credit now reaches the shooter through actual hit delivery. The scoring
+fixture covers 2,048 original cases, including immobilised targets, friendly
+kills, squad radio requests and signed tally wrapping. A joined combat check
+fires through real model geometry and verifies that a disabled opponent is
+credited once. Ground vehicles retain a fourth tally that the original result
+file does not export.
+
+Direct hits that cross a damage band can knock off a weapon mount. The roll,
+chassis gate, side-dependent odds, recovered condition and final component/RNG
+state match 2,048 original paths. Removed guns disappear from the rendered
+model; all equipped chassis also pass a removal comparison against their bare
+models. Thrown-gun debris and the remaining visual-effect constructors still
+need to be connected.
+
+The shell reloads its pre-sortie save, consumes simulator counters and performs
+the existing verified accounting. The report shows the flown mission while the
+next mission's script and briefing are prepared. Leaving the report for another
+tab exposes that new briefing. A dead pilot or lost war gets the original replay
+dialog. Accepting restores the pre-sortie hangar and the same compiled layout;
+the failed attempt's simulator counters persist. Loading a sortie clears slots
+10 and 20 through 42, as in DBSim_LoadScriptDat. Declining saves the terminal
+career, and Continue Game displays End of Game. A completed campaign queues
+Victory and Credits; a surviving training sortie returns to the menu.
+
+`mission_return_test` exercises live result generation, the next briefing, death,
+replay, counter reset/persistence, terminal saves and training returns through the
+shell's actual controls. UI captures are kept in the companion analysis under
+`analysis/cpp/mission-return`. The layout uses original screen coordinates and
+the independently verified widget paints. Full debrief-screen native framebuffer
+comparison and button flash timing are still separate work.

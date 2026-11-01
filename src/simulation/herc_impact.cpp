@@ -1,5 +1,6 @@
 #include "herc_impact.h"
 #include "fixed_math.h"
+#include "mission_results.h"
 #include "navigation.h"
 #include <algorithm>
 namespace earthsiege2 {
@@ -52,6 +53,21 @@ void direct_herc_damage(herc_health_state &h, damage_table const &table, herc_im
   size_t group = (before >> 5) == (after >> 5) ? 1 : 2;
   if(group == 2 && c.player && after < 100 && (component == 0 || component == 1))
     world.shake();
+  if(group == 2 && after != 256 && c.destructible_mounts && component >= 19 &&
+     (random.next() & 4095) < (c.side == 0 ? 3 : 10) * 41) {
+    world.destroy_mount(component);
+    h.components.active.at(component) = 0;
+    if(c.side == 1)
+      world.recover_mount(component, salvage_condition(wrap_word(fixed_multiply(500, after, 10))));
+    // This is the component core, bypassing the HERC entry's active gate. Clear
+    // active before the finish-off so it cannot cascade into its parent part.
+    struct no_cascade : damage_effects {
+      void destroyed(size_t, bool &) override {
+        throw std::runtime_error{"inactive mount unexpectedly cascaded"};
+      }
+    } effects;
+    h.components.apply(table, component, 10000, random, effects);
+  }
   if(world.effect_available())
     world.effect(ray.effects[group * 4 + (random.next() & 3)], position);
   if(group == 2 && after != 256)

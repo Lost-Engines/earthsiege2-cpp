@@ -10,6 +10,8 @@ add_library(earthsiege2_core
   src/render/cockpit_instruments.cpp
   src/render/ui_primitives.cpp
   src/simulation/fire_chain.cpp
+  src/simulation/mission_results.cpp
+  src/simulation/combat_scoring.cpp
   src/simulation/drop_pod.cpp
   src/simulation/mission_drop_pods.cpp
   src/simulation/mission_logic.cpp
@@ -69,6 +71,7 @@ add_library(earthsiege2_core
   src/shell/frontend.cpp
   src/shell/mission_map.cpp
   src/shell/mission_screen.cpp
+  src/shell/debrief_screen.cpp
   src/shell/save_screen.cpp
   src/campaign/crew.cpp
   src/campaign/career.cpp
@@ -131,6 +134,15 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(mount_loss_test tests/mount_loss_test.cpp)
+  target_link_libraries(mount_loss_test PRIVATE earthsiege2_core)
+  add_test(NAME mount_loss COMMAND mount_loss_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mount-loss.bin")
+  add_executable(combat_scoring_test tests/combat_scoring_test.cpp)
+  target_link_libraries(combat_scoring_test PRIVATE earthsiege2_core)
+  add_test(NAME combat_scoring COMMAND combat_scoring_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/combat-scoring.bin")
+  add_executable(mission_results_test tests/mission_results_test.cpp)
+  target_link_libraries(mission_results_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_results COMMAND mission_results_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-results.bin")
   add_executable(turbo_test tests/turbo_test.cpp)
   target_link_libraries(turbo_test PRIVATE earthsiege2_core)
   add_test(NAME turbo COMMAND turbo_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/turbo.bin")
@@ -284,6 +296,9 @@ if(BUILD_TESTING)
   add_executable(hangar_test tests/hangar_test.cpp)
   target_link_libraries(hangar_test PRIVATE earthsiege2_core)
   add_test(NAME hangar_accounting COMMAND hangar_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/hangar.bin")
+  add_executable(mission_return_test tests/mission_return_test.cpp)
+  target_link_libraries(mission_return_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_return COMMAND mission_return_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_BINARY_DIR}/mission-return")
   add_executable(shell_flow_test tests/shell_flow_test.cpp)
   target_link_libraries(shell_flow_test PRIVATE earthsiege2_core)
   add_test(NAME shell_flow COMMAND shell_flow_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_BINARY_DIR}/shell-flow")
