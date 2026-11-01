@@ -194,7 +194,9 @@ void cockpit_panels::update(uint32_t now, int view, bool transition, int mode, i
   }
   shield_armed = power_.shield.armed;
   shield_filling = shield_armed && !power_.shield.done;
-  if(view == 0 || transition) {
+  // The original shield gauge has an empty rect at canvas (0,0).
+  // The inclusive visibility test still sees it at the edge of the left glance.
+  if(view == 0 || view == 3) {
     shields = power_.shield.done    ? facings
               : power_.shield.armed ? power_.shield.shields(now, facings)
                                     : std::array<int, 2>{};

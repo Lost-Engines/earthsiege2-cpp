@@ -231,6 +231,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     view.attached = external_camera.viewed();
     view.projection = cockpit.projection(active_view == 4 ? 0 : active_view);
     view.bounds = cockpit.viewport(active_view == 4 ? 0 : active_view);
+    view.canvas_origin = cockpit.layout().views[active_view == 4 ? 0 : active_view].origin;
     view.projection.centre[1] += projection_y;
     // The native shake path subtracts the displacement from both right and
     // bottom. The display-origin translation cancels the bottom adjustment.
@@ -298,9 +299,14 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return;
     }
 
-    if((active_view == 0 || motion.transitioning) && panels.shield_armed)
+    if((active_view == 0 || active_view == 3) && panels.shield_armed)
       cockpit_colours.update(motion.impact, panels.shields, h.health.shields.balance, changed,
                              panels.shield_filling);
+    else if(changed && active_view == 2)
+      // SetView repaints every widget. Before startup finishes, the player's
+      // end-of-frame update has reset the displayed shield values to zero.
+      cockpit_colours.update(motion.impact, panels.shield_filling ? std::array<int, 2>{} : panels.shields,
+                             h.health.shields.balance, true);
     colours = cockpit_colours.colours(motion.impact);
     cockpit.paint(frame,
                   {int(h.power.pool) * 1024 / 10000, panels.shields[0], panels.shields[1], painted_throttle,
@@ -400,7 +406,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       gunsight.draw(frame, cockpit.layout(),
                     {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
                      cursor, h.auto_track, presentation_time()});
-    messages.draw(frame, cockpit.layout(), presentation_time());
+    messages.draw(frame, cockpit.layout(), presentation_time(), motion.transitioning);
     radio.draw_caption(frame, cockpit.layout());
   };
   auto draw = [&] {
@@ -911,6 +917,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   if(demo) {
     world.timing.playback = true;
     demo->command = dispatch_code;
+  }
+  if(recorded_input) {
     world.primary_command = [&](pilot_controls &controls) {
       dispatch_code(device.command);
       external_camera.input(controls, joystick.capabilities().throttle);

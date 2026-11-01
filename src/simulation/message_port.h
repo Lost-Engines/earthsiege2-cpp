@@ -42,7 +42,7 @@ class computer_messages {
 public:
   message_port port;
   int mode{2};
-  bool disabled{}, external{}, blink{};
+  bool disabled{}, external{}, blink{}, erased{};
   std::string text;
   uint32_t shown_at{}, last_at{};
   int last_id{-1}, scroll_x{}, right{};

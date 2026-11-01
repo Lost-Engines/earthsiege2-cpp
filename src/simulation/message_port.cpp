@@ -46,12 +46,13 @@ void message_port::pop() {
   cancelled = ready = false;
 }
 void message_port::tick(uint32_t now, bool disabled) {
-  if(!queue_.empty())
+  if(!queue_.empty()) {
     for(auto it = std::next(queue_.begin()); it != queue_.end();)
       if(it->max_wait < now && &*it != current_)
         it = queue_.erase(it);
       else
         ++it;
+  }
   if(!current_ && !queue_.empty())
     current_ = &queue_.front();
   if(!current_)
@@ -119,11 +120,13 @@ auto computer_messages::erase() -> bool {
   // The native erase leaves the flags alone when the line was suppressed.
   if(port.shown && !port.suppressed) {
     port.shown = port.suppressed = false;
+    erased = true;
     blink = false;
   }
   return true;
 }
 void computer_messages::update(uint32_t now) {
+  erased = false;
   now_ = now;
   scroll_x = right - int(uint32_t(70 * (now - shown_at)) / 60);
   if(port.due)

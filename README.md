@@ -31,9 +31,9 @@ instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
 cockpit and flash the original impact palette. Twelve controlled mission runs now
-match the original simulator tick by tick. Thirty complete cockpit frames match
-the original during idle and movement. View transitions and wider gameplay
-coverage remain under development.
+match the original simulator tick by tick. Seventy-two complete cockpit frames match
+the original during idle, movement, side glances and heads-down view changes.
+Battle-frame comparisons and wider gameplay coverage remain under development.
 
 ## Build and run
 
@@ -334,10 +334,11 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and controlled texture-bank packing;
 they use isolated scene state. A separate live-compositor regression compares
-thirty complete original cockpit frames: five idle samples and twenty-five
-samples during acceleration, reversal, turning and turret motion. All 9,216,000
-pixels and every palette entry match, including the scrolling message. View
-transitions and battle effects remain under comparison.
+seventy-two complete original cockpit frames: five idle samples, twenty-five
+samples during movement and forty-two during side/heads-down view changes.
+All 22,118,400 pixels and every palette entry match, including the scrolling
+message, its erasure and the tactical map. Battle effects and further map
+interactions remain under comparison.
 
 Campaign checks compare sixteen generated careers across startup seeds and
 skill settings, including complete saves, pilot rosters, stock, mission scripts,

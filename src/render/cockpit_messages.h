@@ -20,6 +20,6 @@ public:
   void post(int id, uint32_t now);
   void replace(int first, int second, int selected, uint32_t now);
   void handle(combat_event const &event, uint32_t now);
-  void draw(framebuffer &frame, cockpit_layout const &layout, uint32_t now) const;
+  void draw(framebuffer &frame, cockpit_layout const &layout, uint32_t now, bool transition = false) const;
 };
 } // namespace earthsiege2

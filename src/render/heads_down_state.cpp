@@ -29,11 +29,13 @@ void heads_down_map_state::configure(rectangle mission, vec2<int32_t> half_size)
   half = half_size;
   if(half[0] <= 0 || half[1] <= 0)
     throw std::runtime_error{"empty heads-down map viewport"};
-  full = std::min((bounds.right - bounds.left + 120000) / 2 / half[0],
-                  (bounds.bottom - bounds.top + 120000) / 2 / half[1]) *
+  full = std::min((bounds.right - bounds.left) / 2 / half[0],
+                  (bounds.bottom - bounds.top) / 2 / half[1]) *
          256;
   scale = full;
   recompute_step();
+  // HddCommandScreen_Ctor takes one zoom-in step after fitting the mission box.
+  zoom(true);
 }
 void heads_down_map_state::recompute_step() {
   // The original discards the high half of IMUL before its signed division.

@@ -3,6 +3,9 @@ namespace earthsiege2 {
 auto computer_message_plan(computer_messages const &c, rectangle r, font const &face,
                            std::span<uint8_t const, 27> colours, uint32_t now, bool transition)
     -> std::vector<std::vector<int32_t>> {
+  // MessagePort_Erase fills the box after the world pass, for this frame only.
+  if(c.erased)
+    return {{0, 0, colours[19], r.left, r.top, r.right, r.bottom}};
   if(transition || !c.port.shown || c.port.suppressed)
     return {};
   std::vector<std::vector<int32_t>> plan{{0, 0, colours[19], r.left, r.top, r.right, r.bottom},
@@ -41,9 +44,9 @@ void cockpit_messages::handle(combat_event const &e, uint32_t now) {
   if(e.kind == combat_event_kind::message && !(e.actor < 0 && e.other == 1))
     post(e.value, now);
 }
-void cockpit_messages::draw(framebuffer &frame, cockpit_layout const &layout, uint32_t now) const {
+void cockpit_messages::draw(framebuffer &frame, cockpit_layout const &layout, uint32_t now, bool transition) const {
   auto old = frame.clip();
-  for(auto const &c : computer_message_plan(computer, layout.rect(1684), red, colours, now)) {
+  for(auto const &c : computer_message_plan(computer, layout.rect(1684), red, colours, now, transition)) {
     if(c[0] == 0) {
       rectangle r{c[3], c[4], c[5], c[6]};
       auto colour = uint8_t(c[2]);

@@ -40,7 +40,7 @@ heads_down_display::heads_down_display(resource_store const &r, mission_script c
     buttons[i] = l.rect(1292 + i * 16);
   map_area = {screen.left + 8, screen.top + 4, column.left - 8, screen.bottom - 4};
   map.configure(mission_map_bounds(script),
-                {(map_area.right - map_area.left + 1) / 2, (map_area.bottom - map_area.top + 1) / 2});
+                {(map_area.right - map_area.left) / 2, (map_area.bottom - map_area.top) / 2});
   terrain_map = build_navigation_map(scene.ground, map.bounds);
   subjects.fill(-1);
   subjects[0] = int(player);
@@ -101,8 +101,11 @@ auto heads_down_display::text(int g, int i) const -> std::string const & {
 void heads_down_display::set_page(int p) {
   page_ = std::clamp(p, 0, 1);
   pressed = -1;
+  page_repaint = 2;
+  map_dirty = true;
 }
 void heads_down_display::select_pilot(int slot) {
+  map_dirty = true;
   if(selected_pilot >= 0 && selected_order >= 0) {
     current_picks[selected_pilot].held = false;
     selected_order = -1;
@@ -114,6 +117,7 @@ void heads_down_display::select_pilot(int slot) {
     radio.post(0x22, subjects[slot + 1], uint32_t(world.elapsed()) >> 5);
 }
 void heads_down_display::select_order(int verb) {
+  map_dirty = true;
   if(selected_pilot < 0)
     return;
   selected_order = verb;
@@ -148,6 +152,7 @@ void heads_down_display::select_subject(int step) {
   } while(subject_ != 0 && subject_ != 4 && subjects[subject_] < 0);
 }
 void heads_down_display::sensor_state(bool value) {
+  map_dirty |= dark != value;
   if(!dark && pending_button >= 0) {
     int button = std::exchange(pending_button, -1);
     activate(button);
@@ -155,6 +160,7 @@ void heads_down_display::sensor_state(bool value) {
   dark = value;
 }
 void heads_down_display::activate(int widget) {
+  map_dirty = true;
   if(widget < 0 || widget >= 15)
     return;
   if(widget < 2) {
@@ -219,6 +225,7 @@ auto heads_down_display::unit_at(vec2<int32_t> p) const -> int {
   return -1;
 }
 void heads_down_display::pick_at(vec2<int32_t> p) {
+  map_dirty = true;
   int id = unit_at(p);
   if(selected_pilot < 0 || selected_order < 11 || selected_order > 14) {
     for(int i = 0; i < 3; ++i)
@@ -290,6 +297,7 @@ void heads_down_display::cycle_unit() {
     }
   }
   if(chosen_unit >= 0) {
+    map_dirty = true;
     auto &p = current_picks[selected_pilot];
     p.unit = chosen_unit;
     p.held = ready = true;
@@ -354,6 +362,7 @@ auto heads_down_display::key(int code, vec2<int32_t> pointer) -> bool {
     return true;
   }
   if(code == 0x4c) {
+    map_dirty = true;
     map.pan = {};
     return true;
   }
@@ -405,11 +414,16 @@ void heads_down_display::draw_marker(framebuffer &frame, marker &m, bool selecte
   }
 }
 void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optional<vec3<int32_t>> nav) {
-  map.follow(xy(world.combat().unit(player).position));
-  if(now > next_blink) {
+  bool repaint = !map_cached || map_dirty;
+  if(page_repaint)
+    --page_repaint;
+  else if(now > next_blink) {
     blink = !blink;
     next_blink = now + 30;
+    repaint = true;
   }
+  if(repaint)
+    map.follow(xy(world.combat().unit(player).position));
   if(selected_pilot >= 0) {
     auto &a = saved_picks[selected_pilot], &b = current_picks[selected_pilot];
     if(a.unit >= 0 && ((a.held && world.combat().unit(a.unit).destroyed) ||
@@ -418,25 +432,35 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
   }
   frame.fill(screen, logical[19]);
   frame.clip(map_area);
-  if(!dark) {
+  if(!repaint) {
+    for(int y = map_area.top; y <= map_area.bottom; ++y)
+      for(int x = map_area.left; x <= map_area.right; ++x)
+        frame.pixel(x, y, saved_map.pixels()[size_t(y) * 640 + x]);
+  } else if(!dark) {
     draw_navigation_map(frame, terrain_map, map.bounds, map.centre, map.scale, 0,
                         {map_area.left + map.half[0], map_area.top + map.half[1]});
     auto origin = map.project({0, 0}, {map_area.left, map_area.top}),
          end = map.project({3200000, 3200000}, {map_area.left, map_area.top});
-    int dx = (end[0] - origin[0]) / 16, dy = (origin[1] - end[1]) / 16;
-    if(dx > 0) {
-      int x = origin[0] + (map_area.left - origin[0]) / dx * dx;
-      while(x < map_area.left)
-        x += dx;
-      for(; x <= map_area.right; x += dx)
-        frame.fill({x, map_area.top, x, map_area.bottom}, logical[11]);
-    }
-    if(dy > 0) {
-      int y = origin[1] + (map_area.top - origin[1]) / dy * dy;
-      while(y < map_area.top)
-        y += dy;
-      for(; y <= map_area.bottom; y += dy)
-        frame.fill({map_area.left, y, map_area.right, y}, logical[11]);
+    int span = end[0] - origin[0];
+    // The grid multiplies by the line number before shifting by four.
+    // Rounding the step once accumulates a visible error across the map.
+    if(span > 0) {
+      for(int axis = 0; axis < 2; ++axis) {
+        int low = axis ? map_area.top : map_area.left;
+        int high = axis ? map_area.bottom : map_area.right;
+        auto line = [&](int at) {
+          if(axis)
+            frame.fill({map_area.left, at, map_area.right, at}, logical[11]);
+          else
+            frame.fill({at, map_area.top, at, map_area.bottom}, logical[11]);
+        };
+        for(int i = 0, at = origin[axis]; at < high;
+            at = origin[axis] + (wrap_long(int64_t(++i) * span) >> 4))
+          line(at);
+        for(int i = -1, at = origin[axis] - (span >> 4); at > low;
+            at = origin[axis] + (wrap_long(int64_t(--i) * span) >> 4))
+          line(at);
+      }
     }
     auto a = map.project({map.bounds.left, map.bounds.bottom}, {map_area.left, map_area.top});
     auto b = map.project({map.bounds.right, map.bounds.top}, {map_area.left, map_area.top});
@@ -471,14 +495,20 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
       selected_box(*last);
     }
   }
+  if(repaint) {
+    saved_map = frame;
+    map_cached = true;
+    map_dirty = false;
+  }
   frame.clip({0, 0, 639, 479});
   int pitch = (column.bottom - column.top) / 9;
   rectangle banner{column.left, column.top, column.right, column.top + 14};
-  frame.fill(banner, logical[14]);
-  int message = selected_pilot < 0                             ? 0
-                : selected_order >= 11 && selected_order <= 14 ? (selected_order == 11 ? 3 : 2)
-                                                               : 1;
-  cockpit_label(frame, faces[2], text(32, message), banner, 2);
+  // The message label starts empty. Orders needing a map pick install a
+  // prompt; ordinary pilot selection does not populate it.
+  if(selected_order >= 11 && selected_order <= 14) {
+    frame.fill(banner, logical[14]);
+    cockpit_label(frame, faces[2], text(32, selected_order == 11 ? 3 : 2), banner, 2);
+  }
   for(int row = 0; row < 8; ++row) {
     rectangle r{column.left + 5, column.top + (row + 1) * pitch, column.right,
                 column.top + (row + 1) * pitch + 14};
@@ -585,7 +615,8 @@ void heads_down_display::draw(framebuffer &frame, uint32_t now, std::optional<ve
   for(int i = 0; i < 15; ++i) {
     if(i >= 8 && i < 13)
       continue;
-    if(page_ == 1 && i >= 6)
+    // Hidden magnifiers retain their previous pixels outside the page screen.
+    if(page_ == 1 && i >= 13)
       continue;
     int image = i < 2   ? 25 + int(i == page_)
                 : i < 6 ? layout.words[1580 / 4] * 8 + 5 + (i - 2) * 2
@@ -599,10 +630,11 @@ void heads_down_display::draw(framebuffer &frame, uint32_t now, std::optional<ve
     if(i < 2)
       cockpit_label(frame, faces[i == page_ ? 12 : 10], i ? "F8" : "F7", r, 2);
     else if(i >= 13)
-      cockpit_label(frame, faces[pushed ? 5 : 4], text(9, i - 13), {r.left, r.top, r.left + 53, r.top + 19},
+      cockpit_label(frame, faces[pushed ? 5 : 4], text(9, i - 13), {r.left, r.top - 1, r.left + 54, r.top + 19},
                     2);
   }
   frame.fill(layout.rect(1276), logical[subject_ == 0 ? 15 : 13]);
+  frame.fill(buttons[9], logical[19]);
   cockpit_label(frame, faces[10], page_ == 0 ? "MAP" : text(12, category_), buttons[9], 2);
   comm_boxes(frame);
 }

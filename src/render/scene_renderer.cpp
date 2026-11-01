@@ -179,6 +179,7 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
     sky.scale = view.projection.perspective_shift - 8;
     sky.projection_shift = view.projection.perspective_shift;
     sky.centre = view.projection.centre;
+    sky.origin = view.canvas_origin;
     sky.pitch = view.angles[0];
     sky.roll = view.angles[1];
     sky.bounds = view.bounds;

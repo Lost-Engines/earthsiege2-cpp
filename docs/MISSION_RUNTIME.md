@@ -156,8 +156,9 @@ carry a controlled laser loadout so their energy spending can be checked.
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
-- Moving original cockpit frames and transitions. Five idle frames now match
-  every pixel and palette entry, as detailed below.
+- Moving battle frames and further tactical-map interactions. Seventy-two idle,
+  movement and view-change frames now match every pixel and palette entry, as
+  detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
   playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
 - Other developer commands beyond the connected camera selection/input keys.
@@ -1151,10 +1152,10 @@ have not yet been compared.
 ## Complete original cockpit frames
 
 `original_cockpit` runs the live compositor with the first campaign handoff,
-both idle and moving device input, with a fixed simulation delta of 81. The
+idle, moving and view-command input, with a fixed simulation delta of 81. The
 original process uses the same coarse clock, `1 + floor(elapsed / 32)`. Five idle
-frames and twenty-five movement frames through tick 511 match all 9,216,000
-indexed pixels and all thirty RGB6 palettes. The fixture contains original
+frames, twenty-five movement frames through tick 511 and forty-two view-change
+frames match all 22,118,400 indexed pixels and all seventy-two RGB6 palettes. The fixture contains original
 process bytes, with no masked or ignored regions.
 
 This comparison corrected scaled HUD spacing, capacitor colours, the MFD clip
@@ -1171,7 +1172,8 @@ accepts `resources handoff preferences output-directory ticks [inputs]` and
 writes indexed frames and palettes. The analysis exporter is
 `tools/export_cpp_cockpit_frames.py`; the associated report retains hashes of
 the original executable, probe, preferences, input streams and every image.
-View transitions and battle effects require additional complete-frame captures.
+Battle effects and further tactical-map interactions require additional
+complete-frame captures.
 
 
 The moving captures added three corrections:
@@ -1188,3 +1190,38 @@ The moving captures added three corrections:
   origin to their aim point and applied building-specific shading. At tick 511,
   the supply transport's correct distance is 125438 instead of 125063, crossing
   from RMP fog slice 0 to 1. The pixels now match without a special-case offset.
+
+
+### Side views and heads-down transitions
+
+The `cockpit-view-presented` original-process run records 42 displayed frames
+while entering and leaving both side glances, the tactical map and the damage
+page. The probe captures the last `Screen_PresentFrame` call in each simulation
+tick. Transition loops can present several intermediate frames; a buffer read
+at the next tick entry can instead contain an unpresented viewport change.
+The fixture records this capture boundary in its provenance.
+
+These comparisons established the following details:
+
+- Side-view sky bands use the cockpit canvas origin as well as the projection
+  centre. Omitting it left narrow strips of the previous view.
+- The shield gauge has a zero-sized rectangle at canvas (0,0). The original's
+  inclusive visibility check still updates it on the edge of the left glance,
+  but not the right glance or heads-down page. Right-view entry also repaints
+  its current shield values; startup values are zeroed by the player's update.
+- The tactical map fits the mission box without an extra margin, then invokes
+  one zoom-in step. Grid offsets multiply the line number by the projected
+  span before shifting by four. Rounding the step first accumulates error.
+- Map entry has two repaint phases. Later marker refreshes use a strict
+  30-coarse-tick deadline. Repainting on every frame moved a convoy marker
+  before the original updated it.
+- The MAP/damage title has a black backing. XMIT/CANCEL labels use a 54-by-20
+  rectangle offset one pixel upward. Hidden magnifier widgets retain their
+  previous pixels outside the damage page's drawing area.
+- Computer messages are not painted during a view transition. When a message
+  expires, its erasure paints a black box after the world draw for that frame.
+
+The capture inputs use ordinary view commands and leave the mission data
+unchanged. All captured indices and palette entries match without masks.
+Squad-order prompt blinking and further interactive map operations are still
+separate comparisons.

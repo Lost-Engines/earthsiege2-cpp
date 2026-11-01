@@ -8,7 +8,7 @@ int main(int argc, char **argv) try {
   auto data = read_file(argv[1]);
   binary_reader r{data};
   auto magic = r.take(8);
-  if(std::string(magic.begin(), magic.end()) != "ES2HDD01")
+  if(std::string(magic.begin(), magic.end()) != "ES2HDD02")
     throw std::runtime_error{"bad fixture"};
   auto word = [&] { return r.integer<int32_t>(); };
   int gates = word();
@@ -45,8 +45,18 @@ int main(int argc, char **argv) try {
       }
     }
   }
+  int constructors = word();
+  for(int i = 0; i < constructors; ++i) {
+    rectangle bounds{word(), word(), word(), word()};
+    vec2<int32_t> half{word(), word()};
+    std::array expected{word(), word(), word()};
+    heads_down_map_state s;
+    s.configure(bounds, half);
+    if(std::array{s.full, s.scale, s.pan_step} != expected)
+      throw std::runtime_error{"map constructor " + std::to_string(i)};
+  }
   r.require_end();
-  std::cout << gates << " view gates and " << histories * steps << " map updates match original\n";
+  std::cout << gates << " view gates and " << histories * steps << " map updates and " << constructors << " constructor fits match original\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
   return 1;

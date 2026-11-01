@@ -12,6 +12,7 @@ namespace earthsiege2 {
 
 struct scene_view : terrain_view {
   std::optional<size_t> attached;
+  vec2<int32_t> canvas_origin{};
   unsigned int herc_detail{4}, structure_detail{2};
   bool sky{true}, terrain_textures{true};
 };

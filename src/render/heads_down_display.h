@@ -42,8 +42,11 @@ class heads_down_display {
   int page_{}, category_{}, subject_{}, selected_pilot{-1}, selected_order{-1}, chosen_unit{-1};
   int pressed{-1}, pending_button{-1};
   bool dark{};
-  bool ready{}, blink{};
-  uint32_t next_blink{};
+  bool ready{}, blink{true};
+  uint32_t next_blink{31};
+  int page_repaint{2};
+  bool map_dirty{true}, map_cached{};
+  framebuffer saved_map;
   auto text(int group, int entry = 0) const -> std::string const &;
   void select_pilot(int slot);
   void select_order(int verb);
