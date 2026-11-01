@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/simulation/mission_ordnance.cpp
   src/simulation/mission_combat.cpp
   src/simulation/structure_health.cpp
   src/simulation/mission_pilot.cpp
@@ -150,7 +151,7 @@ if(BUILD_TESTING)
   add_test(NAME projectile_motion COMMAND projectile_motion_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/projectile-motion.bin")
   add_executable(firing_test tests/firing_test.cpp)
   target_link_libraries(firing_test PRIVATE earthsiege2_core)
-  add_test(NAME firing COMMAND firing_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/firing.bin")
+  add_test(NAME firing COMMAND firing_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/firing.bin" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/firing-speed.bin")
   add_executable(systems_test tests/systems_test.cpp)
   target_link_libraries(systems_test PRIVATE earthsiege2_core)
   add_test(NAME power_and_locks COMMAND systems_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/systems.bin")

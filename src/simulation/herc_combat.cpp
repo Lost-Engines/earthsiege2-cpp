@@ -279,7 +279,7 @@ auto herc_combat::shoot(bool pressed, bool unlimited, int owner, model_transform
     return {};
   auto transforms = bones();
   return trigger_weapon(weapons, firing, catalog.weapons, catalog.projectiles, transforms, world,
-                        power.selected, linked(), trigger, pressed, unlimited, owner);
+                        power.selected, linked(), trigger, pressed, unlimited, owner, travel_speed);
 }
 auto herc_combat::systems(systems_context const &c, combatant const &self, combatant const *target,
                           model_transform const &world, int16_t delta, int32_t clock, random_state &random,
@@ -298,7 +298,7 @@ auto herc_combat::systems(systems_context const &c, combatant const &self, comba
     }
     void end(size_t i, weapon_state &w) override {
       auto next = end_firing_tick(w, a.firing[i], a.catalog.weapons.at(w.id), a.catalog.projectiles,
-                                  {world, bones[i], self.id, unlimited});
+                                  {world, bones[i], self.id, unlimited, a.travel_speed});
       shots.insert(shots.end(), next.begin(), next.end());
     }
   } hooks{*this, world, self, c.unlimited};

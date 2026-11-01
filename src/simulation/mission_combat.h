@@ -59,7 +59,7 @@ class mission_combat : public motion_effects, private hit_world, private sensor_
   std::optional<size_t> player_id;
   int source{-1};
   int difficulty{1};
-  bool unlimited{};
+  bool unlimited{}, tone_seen{}, tone_phase{};
   void notify(combat_event_kind kind, int actor, int other = -1, int value = 0,
               std::optional<vec3<int32_t>> position = {});
   void sync(size_t id);
@@ -101,6 +101,8 @@ public:
   }
   auto world(size_t id) const -> model_transform;
   auto target_point(size_t id) const -> vec3<int32_t>;
+  auto component_point(size_t id, size_t component) -> vec3<int32_t>;
+  auto rocket_components(size_t id) -> std::vector<rocket_component>;
   auto snapshot() const -> std::vector<hit_body>;
   void refresh();
   void settings(int level, bool infinite_ammunition);

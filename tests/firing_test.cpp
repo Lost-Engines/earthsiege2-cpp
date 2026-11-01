@@ -111,8 +111,8 @@ struct updates final : weapon_tick_hooks {
 } // namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
-      throw std::runtime_error{"expected resources and original firing fixture"};
+    if(argc != 4)
+      throw std::runtime_error{"expected resources, original firing and speed fixtures"};
     resource_store resources{argv[1]};
     auto types = read_weapon_templates(resources.read("dat/weapons.dat"));
     auto projectiles = read_projectile_types(resources.read("dat/proj.dat"));
@@ -122,6 +122,23 @@ int main(int argc, char **argv) {
     if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2FIR01")
       f.fail("magic");
     capture test{f, {}, 0};
+    auto speed_bytes = read_file(argv[3]);
+    binary_reader speeds{speed_bytes, "firing speeds"};
+    speeds.take(8);
+    auto speed_cases = speeds.integer<uint16_t>();
+    for(size_t i = 0; i < speed_cases; ++i) {
+      bool flyer = speeds.integer<uint8_t>();
+      auto speed = speeds.integer<int16_t>(), expected = speeds.integer<int16_t>();
+      auto w = make_weapon(13, 0, types, projectiles);
+      firing_state s;
+      s.mounting = 4;
+      firing_context c;
+      c.travel_speed = world_travel_speed(speed, flyer);
+      auto shots = fire_weapon(w, s, types.at(13), projectiles, c);
+      if(shots.size() != 1 || shots[0].speed != expected)
+        speeds.fail("missile travel speed");
+    }
+    speeds.require_end();
     auto direct = f.integer<uint16_t>();
     for(size_t i = 0; i < direct; ++i) {
       test.where = "dispatch " + std::to_string(i);
@@ -129,6 +146,7 @@ int main(int argc, char **argv) {
       firing_state s;
       test.mount(w, s, types, projectiles);
       firing_context c;
+      c.travel_speed = 240; // Native fixture owner speed scalar is 123.
       c.world = test.frame_input();
       c.bone = test.frame_input();
       c.unlimited = f.integer<uint8_t>();
@@ -149,7 +167,7 @@ int main(int argc, char **argv) {
       bool linked = f.integer<uint8_t>(), pressed = f.integer<uint8_t>(), free = f.integer<uint8_t>();
       trigger_state t;
       auto r = trigger_weapon(weapons, states, types, projectiles, bones, world, 0,
-                              linked ? std::optional<size_t>{1} : std::nullopt, t, pressed, free, 0);
+                              linked ? std::optional<size_t>{1} : std::nullopt, t, pressed, free, 0, 240);
       test.triggered(r, t, weapons, states);
     }
     auto histories = f.integer<uint16_t>();
@@ -166,12 +184,12 @@ int main(int argc, char **argv) {
       hooks.states = states;
       hooks.types = types;
       hooks.projectiles = projectiles;
-      hooks.context = {world, bones[0], 0, free};
+      hooks.context = {world, bones[0], 0, free, 240};
       for(size_t frame = 0; frame < frames; ++frame) {
         test.where = "history " + std::to_string(i) + " frame " + std::to_string(frame);
         bool pressed = f.integer<uint8_t>();
         auto r = trigger_weapon(weapons, states, types, projectiles, bones, world, 0, std::nullopt, t,
-                                pressed, free, 0);
+                                pressed, free, 0, 240);
         test.triggered(r, t, weapons, states);
         hooks.shots.clear();
         auto budget = arbitrate_power(weapons, 100, 0, true, free, delta, &hooks);

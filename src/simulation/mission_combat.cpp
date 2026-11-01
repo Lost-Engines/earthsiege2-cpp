@@ -40,6 +40,11 @@ struct mission_combat::callbacks : herc_damage_effects,
     auto frame = m.world(id);
     if(b.herc)
       return b.herc->component_position(i, frame);
+    if(b.structure) {
+      auto const &t = m.structures.at(m.scene.actors[id].type);
+      return i < t.components.size() ? transform_point(vector_cast<int32_t>(t.components[i].position), frame)
+                                     : frame.translation;
+    }
     if(i >= b.anchors.size())
       return frame.translation;
     auto const &a = b.anchors[i];
@@ -313,10 +318,30 @@ auto mission_combat::world(size_t id) const -> model_transform {
   return frame;
 }
 auto mission_combat::target_point(size_t id) const -> vec3<int32_t> {
-  auto p = scene.actors.at(id).position;
-  p[2] = wrap_long(int64_t(p[2]) + unit(id).sight_height);
-  return p;
+  auto frame = world(id);
+  if(auto h = herc(id)) {
+    auto node = model_part_node(*rigs[id].root, h->profile().field(10));
+    if(node >= 0)
+      return transform_point(rigs[id].pose->transforms().at(node).translation, frame);
+  } else if(scene.actors[id].kind == actor_kind::structure)
+    frame.translation[2] = wrap_long(int64_t(frame.translation[2]) + unit(id).sight_height);
+  return frame.translation;
 }
+auto mission_combat::component_point(size_t id, size_t component) -> vec3<int32_t> {
+  callbacks cb{*this, id};
+  return cb.component_position(component);
+}
+auto mission_combat::rocket_components(size_t id) -> std::vector<rocket_component> {
+  auto &b = *bodies.at(id);
+  auto active = b.herc        ? std::span<int16_t const>{b.herc->health.components.active}
+                : b.structure ? std::span<int16_t const>{b.structure->active}
+                              : std::span<int16_t const>{};
+  std::vector<rocket_component> result;
+  for(size_t i = 0; i < active.size(); ++i)
+    result.push_back({bool(active[i]), component_point(id, i)});
+  return result;
+}
+
 void mission_combat::notify(combat_event_kind kind, int id, int other, int value,
                             std::optional<vec3<int32_t>> p) {
   events.emit({kind, id, other, value, p.value_or(id >= 0 ? scene.actors.at(id).position : vec3<int32_t>{})});
@@ -430,6 +455,7 @@ auto mission_combat::receive(hit_body &hit, projectile_ray const &ray, model_tra
         hit_herc(b.herc->health, b.herc->table, b.herc->impact, impact_context(id), ray, scene.random, cb);
   else {
     auto shot = ray;
+    b.impact.stash = ray.stashed_armour;
     distance = hit_object(b.impact, b.structure ? impact_kind::building : impact_kind::flyer, shot,
                           scene.random, cb);
   }
@@ -538,8 +564,7 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> st
   c.own_jammer_button = h->power.own_jammer;
   if(pod(29)) {
     auto at = std::ranges::find_if(h->weapons, [](auto const &w) { return w.id == 29; });
-    auto index = size_t(at - h->weapons.begin());
-    c.targeting_damage = h->health.components.percent(h->table, 19 + h->mounts[index].slot);
+    c.targeting_damage = at->cached_damage;
   }
   auto &u = unit(id);
   combatant const *target = nullptr;
@@ -552,7 +577,11 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> st
       c.target_jammer = enemy->power.own_jammer;
   }
   source = int(id);
+  h->power.tone_seen = tone_seen;
+  h->power.tone_phase = tone_phase;
   auto shots = h->systems(c, u, target, world(id), delta, clock, scene.random, *this);
+  tone_seen = h->power.tone_seen;
+  tone_phase = h->power.tone_phase;
   source = -1;
   sync(id);
   return shots;

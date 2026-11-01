@@ -92,6 +92,7 @@ auto tick_bullet(bullet_state &s, bullet_type const &t, projectile_type const &p
     bool proximity = s.target != -1 && std::abs(int(yaw_error)) > 16384 &&
                      fast_distance(difference(target.origin, s.position)) < 2000;
     auto damage = r.armour;
+    r.stashed_armour = damage;
     r.armour = r.shield = r.splash = 0;
     if(proximity || world.hit(r)) {
       static constexpr std::array<int, 4> friendly{3500, 2800, 2100, 1400}, enemy{300, 600, 800, 1000};

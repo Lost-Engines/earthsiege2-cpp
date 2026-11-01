@@ -40,6 +40,7 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
   c.collapsed = combat.collapsed;
   c = motion.pilot(actor, controls.turn, controls.throttle, delta, c);
   combat.collapsed = c.collapsed;
+  combat.travel_speed = world_travel_speed(walker->state().speed, false);
   h.position = scene.actors[actor].position;
   if(controls.centre)
     centring = true;

@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <stdexcept>
 namespace earthsiege2 {
+auto world_travel_speed(int16_t speed, bool flyer) -> int16_t {
+  return flyer ? speed : wrap_word((2000 * int(speed)) >> 10);
+}
 namespace {
 auto elf(int16_t id) -> bool {
   return id == 6 || id == 22;
@@ -61,8 +64,7 @@ auto fire_weapon(weapon_state &w, firing_state &s, weapon_template const &t,
     r.frame.translation = at;
     r.angles = angles;
     r.power = power;
-    if(kind == shot_kind::rocket)
-      r.speed = 240;
+    r.speed = c.travel_speed;
     if(kind == shot_kind::beam)
       r.range = t.range;
     shots.push_back(r);
@@ -136,7 +138,7 @@ auto trigger_weapon(std::span<weapon_state> weapons, std::span<firing_state> sta
                     std::span<weapon_template const> types, std::span<projectile_type const> projectiles,
                     std::span<model_transform const> bones, model_transform const &world, size_t selected,
                     std::optional<size_t> linked, trigger_state &trigger, bool pressed, bool unlimited,
-                    int owner) -> trigger_result {
+                    int owner, int16_t travel_speed) -> trigger_result {
   trigger_result result;
   auto ready = [&](size_t i) { return weapon_ready(weapons[i], types[weapons[i].id]); };
   if(!ready(selected) || (linked && !ready(*linked)) ||
@@ -145,7 +147,7 @@ auto trigger_weapon(std::span<weapon_state> weapons, std::span<firing_state> sta
     return result;
   auto fire = [&](size_t i) {
     auto shots = fire_weapon(weapons[i], states[i], types[weapons[i].id], projectiles,
-                             {world, bones[i], owner, unlimited});
+                             {world, bones[i], owner, unlimited, travel_speed});
     result.shots.insert(result.shots.end(), shots.begin(), shots.end());
   };
   fire(selected);

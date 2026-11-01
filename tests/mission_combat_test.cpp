@@ -1,5 +1,6 @@
 #include "render/scene_renderer.h"
 #include "simulation/mission_combat.h"
+#include "simulation/mission_ordnance.h"
 #include "simulation/mission_pilot.h"
 #include "simulation/model_math.h"
 #include <algorithm>
@@ -95,6 +96,54 @@ int main(int argc, char **argv) {
     require(combat.ray(shot) > 0, "shielded target missed");
     require(h.health.shields.front + h.health.shields.rear < shield, "shield did not absorb shot");
     require(after == h.health.components.main, "shielded shot reached armour");
+    // Real projectile type records travel through the same world collision path.
+    mission_ordnance rounds{resources, scene, combat, out};
+    h.health.shields.front = h.health.shields.rear = 0;
+    auto start_damage = h.health.components.main;
+    auto pi = find_projectile(combat.catalog.projectiles, 2, 0);
+    shot_request bullet;
+    bullet.kind = shot_kind::bullet;
+    bullet.projectile = pi;
+    bullet.subtype = 0;
+    bullet.owner = -1;
+    bullet.frame = shot.frame;
+    bullet.frame.translation[1] += 8000;
+    bullet.angles = {0, 0, 0};
+    rounds.fire(std::span{&bullet, 1});
+    require(rounds.active_count() == 1, "bullet was not allocated");
+    auto bullet_id = rounds.oldest().value();
+    auto launch = std::get<bullet_state>(rounds.entry(bullet_id).state).position;
+    require(launch == bullet.frame.translation, "bullet moved on spawn tick");
+    rocket_input rocket_control;
+    for(int tick = 0; tick < 12 && rounds.active_count(); ++tick) {
+      for(auto id = rounds.oldest(); id; id = rounds.newer(*id))
+        if(rounds.tick(*id, 81, 1, rocket_control, {}))
+          rounds.defer_remove(*id);
+      rounds.flush();
+    }
+    require(rounds.active_count() == 0, "bullet passed through target or failed to expire");
+    require(h.health.components.main != start_damage, "travelling bullet did not damage target");
+    // A missed beam still has visible segments, all retained until the frame flush.
+    auto beam_index = find_projectile(combat.catalog.projectiles, 4, 0);
+    shot_request beam;
+    beam.kind = shot_kind::beam;
+    beam.projectile = beam_index;
+    beam.subtype = 0;
+    beam.owner = -1;
+    beam.frame = shot.frame;
+    beam.frame.translation[0] += 50000;
+    beam.range = 12500;
+    beam.power = 1024;
+    rounds.fire(std::span{&beam, 1});
+    require(rounds.active_count() == 3, "beam was not segmented by original 5000-unit span");
+    for(auto id = rounds.oldest(); id; id = rounds.newer(*id)) {
+      require(rounds.tick(*id, 81, 1, rocket_control, {}), "beam lifetime changed");
+      rounds.defer_remove(*id);
+    }
+    require(rounds.oldest().has_value() && !rounds.active_count(),
+            "deferred removal did not retain pool slots");
+    rounds.flush();
+    require(!rounds.oldest(), "projectile pool did not flush");
     // Exercise a complete, real structure collapse and renderer/physics replacement.
     auto types = read_structure_types(resources.read("dat/bases.dat"));
     auto building = std::ranges::find_if(scene.actors, [&](auto const &a) {

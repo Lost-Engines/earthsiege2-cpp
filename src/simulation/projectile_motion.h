@@ -10,6 +10,7 @@ struct projectile_ray {
   std::array<int16_t, 12> effects{};
   int owner{};
   int16_t shot_type{};
+  int16_t stashed_armour{}; // Plasma preserves this for structure-volume hits.
 };
 class projectile_world {
 public:

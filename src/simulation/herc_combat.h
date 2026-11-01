@@ -36,6 +36,7 @@ public:
   std::vector<firing_state> firing;
   trigger_state trigger;
   bool collapsed{}, no_salvage{};
+  int16_t travel_speed{};
   herc_combat(resource_store const &resources, combat_catalog const &catalog, scene_actor const &actor,
               model_rig const &rig);
   auto context() const -> herc_damage_context;

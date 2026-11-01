@@ -66,7 +66,9 @@ weapon charging and locks, radar contacts, and staged building destruction to
 shared model poses. Wreck replacement updates both the renderer and movement
 collision. An integration check walks the captured opening mission, fires through
 an enemy's actual geometry, checks shield interception and undeployed actors,
-and completes a building collapse. This layer is not yet driven by the window's
+follows travelling bullets and beam lifetimes, and completes a building collapse.
+The launch-speed connection also matches 24 original dispatch captures covering
+walkers and flying HERCs. This layer is not yet driven by the window's
 mission loop. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
 
 ## Validation
