@@ -29,6 +29,9 @@ mission_herc_ai::mission_herc_ai(resource_store const &resources, mission_script
     auto &a = scene.actors[id];
     auto &v = states[id];
     v.torso = std::make_unique<torso_controller>(combat.model(id));
+    // The original initial animation evaluation includes the parked torso channels.
+    v.torso->pose(*combat.model(id).pose);
+    motion.bind_animation(id, [torso = v.torso.get()](model_instance &pose) { torso->pose(pose); });
     if(a.group != 0) {
       auto const &row = script.table(mission_block::hercs).at(a.roster);
       v.radar_order = row.at(0) != 0;
@@ -279,7 +282,6 @@ void mission_herc_ai::drive(size_t id, steering_command const &command) {
 void mission_herc_ai::centre(size_t id) {
   auto &v = states[id];
   v.torso->centre(delta);
-  v.torso->pose(*combat.model(id).pose);
   combat.herc(id)->converge(0);
   publish(id);
 }
@@ -365,7 +367,6 @@ auto mission_herc_ai::track(size_t id, vec3<int32_t> const &point) -> vec2<int16
   int32_t range{};
   auto error =
       states[id].torso->track(point, combat.world(id), camera, h->profile().field(100), delta, &range);
-  states[id].torso->pose(*rig.pose);
   h->converge(range);
   publish(id);
   return error;
@@ -433,7 +434,8 @@ void mission_herc_ai::aim(size_t id, int target, int16_t aspect) {
   auto const &p = combat.catalog.projectiles.at(w.projectile);
   auto speed = combat.herc(target) ? combat.herc(target)->travel_speed : 0;
   if(p.speed > 0 && speed)
-    point = offset(point, b.heading, wrap_word(wrap_long(int64_t(distance >> 2) * speed * 4) / p.speed));
+    point = offset(point, b.heading,
+                   wrap_word(wrap_long(int64_t(wrap_word(distance >> 2)) * speed * 4) / p.speed));
   if(a.side)
     for(auto &x : point)
       x = wrap_long(int64_t(x) +

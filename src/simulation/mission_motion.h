@@ -4,6 +4,7 @@
 #include "simulation/model_rig.h"
 #include "simulation/walk_contacts.h"
 #include "simulation/walking_actor.h"
+#include <functional>
 #include <memory>
 namespace earthsiege2 {
 class motion_effects {
@@ -35,6 +36,7 @@ class mission_motion {
   auto volume(size_t id) const -> collision_heightfield const *;
 
 public:
+  void bind_animation(size_t actor, std::function<void(model_instance &)> animate);
   mission_motion(resource_store const &resources, mission_scene &scene, std::span<model_rig const> rigs,
                  motion_effects &effects);
   ~mission_motion();

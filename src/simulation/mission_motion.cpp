@@ -10,6 +10,7 @@ namespace earthsiege2 {
 struct mission_motion::body {
   std::unique_ptr<walking_actor> walking;
   footstep_state feet;
+  std::function<void(model_instance &)> animate;
 };
 mission_motion::mission_motion(resource_store const &resources, mission_scene &s,
                                std::span<model_rig const> r, motion_effects &e)
@@ -40,18 +41,12 @@ mission_motion::mission_motion(resource_store const &resources, mission_scene &s
     }
     bodies.push_back(std::move(b));
   }
-  order.resize(bodies.size());
-  std::iota(order.begin(), order.end(), 0);
-  std::ranges::stable_sort(order, [&](auto a, auto b) {
-    auto key = [&](size_t id) {
-      auto const &v = scene.actors[id];
-      int pool = v.kind == actor_kind::structure ? 1 : v.kind == actor_kind::herc ? 2 : 3;
-      return std::tuple{pool, v.group != 0, v.roster};
-    };
-    return key(a) < key(b);
-  });
+  order = mission_object_order(scene);
 }
 mission_motion::~mission_motion() = default;
+void mission_motion::bind_animation(size_t actor, std::function<void(model_instance &)> animate) {
+  bodies.at(actor)->animate = std::move(animate);
+}
 auto mission_motion::walker(size_t id) -> walking_actor * {
   return bodies.at(id)->walking.get();
 }
@@ -247,6 +242,10 @@ struct mission_motion::callbacks : walking_contacts,
     s.sliding = slide.active;
     s.slide_velocity = slide.velocity;
     return result.blocked;
+  }
+  void animate(model_instance &pose) override {
+    if(auto &animate = m.bodies.at(id)->animate)
+      animate(pose);
   }
   void feet(walking_state &s, model_instance &pose) override {
     auto const &rig = m.rigs[id];

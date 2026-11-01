@@ -1,0 +1,98 @@
+#include "render/scene_renderer.h"
+#include "support/mission_snapshot.h"
+#include <iostream>
+using namespace earthsiege2;
+int main(int argc, char **argv) try {
+  if(argc != 3)
+    throw std::runtime_error{"expected resources and original process fixture"};
+  resource_store resources{argv[1]};
+  auto raw = read_file(argv[2]);
+  binary_reader f{raw, "original mission"};
+  auto magic = f.take(8);
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2RUN01")
+    f.fail("magic");
+  auto text = [&] {
+    auto v = f.take(f.integer<uint16_t>());
+    return std::string(v.begin(), v.end());
+  };
+  auto blob = [&] { return f.take(f.integer<uint32_t>()); };
+  auto cases = f.integer<uint16_t>();
+  size_t snapshots{}, fields{}, values{};
+  for(unsigned ci = 0; ci < cases; ++ci) {
+    auto name = text();
+    auto script = read_mission_script(blob());
+    auto squad = read_squad(blob());
+    binary_reader flags_in{blob()};
+    std::array<int16_t, 1000> flags;
+    for(auto &v : flags)
+      v = flags_in.integer<int16_t>();
+    flags_in.require_end();
+    auto count = f.integer<uint32_t>();
+    binary_reader controls{blob()};
+    std::vector<std::string> keys(f.integer<uint16_t>());
+    for(auto &k : keys)
+      k = text();
+    scene_loader loader{resources};
+    auto scene = loader.load(script, squad.members);
+    scene_renderer renderer{resources, scene};
+    auto rigs = renderer.rigs(scene);
+    mission_runtime world{resources, script, scene, rigs, squad.members, flags, [&](size_t id) {
+                            return renderer.replace_model(scene, id);
+                          }};
+    world.settings(script.header[7], script.header[5]);
+    fixture::mission_snapshot expected;
+    for(uint32_t tick = 0; tick < count; ++tick) {
+      if(tick) {
+        pilot_controls input;
+        input.turn = controls.integer<int16_t>();
+        input.throttle = controls.integer<int16_t>();
+        input.twist = controls.integer<int16_t>();
+        input.pitch = controls.integer<int16_t>();
+        input.fire = controls.integer<uint8_t>();
+        controls.integer<uint8_t>();
+        if(controls.integer<int16_t>())
+          f.fail("unsupported input command");
+        if(world.step(input))
+          f.fail(name + " ended before final captured tick");
+      }
+      auto changed = f.integer<uint16_t>();
+      for(unsigned j = 0; j < changed; ++j) {
+        auto const &key = keys.at(f.integer<uint16_t>());
+        auto size = f.integer<uint16_t>();
+        if(size == 65535) {
+          expected.erase(key);
+          continue;
+        }
+        auto &v = expected[key];
+        v.resize(size);
+        for(auto &x : v)
+          x = f.integer<int32_t>();
+      }
+      auto actual = fixture::capture_mission(scene, world);
+      for(auto const &[key, wanted] : expected) {
+        auto it = actual.find(key);
+        auto where = name + " tick " + std::to_string(tick) + " " + key;
+        if(it == actual.end())
+          f.fail(where + " is missing");
+        if(it->second.size() != wanted.size())
+          f.fail(where + " has wrong length");
+        for(size_t j = 0; j < wanted.size(); ++j)
+          if(it->second[j] != wanted[j])
+            f.fail(where + "[" + std::to_string(j) + "] got " + std::to_string(it->second[j]) + " expected " +
+                   std::to_string(wanted[j]));
+        values += wanted.size();
+        ++fields;
+      }
+      ++snapshots;
+      world.prepare_draw();
+      world.take_events();
+    }
+    controls.require_end();
+  }
+  f.require_end();
+  std::cout << cases << " original-process runs, " << snapshots << " complete tick snapshots, " << fields
+            << " named fields and " << values << " values match\n";
+} catch(std::exception const &e) {
+  std::cerr << e.what() << '\n';
+  return 1;
+}

@@ -13,9 +13,14 @@ struct weapon_state {
   int32_t rate{20}, remaining_ammo{};
   int16_t refire_scale{1024}, cached_damage{};
   bool model_present{true}, turbo_engaged{};
+  int32_t gauge_position{960};
+  bool power_changed{true}, next_power_changed{true};
 };
 auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> types,
                  std::span<projectile_type const> projectiles) -> weapon_state;
+// The local cockpit's slider feeds the requested charge back into the mount.
+void push_energy_gauge(weapon_state &weapon);
+void adjust_weapon_power(weapon_state &weapon, int change);
 auto charge_turbo(weapon_state &weapon, int16_t budget) -> int16_t;
 auto weapon_spent(weapon_state const &weapon) -> bool;
 auto weapon_ready(weapon_state const &weapon, weapon_template const &type) -> bool;

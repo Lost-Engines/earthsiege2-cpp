@@ -122,7 +122,18 @@ auto herc_combat::component_frame(size_t index, model_transform const &world) co
   return frame;
 }
 auto herc_combat::component_position(size_t index, model_transform const &world) const -> vec3<int32_t> {
-  return component_frame(index, world).translation;
+  if(index >= anchors.size())
+    return world.translation;
+  auto const &a = anchors[index];
+  auto point = vector_cast<int32_t>(a.centre);
+  if(a.part > 0) {
+    auto node = model_part_node(*rig.root, a.part);
+    if(node >= 0)
+      point = transform_point(point, rig.pose->transforms().at(node));
+  }
+  // Mech_GetComponentPosition rounds in bone space, then again in world space.
+  // Composing first can move the aim point by a unit and change an AI shot.
+  return transform_point(point, world);
 }
 auto herc_combat::hit(projectile_ray const &ray, model_transform const &world) const
     -> std::optional<component_hit> {

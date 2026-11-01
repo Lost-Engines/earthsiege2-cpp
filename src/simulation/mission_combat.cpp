@@ -307,18 +307,7 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
       b->collision = std::make_unique<collision_geometry>(std::move(spheres));
     bodies.push_back(std::move(b));
   }
-  std::vector<size_t> order(rigs.size());
-  std::iota(order.begin(), order.end(), 0);
-  std::ranges::stable_sort(order, [&](size_t a, size_t b) {
-    auto key = [&](size_t id) {
-      auto const &v = scene.actors[id];
-      return std::tuple{v.kind == actor_kind::structure ? 1
-                        : v.kind == actor_kind::herc    ? 2
-                                                        : 3,
-                        v.group != 0, v.roster};
-    };
-    return key(a) < key(b);
-  });
+  auto order = mission_object_order(scene);
   unit_index.resize(rigs.size());
   for(auto id : order) {
     unit_index[id] = units.size();

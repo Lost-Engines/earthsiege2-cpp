@@ -58,6 +58,7 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
   }
   view();
   settings(1);
+  prepare_draw();
 }
 mission_runtime::~mission_runtime() = default;
 void mission_runtime::settings(int level, bool infinite, bool lever) {
@@ -70,6 +71,8 @@ void mission_runtime::settings(int level, bool infinite, bool lever) {
 auto mission_runtime::step(pilot_controls const &c, int16_t delta) -> bool {
   if(finished)
     return true;
+  // Complete the previous frame even when a headless caller does not rasterize it.
+  prepare_draw();
   controls = c;
   timing.delta = delta;
   effects_->context(delta, camera_.translation, effects_detail, herc_detail);
@@ -102,6 +105,16 @@ auto mission_runtime::results() -> mission_results {
                                  combat_->recovered_weapons);
 }
 void mission_runtime::prepare_draw() {
+  if(prepared_tick == ticks)
+    return;
+  prepared_tick = ticks;
+  // Player_PerFrameCockpitUpdate runs after the systems pass, before drawing.
+  auto const &self = combat_->unit(player());
+  auto &h = *combat_->herc(player());
+  h.update_selection(self.target >= 0 ? combat_distance(self, combat_->unit(self.target)) : 0,
+                     missile_input.driving);
+  for(auto &w : h.weapons)
+    push_energy_gauge(w);
   effects_->flush();
   ordnance_->flush();
   pods_->flush();
@@ -252,8 +265,6 @@ void mission_runtime::view() {
   synchronize_component_target();
   selected_component.reset();
   auto const &self = combat_->unit(player());
-  combat_->herc(player())->update_selection(
-      self.target >= 0 ? combat_distance(self, combat_->unit(self.target)) : 0, missile_input.driving);
   if(self.target >= 0) {
     auto const &weapons = combat_->herc(player())->weapons;
     auto pod = std::ranges::find_if(weapons, [](auto const &w) { return w.id == 29 && !w.destroyed; });

@@ -138,11 +138,11 @@ auto scene_renderer::objects(mission_scene const &scene) -> std::vector<scene_ob
     }
     result.push_back(o);
   }
-  // Original pools allocate the player squad first, then the mission rosters.
+  // The HERC pool allocates the authored roster before the player squad.
   // Group membership changes placement and allegiance, not pool creation order.
   std::ranges::stable_sort(result, [&](auto const &a, auto const &b) {
     auto const &aa{scene.actors[a.id]}, &bb{scene.actors[b.id]};
-    return std::tuple{a.pool, aa.group != 0, aa.roster} < std::tuple{b.pool, bb.group != 0, bb.roster};
+    return std::tuple{a.pool, aa.group == 0, aa.roster} < std::tuple{b.pool, bb.group == 0, bb.roster};
   });
   return result;
 }

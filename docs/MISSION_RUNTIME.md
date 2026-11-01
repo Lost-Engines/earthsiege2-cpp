@@ -1,8 +1,52 @@
 # Mission runtime integration
 
-The original executable fixtures establish the behaviour of individual routines.
-The mission integration tests exercise their connections using the shipped data.
-Complete-world comparisons still require the remaining systems listed below.
+Original instruction fixtures check individual routines. Integration tests use
+the shipped data, and complete-process captures now compare two controlled
+v1.1 mission runs tick by tick. Remaining coverage is listed below.
+
+## Complete original-process comparisons
+
+`original_mission_test` compares the C++ runtime with raw memory snapshots from
+complete original DBSIM processes under Wine. Only the timestep (81) and device
+input block are supplied. The original loads and runs its terrain, actors,
+animation, collision, AI, sensors, combat and rendering itself. The fixture is
+exported exclusively from those captures, with no C++-generated expected values.
+
+The retained runs are the first campaign mission's 1,024-tick drive/fire
+encounter, a 512-tick movement/turret/fire sequence, and the first 328 ticks of
+the same combat controls in v1.0. Together they check 1,867 snapshots and
+23,652,423 values. Actor ordering, position/orientation, AI state and timers,
+HERC node matrices and torso state, components, shields, weapon supply/refire,
+locks, selection, radar/contacts/LOS, projectile state, mission flags and every
+simulation RNG word agree. The v1.1 runs cover 40.5 and 20.25 simulated seconds.
+
+The older build first disagrees at tick 329: a building-to-HERC terrain ray
+reports a hit without an intersection point, where v1.1 reports none. Radar and
+LOS caches change, then the sensor RNG draw count differs on tick 330. The exact
+captured ray has been replayed through all four supplied executable families.
+The port follows v1.1; the complete v1.0 capture is retained in the analysis,
+while its regression case ends before this known behavioural difference.
+
+The comparisons exposed and corrected five integration errors:
+
+- The live object list is authored HERCs, player squad, flyers, then structures.
+  Renderer filing uses its separate order.
+- Startup resamples all HERC heights after building-pad flattening, including
+  undeployed actors and the Razor's ride height.
+- Weapon selection and gauge exchange run after the systems pass. The gauge's
+  quantisation and two dirty flags can reduce target charge by one. A separate
+  native fixture checks 6,144 gauge updates in each retail build.
+- Torso commands seek animation cursors. Movement evaluates those channels on
+  the next pass, including blocked-step retries and ramming. Initial evaluation
+  also includes the parked torso channels.
+- Component aim points round separately in bone and world space. AI lead narrows
+  its distance term before multiplying, preserving native signed overflow.
+
+The analysis tools are `trace_original_mission.py`, `compare_mission_traces.py`,
+`export_cpp_mission_traces.py` and `check_original_trace_versions.py`. The C++
+`mission_trace` diagnostic emits the corresponding runtime observations. These
+specific runs do not establish complete mission outcomes, moving-cockpit pixels,
+all effect-pool internals, presentation RNG or final host audio equivalence.
 
 ## Connected
 
@@ -12,7 +56,7 @@ Complete-world comparisons still require the remaining systems listed below.
   that same instance, after movement as in the original tick order.
 - `mission_combat` owns each actor's health, shields and mounted weapons. It
   preserves actor identity while collision and detection sweeps follow original
-  structure/HERC/flyer allocation order.
+  authored-HERC/squad/flyer/structure live-object order.
 - Collision clusters use posed nodes. HERC shields intercept incoming rays before
   armour. Structures use their collision spheres or heightfield as appropriate.
   Undeployed groups are excluded from projectile and blast sweeps.
@@ -42,7 +86,7 @@ Complete-world comparisons still require the remaining systems listed below.
   both the actor and its walking state, so its first step retains the landing
   position. Ground marks and impact sounds are emitted for the effect/audio sink.
 
-## Still to connect
+## Remaining verification and integration
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
@@ -130,8 +174,8 @@ A configured throttle lever also affects the Landskimmer's zero throttle command
 as in the original.
 
 The player think advances waypoints, announces designated targets and performs
-the four-stage data link. These connections follow the traced consumers in the
-reference research; they do not yet have their own native comparison fixture.
+the four-stage data link. Persistent original-code fixtures and all eight
+authored transfer missions are covered in the waypoint section below.
 The data-transfer delay retains the executable's negative third delay.
 
 `mission_runtime_test` runs 3,000 updates through TRAIN1, TRAIN8, C1_01, C1_04 and
@@ -383,8 +427,7 @@ v1.1 painter executes; object records, damage-query virtuals and final draw/labe
 sinks are explicit boundaries. These are not whole original cockpit captures.
 `mfd_live_test` draws the target pages from four compiled missions, exercising
 37 distinct resource bindings and a four-member player squad. The SDL check covers F1, F5 and SELECT hold/cancel.
-Component selection/highlighting through the targeting pod remains to be
-connected. Other MFD/HDD pages and startup/dropout sequencing are described below.
+Component selection and highlighting use the targeting pod described below. Other MFD/HDD pages and startup/dropout sequencing are described below.
 
 ## Navigation map
 
@@ -483,9 +526,8 @@ checks decode all 213 English archive voices and 65 instructor recordings. Revie
 captures are generated under `build/radio-captures`. The original scheduler's
 concurrent-slot overwrite is repaired as documented in the README.
 
-The heads-down squad panel is now connected as described below. In-flight
-message preference controls, external-view transitions and positional battle
-sounds remain separate integration work.
+The heads-down squad panel, in-flight message preferences, external views and
+positional battle sounds are connected as described below.
 
 
 ## Missile camera and EO guidance
@@ -583,8 +625,8 @@ Regeneration tools are `export_cpp_hdd_state.py`, `export_cpp_hdd_paint.py` and
 `export_cpp_hdd_markers.py` in the analysis repository. The three repairs to empty
 weapon names and hidden click regions are recorded in the top-level README.
 
-Preferences and complete original cockpit frames remain to be connected or
-compared. A complete battle comparison remains a separate integration check.
+Preferences are connected as described below. Complete original cockpit-frame
+comparisons remain outstanding; current battle comparisons are listed above.
 
 
 ## Cockpit power-up and damaged sensors
@@ -615,9 +657,9 @@ the isolated wind-up block with supplied heading and widget state.
 
 The live integration uses the mission's deterministic clock for these coarse
 timers. Radio and display faults now share a presentation random stream,
-separate from simulation decisions. Connecting every other presentation draw,
-including sound variation and cockpit shake, remains necessary before a full
-battle's presentation history can be compared. The original accepts a sprite
+separate from simulation decisions. Sound variation and cockpit shake also
+consume this stream. A complete original-process presentation history still
+needs comparison. The original accepts a sprite
 sequence index equal to its count and reads outside its array; the C++ helper
 rejects that invalid index. No shipped valid sequence is removed.
 
@@ -843,7 +885,7 @@ objects, locked cameras, developer mode disabled and repeated pool reuse. See
 Twelve SDL checks exercise the full cycle, selecting another object's eye,
 returning to the player and retaining the caption. Captures are under
 `analysis/cpp/live-developer-camera`. Other developer commands, complete moving
-cockpit comparisons and recorded playback remain separate work.
+cockpit comparisons and broader mission traces remain separate work.
 
 
 ## Battle audio and CD soundtrack
@@ -962,15 +1004,16 @@ points. The time column includes simulation updates only, in the native
 
 | Tape | Simulation updates | Input records consumed | Time units | Status |
 |---|---:|---:|---:|---|
-| DEMO1 | 909 | 912 | 236256 | Player destroyed |
-| DEMO2 | 915 | 953 | 287687 | Player destroyed |
+| DEMO1 | 957 | 1499 | 255673 | Player destroyed |
+| DEMO2 | 933 | 953 | 295787 | Player destroyed |
 | DEMO3 | 1711 | 1788 | 357722 | Player destroyed |
 
 These are integration results, not native outcome fixtures. Retail playback
-already diverges from its recordings; a controlled original/C++ battle trace is
-still needed to locate our additional differences. In particular, deployment
+already diverges from its recordings. The campaign process traces above have
+fixed several shared integration errors, but these three demo trajectories
+still need their own controlled original comparisons. In particular, deployment
 camera motion and complete coarse-clock presentation scheduling remain open.
-The complete suite has 129 passing tests after this change.
+The recorded-demo regression tests run all three tapes to an ending.
 
 
 ## Cockpit impact flashes and footstep kicks
@@ -1032,5 +1075,6 @@ The original delay table's third entry is signed -25536, so the last two stages
 are decided on consecutive ticks after two 5000-unit waits. An uninterrupted
 link takes 126 calls at delta 81. The displayed TRANSFERRING DATA message has its
 own ten-second minimum; simulation completion does not wait for that text.
-Completed links stay latched. This is subsystem and integration evidence; a
-controlled state-for-state battle comparison remains outstanding.
+Completed links stay latched. These transfer cases combine native subsystem
+comparisons with joined C++ mission tests; their entire original mission runs
+have not yet been compared.

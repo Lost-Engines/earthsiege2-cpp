@@ -20,6 +20,8 @@ public:
   virtual auto height(vec3<int32_t> const &position) -> int32_t = 0;
   virtual auto blocked(walking_state &state, model_instance const &pose) -> bool = 0;
   virtual void sound(int id) = 0;
+  // Evaluate other skeleton channels at the same point as the gait, including retries.
+  virtual void animate(model_instance &) {}
   virtual void feet(walking_state &state, model_instance &pose) = 0;
 };
 auto ram_step(walking_state &state, animation_thread &thread, model_instance &pose,

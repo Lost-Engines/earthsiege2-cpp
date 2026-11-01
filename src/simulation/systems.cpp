@@ -22,6 +22,10 @@ auto arbitrate_power(std::span<weapon_state> mounts, int16_t budget, int16_t sel
     auto &m = mounts[i];
     if(hooks)
       hooks->begin(i, m, delta);
+    if(!m.destroyed) {
+      m.power_changed = m.power_changed && m.next_power_changed;
+      m.next_power_changed = false;
+    }
     if(!ammunition_weapon(m.id) && !equipment_pod(m.id)) {
       auto diff = (drain ? 0 : m.target) - m.charge;
       budget = charge_weapon(m, budget, drain, delta);

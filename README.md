@@ -28,8 +28,9 @@ subtitles. Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Complete moving-cockpit comparisons and wider gameplay coverage remain
-under development.
+cockpit and flash the original impact palette. Two controlled mission runs now
+match the original simulator tick by tick. Complete moving-cockpit comparisons
+and wider gameplay coverage remain under development.
 
 ## Build and run
 
@@ -195,8 +196,13 @@ All 7,060 input records in the three original demos round-trip byte for byte.
 Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
-The subsystem callbacks are controlled in these tests; they do not yet prove a
-complete moving mission.
+The subsystem callbacks are controlled in those tests. Separate complete-process
+captures now compare 1,867 tick snapshots and 23,652,423 values: actor ordering,
+movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
+The two v1.1 runs cover 1,024 combat ticks and 512 ticks combining movement,
+turret control and fire. A v1.0 run matches through tick 328; its next visibility
+check differs because of the documented older terrain-ray bug. The reference
+remains v1.1. See [process comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons).
 
 Walking control matches 11,100 original gait snapshots across all twenty walking
 chassis. A further 23,040 snapshots cover slopes, damage limits, turbo assistance,
@@ -205,8 +211,8 @@ recovery timers and collapse, including 3,620 ordered effect requests. Another
 chassis profiles. Complete root motion and blocked-step recovery match 3,200
 original snapshots, including every joint pose, collision call and random state.
 Acceleration uses the original per-update steps; animation integrates elapsed
-time. Terrain-contact answers are controlled in the recovery fixtures, so these
-checks do not yet cover a moving HERC in a complete world. Contact responses
+time. Terrain-contact answers are controlled in the recovery fixtures; the complete
+process runs separately check movement against the actual mission terrain. Contact responses
 separately match 1,536 original cases covering object order, collision momentum,
 sliding and landing damage. Footstep and shadow handling match 3,200 cases,
 including 4,640 shadow placements, 367 sounds and 516 cockpit kicks. Ground
@@ -218,7 +224,7 @@ Landskimmer flight controller matches 5,660 original snapshots over 130
 trajectories. Their movement and contact handling match another 3,072 cases
 and 28,136 ordered terrain, damage, debris, sound and convergence calls.
 Terrain answers and damage outcomes are supplied at the boundaries of those
-movement tests; complete airborne missions remain an integration task.
+movement tests; complete original-process airborne comparisons remain outstanding.
 
 Route following, formation placement and navigation dispatch match 4,776 original
 decisions. Obstacle avoidance matches another 1,536 cases, including all 1,106
@@ -351,8 +357,8 @@ objective decisions; a TRAIN8 integration check follows its reinforcement waves
 and base-defense objective. Player waypoint and transfer rules match 12,288
 persistent native observations. All eight transfer missions have joined tests,
 including C1_08's effect on later allied reinforcements. The SDL mission host
-runs the connected world and recorded demos; complete moving-cockpit and battle
-comparisons remain in progress. Drop pods follow
+runs the connected world and recorded demos. Complete moving-cockpit pixels and
+additional original-process battle scenarios remain in progress. Drop pods follow
 their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 

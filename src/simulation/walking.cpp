@@ -15,6 +15,7 @@ auto ram_step(walking_state &s, animation_thread &thread, model_instance &pose, 
   auto root = thread.world();
   pose.seed_root(root);
   thread.apply(pose);
+  contacts.animate(pose);
   s.body.translation = s.position;
   s.position = transform_point(root.translation, s.body);
   auto turn = transform_angles(root);
@@ -51,6 +52,7 @@ void walk_step(walking_state &s, animation_thread &thread, model_instance &pose,
     auto root = thread.world();
     pose.seed_root(root);
     thread.apply(pose);
+    contacts.animate(pose);
     if(!s.cached)
       s.body = rotation_transform(s.angles);
     s.body.translation = s.position;

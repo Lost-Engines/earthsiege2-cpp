@@ -4,7 +4,10 @@
 namespace earthsiege2 {
 mission_pilot::mission_pilot(mission_scene &s, mission_motion &m, size_t a, model_rig const &r,
                              herc_combat &c)
-    : scene{s}, motion{m}, rig{r}, actor{a}, torso{r}, combat{c} {}
+    : scene{s}, motion{m}, rig{r}, actor{a}, torso{r}, combat{c} {
+  // Input seeks the parked channels; the next movement pass evaluates them.
+  motion.bind_animation(actor, [this](model_instance &pose) { torso.pose(pose); });
+}
 auto mission_pilot::body() const -> model_transform {
   auto const &a = scene.actors.at(actor);
   auto frame = rotation_transform({a.pitch, a.roll, a.heading});
@@ -69,7 +72,8 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
       c.turbo_damage = w.cached_damage;
       break;
     }
-  c = motion.pilot(actor, turn, controls.throttle, delta, c, controls.camera || !throttle_mode, throttle_mode);
+  c = motion.pilot(actor, turn, controls.throttle, delta, c, controls.camera || !throttle_mode,
+                   throttle_mode);
   combat.collapsed = c.collapsed;
   combat.travel_speed = world_travel_speed(walker->state().speed, false);
   h.position = scene.actors[actor].position;
@@ -94,7 +98,6 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
     torso.twist(twist, delta);
     torso.pitch(controls.pitch, delta);
   }
-  torso.pose(*rig.pose);
   if(!tracked)
     converge(target_range);
   return controls.camera ? trigger_result{} : combat.shoot(controls.fire, unlimited, int(actor), body());

@@ -1,6 +1,8 @@
 #include "mission_scene.h"
 #include <algorithm>
 #include <stdexcept>
+#include <numeric>
+#include <tuple>
 #include "simulation/fixed_math.h"
 #include "simulation/model_math.h"
 
@@ -18,6 +20,16 @@ auto names(bytes data)->std::vector<std::string> {
 }
 
 } // anonymous namespace
+
+auto mission_object_order(mission_scene const &scene) -> std::vector<size_t> {
+  std::vector<size_t> order(scene.actors.size());
+  std::iota(order.begin(), order.end(), 0);
+  std::ranges::stable_sort(order, [&](size_t a, size_t b) {
+    auto const &x = scene.actors[a], &y = scene.actors[b];
+    return std::tuple{x.kind, x.group == 0, x.roster} < std::tuple{y.kind, y.group == 0, y.roster};
+  });
+  return order;
+}
 
 scene_loader::scene_loader(resource_store const &r): resources{r},
     materials{read_material_table(r.read("dat/mat0.dat"))},
@@ -142,7 +154,11 @@ auto scene_loader::load(mission_script const &script, std::span<squad_member con
     scene.groups.push_back(std::move(group));
   }
   scene.ground.flatten();
-  for(auto &actor : scene.actors) if(actor.kind == actor_kind::structure) actor.position[2] = scene.ground.height_at(actor.position[0], actor.position[1]);
+  // Sim_InitMissionSession stands every HERC on the final flattened terrain,
+  // including undeployed roster entries and the Razor's authored ride height.
+  for(auto &actor : scene.actors)
+    if(actor.kind != actor_kind::flyer)
+      actor.position[2] = scene.ground.height_at(actor.position[0], actor.position[1]) + actor.ride;
   return scene;
 }
 

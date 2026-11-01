@@ -35,6 +35,7 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   bool unlimited{}, finished{};
   int32_t clock{}, death_countdown{-1};
   uint64_t ticks{};
+  std::optional<uint64_t> prepared_tick;
   model_transform camera_;
   std::vector<combat_event> notices;
   auto input() -> int16_t override;

@@ -884,9 +884,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(h.power.selected >= 0 && (key == SDLK_EQUALS || key == SDLK_MINUS ||
                                  (!razor && (key == SDLK_KP_PLUS || key == SDLK_KP_MINUS)))) {
       auto &w = h.weapons.at(h.power.selected);
-      if(!ammunition_weapon(w.id) && !equipment_pod(w.id))
-        w.target =
-            std::clamp<int>(w.target + ((key == SDLK_EQUALS || key == SDLK_KP_PLUS) ? 80 : -80), 0, 1200);
+      adjust_weapon_power(w, (key == SDLK_EQUALS || key == SDLK_KP_PLUS) ? 80 : -80);
     }
     if(key == SDLK_LEFTBRACKET || key == SDLK_RIGHTBRACKET)
       h.health.shields.balance =

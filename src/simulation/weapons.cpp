@@ -57,6 +57,20 @@ auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> t
   }
   return s;
 }
+void push_energy_gauge(weapon_state &w) {
+  if(!w.id || w.id == 27 || ammunition_weapon(w.id) || equipment_pod(w.id))
+    return;
+  if(w.power_changed)
+    w.gauge_position = int(w.target) * 1024 / 1200;
+  else
+    w.target = wrap_word(w.gauge_position * 1200 >> 10);
+}
+void adjust_weapon_power(weapon_state &w, int change) {
+  if(!w.id || w.id == 27 || ammunition_weapon(w.id) || equipment_pod(w.id))
+    return;
+  w.target = std::clamp<int>(int(w.target) + change, 0, 1200);
+  w.power_changed = w.next_power_changed = true;
+}
 auto charge_turbo(weapon_state &w, int16_t budget) -> int16_t {
   if(w.turbo_engaged) {
     w.charge = wrap_word(w.charge - 35);
