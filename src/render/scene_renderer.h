@@ -1,11 +1,11 @@
 #pragma once
-#include <memory>
 #include "render/distance_shading.h"
 #include "render/scene_order.h"
 #include "render/terrain_renderer.h"
 #include "simulation/herc_model.h"
-#include "simulation/model_rig.h"
 #include "simulation/mission_scene.h"
+#include "simulation/model_rig.h"
+#include <memory>
 
 namespace earthsiege2 {
 
@@ -34,17 +34,20 @@ class scene_renderer {
   model_renderer object_renderer;
   std::array<light, 1> sun{default_world_light()};
   unsigned int fog_bias{};
-  auto objects(mission_scene const &scene)->std::vector<scene_object>;
+  auto objects(mission_scene const &scene) -> std::vector<scene_object>;
+  auto make_visual(scene_actor const &actor) -> std::unique_ptr<visual>;
   void draw_actor(framebuffer &target, scene_actor const &actor, size_t id, model_view const &view);
 
 public:
   scene_renderer(resource_store const &resources, mission_scene const &scene);
   ~scene_renderer();
   scene_renderer(scene_renderer const &) = delete;
-  auto operator=(scene_renderer const &)->scene_renderer & = delete;
+  auto operator=(scene_renderer const &) -> scene_renderer & = delete;
   auto rigs(mission_scene const &scene) -> std::vector<model_rig>;
-  auto colours() const->palette const &;
-  auto draw(framebuffer &target, mission_scene const &scene, scene_view const &view)->scene_render_counts;
+  auto replace_model(mission_scene const &scene, size_t id) -> model_rig;
+  void weapon_cell(size_t actor, size_t slot, uint16_t frame);
+  auto colours() const -> palette const &;
+  auto draw(framebuffer &target, mission_scene const &scene, scene_view const &view) -> scene_render_counts;
 };
 
 } // namespace earthsiege2

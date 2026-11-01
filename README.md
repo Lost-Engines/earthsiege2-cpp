@@ -59,6 +59,16 @@ up movement and holding the right mouse button turns the view. Actors retain
 their initial poses; this mode does not yet simulate a battle. Escape returns
 to the shell after a menu launch, or exits a command-line inspection.
 
+## Mission integration
+
+The mission world now joins component damage, shields, articulated collision,
+weapon charging and locks, radar contacts, and staged building destruction to
+shared model poses. Wreck replacement updates both the renderer and movement
+collision. An integration check walks the captured opening mission, fires through
+an enemy's actual geometry, checks shield interception and undeployed actors,
+and completes a building collapse. This layer is not yet driven by the window's
+mission loop. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
+
 ## Validation
 
 All 93 bundled AVIs decode to 15,323 source RGB frames and 178,935,528 bytes of

@@ -58,6 +58,11 @@ auto mission_motion::walker(size_t id) -> walking_actor * {
 auto mission_motion::walker(size_t id) const -> walking_actor const * {
   return bodies.at(id)->walking.get();
 }
+void mission_motion::replace_rig(size_t id, model_rig rig) {
+  if(scene.actors.at(id).kind != actor_kind::structure || !rig.root || !rig.pose)
+    throw std::runtime_error{"only structure rigs can be replaced during a mission"};
+  rigs.at(id) = rig;
+}
 auto mission_motion::feet(size_t id) -> footstep_state & {
   return bodies.at(id)->feet;
 }

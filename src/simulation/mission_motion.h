@@ -44,6 +44,7 @@ public:
   }
   auto walker(size_t id) -> walking_actor *;
   auto walker(size_t id) const -> walking_actor const *;
+  void replace_rig(size_t id, model_rig rig);
   auto feet(size_t id) -> footstep_state &;
   auto player_eye() const -> vec3<int32_t>;
   auto blocked_by_structure(vec3<int32_t> const &point) const -> bool;
