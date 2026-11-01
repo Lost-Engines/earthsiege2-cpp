@@ -9,6 +9,10 @@ add_library(earthsiege2_core
   src/resources/archive.cpp
   src/resources/artwork.cpp
   src/resources/binary_reader.cpp
+  src/resources/model.cpp
+  src/simulation/fixed_math.cpp
+  src/simulation/model_math.cpp
+  src/simulation/random_state.cpp
   src/resources/resource_store.cpp
   src/resources/strings.cpp
 )
@@ -19,6 +23,9 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(math_test tests/math_test.cpp)
+  target_link_libraries(math_test PRIVATE earthsiege2_core)
+  add_test(NAME integer_math COMMAND math_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/math.bin")
   add_executable(resource_test tests/resource_test.cpp)
   target_link_libraries(resource_test PRIVATE earthsiege2_core)
   add_test(NAME resources COMMAND resource_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/resources.tsv")

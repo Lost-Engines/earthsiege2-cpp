@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "model_fingerprint.h"
 #include "resources/artwork.h"
 #include "resources/resource_store.h"
 #include "resources/strings.h"
@@ -28,7 +29,7 @@ int main(int argc, char **argv) {
     if(!fixtures) throw std::runtime_error{"cannot read fixtures"};
     std::string program, key, archive, kind;
     uint32_t size{}, raw_crc{}, count{}, decoded_crc{};
-    size_t checked{}, images{}, glyphs{};
+    size_t checked{}, images{}, glyphs{}, models{}, roots{};
     while(fixtures >> program >> key >> archive >> size >> raw_crc >> kind >> count >> decoded_crc) {
       auto const target{program == "shell" ? earthsiege2::program::shell : earthsiege2::program::simulator};
       auto const *reference{store.find(key, target)};
@@ -37,7 +38,26 @@ int main(int argc, char **argv) {
       if(data.size() != size || earthsiege2::crc32(data) != raw_crc) throw std::runtime_error{"raw payload mismatch: " + key};
       std::vector<uint8_t> decoded;
       size_t decoded_count{};
-      if(kind == "image") {
+      if(kind == "model") {
+        auto const model{earthsiege2::read_model(data)};
+        decoded_count = model.roots.size();
+        decoded = fixture::model_fingerprint{}(model);
+        ++models;
+        roots += decoded_count;
+      } else if(kind == "groups") {
+        auto const groups{earthsiege2::read_string_groups(data)};
+        decoded_count = groups.size();
+        append(decoded, decoded_count, 4);
+        for(auto const &group : groups) {
+          append(decoded, group.size(), 4);
+          for(auto const &s : group) {
+            decoded.insert(decoded.end(), s.text.begin(), s.text.end());
+            decoded.push_back(0);
+            append(decoded, s.attributes.size(), 4);
+            append(decoded, s.attributes);
+          }
+        }
+      } else if(kind == "image") {
         auto const frames{earthsiege2::read_bitmaps(data)};
         decoded_count = frames.size();
         for(auto const &image : frames) {
@@ -94,7 +114,7 @@ int main(int argc, char **argv) {
       }
     }
     if(rejected != 34) throw std::runtime_error{"truncated font was accepted"};
-    std::cout << checked << " resources, " << images << " frames, " << glyphs << " glyphs; all decoded bytes match analysis\n";
+    std::cout << checked << " resources, " << images << " frames, " << glyphs << " glyphs, " << models << " models with " << roots << " roots; all decoded bytes match analysis\n";
     return EXIT_SUCCESS;
   } catch(std::exception const &error) {
     std::cerr << error.what() << '\n';
