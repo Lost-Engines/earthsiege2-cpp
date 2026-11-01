@@ -29,6 +29,7 @@ add_library(earthsiege2_core
   src/simulation/weapons.cpp
   src/resources/damage.cpp
   src/simulation/damage.cpp
+  src/simulation/mission_herc_ai.cpp
   src/simulation/herc_policy.cpp
   src/simulation/behaviour.cpp
   src/simulation/sensors.cpp
@@ -133,6 +134,15 @@ if(BUILD_TESTING)
   add_executable(structure_health_test tests/structure_health_test.cpp)
   target_link_libraries(structure_health_test PRIVATE earthsiege2_core)
   add_test(NAME structure_health COMMAND structure_health_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/structure-health.bin")
+  add_executable(ramming_test tests/ramming_test.cpp)
+  target_link_libraries(ramming_test PRIVATE earthsiege2_core)
+  add_test(NAME ramming COMMAND ramming_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ramming.bin")
+  add_executable(rating_test tests/rating_test.cpp)
+  target_link_libraries(rating_test PRIVATE earthsiege2_core)
+  add_test(NAME rating COMMAND rating_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/rating.bin")
+  add_executable(aim_test tests/aim_test.cpp)
+  target_link_libraries(aim_test PRIVATE earthsiege2_core)
+  add_test(NAME aim COMMAND aim_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/aim.bin")
   add_executable(torso_test tests/torso_test.cpp)
   target_link_libraries(torso_test PRIVATE earthsiege2_core)
   add_test(NAME torso COMMAND torso_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/torso.bin")
@@ -175,6 +185,9 @@ if(BUILD_TESTING)
   add_executable(damage_test tests/damage_test.cpp)
   target_link_libraries(damage_test PRIVATE earthsiege2_core)
   add_test(NAME component_damage COMMAND damage_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/damage.bin")
+  add_executable(mission_ai_test tests/mission_ai_test.cpp)
+  target_link_libraries(mission_ai_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_ai COMMAND mission_ai_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin")
   add_executable(herc_policy_test tests/herc_policy_test.cpp)
   target_link_libraries(herc_policy_test PRIVATE earthsiege2_core)
   add_test(NAME herc_policy COMMAND herc_policy_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/herc-policy.bin")

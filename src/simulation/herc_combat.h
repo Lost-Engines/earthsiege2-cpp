@@ -56,6 +56,8 @@ public:
   auto linked() const -> std::optional<size_t>;
   void select_next(int direction = 1);
   void converge(int32_t range);
+  auto combat_rating() const -> int16_t;
+  auto fire(size_t slot, int owner, model_transform const &world) -> std::vector<shot_request>;
   auto shoot(bool pressed, bool unlimited, int owner, model_transform const &world) -> trigger_result;
   auto systems(systems_context const &context, combatant const &self, combatant const *target,
                model_transform const &world, int16_t delta, int32_t clock, random_state &random,

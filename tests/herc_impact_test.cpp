@@ -74,7 +74,7 @@ void status(binary_reader &f, herc_health_state &h, herc_impact_state &s) {
   h.radar = f.integer<uint8_t>();
   s.silence = f.integer<int16_t>();
   s.shields_down = f.integer<uint8_t>();
-  s.flee_hold = f.integer<uint8_t>();
+  s.rating_valid = f.integer<uint8_t>();
   s.damage_total = f.integer<int32_t>();
   for(auto *a : {&h.components.main, &h.components.internals, &h.components.active}) {
     if(f.integer<uint16_t>() != a->size())
@@ -185,7 +185,7 @@ int main(int argc, char **argv) {
       status(f, expected, expected_status);
       if(h->shields != expected.shields || h->radar != expected.radar ||
          s.silence != expected_status.silence || s.shields_down != expected_status.shields_down ||
-         s.flee_hold != expected_status.flee_hold || s.damage_total != expected_status.damage_total)
+         s.rating_valid != expected_status.rating_valid || s.damage_total != expected_status.damage_total)
         f.fail(where + " HERC status");
       if(h->components.main != expected.components.main ||
          h->components.internals != expected.components.internals ||

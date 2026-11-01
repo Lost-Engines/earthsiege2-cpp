@@ -382,7 +382,9 @@ void mission_combat::sync(size_t id) {
   } else if(b.structure) {
     auto const &t = structures.at(a.type);
     auto const &h = *b.structure;
-    u.kind = combat_kind::structure;
+    u.kind = (a.type >= 45 && a.type <= 52) || (a.type >= 55 && a.type <= 61) ? combat_kind::other
+                                                                              : combat_kind::structure;
+    u.descriptor = false;
     u.destroyed = h.dead;
     u.immobile = false;
     u.invulnerable = t.invulnerable;
@@ -416,8 +418,10 @@ void mission_combat::select_target(size_t id, int target) {
   u.target = target;
   if(target >= 0)
     ++unit(target).holders;
-  if(auto h = herc(id))
+  if(auto h = herc(id)) {
     h->health.target = target;
+    h->power.changed = true;
+  }
 }
 auto mission_combat::damage_context(size_t id, int attacker) const -> herc_damage_context {
   auto c = herc(id)->context();
@@ -542,6 +546,8 @@ void mission_combat::friendly_warning(int id) {
   notify(combat_event_kind::friendly_fire, id);
 }
 void mission_combat::taking_fire(int id, int owner, int16_t damage) {
+  if(!herc(id) && owner >= 0)
+    share(id, owner);
   notify(combat_event_kind::taking_fire, id, owner, damage);
 }
 auto mission_combat::effect_available() -> bool {
@@ -565,6 +571,9 @@ auto mission_combat::line_of_sight(int from, int to) -> bool {
 void mission_combat::tone(int type) {
   notify(combat_event_kind::sound, source, -1, type);
 }
+void mission_combat::share(size_t observer, size_t target) {
+  share_contact(units, unit(observer), unit(target), *this);
+}
 void mission_combat::tick_detection(int16_t delta) {
   refresh();
   tick_sensors(units, delta, scene.random, *this);
@@ -587,6 +596,10 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> st
   if(pod(29)) {
     auto at = std::ranges::find_if(h->weapons, [](auto const &w) { return w.id == 29; });
     c.targeting_damage = at->cached_damage;
+  }
+  if(!h->impact.rating_valid) {
+    unit(id).rating = h->combat_rating();
+    h->impact.rating_valid = true;
   }
   auto &u = unit(id);
   combatant const *target = nullptr;

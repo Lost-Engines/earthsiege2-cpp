@@ -3,6 +3,28 @@
 #include "simulation/model_math.h"
 #include <algorithm>
 namespace earthsiege2 {
+auto ram_step(walking_state &s, animation_thread &thread, model_instance &pose, chassis_profile const &type,
+              int16_t delta, walking_contacts &contacts) -> bool {
+  if(!s.cached) {
+    s.body = rotation_transform(s.angles);
+    s.cached = true;
+  }
+  thread.set_rate(s.rate);
+  thread.seed({});
+  thread.step(integrate(100, delta));
+  auto root = thread.world();
+  pose.seed_root(root);
+  thread.apply(pose);
+  s.body.translation = s.position;
+  s.position = transform_point(root.translation, s.body);
+  auto turn = transform_angles(root);
+  for(size_t i = 0; i < 3; ++i)
+    s.angles[i] = wrap_word(int(s.angles[i]) + turn[i]);
+  s.cached = false;
+  s.position[2] = wrap_long(int64_t(contacts.height(s.position)) + type.field(20));
+  contacts.feet(s, pose);
+  return contacts.blocked(s, pose);
+}
 void walk_step(walking_state &s, animation_thread &thread, model_instance &pose, chassis_profile const &type,
                int16_t delta, random_state &random, walking_contacts &contacts) {
   if(!s.cached) {

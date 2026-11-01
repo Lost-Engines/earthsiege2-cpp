@@ -17,8 +17,8 @@ public:
   void twist(int16_t axis, int16_t delta, std::optional<int16_t> snap = {});
   void pitch(int16_t axis, int16_t delta, std::optional<int16_t> snap = {});
   void centre(int16_t delta);
-  auto track(vec3<int32_t> const &point, model_transform const &eye, int16_t eye_lift, int16_t delta)
-      -> vec2<int16_t>;
+  auto track(vec3<int32_t> const &point, model_transform const &body, model_transform const &camera,
+             int16_t eye_lift, int16_t delta, int32_t *range = nullptr) -> vec2<int16_t>;
   void pose(model_instance &instance) const;
 };
 } // namespace earthsiege2

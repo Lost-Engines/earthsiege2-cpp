@@ -105,10 +105,12 @@ auto mission_rules::waypoint(size_t g, int index) const -> std::optional<vec3<in
   return index >= 0 && size_t(index) < points.size() ? std::optional{points[index]} : std::nullopt;
 }
 void mission_rules::advance_route(size_t g) {
-  auto points = route(g);
+  if(scene.groups.at(g).route < 0)
+    return;
   auto &cursor = group_states.at(g).cursor;
   cursor = wrap_word(cursor + 1);
-  if(points.size() > 1 && size_t(cursor) == points.size() - 1 && points.front() == points.back())
+  auto const &refs = script.table(mission_block::routes).at(scene.groups.at(g).route);
+  if(refs.size() > 1 && size_t(cursor) == refs.size() - 1 && refs.front() == refs.back())
     cursor = 0;
 }
 auto mission_rules::route_completed(size_t g, int ref) const -> bool {

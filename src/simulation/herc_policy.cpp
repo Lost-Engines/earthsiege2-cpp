@@ -96,9 +96,9 @@ void reassess_herc(size_t id, random_state &random, herc_policy_world &world) {
   auto members = world.members(id);
   bool player_led = !members.empty() && world.unit(members.front()).player;
   if(player_led && !s.force_radar)
-    a.radar = false;
+    s.radar_enabled = false;
   else if(!s.radar_silence)
-    a.radar = true;
+    s.radar_enabled = true;
   if(s.keep_target)
     s.keep_target = false;
   else if(s.standing >= 0 && s.standing <= 2) {

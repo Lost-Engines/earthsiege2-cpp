@@ -127,7 +127,8 @@ int main(int argc, char **argv) {
       s.standing = f.integer<int16_t>();
       s.standing_target = f.integer<int16_t>();
       s.radar_silence = f.integer<int16_t>();
-      for(auto *x : {&w.info.legs_damaged, &w.info.legs_crippled, &s.keep_target, &s.force_radar, &a.radar})
+      for(auto *x :
+          {&w.info.legs_damaged, &w.info.legs_crippled, &s.keep_target, &s.force_radar, &s.radar_enabled})
         *x = f.integer<uint8_t>();
       for(auto *x : {&s.retarget, &s.complaint, &s.under_fire, &s.accumulated})
         *x = f.integer<int32_t>();
@@ -163,7 +164,7 @@ int main(int argc, char **argv) {
         check(value, f.integer<int16_t>(), std::string{name});
       for(auto const &unit : w.units)
         check(unit.holders, f.integer<int16_t>(), "holders");
-      for(auto b : {a.radar, s.keep_target, s.changed})
+      for(auto b : {s.radar_enabled, s.keep_target, s.changed})
         check(b, bool(f.integer<uint8_t>()), "flag");
       for(auto v : {s.retarget, s.complaint, s.under_fire, s.accumulated})
         check(v, f.integer<int32_t>(), "timer");

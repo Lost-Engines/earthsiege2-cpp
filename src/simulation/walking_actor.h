@@ -24,6 +24,7 @@ public:
     return gait;
   }
   void move(model_instance &pose, int16_t delta, random_state &random, walking_contacts &contacts);
+  auto ram_move(model_instance &pose, int16_t delta, walking_contacts &contacts) -> bool;
   void drive(int16_t turn, int16_t desired, int16_t delta, gait_context &context, gait_effects &effects,
              bool ignore_obstacles = false);
   void pilot(int16_t turn, int16_t throttle_axis, int16_t delta, gait_context &context, gait_effects &effects,

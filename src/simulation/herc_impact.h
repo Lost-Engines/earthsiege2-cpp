@@ -5,7 +5,7 @@
 namespace earthsiege2 {
 struct herc_impact_state {
   int16_t silence{};
-  bool shields_down{}, flee_hold{true};
+  bool shields_down{}, rating_valid{};
   int32_t damage_total{};
 };
 struct herc_impact_context {

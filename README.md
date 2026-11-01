@@ -67,7 +67,10 @@ shared model poses. Wreck replacement updates both the renderer and movement
 collision. An integration check walks the captured opening mission, fires through
 an enemy's actual geometry, checks shield interception and undeployed actors,
 follows travelling bullets and beam lifetimes, and completes a building collapse.
-The launch-speed connection also matches 24 original dispatch captures covering
+Walking AI follows authored orders, acquires targets, aims and fires into live
+collision geometry. Native captures additionally cover world-point aiming,
+combat ratings and ramming movement. The launch-speed connection matches 24
+original dispatch captures covering
 walkers and flying HERCs. This layer is not yet driven by the window's
 mission loop. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
 
@@ -113,8 +116,8 @@ movement tests; complete airborne missions remain an integration task.
 Route following, formation placement and navigation dispatch match 4,776 original
 decisions. Obstacle avoidance matches another 1,536 cases, including all 1,106
 probe endpoints and the original friendly firing-line and backing-bias rules.
-Their terrain and shape answers are supplied inputs; joining movement and
-combat remains the next integration step.
+Their terrain and shape answers are supplied inputs. The mission AI adapter
+now connects these decisions to live walking, collision, aiming and combat.
 
 Sensor and target-selection checks match 17,180 original gates, 896 cockpit
 cycling steps and 3,980 AI acquisitions, including 5,764 candidate scores and

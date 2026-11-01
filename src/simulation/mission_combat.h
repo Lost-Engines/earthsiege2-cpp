@@ -110,6 +110,10 @@ public:
   void settings(int level, bool infinite_ammunition);
   void select_target(size_t id, int target);
   void tick_detection(int16_t delta);
+  void share(size_t observer, size_t target);
+  auto ordered_units() const -> std::span<sensor_unit const> {
+    return units;
+  }
   auto tick_systems(size_t id, int16_t delta, int32_t clock) -> std::vector<shot_request>;
   void tick_building(size_t id, int16_t delta, int detail = 2);
   auto ray(projectile_ray shot, int excluded = -1) -> int32_t;

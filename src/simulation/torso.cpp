@@ -58,10 +58,14 @@ void torso_controller::centre(int16_t delta) {
   twist(-std::clamp(fixed_multiply(250, state.twist, 10), -256, 256), delta, 0);
   pitch(-std::clamp(fixed_multiply(250, state.pitch, 10), -256, 256), delta, 0);
 }
-auto torso_controller::track(vec3<int32_t> const &point, model_transform const &eye, int16_t eye_lift,
-                             int16_t delta) -> vec2<int16_t> {
-  auto local = transform_point(point, inverse_transform(eye));
-  local[2] -= eye_lift;
+auto torso_controller::track(vec3<int32_t> const &point, model_transform const &body,
+                             model_transform const &camera, int16_t eye_lift, int16_t delta, int32_t *range)
+    -> vec2<int16_t> {
+  // DBSIM rounds after each inverse transform. Composing the frames first changes aiming.
+  auto local = transform_point(transform_point(point, inverse_transform(body)), inverse_transform(camera));
+  local[2] = wrap_long(int64_t(local[2]) - eye_lift);
+  if(range)
+    *range = fast_distance(local);
   auto error = aim_angles({}, local);
   auto demand = [&](int16_t error, int band) {
     auto value = fixed_multiply(250, error, 10);

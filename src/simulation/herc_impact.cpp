@@ -60,7 +60,7 @@ auto hit_herc(herc_health_state &h, damage_table const &table, herc_impact_state
   auto distance = intersect_shield(h.shields, relative, ray.length, c.height, c.radius, remaining);
   if(!distance)
     return 0;
-  s.flee_hold = false;
+  s.rating_valid = false;
   s.damage_total = wrap_long(int64_t(s.damage_total) + ray.shield - remaining);
   auto effect = [&](size_t group, vec3<int32_t> const &position) {
     if(world.effect_available())

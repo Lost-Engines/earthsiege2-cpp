@@ -159,9 +159,9 @@ auto mission_motion::blocked_by_structure(vec3<int32_t> const &point) const -> b
     }
   return false;
 }
-auto mission_motion::shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &end) const
-    -> std::optional<int32_t> {
-  std::optional<int32_t> nearest;
+auto mission_motion::shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &end) const
+    -> std::optional<std::pair<size_t, int32_t>> {
+  std::optional<std::pair<size_t, int32_t>> nearest;
   for(auto id : order)
     if(auto grid = volume(id)) {
       auto const &a = scene.actors[id];
@@ -172,10 +172,16 @@ auto mission_motion::shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &
         auto p = transform_point(*hit, frame);
         auto distance =
             fast_distance_2d(wrap_long(int64_t(p[0]) - start[0]), wrap_long(int64_t(p[1]) - start[1]));
-        nearest = nearest ? std::min(*nearest, distance) : distance;
+        if(!nearest || distance < nearest->second)
+          nearest = std::pair{id, distance};
       }
     }
   return nearest;
+}
+auto mission_motion::shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &end) const
+    -> std::optional<int32_t> {
+  auto hit = shape_hit(start, end);
+  return hit ? std::optional{hit->second} : std::nullopt;
 }
 struct mission_motion::callbacks : walking_contacts,
                                    walk_contact_world,
@@ -264,6 +270,16 @@ struct mission_motion::callbacks : walking_contacts,
     desired = command.speed;
   }
 };
+auto mission_motion::ram_move(size_t id, int16_t delta, unsigned int difficulty) -> bool {
+  auto w = walker(id);
+  if(!w || scene.actors[id].waiting)
+    return false;
+  callbacks cb{*this, id};
+  cb.difficulty = difficulty;
+  bool hit = w->ram_move(*rigs[id].pose, delta, cb);
+  sync(id);
+  return hit;
+}
 void mission_motion::move(size_t id, int16_t delta, unsigned int difficulty) {
   auto w = walker(id);
   if(!w || scene.actors[id].waiting)

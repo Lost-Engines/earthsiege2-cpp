@@ -22,6 +22,8 @@ public:
   virtual void sound(int id) = 0;
   virtual void feet(walking_state &state, model_instance &pose) = 0;
 };
+auto ram_step(walking_state &state, animation_thread &thread, model_instance &pose,
+              chassis_profile const &runtime, int16_t delta, walking_contacts &contacts) -> bool;
 void walk_step(walking_state &state, animation_thread &thread, model_instance &pose,
                chassis_profile const &runtime, int16_t delta, random_state &random,
                walking_contacts &contacts);

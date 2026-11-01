@@ -264,6 +264,38 @@ void herc_combat::select_next(int direction) {
   }
   power.selected = -1;
 }
+auto herc_combat::combat_rating() const -> int16_t {
+  auto const &c = health.components;
+  int32_t rating = profile().field(66);
+  auto percent = [](int current, int maximum) {
+    return current < 0 ? 256 : maximum ? (current << 8) / maximum : 0;
+  };
+  for(size_t i = 0; i < weapons.size(); ++i) {
+    auto const &w = weapons[i];
+    auto const &t = catalog.weapons.at(w.id);
+    if(!w.id || w.id == 27 || (ammunition_weapon(w.id) && w.rounds < (t.magazine >> 3)))
+      continue;
+    int main = c.main.at(19 + i), sub = c.internals.at(12 + i);
+    int armour = table.pieces.at(19 + i).armour, internal = table.internals.at(12 + i);
+    auto damage = percent((main < 0 ? armour : main) + (sub < 0 ? internal : sub), armour + internal);
+    if(damage >= 0)
+      rating = wrap_long(int64_t(rating) + ((t.combat_value * (256 - damage)) >> 8));
+  }
+  for(size_t i = 0; i < 19; ++i) {
+    auto damage = percent(c.main.at(i), table.pieces.at(i).armour);
+    if(damage >= 0)
+      rating = wrap_long(int64_t(rating) + ((table.pieces.at(i).armour * (256 - damage)) >> 8));
+  }
+  for(size_t i = 0; i < 10; ++i)
+    if(table.internals.at(i) && c.internal_percent(table, i) > 180)
+      rating = wrap_long(int64_t(rating) - profile().field(124 + 2 * i));
+  return wrap_word(rating >> 4);
+}
+auto herc_combat::fire(size_t slot, int owner, model_transform const &world) -> std::vector<shot_request> {
+  auto transforms = bones();
+  return fire_weapon(weapons.at(slot), firing.at(slot), catalog.weapons.at(weapons.at(slot).id),
+                     catalog.projectiles, {world, transforms.at(slot), owner, false, travel_speed});
+}
 void herc_combat::converge(int32_t range) {
   for(size_t i = 0; i < mounts.size(); ++i) {
     auto offset = mount_offset(mounts[i], catalog.weapons.at(weapons[i].id));

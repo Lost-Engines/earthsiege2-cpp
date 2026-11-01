@@ -7,7 +7,7 @@ struct herc_policy_state {
   behaviour brain;
   int16_t standing{}, aim_component{-1}, fear{}, radar_silence{};
   int standing_target{-1};
-  bool keep_target{}, force_radar{}, changed{};
+  bool keep_target{}, force_radar{}, radar_enabled{}, changed{};
   int32_t retarget{}, complaint{}, under_fire{}, accumulated{};
 };
 struct policy_health {

@@ -48,8 +48,9 @@ Complete-world comparisons still require the remaining systems listed below.
   effect construction and RNG consumption. The current event sink records requests; it does not construct the
   explosion, fire and debris effects. Complete combat RNG comparisons must wait
   for those constructors.
-- The live mission driver, actor AI and reactions, result accounting and modal alerts. The rule interpreter provides their mission
-  state, but the SDL application still needs these connections.
+- The live mission driver, flying actor AI, result accounting and modal alerts.
+  The walking AI adapter runs in integration tests; the SDL application still
+  needs these connections.
 - Flying actor motion, target-point selection, player weapon-chain management,
   equipment pods and cockpit controls.
 - Original cockpit/HUD drawing, sounds, recorded demo playback and an SDL mission
@@ -90,5 +91,26 @@ The HERC combat policy now matches 10,240 original decisions: retreat, component
 aiming, combat reassessment and reactions to incoming fire. The capture compares
 target reference counts, decision state, timers, ordered callbacks and complete
 RNG state. Acquisition and recursive group dispatch are observed boundaries;
-the live AI adapter must supply them. AI commitment is a descriptor flag, separate
+the live AI adapter now supplies them. AI commitment is a descriptor flag, separate
 from the persistent mission engagement flag at object offset `+0x9e`.
+
+Walking HERCs now connect those decisions to authored orders and routes, formation
+movement, obstacle avoidance, damaged locomotion, turret tracking, weapon selection
+and projectile delivery. `mission_ai_test` follows the authored TRAIN8 opening,
+then places two of its HERCs in a controlled encounter on actual terrain. The AI
+acquires, turns, aims and fires until its projectiles damage the target. This is
+an integration check, not a complete-world original-executable comparison.
+
+Further captures compare 3,360 world-point aiming steps, 1,344 combat ratings and
+640 ramming movements. Aiming preserves the two separate inverse transforms and
+rounding steps used by the original. Ramming compares animation, every posed
+node and the height/feet/contact callback order. Ratings retain the original
+cache: an intercepted direct shot invalidates it, even if the shield absorbs
+all damage, and the systems pass refreshes it. Ammunition depletion alone does
+not invalidate that cache. The earlier analysis name `flee_hold` for byte `+0x94`
+was incorrect; it is the rating-valid flag.
+
+The scanner activation flag also remains separate from the radar visibility
+flag. Patrol loops close by repeating a waypoint reference, not simply by
+repeating its coordinates. Flying HERCs, turbo-pod use, player firing-line
+avoidance and squad-console commands remain to be connected.
