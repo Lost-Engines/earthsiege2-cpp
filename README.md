@@ -98,6 +98,12 @@ and 28,136 ordered terrain, damage, debris, sound and convergence calls.
 Terrain answers and damage outcomes are supplied at the boundaries of those
 movement tests; complete airborne missions remain an integration task.
 
+Route following, formation placement and navigation dispatch match 4,776 original
+decisions. Obstacle avoidance matches another 1,536 cases, including all 1,106
+probe endpoints and the original friendly firing-line and backing-bias rules.
+Their terrain and shape answers are supplied inputs; joining movement and
+combat remains the next integration step.
+
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
 ```sh

@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/simulation/navigation.cpp
+  src/simulation/avoidance.cpp
   src/resources/collision.cpp
   src/simulation/collision_geometry.cpp
   src/resources/replay.cpp
@@ -90,6 +92,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(navigation_test tests/navigation_test.cpp)
+  target_link_libraries(navigation_test PRIVATE earthsiege2_core)
+  add_test(NAME navigation COMMAND navigation_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/navigation.bin")
+  add_executable(avoidance_test tests/avoidance_test.cpp)
+  target_link_libraries(avoidance_test PRIVATE earthsiege2_core)
+  add_test(NAME obstacle_avoidance COMMAND avoidance_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/avoidance.bin")
   add_executable(gait_conditions_test tests/gait_conditions_test.cpp)
   target_link_libraries(gait_conditions_test PRIVATE earthsiege2_core)
   add_test(NAME gait_conditions COMMAND gait_conditions_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/gait-conditions.bin")
