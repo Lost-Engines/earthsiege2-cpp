@@ -130,8 +130,9 @@ auto build_edges(std::span<texture_vertex const> input, rectangle bounds, textur
   return {low, count};
 }
 
-void check_page(bytes page, bytes remap) {
-  if(page.size() != 65536 || remap.size() < 8192) throw std::invalid_argument{"texture requires a 256-square page and 32 palette translations"};
+void check_page(bytes page, bytes remap, bool translated = true) {
+  if(page.size() != 65536 || (translated && remap.size() < 8192))
+    throw std::invalid_argument{"texture requires a 256-square page and, for shaded draws, 32 palette translations"};
 }
 
 void put(framebuffer &target, int x, int y, uint8_t value) {
@@ -189,7 +190,7 @@ auto project_texture(std::span<vec3<int32_t> const> points, std::span<vec2<int32
 
 void draw_linear_texture(framebuffer &target, std::span<texture_vertex const> vertices, bytes page, bytes remap,
                          rectangle bounds, texture_style style, texture_workspace &workspace) {
-  check_page(page, remap);
+  check_page(page, remap, style.mode != 0);
   auto const clipped{clip_texture(vertices, bounds)};
   if(clipped.empty()) return;
   auto const spans{build_edges(clipped, bounds, workspace, style.mode, false)};

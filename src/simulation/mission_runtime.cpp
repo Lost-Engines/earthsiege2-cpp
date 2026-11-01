@@ -182,13 +182,15 @@ void mission_runtime::orders(size_t g) {
   }
 }
 auto mission_runtime::player_input(mission_tick_state &state) -> bool {
+  controls.fire = missile_input.held;
+  controls.turn = missile_input.axes[0];
+  controls.throttle = missile_input.axes[1];
+  if(primary_command && primary_command(controls))
+    return true;
   auto id = player();
   auto h = combat_->herc(id);
   if(h->health.destroyed)
     return false;
-  controls.fire = missile_input.held;
-  controls.turn = missile_input.axes[0];
-  controls.throttle = missile_input.axes[1];
   if(aircraft_->flies(id)) {
     if(!state.frozen)
       aircraft_->control(id, {controls.turn, controls.throttle, controls.twist, controls.pitch}, state.delta);

@@ -4,6 +4,7 @@
 #include "platform/shell_runtime.h"
 #include "platform/window.h"
 #include "resources/resource_store.h"
+#include "simulation/demo_playback.h"
 #include <charconv>
 #include <cstdlib>
 #include <filesystem>
@@ -23,7 +24,7 @@ auto number(std::string const &text) -> unsigned int {
 }
 
 auto run(int argc, char **argv) -> int {
-  std::filesystem::path data{ES2_DEFAULT_DATA}, screenshot, script_path, squad_path;
+  std::filesystem::path data{ES2_DEFAULT_DATA}, screenshot, script_path, squad_path, demo_path;
   unsigned int scale{}, frames{};
   bool inspect{}, preview{};
   shell_run_options options;
@@ -43,6 +44,8 @@ auto run(int argc, char **argv) -> int {
       frames = number(next());
     else if(argument == "--screenshot")
       screenshot = next();
+    else if(argument == "--demo")
+      demo_path = next();
     else if(argument == "--script")
       script_path = next();
     else if(argument == "--squad")
@@ -67,10 +70,12 @@ auto run(int argc, char **argv) -> int {
              "   Integer window scale (default: fit desktop)\n  --frames N        Exit after N frames "
              "(automation)\n  --screenshot FILE Save the final canvas as a PPM\n  --script FILE     Inspect "
              "a compiled original mission (script.dat)\n  --squad FILE      Run with its player.mec squad\n  "
+             "--demo FILE       Play a recorded TAP demo; any key returns\n  "
              "--preview         Use the free-camera inspection view\n  "
              "--inspect         List the effective archive resources\n  --save-dir PATH   Override the "
              "per-user save directory\n  --skip-intro      Start at the main menu\n  --no-movies       Skip "
-             "all AVI presentations\n  --developer       Enable original developer camera keys\n  --no-audio        Run without opening an audio device\n";
+             "all AVI presentations\n  --developer       Enable original developer camera keys\n  --no-audio "
+             "       Run without opening an audio device\n";
       return EXIT_SUCCESS;
     } else
       throw std::runtime_error{"unknown option: " + argument};
@@ -85,6 +90,26 @@ auto run(int argc, char **argv) -> int {
     }
     return EXIT_SUCCESS;
   }
+  if(!demo_path.empty()) {
+    if(!script_path.empty() || !squad_path.empty() || preview)
+      throw std::runtime_error{"--demo cannot be combined with --script, --squad or --preview"};
+    window display{scale};
+    audio_output audio{!options.no_audio};
+    if(options.saves.empty()) {
+      char *path = SDL_GetPrefPath("lost-engines", "earthsiege2");
+      if(!path)
+        throw std::runtime_error{SDL_GetError()};
+      options.saves = path;
+      SDL_free(path);
+    }
+    auto prefs = options.saves / "prefs.cfg";
+    auto tape = read_replay(read_file(demo_path));
+    auto start = prepare_demo(tape, load_options(prefs));
+    demo_playback demo{tape};
+    play_mission(display, resources, start.script, start.squad.members, start.flags, frames, screenshot,
+                 &audio, start.options, prefs, {}, options.developer, 0, &demo);
+    return EXIT_SUCCESS;
+  }
   if(!script_path.empty()) {
     auto const script{read_mission_script(read_file(script_path))};
     auto const squad{squad_path.empty() ? squad_data{} : read_squad(read_file(squad_path))};
@@ -94,14 +119,19 @@ auto run(int argc, char **argv) -> int {
       window display{scale};
       std::array<int16_t, 1000> flags{};
       audio_output audio{!options.no_audio};
-      if(options.saves.empty()){
-        char *path=SDL_GetPrefPath("lost-engines","earthsiege2");
-        if(!path)throw std::runtime_error{SDL_GetError()};options.saves=path;SDL_free(path);
+      if(options.saves.empty()) {
+        char *path = SDL_GetPrefPath("lost-engines", "earthsiege2");
+        if(!path)
+          throw std::runtime_error{SDL_GetError()};
+        options.saves = path;
+        SDL_free(path);
       }
-      auto prefs_file=options.saves/"prefs.cfg";
-      auto text_path=script_path.parent_path()/"mission.str";
-      auto mission_text=std::filesystem::exists(text_path)?read_mission_text(read_file(text_path)):std::vector<std::string>{};
-      play_mission(display, resources, script, squad.members, flags, frames, screenshot, &audio,load_options(prefs_file),prefs_file,mission_text,options.developer);
+      auto prefs_file = options.saves / "prefs.cfg";
+      auto text_path = script_path.parent_path() / "mission.str";
+      auto mission_text = std::filesystem::exists(text_path) ? read_mission_text(read_file(text_path))
+                                                             : std::vector<std::string>{};
+      play_mission(display, resources, script, squad.members, flags, frames, screenshot, &audio,
+                   load_options(prefs_file), prefs_file, mission_text, options.developer);
     }
     return EXIT_SUCCESS;
   }

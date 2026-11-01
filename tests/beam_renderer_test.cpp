@@ -1,4 +1,5 @@
 #include "render/beam_renderer.h"
+#include <algorithm>
 #include <iostream>
 using namespace earthsiege2;
 int main(int argc, char **argv) {
@@ -51,6 +52,26 @@ int main(int argc, char **argv) {
       drawn += visible;
     }
     f.require_end();
+    // Fullbright lasers have no translation table. Exercise the complete draw,
+    // rather than just its projected corners (the recorded demos exposed this).
+    bitmap image;
+    image.width = image.height = 16;
+    image.pixels.assign(256, 73);
+    texture_atlas atlas;
+    auto frames = atlas.add(std::span{&image, 1});
+    beam_tracer beam;
+    beam.points = {{-100, 1024, 0}, {100, 1024, 0}};
+    model_view view;
+    view.camera = rotation_transform({});
+    view.projection = {9, 256, 256, {320, 240}};
+    view.bounds = {0, 0, 639, 479};
+    framebuffer canvas;
+    canvas.clear(0);
+    texture_workspace workspace;
+    draw_beam(canvas, beam, {20, 0, 0}, view, atlas, frames, workspace);
+    if(canvas.pixels()[240 * 640 + 320] != 73 || std::ranges::count(canvas.pixels(), uint8_t{73}) < 100)
+      throw std::runtime_error{"fullbright laser raster"};
+
     std::cout << count << " original beam ribbons; " << drawn << " visible\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';

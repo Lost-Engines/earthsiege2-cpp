@@ -76,6 +76,7 @@ auto replay_player::next(int16_t command, bool demo) -> replay_frame const * {
     aborted = true;
   if(command == 0x412 || cursor == tape.frames.size()) {
     active = false;
+    aborted = aborted || demo;
     return nullptr;
   }
   return &tape.frames[cursor++];

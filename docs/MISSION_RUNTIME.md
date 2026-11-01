@@ -47,9 +47,11 @@ Complete-world comparisons still require the remaining systems listed below.
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
 - Composed original UI frames, including transitions between cockpit views.
-- Remaining developer camera commands.
-- Remaining cockpit/HUD instruments, sounds and recorded demo playback. The SDL
-  loop now drives the live mission; the static camera is available with `--preview`.
+- Deployment camera movement, cockpit bob/shake and their original coarse-clock
+  interaction with playback.
+- Other developer commands beyond the connected camera selection/input keys.
+- Complete camera/audio scheduling traces and original WAV-length behaviour.
+  The static scene inspection view remains available with `--preview`.
 
 ## Checks
 
@@ -153,8 +155,8 @@ rasterizer has its own original-output tests.
 The SDL host uses a 25 Hz fixed accumulator, with the original normal delta of
 81 for each tick. A stalled window accumulates at most 250 ms; modal panels stop
 the accumulator. Automated `--frames` runs advance one tick per output frame.
-This scheduling choice makes live tests repeatable; recorded demos will use
-their recorded deltas instead.
+This scheduling choice makes live tests repeatable; recorded demos use
+their recorded deltas instead and do not wait for the fixed accumulator.
 
 The canopy and viewport use HB0, HD0 and VUE. The high resolution canvas remains
 640 by 480 with square pixels. COCKPIT.DPL supplies the selected 24-colour scheme;
@@ -918,3 +920,54 @@ RNG trace for an entire mission.
 
 All 124 CTests pass after this integration. The real SDL preferences regression
 also passes, including music/effects changes and returning to the live mission.
+
+
+## Recorded demo integration
+
+The shell reads TAPES/DEMOLIST.STR and selects `time() % count`, matching the
+original attract-mode choice. Each launch increments the simulator CD counter.
+The command-line `--demo FILE` selects a tape directly for repeatable checks.
+Both use the seven bundled starting files without copying them over user data.
+SCRIPT.DAT is read as recorded, including its stale trailing bytes; RESTORE.DAT
+is not used to recompile the mission. It names the wrong mission in all three
+retail tapes. Mission text is absent from the bundle and is left empty here.
+
+`prepare_demo` merges only preferences 0-3 and 8-10 from the live configuration.
+The recorded graphics/effects and control bindings remain. Live KEYJOY.CFG and
+hardware capabilities still apply, as in the original. Recorded capabilities
+do not create a virtual joystick. Preference edits during playback stay local
+and the shell reloads its live settings on return.
+
+`demo_playback` shares a cursor across simulation and nested panels. Queued
+commands and mouse events drain while building input; the main command word
+runs at the beginning of the player's input phase, after group updates and
+before movement/firing. Button actions retain their later position. Modal
+polls preserve the initiating frame's device block and do not advance mission
+time. AlertPanel_Enter's pointer-focus adoption consumes one further input;
+changing to a numbered button does not. A new original-code probe checks 36
+focus cases at 00454c7c in v1.0. Mouse double-click intervals use the recorded
+release timestamps. Live mouse input is ignored during demos; a live key or
+window-close request returns to the shell, including from a dialog.
+
+All 7,060 packets are tested for bundle inheritance and complete queue delivery,
+in addition to the existing 8,084 original device-block comparisons. SDL tests
+exercise recorded clicks, DEMO1's actual closing-panel mouse records, nested
+preferences/controls, EOF and live abort. Three full demo regression runs reach
+an ending. A real-window check opens and aborts two demos, compares the returned
+menu pixels and hashes the settings/campaign sentinel before and after.
+
+The controlled no-joystick/default-preference runs currently end at these
+points. The time column includes simulation updates only, in the native
+125/256 millisecond units:
+
+| Tape | Simulation updates | Input records consumed | Time units | Status |
+|---|---:|---:|---:|---|
+| DEMO1 | 909 | 912 | 236256 | Player destroyed |
+| DEMO2 | 915 | 953 | 287687 | Player destroyed |
+| DEMO3 | 1711 | 1788 | 357722 | Player destroyed |
+
+These are integration results, not native outcome fixtures. Retail playback
+already diverges from its recordings; a controlled original/C++ battle trace is
+still needed to locate our additional differences. In particular, deployment
+camera motion and complete coarse-clock presentation scheduling remain open.
+The complete suite has 129 passing tests after this change.

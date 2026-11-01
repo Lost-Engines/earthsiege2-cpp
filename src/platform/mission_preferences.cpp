@@ -6,7 +6,7 @@ void show_mission_preferences(window &display, resource_store const &resources, 
                               std::function<void()> const &apply, bool &closed,
                               joystick_capabilities capabilities,
                               std::function<device_input()> const &poll_input,
-                              std::function<void(int)> const &latch) {
+                              std::function<void(int)> const &latch, demo_playback *demo) {
   preferences_art art{resources};
   preference_panel_state prefs{options, sound, voice};
   framebuffer frame;
@@ -17,8 +17,43 @@ void show_mission_preferences(window &display, resource_store const &resources, 
     display.move_pointer((r.left + r.right) / 2, (r.top + r.bottom) / 2);
   };
   auto events = [&](auto &state, bool controls, int &down, std::array<uint64_t, 14> &flashes) {
+    demo_mouse_scope mouse{demo, [&](recorded_mouse const &e) {
+                             display.move_pointer(e.position[0], e.position[1]);
+                             int row = art.hit(e.position[0], e.position[1], controls);
+                             if(row >= 0 && state.states[row] == 2)
+                               row = -1;
+                             if(e.down & 1)
+                               down = row;
+                             if(e.up & 3) {
+                               if(row >= 0 && (row == down || (e.up & 2))) {
+                                 state.click(row, e.up & 2);
+                                 apply();
+                               }
+                               down = -1;
+                             }
+                           }};
+    auto key_press = [&](uint16_t code) {
+      code &= 0x47ff;
+      if(code == 15 || code == 0x52) {
+        state.focus = (state.focus + 1) % int(state.states.size());
+        focus(state.focus, controls);
+      } else if(code == 28 || code == 1) {
+        int row = code == 1 ? int(state.states.size()) - 1 : state.focus;
+        if(state.states[row] != 2) {
+          state.click(row);
+          state.states[row] = 1;
+          flashes[row] = SDL_GetTicks64() + 160;
+          apply();
+        }
+      }
+    };
     SDL_Event event;
     while(display.poll(event)) {
+      if(demo) {
+        if(event.type == SDL_QUIT || event.type == SDL_KEYDOWN)
+          demo->cancel();
+        continue;
+      }
       if(event.type == SDL_QUIT) {
         closed = true;
         break;
@@ -59,6 +94,11 @@ void show_mission_preferences(window &display, resource_store const &resources, 
     }
     if(poll_input && !state.done) {
       auto device = poll_input();
+      if(demo) {
+        if(demo->stopped())
+          return;
+        key_press(device.command);
+      }
       int press = -1;
       if(controls) {
         device.buttons[0] = device.trigger;
@@ -94,7 +134,7 @@ void show_mission_preferences(window &display, resource_store const &resources, 
   focus(0, false);
   int down = -1;
   std::array<uint64_t, 14> flashes{};
-  while(!closed && !prefs.done) {
+  while(!closed && !prefs.done && !(demo && demo->stopped())) {
     events(prefs, false, down, flashes);
     if(closed || prefs.done)
       break;
@@ -110,14 +150,17 @@ void show_mission_preferences(window &display, resource_store const &resources, 
           latch(i);
       int child_down = -1;
       std::array<uint64_t, 14> child_flashes{};
+      if(demo && poll_input)
+        (void)poll_input();
       focus(0, true);
-      while(!closed && !controls.done) {
+      while(!closed && !controls.done && !(demo && demo->stopped())) {
         events(controls, true, child_down, child_flashes);
         frame = frozen;
         auto p = display.pointer_position();
         art.paint(frame, options, controls, art.hit(p[0], p[1], true) == child_down ? child_down : -1);
         display.present(frame, colours);
-        SDL_Delay(8);
+        if(!demo)
+          SDL_Delay(8);
       }
       auto indices = controls.saved_indices();
       if(!indices.empty())
@@ -128,7 +171,8 @@ void show_mission_preferences(window &display, resource_store const &resources, 
       down = -1;
     } else
       display.present(frame, colours);
-    SDL_Delay(8);
+    if(!demo)
+      SDL_Delay(8);
   }
   save_selected_options(file, options, preference_indices);
   apply();

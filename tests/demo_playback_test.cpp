@@ -1,0 +1,97 @@
+#include "resources/resource_store.h"
+#include "simulation/demo_playback.h"
+#include <algorithm>
+#include <iostream>
+using namespace earthsiege2;
+void require(bool ok, char const *why) {
+  if(!ok)
+    throw std::runtime_error{why};
+}
+int main(int argc, char **argv) {
+  try {
+    require(argc == 2, "expected game directory");
+    resource_store resources{argv[1]};
+    size_t records = 0;
+    for(int i = 1; i <= 3; ++i) {
+      auto path = resources.loose_file("TAPES/DEMO" + std::to_string(i) + ".TAP");
+      auto tape = read_replay(read_file(path));
+      auto live = default_options();
+      live[0] = 0;
+      live[1] = 0;
+      live[2] = 1;
+      live[3] = 2;
+      live[8] = 0;
+      live[9] = 3;
+      live[10] = 1;
+      auto start = prepare_demo(tape, live);
+      require(start.script.header[0] == std::array{1, 2, 4}[i - 1], "recorded theater");
+      require(start.squad.members.size() == (i == 2 ? 4u : 1u), "recorded squad");
+      for(size_t n = 0; n < live.size(); ++n) {
+        bool inherited = n < 4 || (n >= 8 && n <= 10);
+        require(start.options[n] == (inherited ? live[n] : tape.files[3][n]), "exact seven live preferences");
+      }
+      binary_reader flags{tape.files[2]};
+      for(auto f : start.flags)
+        require(f == flags.integer<int16_t>(), "recorded campaign flags");
+      demo_playback player{tape};
+      size_t command_count = 0, mouse_count = 0;
+      player.command = [&](uint16_t) { ++command_count; };
+      player.mouse = [&](recorded_mouse const &) { ++mouse_count; };
+      size_t wanted_commands = 0, wanted_mouse = 0;
+      for(auto const &frame : tape.frames) {
+        auto device = player.poll(false, {});
+        require(device.axes == frame.axes && device.delta == frame.delta, "recorded controls and clock");
+        require(device.command == (frame.command & 0x47ff), "masked primary command");
+        wanted_commands += frame.commands.size();
+        wanted_mouse += frame.mouse.size();
+        ++records;
+      }
+      require(command_count == wanted_commands && mouse_count == wanted_mouse, "all queued events delivered");
+      player.poll(false, {});
+      require(player.stopped(), "EOF leaves demo");
+    }
+    // A nested panel advances the same cursor without changing the caller's device
+    // snapshot. Its receiver is restored on return, including during stack unwinding.
+    replay_tape tape;
+    replay_frame a;
+    a.axes = {12, 34, 56, 78};
+    a.delta = 221;
+    a.command = 16;
+    a.commands = {0x80d};
+    a.mouse = {{20, 30, 1, 100}};
+    tape.frames.push_back(a);
+    a.command = 0;
+    a.mouse = {{20, 30, 0, 101}};
+    tape.frames.push_back(a);
+    a.axes[0] = 99;
+    a.mouse = {{21, 31, 1, 110}, {21, 31, 0, 111}};
+    tape.frames.push_back(a);
+    a.mouse = {{22, 32, 1, 150}, {22, 32, 0, 151}};
+    tape.frames.push_back(a);
+    demo_playback player{tape};
+    int outer = 0, inner = 0;
+    bool twice = false;
+    player.mouse = [&](recorded_mouse const &) { ++outer; };
+    auto saved = player.poll(false, {});
+    {
+      demo_mouse_scope modal{&player, [&](recorded_mouse const &m) {
+                               ++inner;
+                               if(m.up)
+                                 twice = m.twice;
+                             }};
+      player.poll(false, {});
+      auto latched = player.poll(true, {true, true});
+      require(latched.axes[0] == 0 && latched.axes[1] == 0, "original persistent playback latch");
+    }
+    player.poll(false, {});
+    require(saved.command == 16 && saved.axes[0] == 12 && saved.delta == 221, "modal saved input block");
+    require(outer == 3 && inner == 3 && twice, "modal receiver, release timing and shared cursor");
+    player.cancel();
+    require(player.stopped(), "live key cancels attract demo");
+    std::cout << records
+              << " recorded input packets; bundle inheritance, queues and nested modal playback pass\n";
+  } catch(std::exception const &e) {
+    std::cerr << e.what() << '\n';
+    return 1;
+  }
+}

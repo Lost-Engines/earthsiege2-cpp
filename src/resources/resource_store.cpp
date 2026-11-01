@@ -25,10 +25,13 @@ resource_store::resource_store(std::filesystem::path const &root) {
         if(file.is_regular_file() && normalise_path(file.path().filename().string()) == "keyjoy.cfg")
           loose_files.emplace("data/keyjoy.cfg", file.path());
   for(auto const &entry : std::filesystem::directory_iterator{media_root})
-    if(entry.is_directory() && normalise_path(entry.path().filename().string()) == "cd")
-      for(auto const &file : std::filesystem::directory_iterator{entry.path()})
-        if(file.is_regular_file())
-          loose_files.emplace("cd/" + normalise_path(file.path().filename().string()), file.path());
+    if(entry.is_directory()) {
+      auto folder = normalise_path(entry.path().filename().string());
+      if(folder == "cd" || folder == "tapes")
+        for(auto const &file : std::filesystem::directory_iterator{entry.path()})
+          if(file.is_regular_file())
+            loose_files.emplace(folder + "/" + normalise_path(file.path().filename().string()), file.path());
+    }
   std::vector<std::filesystem::path> files;
   for(auto const &entry : std::filesystem::directory_iterator{path}) {
     if(entry.is_regular_file() && normalise_path(entry.path().extension().string()) == ".vol")

@@ -95,6 +95,7 @@ add_library(earthsiege2_core
   src/simulation/flight.cpp src/simulation/flyer_control.cpp
   src/simulation/locomotion.cpp
   src/simulation/joystick_input.cpp
+  src/simulation/demo_playback.cpp
   src/simulation/device_input.cpp
   src/simulation/mission_tick.cpp
   src/shell/presentation.cpp
@@ -174,6 +175,17 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(demo_sdl_test tests/demo_sdl_test.cpp src/platform/window.cpp src/platform/mission_alert.cpp src/platform/mission_preferences.cpp)
+  target_link_libraries(demo_sdl_test PRIVATE earthsiege2_core SDL2::SDL2)
+  add_test(NAME demo_dialogs COMMAND demo_sdl_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  set_tests_properties(demo_dialogs PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy" TIMEOUT 30)
+  foreach(demo RANGE 1 3)
+    add_test(NAME recorded_demo_${demo} COMMAND earthsiege2 --demo "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/TAPES/DEMO${demo}.TAP" --no-audio --frames 10000 --save-dir "${CMAKE_CURRENT_BINARY_DIR}/demo-${demo}-saves")
+    set_tests_properties(recorded_demo_${demo} PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000" TIMEOUT 180)
+  endforeach()
+  add_executable(demo_playback_test tests/demo_playback_test.cpp)
+  target_link_libraries(demo_playback_test PRIVATE earthsiege2_core)
+  add_test(NAME demo_playback COMMAND demo_playback_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
   add_executable(mission_camera_test tests/mission_camera_test.cpp)
   target_link_libraries(mission_camera_test PRIVATE earthsiege2_core)
   add_test(NAME mission_camera COMMAND mission_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/camera-captures")

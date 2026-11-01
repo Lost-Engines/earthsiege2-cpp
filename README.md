@@ -521,3 +521,24 @@ conversion, balance law, pitch stepping and 128-voice limit are implementation
 choices; final mixed output has not been shown to match the original driver
 sample for sample. The complete camera/audio scheduling order also needs a
 joined trace. [Mission runtime](docs/MISSION_RUNTIME.md) records these boundaries.
+
+
+## Recorded demos
+
+VIEW DEMO now runs the three shipped input tapes through the simulator. A key
+returns to the main menu. For a particular recording, use
+`--demo assets/game/TAPES/DEMO1.TAP`; `--frames` and `--screenshot` also work.
+The bundled mission, squad and flags stay in memory. Playback never replaces a
+saved campaign or writes its temporary preferences into the user's settings.
+
+Controls, commands, recorded mouse events and simulation deltas come from the
+tape. Dialogs share its input cursor without advancing the mission clock.
+The original seven live preference overrides, live KEYJOY switches and
+persistent playback button latches are retained. Playback is unpaced, as in
+the original. Current demos run to the player-death panel; matching those full
+battle trajectories against the original remains open.
+
+Running the recordings exposed a crash in our laser renderer: the unshaded
+texture path incorrectly required a palette translation table. Fullbright laser
+draws now work without one. The native ribbon and raster comparisons still pass,
+and a regression test covers the complete laser draw.

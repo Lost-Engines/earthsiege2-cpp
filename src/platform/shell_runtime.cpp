@@ -3,7 +3,10 @@
 #include "media/movie.h"
 #include "mission_window.h"
 #include "shell/frontend.h"
+#include "resources/strings.h"
+#include "simulation/demo_playback.h"
 #include <algorithm>
+#include <ctime>
 #include <deque>
 #include <fstream>
 #include <iostream>
@@ -328,9 +331,36 @@ void run_shell(resource_store const &resources, shell_run_options options) {
           background();
           break;
         }
-        case shell_action::demo:
-          std::cerr << "Recorded mission playback is being integrated.\n";
+        case shell_action::demo: {
+          auto list = resources.loose_file("tapes/demolist.str");
+          if(list.empty()) {
+            std::cerr << "Demo recordings not found: TAPES/DEMOLIST.STR\n";
+            break;
+          }
+          auto names = read_string_groups(read_file(list));
+          if(names.empty() || names[0].empty())
+            break;
+          auto name = names[0][uint64_t(std::time(nullptr)) % names[0].size()].text;
+          auto path = resources.loose_file("tapes/" + name + ".tap");
+          if(path.empty()) {
+            std::cerr << "Demo recording not found: " << name << '\n';
+            break;
+          }
+          auto tape = read_replay(read_file(path));
+          auto start = prepare_demo(tape, ui.options());
+          demo_playback demo{tape};
+          audio.stop(music_voice);
+          music_voice = 0;
+          std::cout << "Playing demo " << name << '\n';
+          play_mission(display, resources, start.script, start.squad.members, start.flags, 0, {}, &audio,
+                       start.options, options.saves / "prefs.cfg", {}, options.developer,
+                       simulator_launches++, &demo);
+          ui.reload_options();
+          display.title("Earthsiege 2 C++");
+          ui.move(-1, -1);
+          background();
           break;
+        }
         case shell_action::none:
           break;
         }
