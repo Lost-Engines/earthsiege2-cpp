@@ -132,8 +132,15 @@ Power allocation and missile-lock histories match 3,200 original updates,
 3,008 LOS queries and 107 cockpit tone requests. The checks include charging
 priority, shield recharge, radar locks, ECM spoofing, targeting-pod damage and
 unlimited-ammunition behavior. LOS answers and clock values are supplied.
-Jammer updates retain the original per-HERC order; moving-world integration
-and projectile spawning remain separate work.
+Jammer updates retain the original per-HERC order.
+
+Firing matches 1,600 direct dispatches, 1,024 linked triggers and 6,336 held
+fire/recharge updates, including all 2,520 shot requests and muzzle transforms.
+Projectile checks match 1,484 bullet spawns, 13,653 bullet ticks, 1,517 missile
+spawns and 16,097 missile ticks, with 32,683 ordered sound, collision and blast
+requests. They cover component aiming, homing, manual EO guidance, ECM,
+proximity fuzes, animation and expiry. Hit answers are supplied at the collision
+boundary; moving-world delivery and drawing remain integration work.
 
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 

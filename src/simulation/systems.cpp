@@ -3,7 +3,7 @@
 #include <algorithm>
 namespace earthsiege2 {
 auto arbitrate_power(std::span<weapon_state> mounts, int16_t budget, int16_t selected, bool player,
-                     bool unlimited, int16_t delta) -> int16_t {
+                     bool unlimited, int16_t delta, weapon_tick_hooks *hooks) -> int16_t {
   std::vector<size_t> pending;
   for(size_t i = 0; i < mounts.size(); ++i)
     if(mounts[i].id && mounts[i].id != 27)
@@ -20,6 +20,8 @@ auto arbitrate_power(std::span<weapon_state> mounts, int16_t budget, int16_t sel
     auto i = *at;
     pending.erase(at);
     auto &m = mounts[i];
+    if(hooks)
+      hooks->begin(i, m, delta);
     if(!ammunition_weapon(m.id) && !equipment_pod(m.id)) {
       auto diff = (drain ? 0 : m.target) - m.charge;
       budget = charge_weapon(m, budget, drain, delta);
@@ -31,6 +33,8 @@ auto arbitrate_power(std::span<weapon_state> mounts, int16_t budget, int16_t sel
     }
     if(!m.destroyed)
       m.next_recent = false;
+    if(hooks)
+      hooks->end(i, m);
     drain = drain || m.charging;
   }
   return player && unlimited ? before : budget;
@@ -38,10 +42,10 @@ auto arbitrate_power(std::span<weapon_state> mounts, int16_t budget, int16_t sel
 void tick_power_and_locks(std::span<weapon_state> mounts, std::span<projectile_type const> projectiles,
                           systems_state &s, systems_context const &c, combatant const &a,
                           combatant const *target, int16_t delta, int32_t clock, random_state &random,
-                          systems_world &world) {
+                          systems_world &world, weapon_tick_hooks *hooks) {
   auto pool = wrap_word(s.pool + integrate(s.reactor, delta));
   auto budget = arbitrate_power(mounts, wrap_word(pool - 500), c.player ? s.selected : -1, c.player,
-                                c.unlimited, delta);
+                                c.unlimited, delta, hooks);
   budget = recharge_shields(s.shield, budget);
   s.pool = std::clamp<int16_t>(wrap_word(budget + 500), 0, 10000);
   s.own_jammer = c.own_jammer_pod && (c.player ? c.own_jammer_button : c.active);
