@@ -74,7 +74,7 @@ void mission_structures::tick(size_t id, int16_t delta) {
   auto const &a = scene.actors.at(id);
   if(a.kind != actor_kind::structure || a.waiting)
     return;
-  bool vehicle = (a.type >= 45 && a.type <= 52) || (a.type >= 55 && a.type <= 61);
+  bool vehicle = ground_vehicle_type(a.type);
   bool mobile_group = vehicle && !scene.groups.at(a.group).actors.empty() &&
                       combat.unit(scene.groups[a.group].actors.front()).kind == combat_kind::other;
   bool tower_type = a.type == 8 || a.type == 11 || a.type == 32 || a.type == 35;

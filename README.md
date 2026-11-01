@@ -30,9 +30,10 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Eleven controlled mission runs now
-match the original simulator tick by tick. Complete moving-cockpit comparisons
-and wider gameplay coverage remain under development.
+cockpit and flash the original impact palette. Twelve controlled mission runs now
+match the original simulator tick by tick. Thirty complete cockpit frames match
+the original during idle and movement. View transitions and wider gameplay
+coverage remain under development.
 
 ## Build and run
 
@@ -333,9 +334,10 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and controlled texture-bank packing;
 they use isolated scene state. A separate live-compositor regression compares
-five complete original cockpit frames after mission ticks 1, 2, 16, 64 and 128.
-All pixels and palette entries match, including the scrolling message. Moving
-frames and battle effects remain under comparison.
+thirty complete original cockpit frames: five idle samples and twenty-five
+samples during acceleration, reversal, turning and turret motion. All 9,216,000
+pixels and every palette entry match, including the scrolling message. View
+transitions and battle effects remain under comparison.
 
 Campaign checks compare sixteen generated careers across startup seeds and
 skill settings, including complete saves, pilot rosters, stock, mission scripts,
@@ -369,7 +371,7 @@ objective decisions; a TRAIN8 integration check follows its reinforcement waves
 and base-defense objective. Player waypoint and transfer rules match 12,288
 persistent native observations. All eight transfer missions have joined tests,
 including C1_08's effect on later allied reinforcements. The SDL mission host
-runs the connected world and recorded demos. Complete moving-cockpit pixels and
+runs the connected world and recorded demos. View-transition pixels and
 additional original-process battle scenarios remain in progress. Drop pods follow
 their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
@@ -511,16 +513,16 @@ constructors and tint loops supply these results; allocation, glyph writes and
 bitmap blits are explicit harness boundaries. Another 8,192 pan/zoom updates,
 360 view-command gates and 2,048 marker paint plans match original instructions.
 Real-resource tests cover all nine cockpit layouts and squad-command delivery.
-These checks do not yet establish an entire moving cockpit frame or a full
-battle's presentation RNG history.
+These subsystem checks are supplemented by the complete cockpit captures above.
+A full battle's presentation RNG history still needs comparison.
 
 
 Cockpit startup and sensor damage now use the original staged arming, charge
 ramps, scanner animation and dropout sequences. Their native fixtures cover
 47,104 observations, with 2,048 additional coupled states agreeing across both
 retail builds. The Razor starts with its instruments ready. Mission-clock
-timing keeps automated runs repeatable; complete moving cockpit comparisons
-remain separate. Radio and display faults share the presentation RNG without
+timing keeps automated runs repeatable; the complete cockpit regression checks
+startup and movement with a controlled original clock. Radio and display faults share the presentation RNG without
 changing simulation rolls.
 
 The sprite sequencer rejects an index equal to its sequence count. The original
@@ -577,6 +579,6 @@ loop around its cockpit update, with scene and widget drawing isolated. It
 preserves the one-frame difference between canopy and world shake offsets.
 Shield rings keep their own colours in each palette and follow the original
 two-pass dirty flag. The compositor includes adjacent canopy rows during a
-forward/heads-down shake; side-view strip restoration and complete moving
-original cockpit rasters remain unverified. See
+forward/heads-down shake. Forward-view motion is covered by the complete-frame
+regression; side-view strip restoration still needs comparison. See
 [Mission runtime](docs/MISSION_RUNTIME.md) for the detailed boundaries.

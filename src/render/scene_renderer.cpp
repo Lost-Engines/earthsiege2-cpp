@@ -132,7 +132,9 @@ auto scene_renderer::objects(mission_scene const &scene) -> std::vector<scene_ob
       break;
     case actor_kind::structure:
       o.pool = 1;
-      o.tag = 5;
+      // Convoys share the structure pool but carry render tag 10. Only tag 5
+      // raises its distance origin by the building aim point.
+      o.tag = ground_vehicle_type(a.type) ? 10 : 5;
       o.body_radius = structures.at(a.type).hit_radius;
       o.aim_height = structures.at(a.type).aim_height;
       break;

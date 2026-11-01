@@ -116,6 +116,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   random_state presentation_random;
   squad_communications radio{resources, scene, squad, player, script.header[4], &presentation_random};
   cockpit_panels panels{razor};
+  int throttle_gauge{};
   heads_down_display hdd{resources, script, scene, world, radio, cockpit.layout()};
   int cockpit_view = 0, view_command = -1, view_cooldown = 0, view_destination = -1;
   auto queue_view = [&](int command) {
@@ -244,6 +245,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       frame.clear();
     int throttle = razor ? world.aircraft().state(player).flight->state().throttle
                          : world.motion().walker(player)->state().throttle;
+    // CockpitView_PerFrameUpdate paints the previous slider position before
+    // Player_PerFrameCockpitUpdate copies the current throttle into the gauge.
+    int painted_throttle = std::exchange(throttle_gauge, throttle);
     auto shield = [&](int charge) {
       return h.health.shields.original > 0 ? charge * 1024 / h.health.shields.original : 0;
     };
@@ -299,7 +303,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                              panels.shield_filling);
     colours = cockpit_colours.colours(motion.impact);
     cockpit.paint(frame,
-                  {int(h.power.pool) * 1024 / 10000, panels.shields[0], panels.shields[1], throttle,
+                  {int(h.power.pool) * 1024 / 10000, panels.shields[0], panels.shields[1], painted_throttle,
                    int16_t(panels.heading), world.pilot().turret().twist, panels.hud_dark},
                   active_view);
     if(active_view == 1) {
@@ -1008,6 +1012,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       accumulator -= 40;
       world.cockpit_visible = cockpit_view != 4;
+      // Footstep/hit callbacks execute inside Sim_MainTick, before its elapsed
+      // time is committed. Queuing them must retain that earlier timestamp.
+      auto event_time = presentation_time();
       if(world.step(controls, delta)) {
         result.ended = true;
         result.status = world.final_status;
@@ -1032,9 +1039,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       for(auto const &event : world.take_events()) {
         if(event.actor == int(player)) {
           if(event.kind == combat_event_kind::shake)
-            motion.hit(coarse, presentation_random);
+            motion.hit(event_time, presentation_random);
           if(event.kind == combat_event_kind::step_kick)
-            motion.step(coarse);
+            motion.step(event_time);
         }
         sounds.handle(event);
         messages.handle(event, coarse);

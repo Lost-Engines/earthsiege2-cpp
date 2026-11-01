@@ -1112,10 +1112,10 @@ visiting it exactly can retain the last kick. These are native branches, not
 fitted visual effects. Each world/impact palette also retains its own shield
 ring colours, updated only by the gauge's dirty/repaint path.
 
-All 131 CTests and the ordinary twenty-interaction SDL cockpit test pass.
-These checks do not establish complete moving-cockpit pixel agreement. The
-modern fresh-frame compositor still needs native pixel comparisons for side
-view restoration strips and view transitions. Original launch timing remains
+The ordinary twenty-interaction SDL cockpit test passes. The complete-frame
+regression below now covers forward-view movement. The modern fresh-frame
+compositor still needs native pixel comparisons for side-view restoration
+strips and view transitions. Original launch timing remains
 separate from the verified motion arithmetic.
 
 The lift-start and separate death-flash code identified in the reference are
@@ -1151,10 +1151,11 @@ have not yet been compared.
 ## Complete original cockpit frames
 
 `original_cockpit` runs the live compositor with the first campaign handoff,
-zero device input and a fixed simulation delta of 81. The original process uses
-the same coarse clock, `1 + floor(elapsed / 32)`. Captures after ticks 1, 2, 16,
-64 and 128 match all 1,536,000 indexed pixels and all five RGB6 palettes. The
-fixture contains original-process bytes, with no masked or ignored regions.
+both idle and moving device input, with a fixed simulation delta of 81. The
+original process uses the same coarse clock, `1 + floor(elapsed / 32)`. Five idle
+frames and twenty-five movement frames through tick 511 match all 9,216,000
+indexed pixels and all thirty RGB6 palettes. The fixture contains original
+process bytes, with no masked or ignored regions.
 
 This comparison corrected scaled HUD spacing, capacitor colours, the MFD clip
 rectangle and the message viewport's translated glyph origin. It also found
@@ -1169,5 +1170,21 @@ threads unapplied until the original update path steps them.
 accepts `resources handoff preferences output-directory ticks [inputs]` and
 writes indexed frames and palettes. The analysis exporter is
 `tools/export_cpp_cockpit_frames.py`; the associated report retains hashes of
-the original executable, probe, preferences and every image. Moving cameras,
-view transitions and battle effects require additional complete-frame captures.
+the original executable, probe, preferences, input streams and every image.
+View transitions and battle effects require additional complete-frame captures.
+
+
+The moving captures added three corrections:
+
+- Footstep and hit callbacks retain the coarse time from inside the simulation
+  tick. Processing their queued events after advancing the clock moved the
+  projection kick across a curve boundary one frame too early or late.
+- The throttle slider paints its previous value. The original cockpit update
+  runs before the player-to-gauge copy, so even the first acceleration frame
+  still shows the centred knob. Sixteen consecutive acceleration/reversal
+  samples verify this order.
+- Ground vehicles have render tag 10, although they share the structure pool.
+  Treating them as tag 5 buildings incorrectly raised the render distance's
+  origin to their aim point and applied building-specific shading. At tick 511,
+  the supply transport's correct distance is 125438 instead of 125063, crossing
+  from RMP fog slice 0 to 1. The pixels now match without a special-case offset.

@@ -3,6 +3,11 @@
 
 namespace earthsiege2 {
 
+// Base_Construct selects GroundVehicle for these catalogue entries.
+constexpr auto ground_vehicle_type(int type) -> bool {
+  return (type >= 45 && type <= 52) || (type >= 55 && type <= 61);
+}
+
 struct structure_component {
   int16_t maximum_damage{}, cell_sequence{}, death_effect{}, fire_shape{}, debris{};
   vec3<int16_t> fire_point{}, position{}, smoke_spread{};

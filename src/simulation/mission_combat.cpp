@@ -431,8 +431,7 @@ void mission_combat::sync(size_t id) {
   } else if(b.structure) {
     auto const &t = structures.at(a.type);
     auto const &h = *b.structure;
-    u.kind = (a.type >= 45 && a.type <= 52) || (a.type >= 55 && a.type <= 61) ? combat_kind::other
-                                                                              : combat_kind::structure;
+    u.kind = ground_vehicle_type(a.type) ? combat_kind::other : combat_kind::structure;
     u.descriptor = false;
     u.destroyed = h.dead;
     u.immobile = false;
