@@ -3,8 +3,8 @@
 #include "render/projection.h"
 #include "resources/cockpit.h"
 namespace earthsiege2 {
-auto draw_energy_meter(framebuffer &frame, rectangle rect, int value, int range = 1024, bool repaint = false)
-    -> int;
+auto draw_energy_meter(framebuffer &frame, rectangle rect, int value, int range = 1024, bool repaint = false,
+                       std::array<uint8_t, 3> colours = {16, 98, 97}) -> int;
 auto throttle_bottom(rectangle track, int knob_height, int value) -> int;
 auto shield_colours(int front, int rear) -> std::array<std::array<uint8_t, 3>, 6>;
 struct heading_slice {

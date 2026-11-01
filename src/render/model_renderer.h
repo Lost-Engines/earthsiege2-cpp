@@ -36,6 +36,8 @@ struct model_environment {
   palette const &colours;
   bytes remap;
   std::span<light const> lights;
+  // The original keeps mutable raster ramps separate from the palette ramps.
+  std::span<std::vector<uint16_t> const> raster_ramps{};
 };
 
 class model_renderer {

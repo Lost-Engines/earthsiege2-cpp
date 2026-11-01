@@ -72,11 +72,11 @@ void gunsight_renderer::draw(framebuffer &frame, cockpit_layout const &layout, g
   // Labels use the original device-coordinate ink baseline, not font cell height.
   int baseline = speed[1] + values.ink_height;
   frame.text(captions, "SPEED:", speed[0], baseline);
-  frame.text(values, std::to_string(s.speed) + " K/H", speed[0] + captions.text_width("SPEED:") + 2,
+  frame.text(values, std::to_string(s.speed) + " K/H", speed[0] + captions.text_width("SPEED:") + 4,
              baseline);
-  int left = time[0] - (values.text_width("00000") - 2);
+  int left = time[0] - values.text_width("00000");
   frame.text(values, clock.text(), left, time[1] + values.ink_height);
-  frame.text(captions, "TIME:", left - 4 - (captions.text_width("TIME:") - 2), time[1] + captions.ink_height);
+  frame.text(captions, "TIME:", left - 4 - captions.text_width("TIME:"), time[1] + captions.ink_height);
   auto tape = layout.rect(1104);
   auto draw_waypoint = [&](vec3<int32_t> const &point, bool is_marker) {
     auto w = make_waypoint_indicator(s.position, point, s.heading, tape, 1, is_marker, s.route_cursor);

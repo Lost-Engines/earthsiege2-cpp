@@ -122,10 +122,7 @@ int main(int argc, char **argv) try {
         out << ",\"speed\":"
             << (world.motion().walker(unit.id) ? world.motion().walker(unit.id)->state().speed : 0)
             << ",\"twist\":" << unit.twist;
-      if(auto h = world.combat().herc(unit.id)) {
-        auto const &turret = unit.player ? world.pilot().turret() : world.ai().state(unit.id).torso->state;
-        out << ",\"turret\":";
-        array(std::array{turret.twist_rate, turret.pitch_rate, turret.twist, turret.pitch});
+      {
         out << ",\"nodes\":[";
         bool first_node = true;
         for(auto const &node : world.combat().model(unit.id).pose->transforms()) {
@@ -138,6 +135,11 @@ int main(int argc, char **argv) try {
           array(values);
         }
         out << ']';
+      }
+      if(auto h = world.combat().herc(unit.id)) {
+        auto const &turret = unit.player ? world.pilot().turret() : world.ai().state(unit.id).torso->state;
+        out << ",\"turret\":";
+        array(std::array{turret.twist_rate, turret.pitch_rate, turret.twist, turret.pitch});
         out << ",\"components\":[";
         array(h->health.components.main);
         out << ',';

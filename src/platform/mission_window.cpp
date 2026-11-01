@@ -31,7 +31,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   unsigned int frames, std::filesystem::path const &screenshot, audio_output *audio,
                   game_options options, std::filesystem::path const &preferences_file,
                   std::span<std::string const> mission_text, bool developer, int music_launch,
-                  demo_playback *demo) -> mission_window_result {
+                  demo_playback *demo, mission_probe const *probe) -> mission_window_result {
+  bool recorded_input = demo || (probe && probe->input);
   auto write_preferences = demo ? std::filesystem::path{} : preferences_file;
   cockpit_motion motion;
   std::array<int, 2> recorded_pointer{};
@@ -130,14 +131,15 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                            return load_game_sample(read_file(loose));
                          return {};
                        }};
+  auto presentation_time = [&] { return 1 + (uint32_t(world.elapsed()) >> 5); };
   messages.computer.speak = [&](int clip) {
     if(options[2])
-      sounds.speak(std::format("simvoice/cvm_{:04}.wav", clip), 1 + (uint32_t(world.elapsed()) >> 5));
+      sounds.speak(std::format("simvoice/cvm_{:04}.wav", clip), presentation_time());
   };
   messages.computer.tone = [&](int id) { sounds.play(id); };
   radio.speak = [&](std::string const &name) {
     if(options[2])
-      sounds.speak(name, 1 + (uint32_t(world.elapsed()) >> 5));
+      sounds.speak(name, presentation_time());
   };
   radio.tone = messages.computer.tone;
   radio.hiss_playing = [&] { return sounds.playing(28); };
@@ -163,7 +165,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   int mfd_pressed = -1;
   gunsight_renderer gunsight{resources};
   alert_art panel{resources};
-  framebuffer frame, mfd_saved;
+  // The original cockpit buffer has 640 visible columns in a 1280-byte row.
+  // Writes just beyond the view land in padding, not the next visible row.
+  framebuffer frame{640, 480, 1280}, mfd_saved;
   int mfd_saved_mode = -1;
   palette colours = renderer.colours();
   mission_window_result result;
@@ -219,7 +223,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     // pass advances it. The new display origin moves the canopy this frame;
     // the world projection receives the previous total.
     int previous_shake = motion.total;
-    auto coarse = 1 + (uint32_t(world.elapsed()) >> 5);
+    auto coarse = presentation_time();
     motion.hit_tick(coarse, presentation_random);
     motion.step_tick(coarse);
     int projection_y = motion.window_y - previous_shake - motion.projection_kick;
@@ -299,7 +303,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                    int16_t(panels.heading), world.pilot().turret().twist, panels.hud_dark},
                   active_view);
     if(active_view == 1) {
-      hdd.draw(frame, uint32_t(world.elapsed()) >> 5,
+      hdd.draw(frame, presentation_time(),
                gunsight.marker.present ? std::optional{gunsight.marker.position} : std::nullopt);
       return;
     }
@@ -333,6 +337,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         for(int x = mfd_area.left; x <= mfd_area.right; ++x)
           dest.pixel(x, y, source.pixels()[size_t(y) * 640 + x]);
     };
+    // The MFD owns a clip region matching the scaled GAU panel. Its chrome
+    // bitmap extends one pixel beyond the right and bottom of that region.
+    auto mfd_clip = frame.clip();
+    frame.clip({std::max(mfd_clip.left, mfd_area.left), std::max(mfd_clip.top, mfd_area.top),
+                std::min(mfd_clip.right, mfd_area.right), std::min(mfd_clip.bottom, mfd_area.bottom)});
     if(panels.mfd_blocked) {
       if(mfd_saved_mode == mfd.mode())
         copy_panel(mfd_saved, frame);
@@ -346,7 +355,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       radio.draw_transmission(frame, cockpit.layout());
     } else
       mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
-               uint32_t(world.elapsed()) >> 5, mfd_pressed);
+               presentation_time(), mfd_pressed);
+    frame.clip(mfd_clip);
     copy_panel(frame, mfd_saved);
     mfd_saved_mode = mfd.mode();
     ordnance.missile_strike = mfd.missile.strike;
@@ -385,8 +395,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(!panels.hud_dark)
       gunsight.draw(frame, cockpit.layout(),
                     {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
-                     cursor, h.auto_track, uint32_t(world.elapsed()) >> 5});
-    messages.draw(frame, cockpit.layout(), uint32_t(world.elapsed()) >> 5);
+                     cursor, h.auto_track, presentation_time()});
+    messages.draw(frame, cockpit.layout(), presentation_time());
     radio.draw_caption(frame, cockpit.layout());
   };
   auto draw = [&] {
@@ -505,7 +515,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       h.toggle_link();
     if(widget == 34 && !razor) {
       h.auto_track = !h.auto_track;
-      messages.replace(38, 39, h.auto_track ? 38 : 39, uint32_t(world.elapsed()) >> 5);
+      messages.replace(38, 39, h.auto_track ? 38 : 39, presentation_time());
       if(!h.auto_track)
         centre = true;
     }
@@ -525,7 +535,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       choose_target();
     if(button == 11 || button == 12) {
       h.health.radar = button == 12;
-      messages.replace(44, 45, h.health.radar ? 44 : 45, uint32_t(world.elapsed()) >> 5);
+      messages.replace(44, 45, h.health.radar ? 44 : 45, presentation_time());
       world.combat().refresh();
     }
   };
@@ -548,7 +558,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     case 6:
       if(!razor) {
         h.auto_track = !h.auto_track;
-        messages.replace(38, 39, h.auto_track ? 38 : 39, uint32_t(world.elapsed()) >> 5);
+        messages.replace(38, 39, h.auto_track ? 38 : 39, presentation_time());
         if(!h.auto_track)
           centre = true;
       }
@@ -861,7 +871,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       h.toggle_link();
     if(key == SDLK_t && !razor) {
       h.auto_track = !h.auto_track;
-      messages.replace(38, 39, h.auto_track ? 38 : 39, uint32_t(world.elapsed()) >> 5);
+      messages.replace(38, 39, h.auto_track ? 38 : 39, presentation_time());
       if(!h.auto_track)
         centre = true;
     }
@@ -876,7 +886,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(key == SDLK_r) {
       h.health.radar = !h.health.radar;
       sounds.play(h.health.radar ? 26 : 27);
-      messages.replace(44, 45, h.health.radar ? 44 : 45, uint32_t(world.elapsed()) >> 5);
+      messages.replace(44, 45, h.health.radar ? 44 : 45, presentation_time());
       world.combat().refresh();
     }
     if(key == SDLK_SEMICOLON)
@@ -902,7 +912,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       external_camera.input(controls, joystick.capabilities().throttle);
       controls.stop = std::exchange(stop, false);
       controls.centre = std::exchange(centre, false);
-      return result.ended || result.closed || demo->stopped();
+      return result.ended || result.closed || (demo && demo->stopped());
     };
   }
   demo_mouse_scope demo_mouse{demo, [&](recorded_mouse const &e) {
@@ -979,7 +989,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(frames || demo)
       accumulator = 40;
     while(accumulator >= 40 && !result.closed && !result.ended) {
-      device = read_input(external_camera.camera_control(), world.missile_driving(), cockpit_view != 1);
+      device = probe && probe->input
+                   ? probe->input(world.tick_count())
+                   : read_input(external_camera.camera_control(), world.missile_driving(), cockpit_view != 1);
       if(demo && demo->stopped())
         break;
       int16_t delta = demo ? device.delta : 81;
@@ -989,7 +1001,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
           break;
         }
       pilot_controls controls{device.axes[0], device.axes[1], device.axes[2], device.axes[3], device.trigger};
-      if(!demo) {
+      if(!recorded_input) {
         external_camera.input(controls, joystick.capabilities().throttle);
         controls.stop = std::exchange(stop, false);
         controls.centre = std::exchange(centre, false);
@@ -1008,7 +1020,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         view_destination = view_command = -1;
       }
       external_camera.tick(delta);
-      auto coarse = uint32_t(world.elapsed()) >> 5;
+      auto coarse = presentation_time();
       auto listener = external_camera.attached_view();
       if(cockpit_view == 4) {
         listener = rotation_transform(external_camera.current().angles);
@@ -1020,9 +1032,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       for(auto const &event : world.take_events()) {
         if(event.actor == int(player)) {
           if(event.kind == combat_event_kind::shake)
-            motion.hit(coarse + 1, presentation_random);
+            motion.hit(coarse, presentation_random);
           if(event.kind == combat_event_kind::step_kick)
-            motion.step(coarse + 1);
+            motion.step(coarse);
         }
         sounds.handle(event);
         messages.handle(event, coarse);
@@ -1079,6 +1091,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       accumulator = 0;
     }
     display.present(frame, colours);
+    if(probe && probe->frame)
+      probe->frame(world.tick_count(), frame, colours);
     external_camera.frame_presented();
     if(view_cooldown)
       --view_cooldown;

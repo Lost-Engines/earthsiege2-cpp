@@ -93,7 +93,7 @@ At tick 1,937 the original AI aims at a building whose last component has just
 died. Its selector returns -1 and the position getter reads three words before
 the component array. The reconstruction uses the building origin. A separate
 original run with only this negative-index guard agrees on every captured field
-through tick 2,048. Its fixture is labelled `training-8-safe-aim`; the unmodified
+through tick 6,000. Its fixture is labelled `training-8-extended`; the unmodified
 fixture stops immediately before the bad read. Four-build instruction checks
 confirm the defect. This deliberate fix is not hidden by ignoring turret fields.
 
@@ -156,7 +156,8 @@ carry a controlled laser loadout so their energy spending can be checked.
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
-- Composed original UI frames, including transitions between cockpit views.
+- Moving original cockpit frames and transitions. Five idle frames now match
+  every pixel and palette entry, as detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
   playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
 - Other developer commands beyond the connected camera selection/input keys.
@@ -459,8 +460,9 @@ updates. Original projection and arrow rotation execute in the target captures;
 the world-to-camera result, UI contexts and final raster endpoints are explicit
 boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
 SDL check still passes movement, turret/fire, console controls and pause/exit,
-and its composed cockpit capture was inspected. Whole original cockpit frames
-and the remaining camera controls still need further comparison.
+and its composed cockpit capture was inspected. Five complete original idle
+cockpit frames now match exactly. Moving frames and the remaining camera controls
+still need further comparison.
 
 
 ## MFD status and target pages
@@ -1145,3 +1147,27 @@ own ten-second minimum; simulation completion does not wait for that text.
 Completed links stay latched. These transfer cases combine native subsystem
 comparisons with joined C++ mission tests; their entire original mission runs
 have not yet been compared.
+
+## Complete original cockpit frames
+
+`original_cockpit` runs the live compositor with the first campaign handoff,
+zero device input and a fixed simulation delta of 81. The original process uses
+the same coarse clock, `1 + floor(elapsed / 32)`. Captures after ticks 1, 2, 16,
+64 and 128 match all 1,536,000 indexed pixels and all five RGB6 palettes. The
+fixture contains original-process bytes, with no masked or ignored regions.
+
+This comparison corrected scaled HUD spacing, capacitor colours, the MFD clip
+rectangle and the message viewport's translated glyph origin. It also found
+three world-rendering issues: clipping the VUE rectangle before projection,
+wrapping texture writes into the next visible row instead of native row padding,
+and using distance-adjusted raster ramps for flat-shaded faces that read the
+original DPL ramps. The two eleven-view isolated scene fixtures were regenerated
+with separate ramp tables. Building construction also now leaves animation
+threads unapplied until the original update path steps them.
+
+`cockpit_trace resources fixture` performs the regression. Its diagnostic mode
+accepts `resources handoff preferences output-directory ticks [inputs]` and
+writes indexed frames and palettes. The analysis exporter is
+`tools/export_cpp_cockpit_frames.py`; the associated report retains hashes of
+the original executable, probe, preferences and every image. Moving cameras,
+view transitions and battle effects require additional complete-frame captures.

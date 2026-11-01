@@ -136,10 +136,7 @@ void check_page(bytes page, bytes remap, bool translated = true) {
 }
 
 void put(framebuffer &target, int x, int y, uint8_t value) {
-  // Native span writers address the whole linear buffer, including an x equal
-  // to width. Preserve that wrapping at the right edge within the owned canvas.
-  int64_t const at{static_cast<int64_t>(y) * target.width() + x};
-  if(at >= 0 && at < static_cast<int64_t>(target.pixels().size())) target.pixels()[static_cast<size_t>(at)] = value;
+  target.linear_pixel(x, y, value);
 }
 
 } // anonymous namespace

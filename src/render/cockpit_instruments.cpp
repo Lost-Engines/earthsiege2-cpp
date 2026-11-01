@@ -116,7 +116,7 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
       draw_energy_meter(frame, {x + 72, y + 2, x + 106, y + 10},
                         panels.empty() ? int(w.charge) * 1024 / (w.id == 31 ? 2500 : 1200)
                                        : panels[slot].charge,
-                        !panels.empty() && w.id == 31 ? 2500 : 1024);
+                        !panels.empty() && w.id == 31 ? 2500 : 1024, false, {46, 32, 34});
   }
   int front = h.health.shields.balance * 200 >> 10;
   for(int side = 0; side < 2; ++side) {

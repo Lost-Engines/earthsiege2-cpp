@@ -326,11 +326,16 @@ match, as do 60 complete ground frames and their 11,622 draw commands. Mission
 assembly matches 123 analysis snapshots with 4,179 actor placements, including
 base footprints, shared group members and the captured original starting squad.
 Another 256 original cases cover mixed-object filing and per-cell drawing order.
-Distance shading matches 8,580 original band selections. Eleven assembled
+Distance shading matches 8,580 original band selections. Flat-shaded faces
+retain the DPL ramps; Gouraud faces use the separate distance-adjusted raster
+ramps. Eleven assembled
 frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and controlled texture-bank packing;
-they do not yet include live simulation, the cockpit or effects.
+they use isolated scene state. A separate live-compositor regression compares
+five complete original cockpit frames after mission ticks 1, 2, 16, 64 and 128.
+All pixels and palette entries match, including the scrolling message. Moving
+frames and battle effects remain under comparison.
 
 Campaign checks compare sixteen generated careers across startup seeds and
 skill settings, including complete saves, pilot rosters, stock, mission scripts,

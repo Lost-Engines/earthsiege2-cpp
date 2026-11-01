@@ -1,7 +1,8 @@
 #include "cockpit_renderer.h"
 #include <algorithm>
 namespace earthsiege2 {
-auto draw_energy_meter(framebuffer &frame, rectangle r, int value, int range, bool repaint) -> int {
+auto draw_energy_meter(framebuffer &frame, rectangle r, int value, int range, bool repaint,
+                       std::array<uint8_t, 3> colours) -> int {
   if(!range)
     throw std::runtime_error{"zero energy gauge range"};
   int span = (int64_t(r.right - r.left) * 65536) / range;
@@ -9,7 +10,7 @@ auto draw_energy_meter(framebuffer &frame, rectangle r, int value, int range, bo
   int position = span > 0 ? r.left + distance : r.right - distance;
   for(int y = std::max(r.top, 0); y <= std::min(r.bottom, frame.height() - 1); ++y)
     for(int x = std::max(r.left, 0); x <= std::min(r.right, frame.width() - 1); ++x)
-      frame.pixel(x, y, (span > 0 || repaint ? x <= position : x >= position) ? (x & 1 ? 97 : 98) : 16);
+      frame.pixel(x, y, (span > 0 || repaint ? x <= position : x >= position) ? colours[1 + (x & 1)] : colours[0]);
   return position;
 }
 auto throttle_bottom(rectangle track, int height, int value) -> int {
@@ -65,7 +66,7 @@ auto cockpit_renderer::projection(int view) const -> camera_projection {
 }
 auto cockpit_renderer::viewport(int view) const -> rectangle {
   auto r = layout_.views.at(view).viewport;
-  return {r.left * 2, r.top * 2, std::min(r.right * 2, 639), std::min(r.bottom * 2, 479)};
+  return {r.left * 2, r.top * 2, r.right * 2, r.bottom * 2};
 }
 auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_values const &v, int view) const
     -> palette {

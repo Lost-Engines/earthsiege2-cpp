@@ -18,6 +18,7 @@ struct scene_renderer::visual {
 scene_renderer::scene_renderer(resource_store const &r, mission_scene const &scene)
     : resources{r}, world{read_world_settings(r.read("wld/world" + std::to_string(scene.world) + ".wld"))},
       palette_data{read_palette(r.read("dpl/world" + std::to_string(scene.world) + ".dpl"))},
+      raster_palette{palette_data},
       shading{world, r.read("dat/shades.dat")}, materials{read_material_table(r.read("dat/mat0.dat"))},
       ground_pages{read_bitmaps(r.read("dba/" + world.names[3] + ".dba"))},
       remap{r.read("rmp/world" + std::to_string(scene.world) + ".rmp")},
@@ -152,7 +153,7 @@ void scene_renderer::draw_actor(framebuffer &target, scene_actor const &actor, s
   auto &v{*visuals.at(id)};
   auto placement{rotation_transform({actor.pitch, actor.roll, actor.heading})};
   placement.translation = actor.position;
-  model_environment const environment{palette_data, remap.subspan(fog_bias), lights};
+  model_environment const environment{palette_data, remap.subspan(fog_bias), lights, raster_palette.shade_ramps};
   try {
     if(v.herc)
       v.herc->draw(object_renderer, target, placement, view, environment);
@@ -217,7 +218,7 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
     if(id < scene.actors.size())
       draw_actor(target, scene.actors.at(id), id, object_view, lights);
     else if(draw_extra)
-      draw_extra(id, object_renderer, target, object_view, {palette_data, remap.subspan(fog_bias), lights});
+      draw_extra(id, object_renderer, target, object_view, {palette_data, remap.subspan(fog_bias), lights, raster_palette.shade_ramps});
   };
   auto const draw_bucket{[&](vec2<int32_t> const &cell) {
     auto const it{buckets.find(cell)};
@@ -225,7 +226,7 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
       return;
     for(auto const &entry : order_cell(order_view, entries, it->second)) {
       auto const tag = std::ranges::find(entries, entry.id, &scene_object::id)->tag;
-      shading.apply(palette_data, tag, entry.distance, entry.radius);
+      shading.apply(raster_palette, tag, entry.distance, entry.radius);
       fog_bias = fog_slice(entry.distance, order_view.visibility, fog_slices) * shade_levels * 256;
       draw_object(entry.id);
       ++counts.objects;
@@ -253,7 +254,7 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
             draw_untextured_terrain(target, command, view, palette_data, remap, shade_levels);
             // The native flat writer resets the structure ramps after resolving
             // this polygon's colour, affecting subsequent cells and objects.
-            shading.apply(palette_data, 7, 0, 0);
+            shading.apply(raster_palette, 7, 0, 0);
           }
         fog_bias = batch.back().fog_bias;
       }

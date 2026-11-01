@@ -12,7 +12,9 @@ auto computer_message_plan(computer_messages const &c, rectangle r, font const &
     int x = message && message->id == 54 ? r.left + ((r.right - r.left - face.text_width(c.text)) >> 1)
                                          : c.scroll_x;
     int baseline = r.top + ((r.bottom - r.top - int(face.height)) >> 1) + face.ink_height + 1;
-    plan.push_back({1, x, baseline, r.left + 6, r.top, r.right - 6, r.bottom});
+    // Narrowing the native translated viewport also advances the glyph
+    // origin by the six-pixel left inset.
+    plan.push_back({1, x + 6, baseline, r.left + 6, r.top, r.right - 6, r.bottom});
   }
   return plan;
 }

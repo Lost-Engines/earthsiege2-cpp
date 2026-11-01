@@ -273,10 +273,10 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
           thread->set_rate(t.thread_rates.at(i));
           if(i == 1)
             thread->seek(1, 6000);
-          thread->apply(*rig.pose);
+          // Construction seeks cursors only. The native update applies a pose
+          // when it first steps the thread, not while creating the building.
           b->threads.push_back(std::move(thread));
         }
-        rig.pose->update();
       }
     } else {
       auto stem = a.model.substr(4, a.model.size() - 8);

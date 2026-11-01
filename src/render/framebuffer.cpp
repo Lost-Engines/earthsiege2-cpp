@@ -9,10 +9,12 @@ auto rectangle::contains(int x, int y) const->bool {
   return x >= left && x <= right && y >= top && y <= bottom;
 }
 
-framebuffer::framebuffer(int width, int height) :
+framebuffer::framebuffer(int width, int height, int pitch) :
   raster_width{width},
-  raster_height{height} {
+  raster_height{height},
+  linear_pitch{pitch ? pitch : width} {
   if(width <= 0 || height <= 0 || width > 8192 || height > 8192) throw std::runtime_error{"invalid framebuffer dimensions"};
+  if(linear_pitch < width || linear_pitch > 16384) throw std::runtime_error{"invalid framebuffer pitch"};
   raster.resize(static_cast<size_t>(width) * height);
   clipping = {0, 0, width - 1, height - 1};
 }
@@ -48,6 +50,13 @@ void framebuffer::clear(uint8_t colour) {
 
 void framebuffer::pixel(int x, int y, uint8_t colour) {
   if(clipping.contains(x, y)) raster[static_cast<size_t>(y) * raster_width + x] = colour;
+}
+
+void framebuffer::linear_pixel(int x, int y, uint8_t colour) {
+  auto const address{static_cast<int64_t>(y) * linear_pitch + x};
+  if(address < 0 || address >= static_cast<int64_t>(linear_pitch) * raster_height) return;
+  auto const column{address % linear_pitch}, row{address / linear_pitch};
+  if(column < raster_width) raster[static_cast<size_t>(row) * raster_width + column] = colour;
 }
 
 void framebuffer::fill(rectangle area, uint8_t colour) {

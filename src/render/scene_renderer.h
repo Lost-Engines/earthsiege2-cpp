@@ -25,6 +25,7 @@ class scene_renderer {
   resource_store const &resources;
   world_settings world;
   palette palette_data;
+  palette raster_palette;
   distance_shading shading;
   material_table materials;
   std::vector<bitmap> ground_pages;

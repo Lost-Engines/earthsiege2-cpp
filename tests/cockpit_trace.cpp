@@ -1,0 +1,158 @@
+// Capture or check the live compositor at original-process frame boundaries.
+#include "platform/mission_window.h"
+#include <algorithm>
+#include <format>
+#include <fstream>
+#include <iostream>
+#include <map>
+using namespace earthsiege2;
+
+namespace {
+auto flags_from(bytes data) {
+  binary_reader reader{data};
+  std::array<int16_t, 1000> flags;
+  for (auto &value : flags)
+    value = reader.integer<int16_t>();
+  reader.require_end();
+  return flags;
+}
+
+auto run(resource_store const &resources, mission_script const &script,
+         squad_data const &squad, std::span<int16_t const, 1000> flags,
+         game_options options, std::span<std::string const> text,
+         unsigned ticks, bytes controls, decltype(mission_probe::frame) frame)
+    -> mission_window_result {
+  binary_reader input{controls};
+  mission_probe probe;
+  probe.input = [&](uint64_t) {
+    device_input d;
+    d.delta = 81;
+    if (!controls.empty()) {
+      for (auto &v : d.axes)
+        v = input.integer<int16_t>();
+      d.trigger = input.integer<uint8_t>();
+      input.integer<uint8_t>();
+      d.command = input.integer<int16_t>();
+    }
+    return d;
+  };
+  probe.frame = std::move(frame);
+  window display{1};
+  return play_mission(display, resources, script, squad.members, flags, ticks,
+                      {}, nullptr, options, {}, text, false, 0, nullptr,
+                      &probe);
+}
+
+auto palette_bytes(palette const &colours) {
+  std::vector<uint8_t> result;
+  for (auto rgb : colours.dac_colours)
+    result.insert(result.end(), rgb.begin(), rgb.end());
+  return result;
+}
+
+void verify(resource_store const &resources,
+            std::filesystem::path const &path) {
+  auto data = read_file(path);
+  binary_reader file{data, "original cockpit frames"};
+  auto magic = file.take(8);
+  if (std::string_view{reinterpret_cast<char const *>(magic.data()),
+                       magic.size()} != "ES2FRM01")
+    file.fail("magic");
+  auto blob = [&] { return file.take(file.integer<uint32_t>()); };
+  auto cases = file.integer<uint16_t>();
+  size_t checked{};
+  for (unsigned ci = 0; ci < cases; ++ci) {
+    auto name_bytes = file.take(file.integer<uint16_t>());
+    std::string name{name_bytes.begin(), name_bytes.end()};
+    auto script = read_mission_script(blob());
+    auto squad = read_squad(blob());
+    auto flags = flags_from(blob());
+    auto text = read_mission_text(blob());
+    auto prefs = blob();
+    game_options options{};
+    if (prefs.size() != options.size())
+      file.fail("preferences length");
+    std::ranges::copy(prefs, options.begin());
+    auto ticks = file.integer<uint32_t>();
+    auto controls = blob();
+    if (controls.size() != size_t(ticks) * 12)
+      file.fail("control stream length");
+    struct expected_frame {
+      bytes indices, palette;
+    };
+    std::map<uint64_t, expected_frame> frames;
+    auto count = file.integer<uint16_t>();
+    for (unsigned i = 0; i < count; ++i) {
+      auto tick = file.integer<uint32_t>();
+      frames.emplace(tick, expected_frame{blob(), blob()});
+    }
+    run(resources, script, squad, flags, options, text, ticks, controls,
+        [&](uint64_t tick, framebuffer const &frame, palette const &colours) {
+          auto found = frames.find(tick);
+          if (found == frames.end())
+            return;
+          auto const &expected = found->second;
+          auto actual = frame.pixels();
+          if (actual.size() != expected.indices.size())
+            file.fail("frame dimensions");
+          size_t differences{};
+          for (size_t i = 0; i < actual.size(); ++i)
+            differences += actual[i] != expected.indices[i];
+          if (differences)
+            file.fail(std::format("{} tick {}: {} differing pixels", name, tick,
+                                  differences));
+          if (!std::ranges::equal(palette_bytes(colours), expected.palette))
+            file.fail(std::format("{} tick {}: palette differs", name, tick));
+          ++checked;
+          frames.erase(found);
+        });
+    if (!frames.empty())
+      file.fail(name + ": missing captured frame");
+  }
+  file.require_end();
+  std::cout << checked
+            << " complete original cockpit frames and palettes match exactly\n";
+}
+} // namespace
+
+int main(int argc, char **argv) try {
+  if (argc != 3 && argc != 6 && argc != 7)
+    throw std::runtime_error{
+        "expected resources and fixture, or resources, handoff, preferences, "
+        "output directory, ticks [inputs]"};
+  resource_store resources{argv[1]};
+  sdl_context sdl;
+  if (argc == 3) {
+    verify(resources, argv[2]);
+    return 0;
+  }
+  std::filesystem::path handoff{argv[2]}, output{argv[4]};
+  auto script = read_mission_script(read_file(handoff / "script.dat"));
+  auto squad = read_squad(read_file(handoff / "player.mec"));
+  auto flags = flags_from(read_file(handoff / "mission.var"));
+  auto text = read_mission_text(read_file(handoff / "mission.str"));
+  auto controls = argc == 7 ? read_file(argv[6]) : std::vector<uint8_t>{};
+  std::filesystem::create_directories(output);
+  auto result =
+      run(resources, script, squad, flags, load_options(argv[3]), text,
+          std::stoul(argv[5]), controls,
+          [&](uint64_t tick, framebuffer const &frame, palette const &colours) {
+            auto stem = output / std::format("frame-{:05}", tick);
+            std::ofstream indices{stem.string() + ".idx", std::ios::binary};
+            auto pixels = frame.pixels();
+            indices.write(reinterpret_cast<char const *>(pixels.data()),
+                          pixels.size());
+            std::ofstream palette{stem.string() + ".pal", std::ios::binary};
+            for (auto rgb : colours.dac_colours) {
+              for (auto v : rgb)
+                palette.put(char(v));
+              palette.put(0);
+            }
+            if (!indices || !palette)
+              throw std::runtime_error{"cannot write frame capture"};
+          });
+  std::cout << "Captured cockpit frames; status " << result.status << '\n';
+} catch (std::exception const &e) {
+  std::cerr << e.what() << '\n';
+  return 1;
+}

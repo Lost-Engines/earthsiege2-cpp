@@ -64,14 +64,16 @@ class drawing {
     return {camera, inverse_transform(camera).translation};
   }
 
-  auto ramp(uint32_t value) const->std::span<uint16_t const> {
+  auto ramp(uint32_t value, bool raster) const->std::span<uint16_t const> {
+    auto const ramps{raster && !environment.raster_ramps.empty() ? environment.raster_ramps : std::span{environment.colours.shade_ramps}};
+    if(ramps.empty()) throw std::runtime_error{"missing model colour ramps"};
     size_t index{value & 255};
-    if(index >= environment.colours.shade_ramps.size()) index = 0;
-    return environment.colours.shade_ramps.at(index);
+    if(index >= ramps.size()) index = 0;
+    return ramps[index];
   }
 
-  auto ramp_colour(uint32_t value, uint8_t intensity) const->uint8_t {
-    auto const values{ramp(value)};
+  auto ramp_colour(uint32_t value, uint8_t intensity, bool raster = false) const->uint8_t {
+    auto const values{ramp(value, raster)};
     if(values.empty()) throw std::runtime_error{"empty material ramp"};
     return static_cast<uint8_t>(values[(intensity * values.size()) >> 8]);
   }
@@ -151,7 +153,7 @@ class drawing {
     if(gouraud && projected.size() >= 3) {
       for(size_t i{2}; i < projected.size(); ++i) {
         std::array<vec2<int32_t>, 3> points{projected[0].position, projected[i - 1].position, projected[i].position};
-        std::array<uint8_t, 3> colours{ramp_colour(fill, projected[0].shade), ramp_colour(fill, projected[i - 1].shade), ramp_colour(fill, projected[i].shade)};
+        std::array<uint8_t, 3> colours{ramp_colour(fill, projected[0].shade, true), ramp_colour(fill, projected[i - 1].shade, true), ramp_colour(fill, projected[i].shade, true)};
         draw_gouraud_triangle(target, points, colours, view.bounds);
       }
     } else if(fill >> 24 != 20) flat(projected, fill_colour);

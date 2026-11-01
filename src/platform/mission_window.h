@@ -5,9 +5,16 @@
 #include "resources/save_game.h"
 #include "resources/squad.h"
 #include "simulation/preferences.h"
+#include "simulation/device_input.h"
+#include <functional>
 namespace earthsiege2 {
 class audio_output;
 class demo_playback;
+// Diagnostic access to the same device and composed-frame boundaries used live.
+struct mission_probe {
+  std::function<device_input(uint64_t)> input;
+  std::function<void(uint64_t, framebuffer const &, palette const &)> frame;
+};
 struct mission_window_result {
   bool closed{}, ended{};
   int status{-1};
@@ -22,5 +29,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   audio_output *audio = nullptr, game_options options = default_options(),
                   std::filesystem::path const &preferences_file = {},
                   std::span<std::string const> mission_text = {}, bool developer = false,
-                  int music_launch = 0, demo_playback *demo = nullptr) -> mission_window_result;
+                  int music_launch = 0, demo_playback *demo = nullptr, mission_probe const *probe = nullptr)
+    -> mission_window_result;
 } // namespace earthsiege2
