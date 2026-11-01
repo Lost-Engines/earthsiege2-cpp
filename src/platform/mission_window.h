@@ -18,5 +18,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
                   unsigned int frames = 0, std::filesystem::path const &screenshot = {},
                   audio_output *audio = nullptr, game_options options = default_options(),
-                  std::filesystem::path const &preferences_file = {}) -> mission_window_result;
+                  std::filesystem::path const &preferences_file = {},
+                  std::span<std::string const> mission_text = {}) -> mission_window_result;
 } // namespace earthsiege2

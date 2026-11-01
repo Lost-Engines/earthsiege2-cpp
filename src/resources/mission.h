@@ -51,6 +51,7 @@ struct mission_debrief {
 auto read_mission_source(bytes data)->mission_source;
 auto read_mission_script(bytes data)->mission_script;
 auto write_mission_script(mission_script const &script)->std::vector<uint8_t>;
+auto read_mission_text(bytes data)->std::vector<std::string>;
 auto write_mission_text(std::vector<std::string> const &strings)->std::vector<uint8_t>;
 auto compile_mission(mission_source const &source, bytes text, mission_compile_state &state)->mission_compilation;
 auto compile_debrief(mission_source const &source, bytes text, mission_compile_state &state)->std::optional<mission_debrief>;

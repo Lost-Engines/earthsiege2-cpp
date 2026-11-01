@@ -23,7 +23,7 @@ void show_mission_preferences(window &display, resource_store const &resources, 
         closed = true;
         break;
       }
-      if(event.type == SDL_KEYDOWN && !event.key.repeat) {
+      if(event.type == SDL_KEYDOWN) {
         auto key = event.key.keysym.sym;
         if(key == SDLK_TAB || key == SDLK_INSERT || key == SDLK_KP_0) {
           state.focus = (state.focus + 1) % int(state.states.size());
@@ -38,8 +38,7 @@ void show_mission_preferences(window &display, resource_store const &resources, 
           }
         }
       }
-      if(event.type == SDL_MOUSEBUTTONDOWN &&
-         (event.button.button == SDL_BUTTON_LEFT || event.button.button == SDL_BUTTON_RIGHT)) {
+      if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
         auto p = display.pointer_position();
         down = art.hit(p[0], p[1], controls);
         if(down >= 0 && state.states[down] == 2)
@@ -49,8 +48,8 @@ void show_mission_preferences(window &display, resource_store const &resources, 
          (event.button.button == SDL_BUTTON_LEFT || event.button.button == SDL_BUTTON_RIGHT)) {
         auto p = display.pointer_position();
         int up = art.hit(p[0], p[1], controls);
-        if(down >= 0 && up == down) {
-          state.click(down, event.button.button == SDL_BUTTON_RIGHT);
+        if(up >= 0 && (up == down || event.button.button == SDL_BUTTON_RIGHT)) {
+          state.click(up, event.button.button == SDL_BUTTON_RIGHT);
           apply();
         }
         down = -1;
@@ -100,7 +99,8 @@ void show_mission_preferences(window &display, resource_store const &resources, 
     if(closed || prefs.done)
       break;
     background(frame, colours);
-    art.paint(frame, options, prefs, down);
+    auto p = display.pointer_position();
+    art.paint(frame, options, prefs, art.hit(p[0], p[1], false) == down ? down : -1);
     if(prefs.controls_requested) {
       auto frozen = frame;
       auto saved_pointer = display.pointer_position();
@@ -114,7 +114,8 @@ void show_mission_preferences(window &display, resource_store const &resources, 
       while(!closed && !controls.done) {
         events(controls, true, child_down, child_flashes);
         frame = frozen;
-        art.paint(frame, options, controls, child_down);
+        auto p = display.pointer_position();
+        art.paint(frame, options, controls, art.hit(p[0], p[1], true) == child_down ? child_down : -1);
         display.present(frame, colours);
         SDL_Delay(8);
       }

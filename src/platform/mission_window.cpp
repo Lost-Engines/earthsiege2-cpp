@@ -1,6 +1,7 @@
 #include "mission_window.h"
 #include "audio_output.h"
 #include "joystick.h"
+#include "mission_alert.h"
 #include "mission_preferences.h"
 #include "render/cockpit_instruments.h"
 #include "render/cockpit_messages.h"
@@ -20,131 +21,11 @@
 #include <iostream>
 #include <utility>
 namespace earthsiege2 {
-namespace {
-class status_panel {
-  std::vector<bitmap> plates, buttons;
-  font title_face, body_face, button_face, pressed_face;
-  std::vector<std::vector<attributed_string>> strings;
-
-public:
-  explicit status_panel(resource_store const &r)
-      : plates{read_bitmaps(r.read("hba/gnl_alrt.hba"))}, buttons{read_bitmaps(r.read("hba/alert.hba"))},
-        title_face{read_font(r.read("hfn/title.hfn"))}, body_face{read_font(r.read("hfn/green6x8.hfn"))},
-        button_face{read_font(r.read("hfn/active.hfn"))}, pressed_face{read_font(r.read("hfn/pushed.hfn"))},
-        strings{read_string_groups(r.read("str/gnl_alrt.str"))} {}
-  auto show(window &display, framebuffer const &background, palette const &colours, int status, bool &closed,
-            std::function<device_input()> const &poll_input = {}, std::function<void(int)> const &latch = {})
-      -> int {
-    if(status < 0 || status >= 20)
-      return -1;
-    bool small = status < 2;
-    int count = (status == 0 || status == 2 || status == 3 || status == 7 || status == 8 || status == 17 ||
-                 status == 18)
-                    ? 1
-                    : 2;
-    int width = small ? 178 : 444, height = small ? 68 : 218, x = (640 - width) / 2, y = (480 - height) / 2;
-    auto caption = [&](size_t group, size_t index) -> std::string const & {
-      return strings.at(group).at(index).text;
-    };
-    std::vector<std::string> body;
-    if(!small)
-      for(int i = 0; i < 4; ++i) {
-        auto const &line = caption(2, status * 4 + i);
-        if(line.empty())
-          break;
-        body.push_back(line);
-      }
-    std::vector<rectangle> rects;
-    for(int i = 0; i < count; ++i) {
-      int bx = small ? 28 : count == 1 ? 160 : i ? 240 : 82;
-      int by = small ? (count == 1 ? 24 : i ? 42 : 16) : 160;
-      rects.push_back({x + bx, y + by, x + bx + 122, y + by + 18});
-    }
-    auto hit = [&](int px, int py) {
-      for(int i = 0; i < count; ++i)
-        if(rects[i].contains(px, py))
-          return i;
-      return -1;
-    };
-    auto text = [&](framebuffer &frame, font const &face, std::string const &value, int left, int top,
-                    int right) {
-      frame.text(face, value, (left + right - face.text_width(value)) / 2, top + face.baseline);
-    };
-    int focus{}, down = -1, answer = -1;
-    uint64_t close_at{};
-    while(!closed) {
-      SDL_Event event;
-      while(display.poll(event)) {
-        if(event.type == SDL_QUIT) {
-          closed = true;
-          return -1;
-        }
-        if(answer >= 0)
-          continue;
-        if(event.type == SDL_KEYDOWN && !event.key.repeat) {
-          if(event.key.keysym.sym == SDLK_TAB)
-            focus = (focus + 1) % count;
-          if(event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_KP_ENTER)
-            answer = focus;
-          if(event.key.keysym.sym == SDLK_ESCAPE)
-            answer = 0;
-        }
-        if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
-          auto p = display.pointer_position();
-          down = hit(p[0], p[1]);
-          if(down >= 0)
-            focus = down;
-        }
-        if(event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_LEFT) {
-          auto p = display.pointer_position();
-          if(down >= 0 && down == hit(p[0], p[1]))
-            answer = down;
-          down = -1;
-        }
-      }
-      if(poll_input && answer < 0) {
-        auto device = poll_input();
-        if(device.trigger) {
-          answer = focus;
-          latch(0);
-        } else if(device.buttons[1]) {
-          focus = (focus + 1) % count;
-          latch(1);
-        }
-      }
-      auto frame = background;
-      frame.clip({0, 0, 639, 479});
-      frame.image(plates.at(small ? 1 : 0), x, y);
-      text(frame, title_face, caption(0, status), x, y, x + width);
-      int row = body.size() == 1 ? 1 : 0;
-      for(auto const &line : body) {
-        text(frame, body_face, line, x + 100, y + 60 + 20 * row, x + 344);
-        ++row;
-      }
-      for(int i = 0; i < count; ++i) {
-        auto r = rects[i];
-        bool pressed = answer == i || down == i;
-        frame.image(buttons.at(pressed ? 1 : 0), r.left, r.top);
-        text(frame, pressed ? pressed_face : button_face, caption(1, status * 2 + i), r.left, r.top, r.right);
-      }
-      display.present(frame, colours);
-      if(answer >= 0) {
-        if(!close_at)
-          close_at = SDL_GetTicks64() + 96;
-        if(SDL_GetTicks64() >= close_at)
-          return answer;
-      }
-      SDL_Delay(8);
-    }
-    return -1;
-  }
-};
-} // namespace
 auto play_mission(window &display, resource_store const &resources, mission_script const &script,
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
                   unsigned int frames, std::filesystem::path const &screenshot, audio_output *audio,
-                  game_options options, std::filesystem::path const &preferences_file)
-    -> mission_window_result {
+                  game_options options, std::filesystem::path const &preferences_file,
+                  std::span<std::string const> mission_text) -> mission_window_result {
   scene_loader loader{resources};
   auto scene = loader.load(script, squad);
   scene_renderer renderer{resources, scene};
@@ -261,7 +142,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   bool power_announced = razor;
   int mfd_pressed = -1;
   gunsight_renderer gunsight{resources};
-  status_panel panel{resources};
+  alert_art panel{resources};
   framebuffer frame, mfd_saved;
   int mfd_saved_mode = -1;
   palette colours = renderer.colours();
@@ -471,8 +352,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return -1;
     draw();
     live_input.enter_modal();
-    int answer = panel.show(
-        display, frame, colours, status, result.closed, [&] { return read_input(false, false); },
+    auto text = status < 0    ? std::optional{mission_objective_lines(script, mission_text)}
+                : status == 5 ? outstanding_objective_lines(script, mission_text, world.rules().outstanding())
+                              : std::nullopt;
+    int answer = show_mission_alert(
+        display, panel, frame, colours, status, result.closed, text, [&] { return read_input(false, false); },
         [&](int i) { live_input.latch(i); });
     previous = SDL_GetTicks64();
     accumulator = 0;
@@ -748,6 +632,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
            key == SDLK_SEMICOLON || key == SDLK_d || key == SDLK_l || key == SDLK_BACKQUOTE ||
            (alt && key != SDLK_w))
           continue;
+      }
+      if(key == SDLK_F11 && !alt && !ctrl) {
+        modal(-1);
+        continue;
       }
       if(key >= SDLK_F1 && key <= SDLK_F6 && !alt && !ctrl) {
         mfd.set_mode(key - SDLK_F1);

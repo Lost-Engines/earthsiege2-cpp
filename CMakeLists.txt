@@ -6,6 +6,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/simulation/preferences.cpp
+  src/render/alert_panel.cpp
+  src/simulation/alert_panel.cpp
   src/render/preferences_panel.cpp
   src/render/damage_detail.cpp
   src/render/heads_down_display.cpp
@@ -153,7 +155,7 @@ add_library(earthsiege2_core
 )
 target_include_directories(earthsiege2_core PUBLIC src)
 target_compile_options(earthsiege2_core PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic>)
-add_executable(earthsiege2 src/main.cpp src/platform/window.cpp src/platform/mission_preview.cpp src/platform/mission_window.cpp src/platform/mission_preferences.cpp src/platform/joystick.cpp)
+add_executable(earthsiege2 src/main.cpp src/platform/window.cpp src/platform/mission_preview.cpp src/platform/mission_window.cpp src/platform/mission_alert.cpp src/platform/mission_preferences.cpp src/platform/joystick.cpp)
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game" ES2_DEFAULT_MANUAL="${CMAKE_CURRENT_SOURCE_DIR}/assets/manual/index.html")
 find_package(PkgConfig REQUIRED)
@@ -180,6 +182,9 @@ if(BUILD_TESTING)
   add_executable(joystick_input_test tests/joystick_input_test.cpp)
   target_link_libraries(joystick_input_test PRIVATE earthsiege2_core)
   add_test(NAME joystick_input COMMAND joystick_input_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/joystick.bin")
+  add_executable(alert_panel_test tests/alert_panel_test.cpp)
+  target_link_libraries(alert_panel_test PRIVATE earthsiege2_core)
+  add_test(NAME alert_panel COMMAND alert_panel_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/alerts.bin")
   add_executable(preferences_test tests/preferences_test.cpp)
   target_link_libraries(preferences_test PRIVATE earthsiege2_core)
   add_test(NAME original_preferences COMMAND preferences_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/preferences.bin")

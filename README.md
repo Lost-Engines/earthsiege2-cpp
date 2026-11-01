@@ -105,6 +105,10 @@ Space held to zoom; Enter or Tab alternates camera and HERC control. N visits
 squadmates, and V or Escape returns inside. Each HERC retains its own camera.
 Ctrl+F from outside opens the free camera.
 
+F11 shows the mission objectives. Q reports mission status and the first
+unfinished objective. P pauses; Ctrl+Q opens the exit confirmation. Return
+activates the focused button, Tab or Insert moves focus, and Escape cancels.
+
 F12 or Alt+P opens in-mission preferences. Music, effects, message modes, terrain
 range/textures and HERC/structure/effect detail apply immediately. The mission
 pauses while the preview orbits the player; CONTROLS freezes that background.

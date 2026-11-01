@@ -2,6 +2,7 @@
 #include <bit>
 #include <stdexcept>
 #include "resources/binary_writer.h"
+#include "resources/strings.h"
 
 namespace earthsiege2 {
 namespace {
@@ -75,6 +76,14 @@ auto write_mission_script(mission_script const &script)->std::vector<uint8_t> {
   }
   file.append(script.trailing_data);
   return file.take();
+}
+
+auto read_mission_text(bytes data)->std::vector<std::string> {
+  auto groups=read_string_groups(data);
+  if(groups.size()!=1) throw std::runtime_error{"compiled mission text requires one group"};
+  std::vector<std::string> result;
+  for(auto &line:groups[0]) result.push_back(std::move(line.text));
+  return result;
 }
 
 auto write_mission_text(std::vector<std::string> const &strings)->std::vector<uint8_t> {

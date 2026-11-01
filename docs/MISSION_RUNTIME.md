@@ -46,7 +46,7 @@ Complete-world comparisons still require the remaining systems listed below.
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
-- Remaining modal-panel lifecycle and composed original UI frames.
+- Composed original UI frames, including transitions between cockpit views.
 - Remaining developer camera commands.
 - Remaining cockpit/HUD instruments, sounds and recorded demo playback. The SDL
   loop now drives the live mission; the static camera is available with `--preview`.
@@ -767,3 +767,42 @@ that changes and saves a button binding. Those tests exclude physical devices
 so a connected controller cannot change their results. Recipient actions are
 covered by their simulation tests and live integration checks; these fixtures
 do not establish a complete original mission trace.
+
+
+## Pause, status and objectives panels
+
+F11 now opens the original objectives panel, using the compiled mission's block
+13 text. Q uses the current objective evaluation, including the first unfinished
+mandatory objective's three authored lines. The fourth line is empty in the
+original loader. The shell supplies its compiled text directly; a standalone
+`--script` launch reads `mission.str` beside the script when present.
+
+Pause and exit retain their smaller plate. The layouts preserve the original
+mismatch between declared sizes and bitmap extents, the five-pixel offset in
+the objectives body, transparent corners, and measured title placement. Status
+bodies stop at their first empty line and place a single line on row one;
+objectives skip empty lines and show at most seven. A space is still a line.
+
+The panels freeze mission time, focus the first button by moving the pointer,
+and restore its old position on exit. Tab, Shift+Tab and Insert advance focus.
+Return or the trigger activates it; Escape always activates button zero.
+F11 again does nothing while objectives are open. Keyboard repeat follows the
+original event path. A keyboard/controller close paints its pressed button on
+the extra modal pass, replacing the earlier arbitrary 96 ms hold. Left-button
+presses cancel when dragged off the button. A right-button release selects the
+button beneath the pointer, independently of where it was pressed. Preferences
+and controls use those same mouse rules.
+
+`alert_panel_test` matches 80 complete indexed panel images and 1,840 constructor,
+input and close-state observations from v1.0 DBSIM. The original constructors,
+key handler, focus calculation, button receivers, flash servicing and painters
+execute in the harness. Resource reads, allocation, pointer warps, glyph/bitmap
+writes and the clock are supplied boundaries. The corpus includes all twenty
+status rows, unused canned rows, objective gaps, one-line bodies and held-button
+images. See `analysis/cockpits/cpp-alerts.json` and `tools/export_cpp_alerts.py`.
+
+Twenty live SDL checks exercise the panels, frozen background, pointer returns,
+Tab/Insert navigation and exit cancellation. The F11 and Q text pixels in the
+live mission match the original painters using that mission's actual text.
+Captures are in `analysis/cpp/live-alerts`. This establishes these overlays;
+a comparison of the entire moving cockpit remains separate work.

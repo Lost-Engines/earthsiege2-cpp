@@ -62,6 +62,7 @@ int main(int argc, char **argv) {
       auto const script{earthsiege2::write_mission_script(compiled.script)};
       identical(script, expected_script, key + " script");
       identical(earthsiege2::write_mission_text(compiled.text), expected_text, key + " text");
+      if(earthsiege2::read_mission_text(expected_text)!=compiled.text) throw std::runtime_error{key+" compiled mission text reader differs"};
       identical(earthsiege2::write_mission_script(earthsiege2::read_mission_script(script)), script, key + " round trip");
       auto const &rng{state.random.snapshot()};
       if(rng.words != rng_after.words || rng.first != rng_after.first || rng.second != rng_after.second) throw std::runtime_error{key + " random state differs"};
