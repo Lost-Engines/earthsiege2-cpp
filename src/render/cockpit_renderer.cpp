@@ -106,6 +106,8 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
   };
   frame.image(throttle[1], track.left, top(v.throttle));
   frame.image(throttle.at(0), track.left + layout_.words[1072 / 4] * 2, top(0));
+  if(v.hud_dark)
+    return colours;
   auto tape = layout_.rect(1104);
   auto slice = heading_position(v.heading, tape.right - tape.left, tape.left);
   frame.clip({tape.left, 0, tape.right, 479});

@@ -33,7 +33,8 @@ class squad_communications : private radio_hooks {
   training_text instruction;
   std::string headquarters;
   std::array<uint8_t, 27> colours;
-  random_state random;
+  random_state owned_random;
+  random_state &random;
   uint32_t now_{};
   radio_picture picture;
   std::string caption;
@@ -64,7 +65,8 @@ public:
   std::function<void(int)> tone;
   std::function<bool()> hiss_playing;
   squad_communications(resource_store const &resources, mission_scene const &scene,
-                       std::span<squad_member const> squad, size_t player, int training_mission = 0);
+                       std::span<squad_member const> squad, size_t player, int training_mission = 0,
+                       random_state *presentation = nullptr);
   squad_communications(squad_communications const &) = delete;
   auto operator=(squad_communications const &) -> squad_communications & = delete;
   auto actor(int slot) const -> int {

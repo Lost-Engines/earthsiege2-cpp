@@ -431,5 +431,18 @@ constructors and tint loops supply these results; allocation, glyph writes and
 bitmap blits are explicit harness boundaries. Another 8,192 pan/zoom updates,
 360 view-command gates and 2,048 marker paint plans match original instructions.
 Real-resource tests cover all nine cockpit layouts and squad-command delivery.
-These checks do not yet establish an entire moving cockpit frame, its startup
-and dropout scheduling, or a full battle's presentation RNG history.
+These checks do not yet establish an entire moving cockpit frame or a full
+battle's presentation RNG history.
+
+
+Cockpit startup and sensor damage now use the original staged arming, charge
+ramps, scanner animation and dropout sequences. Their native fixtures cover
+47,104 observations, with 2,048 additional coupled states agreeing across both
+retail builds. The Razor starts with its instruments ready. Mission-clock
+timing keeps automated runs repeatable; complete moving cockpit comparisons
+remain separate. Radio and display faults share the presentation RNG without
+changing simulation rolls.
+
+The sprite sequencer rejects an index equal to its sequence count. The original
+accepts it and reads beyond its array. Valid sequence timing and the shipped
+MFD wipe-selection quirk are preserved.

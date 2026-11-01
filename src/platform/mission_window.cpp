@@ -7,6 +7,7 @@
 #include "render/heads_down_display.h"
 #include "render/mfd_display.h"
 #include "render/mission_visuals.h"
+#include "render/panel_lifecycle.h"
 #include "render/squad_communications.h"
 #include "resources/strings.h"
 #include "simulation/device_input.h"
@@ -172,7 +173,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   cockpit_instruments instruments{resources};
   mfd_display mfd{resources, script, scene, squad, player};
   cockpit_messages messages{resources};
-  squad_communications radio{resources, scene, squad, player, script.header[4]};
+  random_state presentation_random;
+  squad_communications radio{resources, scene, squad, player, script.header[4], &presentation_random};
+  cockpit_panels panels{razor};
   heads_down_display hdd{resources, script, scene, world, radio, cockpit.layout()};
   int cockpit_view = 0, view_command = -1, view_cooldown = 0, view_destination = -1;
   auto queue_view = [&](int command) {
@@ -217,7 +220,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   int mfd_pressed = -1;
   gunsight_renderer gunsight{resources};
   status_panel panel{resources};
-  framebuffer frame;
+  framebuffer frame, mfd_saved;
+  int mfd_saved_mode = -1;
   palette colours = renderer.colours();
   mission_window_result result;
   scene_view view;
@@ -251,11 +255,28 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return h.health.shields.original > 0 ? charge * 1024 / h.health.shields.original : 0;
     };
     auto const &self = world.combat().unit(player);
-    colours =
-        cockpit.draw(frame, renderer.colours(),
-                     {int(h.power.pool) * 1024 / 10000, shield(h.health.shields.front),
-                      shield(h.health.shields.rear), throttle, self.heading, world.pilot().turret().twist},
-                     active_view);
+    std::array<weapon_panel_input, 10> row_values;
+    for(size_t i = 0; i < h.weapons.size(); ++i) {
+      auto const &w = h.weapons[i];
+      auto row = h.mounts[i].chain;
+      if(!w.id || w.id == 27 || row >= row_values.size())
+        continue;
+      row_values[row] = {w.id == 31                ? 1
+                         : ammunition_weapon(w.id) ? 2
+                         : equipment_pod(w.id)     ? 3
+                                                   : 0,
+                         w.id == 31 ? int(w.charge) : int(w.charge) * 1024 / 1200};
+    }
+    auto coarse = 1 + (uint32_t(world.elapsed()) >> 5);
+    int sensor = diagram_condition(h.health.components.internal_percent(h.table, 2));
+    panels.update(coarse, active_view, view_destination >= 0, mfd.mode(), sensor, row_values,
+                  {shield(h.health.shields.front), shield(h.health.shields.rear)}, uint16_t(self.heading),
+                  presentation_random);
+    hdd.sensor_state(panels.hdd_dark);
+    colours = cockpit.draw(frame, renderer.colours(),
+                           {int(h.power.pool) * 1024 / 10000, panels.shields[0], panels.shields[1], throttle,
+                            int16_t(panels.heading), world.pilot().turret().twist, panels.hud_dark},
+                           active_view);
     if(active_view == 1) {
       hdd.draw(frame, uint32_t(world.elapsed()) >> 5,
                gunsight.marker.present ? std::optional{gunsight.marker.position} : std::nullopt);
@@ -265,9 +286,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return;
     update_scanner(instruments.scanner, self, world.combat().ordered_units());
     int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
-    instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor);
-    mfd.synchronize(h.power.selected >= 0 &&
-                    ammunition_kind(h.weapons.at(h.power.selected), world.combat().catalog.projectiles) == 3);
+    instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor, panels.rows);
+    if(panels.mfd_ready)
+      mfd.synchronize(h.power.selected >= 0 && ammunition_kind(h.weapons.at(h.power.selected),
+                                                               world.combat().catalog.projectiles) == 3);
     auto &ordnance = world.ordnance();
     mfd.missile.tracked = ordnance.missile().has_value();
     mfd.missile.live = ordnance.missile_live();
@@ -283,12 +305,28 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       mfd.missile.position = round.position;
       mfd.missile.angles = round.angles;
     }
-    if(radio.transmission().image && !mfd.holds_missile()) {
+    auto mfd_area = cockpit.layout().rect(952);
+    auto copy_panel = [&](framebuffer const &source, framebuffer &dest) {
+      for(int y = mfd_area.top; y <= mfd_area.bottom; ++y)
+        for(int x = mfd_area.left; x <= mfd_area.right; ++x)
+          dest.pixel(x, y, source.pixels()[size_t(y) * 640 + x]);
+    };
+    if(panels.mfd_blocked) {
+      if(mfd_saved_mode == mfd.mode())
+        copy_panel(mfd_saved, frame);
+      else if(mfd.mode() == 3)
+        instruments.draw_scanner(frame, cockpit.layout(), 0, mfd_pressed, 0);
+      else
+        instruments.draw_mfd_chrome(frame, cockpit.layout(), mfd.mode(), mfd_pressed);
+      instruments.draw_mfd_interruption(frame, cockpit.layout(), panels.scanner_frame, panels.mfd_wipe);
+    } else if(radio.transmission().image && !mfd.holds_missile()) {
       instruments.draw_mfd_chrome(frame, cockpit.layout(), mfd.mode(), mfd_pressed);
       radio.draw_transmission(frame, cockpit.layout());
     } else
       mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
                uint32_t(world.elapsed()) >> 5, mfd_pressed);
+    copy_panel(frame, mfd_saved);
+    mfd_saved_mode = mfd.mode();
     ordnance.missile_strike = mfd.missile.strike;
     if(!mfd.missile.tracked)
       ordnance.release_camera();
@@ -305,7 +343,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       target.view_point = transform_point(point, inverse_transform(world.camera()));
       target.radius = world.combat().model(self.target).root->header.radius;
     }
-    cockpit.target(frame, target);
+    if(!panels.hud_dark)
+      cockpit.target(frame, target);
     auto const &actor = scene.actors[player];
     int speed;
     if(razor) {
@@ -320,9 +359,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     auto cursor = world.rules().group(actor.group).cursor;
     if(gunsight.marker.tick(actor.position))
       world.computer_message(0x1d);
-    gunsight.draw(frame, cockpit.layout(),
-                  {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
-                   cursor, h.auto_track, uint32_t(world.elapsed()) >> 5});
+    if(!panels.hud_dark)
+      gunsight.draw(frame, cockpit.layout(),
+                    {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
+                     cursor, h.auto_track, uint32_t(world.elapsed()) >> 5});
     messages.draw(frame, cockpit.layout(), uint32_t(world.elapsed()) >> 5);
     radio.draw_caption(frame, cockpit.layout());
   };
@@ -478,7 +518,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       if(!alt && !ctrl) {
         if(key == SDLK_F7 || key == SDLK_F8) {
-          hdd.set_page(key - SDLK_F7);
+          hdd.activate(key - SDLK_F7);
           queue_view(0);
           continue;
         }
@@ -725,8 +765,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       if(!power_announced && coarse > 200) {
         auto readouts = h.health.components.readouts(h.table);
-        bool damaged =
-            std::any_of(readouts.begin() + 20, readouts.begin() + 30, [](int value) { return value != 0; });
+        bool damaged = std::any_of(readouts.begin() + 20, readouts.begin() + 30,
+                                   [](int value) { return diagram_condition(value) != 0; });
         messages.post(damaged ? 34 : 33, coarse);
         power_announced = true;
       }

@@ -57,6 +57,30 @@ int main(int argc, char **argv) try {
       capture("weapons");
       if(scheme)
         continue;
+      auto scale = hdd.view_state().scale;
+      hdd.set_page(0);
+      hdd.sensor_state(true);
+      hdd.activate(7);
+      if(hdd.view_state().scale != scale)
+        throw std::runtime_error{"dark HDD accepted zoom"};
+      capture("sensor-dark-map");
+      hdd.activate(1);
+      if(hdd.page() != 1)
+        throw std::runtime_error{"dark HDD rejected page switch"};
+      capture("sensor-dark-damage");
+      hdd.set_page(0);
+      hdd.sensor_state(false);
+      hdd.sensor_state(false);
+      if(hdd.view_state().scale != scale)
+        throw std::runtime_error{"page press failed to replace held zoom"};
+      hdd.sensor_state(true);
+      hdd.activate(7);
+      hdd.sensor_state(false);
+      if(hdd.view_state().scale != scale)
+        throw std::runtime_error{"HDD press ran on wake frame"};
+      hdd.sensor_state(false);
+      if(hdd.view_state().scale >= scale)
+        throw std::runtime_error{"HDD did not resume queued zoom"};
       hdd.set_page(0);
       hdd.activate(10);
       if(hdd.pilot() != 0)

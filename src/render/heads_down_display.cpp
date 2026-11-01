@@ -5,6 +5,7 @@
 #include "render/ui_primitives.h"
 #include "simulation/fixed_math.h"
 #include <algorithm>
+#include <utility>
 namespace earthsiege2 {
 namespace {
 void border(framebuffer &f, rectangle r, uint8_t c) {
@@ -146,13 +147,26 @@ void heads_down_display::select_subject(int step) {
     subject_ = (subject_ + step + 5) % 5;
   } while(subject_ != 0 && subject_ != 4 && subjects[subject_] < 0);
 }
+void heads_down_display::sensor_state(bool value) {
+  if(!dark && pending_button >= 0) {
+    int button = std::exchange(pending_button, -1);
+    activate(button);
+  }
+  dark = value;
+}
 void heads_down_display::activate(int widget) {
   if(widget < 0 || widget >= 15)
     return;
   if(widget < 2) {
+    pending_button = -1;
     set_page(widget);
     return;
   }
+  if(dark) {
+    pending_button = widget;
+    return;
+  }
+  pending_button = -1;
   if(widget >= 10 && widget <= 12) {
     int slot = widget - 10;
     set_page(0);
@@ -395,55 +409,58 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
   }
   frame.fill(screen, logical[19]);
   frame.clip(map_area);
-  draw_navigation_map(frame, terrain_map, map.bounds, map.centre, map.scale, 0,
-                      {map_area.left + map.half[0], map_area.top + map.half[1]});
-  auto origin = map.project({0, 0}, {map_area.left, map_area.top}),
-       end = map.project({3200000, 3200000}, {map_area.left, map_area.top});
-  int dx = (end[0] - origin[0]) / 16, dy = (origin[1] - end[1]) / 16;
-  if(dx > 0) {
-    int x = origin[0] + (map_area.left - origin[0]) / dx * dx;
-    while(x < map_area.left)
-      x += dx;
-    for(; x <= map_area.right; x += dx)
-      frame.fill({x, map_area.top, x, map_area.bottom}, logical[11]);
-  }
-  if(dy > 0) {
-    int y = origin[1] + (map_area.top - origin[1]) / dy * dy;
-    while(y < map_area.top)
-      y += dy;
-    for(; y <= map_area.bottom; y += dy)
-      frame.fill({map_area.left, y, map_area.right, y}, logical[11]);
-  }
-  auto a = map.project({map.bounds.left, map.bounds.bottom}, {map_area.left, map_area.top});
-  auto b = map.project({map.bounds.right, map.bounds.top}, {map_area.left, map_area.top});
-  border(frame, {a[0], a[1], b[0], b[1]}, logical[9]);
-  for(size_t i = 0; i < route.size(); ++i) {
-    auto p = map.project(xy(route[i]), {map_area.left, map_area.top});
-    frame.image(icons.at(78 + i), p[0] - 9, p[1] - 9, true);
-  }
-  int held = selected_pilot >= 0 ? subjects[selected_pilot + 1] : int(player);
-  auto selected_box = [&](marker const &m) {
-    if(m.actor == chosen_unit && m.placed)
-      border(frame,
-             {m.last[0] - m.half - 2, m.last[1] - m.half - 2, m.last[0] + m.half + 1, m.last[1] + m.half + 1},
-             logical[16]);
-  };
-  marker *last = nullptr;
-  for(auto &m : markers) {
-    if(m.actor == held)
-      last = &m;
-    else {
-      draw_marker(frame, m, false);
-      selected_box(m);
+  if(!dark) {
+    draw_navigation_map(frame, terrain_map, map.bounds, map.centre, map.scale, 0,
+                        {map_area.left + map.half[0], map_area.top + map.half[1]});
+    auto origin = map.project({0, 0}, {map_area.left, map_area.top}),
+         end = map.project({3200000, 3200000}, {map_area.left, map_area.top});
+    int dx = (end[0] - origin[0]) / 16, dy = (origin[1] - end[1]) / 16;
+    if(dx > 0) {
+      int x = origin[0] + (map_area.left - origin[0]) / dx * dx;
+      while(x < map_area.left)
+        x += dx;
+      for(; x <= map_area.right; x += dx)
+        frame.fill({x, map_area.top, x, map_area.bottom}, logical[11]);
     }
-  }
-  if(nav) {
-    auto p = map.project(xy(*nav), {map_area.left, map_area.top});
-    frame.image(icons.at(87), p[0] - 4, p[1] - 4, true);
-  }
-  if(last) {
-    draw_marker(frame, *last, true);
-    selected_box(*last);
+    if(dy > 0) {
+      int y = origin[1] + (map_area.top - origin[1]) / dy * dy;
+      while(y < map_area.top)
+        y += dy;
+      for(; y <= map_area.bottom; y += dy)
+        frame.fill({map_area.left, y, map_area.right, y}, logical[11]);
+    }
+    auto a = map.project({map.bounds.left, map.bounds.bottom}, {map_area.left, map_area.top});
+    auto b = map.project({map.bounds.right, map.bounds.top}, {map_area.left, map_area.top});
+    border(frame, {a[0], a[1], b[0], b[1]}, logical[9]);
+    for(size_t i = 0; i < route.size(); ++i) {
+      auto p = map.project(xy(route[i]), {map_area.left, map_area.top});
+      frame.image(icons.at(78 + i), p[0] - 9, p[1] - 9, true);
+    }
+    int held = selected_pilot >= 0 ? subjects[selected_pilot + 1] : int(player);
+    auto selected_box = [&](marker const &m) {
+      if(m.actor == chosen_unit && m.placed)
+        border(
+            frame,
+            {m.last[0] - m.half - 2, m.last[1] - m.half - 2, m.last[0] + m.half + 1, m.last[1] + m.half + 1},
+            logical[16]);
+    };
+    marker *last = nullptr;
+    for(auto &m : markers) {
+      if(m.actor == held)
+        last = &m;
+      else {
+        draw_marker(frame, m, false);
+        selected_box(m);
+      }
+    }
+    if(nav) {
+      auto p = map.project(xy(*nav), {map_area.left, map_area.top});
+      frame.image(icons.at(87), p[0] - 4, p[1] - 4, true);
+    }
+    if(last) {
+      draw_marker(frame, *last, true);
+      selected_box(*last);
+    }
   }
   frame.clip({0, 0, 639, 479});
   int pitch = (column.bottom - column.top) / 9;
@@ -456,15 +473,15 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
   for(int row = 0; row < 8; ++row) {
     rectangle r{column.left + 5, column.top + (row + 1) * pitch, column.right,
                 column.top + (row + 1) * pitch + 14};
-    bool selected = selected_order == row + 10;
+    bool selected = !dark && selected_order == row + 10;
     if(selected) {
       frame.image(plates.at(selected_pilot < 0 ? 4 : pressed == 13 ? 3 : 2), r.left, r.top, true);
       frame.fill({column.left, r.top + 3, column.left + 1, r.bottom - 3}, logical[15]);
     }
-    int font = selected ? 3 : selected_pilot >= 0 ? 1 : 0;
+    int font = selected ? 3 : !dark && selected_pilot >= 0 ? 1 : 0;
     auto const &entry = strings[0][row + 10];
     cockpit_label(frame, faces[font], entry.text, r, 1);
-    if(!selected && selected_pilot >= 0 && !entry.attributes.empty()) {
+    if(!dark && !selected && selected_pilot >= 0 && !entry.attributes.empty()) {
       size_t hot = entry.attributes[0];
       if(hot < entry.text.size()) {
         r.left += faces[font].text_width(std::string_view(entry.text).substr(0, hot));
@@ -474,6 +491,10 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
   }
 }
 void heads_down_display::damage_page(framebuffer &frame) {
+  if(dark) {
+    frame.fill(screen, logical[3]);
+    return;
+  }
   int id = subjects[subject_];
   damage_detail_subject subject;
   if(id >= 0) {

@@ -45,9 +45,10 @@ auto pilot_caption_plan(std::string_view caption, int slot, rectangle r, font co
 }
 squad_communications::squad_communications(resource_store const &r, mission_scene const &scene,
                                            std::span<squad_member const> squad, size_t player,
-                                           int training_mission)
+                                           int training_mission, random_state *presentation)
     : resources{r}, red{read_font(r.read("hfn/cpred.hfn"))}, dark{read_font(r.read("hfn/dark.hfn"))},
-      white{read_font(r.read("hfn/white.hfn"))}, training{training_mission} {
+      white{read_font(r.read("hfn/white.hfn"))}, training{training_mission},
+      random{presentation ? *presentation : owned_random} {
   auto names = flatten(r, "str/pilots.str");
   binary_reader data{r.read("dat/colors.dat")};
   for(auto &c : colours)

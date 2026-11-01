@@ -163,8 +163,8 @@ shield palette entries follow actual charge divided by the base shield capacity.
 The energy meter receives the reactor pool as a Q10 fraction of 10,000. The
 original compass, throttle sprites and torso rotation indicator are drawn at
 their device-pixel positions. The weapon console, scanner and F1/F5 status pages
-are connected as described below, together with all six MFD modes. Startup animations and
-damage dropouts remain to be connected.
+are connected as described below, together with all six MFD modes. Startup and
+sensor damage use the lifecycle implementation described at the end of this document.
 
 `cockpit_test` compares 324 complete LED framebuffer CRCs, 234 throttle positions,
 2,049 shield palettes and 2,048 compass positions with v1.1 original instructions.
@@ -347,8 +347,8 @@ updates. Original projection and arrow rotation execute in the target captures;
 the world-to-camera result, UI contexts and final raster endpoints are explicit
 boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
 SDL check still passes movement, turret/fire, console controls and pause/exit,
-and its composed cockpit capture was inspected. Whole original cockpit frames,
-startup/dropouts and the remaining camera controls are still separate work.
+and its composed cockpit capture was inspected. Whole original cockpit frames
+and the remaining camera controls still need further comparison.
 
 
 ## MFD status and target pages
@@ -382,8 +382,8 @@ v1.1 painter executes; object records, damage-query virtuals and final draw/labe
 sinks are explicit boundaries. These are not whole original cockpit captures.
 `mfd_live_test` draws the target pages from four compiled missions, exercising
 37 distinct resource bindings and a four-member player squad. The SDL check covers F1, F5 and SELECT hold/cancel.
-Component selection/highlighting through the targeting pod, the other MFD/HDD
-pages and startup/dropout sequencing remain to be connected.
+Component selection/highlighting through the targeting pod remains to be
+connected. Other MFD/HDD pages and startup/dropout sequencing are described below.
 
 ## Navigation map
 
@@ -582,6 +582,41 @@ Regeneration tools are `export_cpp_hdd_state.py`, `export_cpp_hdd_paint.py` and
 `export_cpp_hdd_markers.py` in the analysis repository. The three repairs to empty
 weapon names and hidden click regions are recorded in the top-level README.
 
-Startup/dropout composition, targeting-pod component selection, preferences,
-external views and complete original cockpit frames remain to be connected or
+Targeting-pod component selection, preferences, external views and complete
+original cockpit frames remain to be connected or
 compared. A complete battle comparison remains a separate integration check.
+
+
+## Cockpit power-up and damaged sensors
+
+Walking HERCs now start with empty weapon rows, dark shield rings and the
+original growing scanner dish. Rows arm at strict 20-tick intervals, energy
+and Turbo bars ramp, shields fill one unit per coarse tick, and the compass
+winds from north. The Razor bypasses this sequence. The original compass
+branch can finish immediately for headings past half a turn; that behaviour
+is retained. Startup completion reports damaged systems only below the
+original 90-percent condition threshold.
+
+Sensor-array damage independently interrupts weapon rows, HUD, MFD and HDD.
+The original sprite sequences run through their final frame before returning
+to idle. Weapon rows wipe off and back on; the MFD retains its shipped
+sequence-selection quirk, using the same wipe in both directions. HDD pages
+remain selectable while dark, other buttons retain one pending press, and
+a later press replaces it. The HUD and HDD keep servicing their timers when
+offscreen; weapon rows and the MFD use their original visibility gates.
+
+`tools/export_cpp_panel_lifecycle.py` captures 2,048 power ramps, 4,096 compass
+inputs, 2,048 arming observations, 32,768 coupled dropout/animation states and
+6,144 scanner steps. The C++ comparison also checks the complete presentation
+random state after each history. Another 2,048 coupled states agree between
+both retail executables. Clock, sprite output, dependent-damage reads and
+message delivery are explicit native harness boundaries. Compass tests enter
+the isolated wind-up block with supplied heading and widget state.
+
+The live integration uses the mission's deterministic clock for these coarse
+timers. Radio and display faults now share a presentation random stream,
+separate from simulation decisions. Connecting every other presentation draw,
+including sound variation and cockpit shake, remains necessary before a full
+battle's presentation history can be compared. The original accepts a sprite
+sequence index equal to its count and reads outside its array; the C++ helper
+rejects that invalid index. No shipped valid sequence is removed.

@@ -40,7 +40,8 @@ class heads_down_display {
   bitmap terrain_map;
   heads_down_map_state map;
   int page_{}, category_{}, subject_{}, selected_pilot{-1}, selected_order{-1}, chosen_unit{-1};
-  int pressed{-1};
+  int pressed{-1}, pending_button{-1};
+  bool dark{};
   bool ready{}, blink{};
   uint32_t next_blink{};
   auto text(int group, int entry = 0) const -> std::string const &;
@@ -76,6 +77,7 @@ public:
   auto view_state() const -> heads_down_map_state const & {
     return map;
   }
+  void sensor_state(bool value);
   void set_page(int page);
   void activate(int widget);
   auto hit(vec2<int32_t> point) const -> int;

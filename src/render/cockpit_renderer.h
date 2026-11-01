@@ -14,6 +14,7 @@ auto heading_position(int16_t heading, int width, int left) -> heading_slice;
 struct cockpit_values {
   int energy{}, front{}, rear{}, throttle{};
   int16_t heading{}, twist{};
+  bool hud_dark{};
 };
 class cockpit_renderer {
   cockpit_layout layout_;

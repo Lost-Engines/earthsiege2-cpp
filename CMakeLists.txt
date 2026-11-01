@@ -7,6 +7,7 @@ find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/render/damage_detail.cpp
   src/render/heads_down_display.cpp
+  src/render/panel_lifecycle.cpp
   src/render/heads_down_state.cpp
   src/resources/cockpit.cpp
   src/render/cockpit_messages.cpp
@@ -159,6 +160,10 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(panel_lifecycle_test tests/panel_lifecycle_test.cpp)
+  target_link_libraries(panel_lifecycle_test PRIVATE earthsiege2_core)
+  add_test(NAME panel_lifecycle COMMAND panel_lifecycle_test ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/panel-lifecycle.bin)
+
   add_executable(heads_down_markers_test tests/heads_down_markers_test.cpp)
   target_link_libraries(heads_down_markers_test PRIVATE earthsiege2_core)
   add_test(NAME heads_down_markers COMMAND heads_down_markers_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/hdd-markers.bin")

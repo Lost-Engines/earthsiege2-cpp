@@ -48,7 +48,8 @@ void cockpit_label(framebuffer &frame, font const &face, std::string_view text, 
 }
 cockpit_instruments::cockpit_instruments(resource_store const &r)
     : weapons{read_bitmaps(r.read("hba/pweapons.hba"))}, underlay{read_bitmaps(r.read("hba/wpn_dmg.hba"))},
-      mfd{read_bitmaps(r.read("hba/mfd.hba"))}, white{read_font(r.read("hfn/white.hfn"))},
+      mfd{read_bitmaps(r.read("hba/mfd.hba"))}, radar{read_bitmaps(r.read("hba/radar.hba"))},
+      mfd_damage{read_bitmaps(r.read("hba/mfd_dmg.hba"))}, white{read_font(r.read("hfn/white.hfn"))},
       grey{read_font(r.read("hfn/gray.hfn"))}, green{read_font(r.read("hfn/green.hfn"))},
       dark{read_font(r.read("hfn/dark.hfn"))}, strings{read_string_groups(r.read("str/strings0.str"))} {
   auto data = r.read("dat/colors.dat");
@@ -69,14 +70,15 @@ auto weapon_display_name(weapon_state const &w, combat_catalog const &catalog) -
   return kind >= 0 && kind < 4 ? missiles[kind] : names.at(w.id);
 }
 void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layout, herc_combat const &h,
-                                  combat_catalog const &catalog, int range, bool track_hidden) const {
+                                  combat_catalog const &catalog, int range, bool track_hidden,
+                                  std::span<weapon_panel_picture const> panels) const {
   auto partner = h.linked();
   for(size_t i = 0; i < h.weapons.size(); ++i) {
     auto const &w = h.weapons[i];
     if(!w.id || w.id == 27)
       continue;
     int slot = h.mounts[i].chain;
-    if(slot >= layout.words[4])
+    if(slot >= layout.words[4] || (!panels.empty() && !panels[slot].armed))
       continue;
     auto r = layout.rect(20 + 16 * slot);
     int x = r.left, y = r.top;
@@ -87,6 +89,11 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
     frame.image(underlay.at(0), x, y, true);
     if(!pod)
       frame.image(weapons.at(selected ? 0 : 1), x - 2, y - 2, true);
+    if(!panels.empty() && panels[slot].dark) {
+      if(panels[slot].wipe >= 0)
+        frame.image(underlay.at(panels[slot].wipe), x, y, true);
+      continue;
+    }
     if(selected || (!pod && h.in_group(i)))
       frame.image(weapons.at(ready ? 4 : 5), x + 12, y, true);
     std::string name = weapon_display_name(w, catalog);
@@ -107,7 +114,9 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
       frame.text(face, std::to_string(w.remaining_ammo >> 8), x + 72, y + face.ink_height);
     else if(!pod || w.id == 31)
       draw_energy_meter(frame, {x + 72, y + 2, x + 106, y + 10},
-                        int(w.charge) * 1024 / (w.id == 31 ? 2500 : 1200));
+                        panels.empty() ? int(w.charge) * 1024 / (w.id == 31 ? 2500 : 1200)
+                                       : panels[slot].charge,
+                        !panels.empty() && w.id == 31 ? 2500 : 1024);
   }
   int front = h.health.shields.balance * 200 >> 10;
   for(int side = 0; side < 2; ++side) {
@@ -174,8 +183,16 @@ void cockpit_instruments::draw_mfd_chrome(framebuffer &frame, cockpit_layout con
     cockpit_label(frame, pressed == button ? dark : white, caption(5, button), r);
   }
 }
+void cockpit_instruments::draw_mfd_interruption(framebuffer &frame, cockpit_layout const &layout, int scanner,
+                                                int wipe) const {
+  auto p = inset(layout);
+  if(scanner >= 0)
+    frame.image(radar.at(scanner), p[0] + 76, p[1] + 2, true);
+  if(wipe >= 0)
+    frame.image(mfd_damage.at(wipe), p[0], p[1], true);
+}
 void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const &layout, int16_t twist,
-                                       int pressed) const {
+                                       int pressed, int startup_frame) const {
   auto o = inset(layout);
   auto blit = [&](int image, int x, int y) { frame.image(mfd.at(image), o[0] + x * 2, o[1] + y * 2, true); };
   auto label = [&](font const &face, std::string_view text, rectangle r, int align = 2) {
@@ -187,6 +204,10 @@ void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const 
         (b.index == 11 && scanner.passive) || (b.index == 12 && !scanner.passive) || b.index == pressed;
     blit(b.frame + selected, b.rect.left, b.rect.top);
     label(selected ? dark : white, caption(5, b.index), b.rect);
+  }
+  if(startup_frame >= 0) {
+    frame.image(radar.at(startup_frame), o[0] + 76, o[1] + 2, true);
+    return;
   }
   int cx = o[0] + 130, cy = o[1] + 56;
   frame.fill({o[0] + 76, o[1] + 2, o[0] + 76 + int(mfd[14].width) - 1, o[1] + 2 + int(mfd[14].height) - 1},
