@@ -66,7 +66,15 @@ All 93 bundled AVIs decode to 15,323 source RGB frames and 178,935,528 bytes of
 AVI timestamp gaps hold the preceding picture. These comparisons establish
 agreement with FFmpeg, not with the original Windows codec implementations.
 Real SDL input checks cover registration, hangar tabs, mission inspection,
-returning to the shell and closing the application.
+returning to the shell and closing the application. Separate window checks cover
+intro skipping, credits, the campaign location sequence and mission briefing films.
+
+All 7,060 input records in the three original demos round-trip byte for byte.
+Their device packets and 1,024 synthetic steering/latch cases match the original
+input routine. Mission orchestration matches 2,048 original tick traces, including
+freeze, single-step, deferred effect removal, group deployment and ending dialogs.
+The subsystem callbacks are controlled in these tests; they do not yet prove a
+complete moving mission.
 
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 

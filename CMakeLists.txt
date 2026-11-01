@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/resources/replay.cpp
+  src/simulation/device_input.cpp
+  src/simulation/mission_tick.cpp
   src/shell/presentation.cpp
   src/shell/hangar_art.cpp
   src/shell/hangar_screen.cpp
@@ -78,6 +81,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(input_test tests/input_test.cpp)
+  target_link_libraries(input_test PRIVATE earthsiege2_core)
+  add_test(NAME replay_inputs COMMAND input_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/TAPES" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/inputs.bin")
+  add_executable(tick_test tests/tick_test.cpp)
+  target_link_libraries(tick_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_tick_order COMMAND tick_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ticks.bin")
   add_executable(movie_test tests/movie_test.cpp)
   target_link_libraries(movie_test PRIVATE earthsiege2_core earthsiege2_media)
   add_test(NAME movie_decoding COMMAND movie_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/AVI" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/movies.txt")
