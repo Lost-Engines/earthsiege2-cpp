@@ -33,6 +33,8 @@ public:
   auto cell(unsigned int x, unsigned int y) const->terrain_cell const &;
   auto surface_data() const->std::span<terrain_cell const>;
   auto footprint_marks() const->bytes;
+  auto normal_at(int32_t x, int32_t y) const->std::optional<vec3<int16_t>>;
+  auto ray(vec3<int32_t> const &start, vec3<int32_t> const &end, bool slope_probe=false) const->std::optional<vec3<int32_t>>;
   auto height_at(int32_t x, int32_t y) const->int32_t;
 };
 

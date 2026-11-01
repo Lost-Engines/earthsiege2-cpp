@@ -37,3 +37,7 @@ Walking control and recovery also adapt the MIT-licensed Herculan
 `MechObject.Locomotion` research. Original instruction comparisons cover the
 resulting C++ state. Herculan's optional per-tick acceleration scaling is not
 used: the retail game applies those acceleration increments directly.
+
+Terrain ray and slope traversal also adapt Herculan's `HeightGrid.RayWalk`.
+The C++ comparisons use original v1.1 instruction captures, preserving its
+failed-intersection handling and the original diagonal-plane arithmetic.

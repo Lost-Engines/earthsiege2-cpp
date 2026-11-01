@@ -85,7 +85,11 @@ time. Terrain-contact answers are controlled in the recovery fixtures, so these
 checks do not yet cover a moving HERC in a complete world. Contact responses
 separately match 1,536 original cases covering object order, collision momentum,
 sliding and landing damage. Footstep and shadow handling match 3,200 cases,
-including 4,640 shadow placements, 367 sounds and 516 cockpit kicks.
+including 4,640 shadow placements, 367 sounds and 516 cockpit kicks. Ground
+probes match 2,566 v1.1 terrain rays and 2,893 normals across eleven grids.
+Collision geometry matches 758 derived cluster bounds, 11,520 articulated rays,
+5,856 building-height queries and 5,996 building-volume rays. These tests use
+all authored collision families, including fitted weapon shapes.
 
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 

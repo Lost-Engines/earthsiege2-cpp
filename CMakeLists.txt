@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/resources/collision.cpp
+  src/simulation/collision_geometry.cpp
   src/resources/replay.cpp
   src/simulation/walk_contacts.cpp
   src/simulation/footsteps.cpp
@@ -61,6 +63,7 @@ add_library(earthsiege2_core
   src/resources/model.cpp
   src/simulation/animation_thread.cpp
   src/simulation/mission_scene.cpp
+  src/simulation/terrain_ray.cpp
   src/simulation/terrain.cpp
   src/simulation/herc_model.cpp
   src/simulation/model_instance.cpp
@@ -85,6 +88,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(collision_test tests/collision_test.cpp)
+  target_link_libraries(collision_test PRIVATE earthsiege2_core)
+  add_test(NAME collision_geometry COMMAND collision_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/collision.bin")
+  add_executable(terrain_ray_test tests/terrain_ray_test.cpp)
+  target_link_libraries(terrain_ray_test PRIVATE earthsiege2_core)
+  add_test(NAME terrain_rays COMMAND terrain_ray_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/terrain-rays.bin")
   add_executable(contacts_test tests/contacts_test.cpp)
   target_link_libraries(contacts_test PRIVATE earthsiege2_core)
   add_test(NAME walking_contacts COMMAND contacts_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/contacts.bin")
