@@ -14,6 +14,7 @@ framebuffer::framebuffer(int width, int height) :
   raster_height{height} {
   if(width <= 0 || height <= 0 || width > 8192 || height > 8192) throw std::runtime_error{"invalid framebuffer dimensions"};
   raster.resize(static_cast<size_t>(width) * height);
+  clipping = {0, 0, width - 1, height - 1};
 }
 
 auto framebuffer::width() const->int {
@@ -32,19 +33,28 @@ auto framebuffer::pixels()->std::span<uint8_t> {
   return raster;
 }
 
+auto framebuffer::clip() const->rectangle {
+  return clipping;
+}
+
+void framebuffer::clip(rectangle area) {
+  clipping = {std::max(0, area.left), std::max(0, area.top),
+              std::min(raster_width - 1, area.right), std::min(raster_height - 1, area.bottom)};
+}
+
 void framebuffer::clear(uint8_t colour) {
   std::ranges::fill(raster, colour);
 }
 
 void framebuffer::pixel(int x, int y, uint8_t colour) {
-  if(x >= 0 && y >= 0 && x < raster_width && y < raster_height) raster[static_cast<size_t>(y) * raster_width + x] = colour;
+  if(clipping.contains(x, y)) raster[static_cast<size_t>(y) * raster_width + x] = colour;
 }
 
 void framebuffer::fill(rectangle area, uint8_t colour) {
   /// Original UI rectangles include their right and bottom edges.
-  int const left{std::max(0, area.left)}, right{std::min(raster_width - 1, area.right)};
+  int const left{std::max(clipping.left, area.left)}, right{std::min(clipping.right, area.right)};
   if(left > right) return;
-  for(int y{std::max(0, area.top)}; y <= std::min(raster_height - 1, area.bottom); ++y) {
+  for(int y{std::max(clipping.top, area.top)}; y <= std::min(clipping.bottom, area.bottom); ++y) {
     std::fill_n(raster.begin() + static_cast<size_t>(y) * raster_width + left, right - left + 1, colour);
   }
 }

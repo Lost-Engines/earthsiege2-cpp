@@ -43,6 +43,9 @@ their initial poses; this mode does not yet simulate a battle.
 
 ## Validation
 
+The shell widget paints match 72 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
+
+
 ```sh
 ctest --test-dir build --output-on-failure
 ```

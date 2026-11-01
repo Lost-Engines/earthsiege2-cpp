@@ -21,6 +21,7 @@ private:
   int raster_width;
   int raster_height;
   std::vector<uint8_t> raster;
+  rectangle clipping;
 
 public:
   explicit framebuffer(int width = 640, int height = 480);
@@ -28,6 +29,8 @@ public:
   auto height() const->int;
   auto pixels() const->std::span<uint8_t const>;
   auto pixels()->std::span<uint8_t>;
+  auto clip() const->rectangle;
+  void clip(rectangle area);
   void clear(uint8_t colour = 0);
   void pixel(int x, int y, uint8_t colour);
   void fill(rectangle area, uint8_t colour);

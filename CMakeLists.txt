@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/shell/chrome.cpp
   src/campaign/career.cpp
   src/campaign/economy.cpp
   src/campaign/debrief.cpp
@@ -56,6 +57,9 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(shell_paint_test tests/shell_paint_test.cpp)
+  target_link_libraries(shell_paint_test PRIVATE earthsiege2_core)
+  add_test(NAME shell_paints COMMAND shell_paint_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/shell-paint.bin")
   add_executable(campaign_journey_test tests/campaign_journey_test.cpp)
   target_link_libraries(campaign_journey_test PRIVATE earthsiege2_core)
   add_test(NAME campaign_journeys COMMAND campaign_journey_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/campaign-journeys.bin")
