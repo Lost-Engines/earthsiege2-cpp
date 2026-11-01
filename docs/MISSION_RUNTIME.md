@@ -1,7 +1,7 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare nine controlled
+the shipped data, and complete-process captures now compare ten controlled
 v1.1 mission runs tick by tick. Remaining coverage is listed below.
 
 ## Complete original-process comparisons
@@ -14,12 +14,12 @@ exported exclusively from those captures, with no C++-generated expected values.
 
 The retained runs are the first campaign mission's 1,024-tick drive/fire
 encounter, a 512-tick movement/turret/fire sequence, a 768-tick four-member
-squad/destruction run, five missile runs, a 768-tick Razor flight and the first
-328 ticks of the same combat controls in v1.0. Together they check 8,274 snapshots and
-114,878,879 values. Actor ordering, position/orientation, AI state and timers,
+squad/destruction run, five missile runs, a 768-tick Razor flight, the first
+training mission through tick 4,341, and the first 328 ticks of the same combat controls in v1.0. Together they check 12,616 snapshots and
+122,842,107 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
-simulation RNG word agree. Each v1.1 run covers between 20.25 and 40.5 simulated seconds. Squad, missile
+simulation RNG word agree. The battle excerpts cover 20.25 to 40.5 simulated seconds; the training run covers 171.69 seconds and matches the original success dialog and all 80 result-file bytes. Squad, missile
 and flight runs also check firing lines and debris. The Razor capture adds its
 complete flight state, including the initial identity cache.
 
@@ -58,6 +58,9 @@ The comparisons exposed and corrected these integration errors:
 - Mobile structure-class vehicles retain the base class's all-direction sight arc.
 - Destruction transforms component anchors through composed matrices; targeting
   rounds the bone and world transformations separately.
+- Objectives and orders resolve group-zero roster aliases to the actual squad.
+  Missing this mapping prevented the first training and campaign patrol objectives
+  completing; ten missions contain squad-referencing objectives.
 - Formation offsets use the XY portion of the leader's full rotation, including
   pitch and bank, while retaining the original vertical offset.
 
@@ -70,8 +73,9 @@ filtering at that boundary. Native input fixtures separately check the latch.
 The analysis tools are `trace_original_mission.py`, `compare_mission_traces.py`,
 `export_cpp_mission_traces.py` and `check_original_trace_versions.py`. The C++
 `mission_trace` diagnostic emits the corresponding runtime observations. These
-specific runs do not establish complete mission outcomes, moving-cockpit pixels,
-all effect-pool internals, presentation RNG or final host audio equivalence.
+runs establish one complete training outcome alongside the battle excerpts.
+Further mission outcomes, moving-cockpit pixels, all effect-pool internals,
+presentation RNG and final host audio remain separate comparisons.
 
 ## Connected
 

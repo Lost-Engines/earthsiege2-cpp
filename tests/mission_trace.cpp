@@ -1,5 +1,6 @@
 // Diagnostic companion to the analysis tree's original-process tick probe.
 #include "render/scene_renderer.h"
+#include "simulation/fixed_math.h"
 #include "simulation/mission_runtime.h"
 #include "support/mission_controls.h"
 #include <algorithm>
@@ -8,8 +9,10 @@
 #include <iostream>
 using namespace earthsiege2;
 int main(int argc, char **argv) try {
-  if(argc != 5 && argc != 6)
-    throw std::runtime_error{"expected resources, handoff directory, ticks, output and optional inputs"};
+  bool plan_route = argc == 7 && std::string_view{argv[5]} == "--route";
+  if(argc != 5 && argc != 6 && !plan_route)
+    throw std::runtime_error{
+        "expected resources, handoff directory, ticks, output and optional inputs or --route control-output"};
   resource_store resources{argv[1]};
   std::filesystem::path handoff{argv[2]};
   auto script = read_mission_script(read_file(handoff / "script.dat"));
@@ -27,7 +30,9 @@ int main(int argc, char **argv) try {
                           return renderer.replace_model(scene, id);
                         }};
   world.settings(script.header[7], script.header[5]);
+  world.show_alert = [](int status) { return status == 9 ? 1 : -1; };
   int command{};
+  bool finished{};
   world.primary_command = [&](pilot_controls &input) {
     fixture::mission_command(world, command, input);
     return false;
@@ -211,7 +216,7 @@ int main(int argc, char **argv) try {
       out << ",\"spin\":" << s.spin << ",\"radius\":" << s.radius << ",\"child\":" << s.child
           << ",\"effect\":" << s.death_effect << ",\"timer\":" << s.timer << '}';
     }
-    out << "],\"groups\":[";
+    out << "],\"alert\":" << world.final_status << ",\"finished\":" << int(finished) << ",\"groups\":[";
     for(size_t g = 0; g < scene.groups.size(); ++g) {
       if(g)
         out << ',';
@@ -223,6 +228,12 @@ int main(int argc, char **argv) try {
   };
   auto control_data = argc == 6 ? read_file(argv[5]) : std::vector<uint8_t>{};
   binary_reader input_stream{control_data};
+  std::ofstream planned;
+  if(plan_route) {
+    planned.open(argv[6], std::ios::binary);
+    if(!planned)
+      throw std::runtime_error{"cannot write control plan"};
+  }
   snapshot();
   for(int tick = 0; tick < std::stoi(argv[3]); ++tick) {
     pilot_controls controls;
@@ -235,14 +246,35 @@ int main(int argc, char **argv) try {
       input_stream.integer<uint8_t>();
       command = input_stream.integer<int16_t>();
     }
+    if(plan_route) {
+      auto const &actor = scene.actors[world.player()];
+      auto goal = world.rules().waypoint(actor.group, world.rules().group(actor.group).cursor + 1);
+      auto error = goal ? wrap_word(point_bearing(*goal, actor.position) - actor.heading) : 0;
+      int wanted = goal && std::abs(int(error)) < 4000 ? 1024 : 0;
+      int throttle = world.motion().walker(world.player())->state().throttle;
+      controls.throttle = throttle < wanted ? -256 : throttle > wanted ? 256 : 0;
+      int turn = std::clamp(int(error) / 32, -256, 256);
+      controls.turn = int16_t(controls.throttle > 60 ? turn : -turn);
+      std::array<int16_t, 6> packet{controls.turn, controls.throttle, 0, 0, 0, 0};
+      for(auto value : packet) {
+        planned.put(char(uint16_t(value) & 255));
+        planned.put(char(uint16_t(value) >> 8));
+      }
+    }
     // Captures inject a built device packet, after native button-latch filtering.
     world.ordnance().trigger_latched = false;
-    auto done = world.step(controls);
+    finished = world.step(controls);
     snapshot();
     world.prepare_draw();
     world.take_events();
-    if(done)
+    if(finished) {
+      auto results = write_results(world.results());
+      std::ofstream file{std::string{argv[4]} + ".results.dat", std::ios::binary};
+      file.write(reinterpret_cast<char const *>(results.data()), std::streamsize(results.size()));
+      std::cerr << "Mission ended at tick " << world.tick_count() << " with status " << world.final_status
+                << '\n';
       break;
+    }
   }
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';

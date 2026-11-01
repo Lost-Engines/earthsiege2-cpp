@@ -10,7 +10,7 @@ int main(int argc, char **argv) try {
   auto raw = read_file(argv[2]);
   binary_reader f{raw, "original mission"};
   auto magic = f.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2RUN01")
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2RUN02")
     f.fail("magic");
   auto text = [&] {
     auto v = f.take(f.integer<uint16_t>());
@@ -30,6 +30,8 @@ int main(int argc, char **argv) try {
     flags_in.require_end();
     auto count = f.integer<uint32_t>();
     binary_reader controls{blob()};
+    bool expected_end = f.integer<uint8_t>();
+    auto expected_results = blob();
     std::vector<std::string> keys(f.integer<uint16_t>());
     for(auto &k : keys)
       k = text();
@@ -41,6 +43,9 @@ int main(int argc, char **argv) try {
                             return renderer.replace_model(scene, id);
                           }};
     world.settings(script.header[7], script.header[5]);
+    if(expected_end)
+      world.show_alert = [](int status) { return status == 9 ? 1 : -1; };
+    bool finished{};
     int command{};
     world.primary_command = [&](pilot_controls &input) {
       fixture::mission_command(world, command, input);
@@ -59,7 +64,8 @@ int main(int argc, char **argv) try {
         command = controls.integer<int16_t>();
         // Captures inject a built device packet, after native button-latch filtering.
         world.ordnance().trigger_latched = false;
-        if(world.step(input))
+        finished = world.step(input);
+        if(finished && (tick + 1 != count || !expected_end))
           f.fail(name + " ended before final captured tick");
       }
       auto changed = f.integer<uint16_t>();
@@ -76,6 +82,8 @@ int main(int argc, char **argv) try {
           x = f.integer<int32_t>();
       }
       auto actual = fixture::capture_mission(scene, world);
+      actual["alert"] = {world.final_status};
+      actual["finished"] = {int(finished)};
       for(auto const &[key, wanted] : expected) {
         auto it = actual.find(key);
         auto where = name + " tick " + std::to_string(tick) + " " + key;
@@ -95,6 +103,10 @@ int main(int argc, char **argv) try {
       world.take_events();
     }
     controls.require_end();
+    if(finished != expected_end)
+      f.fail(name + " mission ending differs");
+    if(expected_end && !std::ranges::equal(write_results(world.results()), expected_results))
+      f.fail(name + " RESULTS.DAT differs");
   }
   f.require_end();
   std::cout << cases << " original-process runs, " << snapshots << " complete tick snapshots, " << fields

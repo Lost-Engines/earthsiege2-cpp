@@ -197,11 +197,12 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 8,274 tick snapshots and 114,878,879 values: actor ordering,
+captures now compare 12,616 tick snapshots and 122,842,107 values: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The nine v1.1 runs cover driving and turret control, four-member squads,
+The ten v1.1 runs cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
-flight. The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
+flight, plus the first training route through its success dialog and a byte-exact
+original `RESULTS.DAT`. The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
 check differs because of the documented older terrain-ray bug. The reference
 remains v1.1. See [process comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons).
 

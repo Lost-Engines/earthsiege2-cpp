@@ -30,6 +30,22 @@ mission_rules::mission_rules(resource_store const &resources, mission_script con
     if(a.group != 0)
       rosters.at(size_t(a.kind)).at(a.roster) = int(i);
   }
+  if(!scene.groups.empty()) {
+    // DBSim_LoadScriptDat assigns the squad after the authored HERC roster.
+    // Group zero's source member refs are aliases for those squad entries.
+    // Objectives and orders use this same map as Mission_ResolveRefByKind.
+    auto const first_squad = rosters[0].size();
+    auto const &squad = scene.groups.front().actors;
+    rosters[0].resize(first_squad + squad.size(), -1);
+    auto const &source = script.table(mission_block::groups).front();
+    for(size_t slot = 0; slot < 20; ++slot) {
+      auto ref = source.at(25 + slot);
+      if(ref >= 0 && size_t(ref) < first_squad)
+        rosters[0][ref] = slot < squad.size() ? int(squad[slot]) : -1;
+    }
+    for(size_t slot = 0; slot < squad.size(); ++slot)
+      rosters[0][first_squad + slot] = int(squad[slot]);
+  }
   for(auto const &record : script.table(mission_block::routes)) {
     std::vector<vec3<int32_t>> points;
     for(auto ref : record)
