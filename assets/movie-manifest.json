@@ -1,0 +1,470 @@
+{
+  "source": "cd_v1_1_1997_09/AVI",
+  "files": [
+    {
+      "file": "ALPHA.AVI",
+      "bytes": 373832,
+      "sha256": "22df6318d2baa93d983c55cb46f9313ba28f47a3ba341bfbeac1b133af8f1dfe"
+    },
+    {
+      "file": "ALPH_TH.AVI",
+      "bytes": 82814,
+      "sha256": "353756113fee9866f437a0c2649a7b193065a3c8a07b6d865a82bbfe24909cfb"
+    },
+    {
+      "file": "AS1.AVI",
+      "bytes": 1505578,
+      "sha256": "5338468715ccea0bb149faf0bf3ce12614e4b9717940b319274e98ffc1d9f15a"
+    },
+    {
+      "file": "AS2.AVI",
+      "bytes": 1256810,
+      "sha256": "1681dadaa62a93c3cfcd12375fbb42a1a812e422c0cd9c5a66e78a34560d122a"
+    },
+    {
+      "file": "AS3.AVI",
+      "bytes": 794330,
+      "sha256": "4a93860435065c89015541403e805d153a315e906e829ccf7da752cad72672d6"
+    },
+    {
+      "file": "AS4.AVI",
+      "bytes": 1238378,
+      "sha256": "f8a70f7f141fd3d41219153724635977baf4462043e517bac109fb979953d996"
+    },
+    {
+      "file": "AS5.AVI",
+      "bytes": 1437706,
+      "sha256": "5791d365d119104c4d33125911e84a9133016c1a85abb946dbb5d86ede24791b"
+    },
+    {
+      "file": "AS6.AVI",
+      "bytes": 1043460,
+      "sha256": "5ebac3a5ef2f14913da717322c54b10f18679e5ba527b3a12987862bd1b5eaee"
+    },
+    {
+      "file": "AS7.AVI",
+      "bytes": 1958202,
+      "sha256": "1a737eb2cff0ba6e616ea352a4d73fece408cd4a21896ed588a9a2ac5003a763"
+    },
+    {
+      "file": "BRAVO.AVI",
+      "bytes": 384464,
+      "sha256": "4ff7490e0a0e5b685410333d02b2cedb0a2e7b0bd9b1054392b9ba4cf2650e5c"
+    },
+    {
+      "file": "BRAV_TH.AVI",
+      "bytes": 93810,
+      "sha256": "3036d72c9bcd06e914462b0ea26aa4f02791d6e7168a8b86974de185ab34cbc4"
+    },
+    {
+      "file": "C1.AVI",
+      "bytes": 8287134,
+      "sha256": "4f4ac773a40dbf90ad0343a0fe1f063268b2f8c9a596b580d5fd5b6b9bc86551"
+    },
+    {
+      "file": "C2.AVI",
+      "bytes": 6392082,
+      "sha256": "b4ec8de9a680c392f61b1081e06b4438cd1e8e61aa14f1dbb98b9dfc8b795687"
+    },
+    {
+      "file": "C3.AVI",
+      "bytes": 6449294,
+      "sha256": "5745b48ac18135270c14c48097f5a9d973baf040fb7fb67e85422a7ab9c55e40"
+    },
+    {
+      "file": "C4.AVI",
+      "bytes": 6236046,
+      "sha256": "92339205d7b633d15942bbf701c1fec01fe45468ae4c59d1e80a3ddfcf5f3ea5"
+    },
+    {
+      "file": "C5.AVI",
+      "bytes": 5576750,
+      "sha256": "85a0a16469a74de376f57bc71a2dabe9f6aa64924e4aab9cfb3d8b3db874d02e"
+    },
+    {
+      "file": "CO1.AVI",
+      "bytes": 874894,
+      "sha256": "3e2e4e0715105dea371d7da5a7424361d778b257c5da993003e1d75c0e0527ed"
+    },
+    {
+      "file": "CO2.AVI",
+      "bytes": 1053694,
+      "sha256": "3ea5358a42db51a0128ee84c2bcf8d1aabc3340f61a507a3d027e5a2180d075d"
+    },
+    {
+      "file": "CO3.AVI",
+      "bytes": 948526,
+      "sha256": "0f881291b6e3ca15e1303ce0d5b0323252fc005626ff0afc7d6f8390050260fb"
+    },
+    {
+      "file": "CO4.AVI",
+      "bytes": 518958,
+      "sha256": "ca1651470df5a90df1c1cb0dca1de2cf8cf3dcd40ef65ba580e4d67a9d342072"
+    },
+    {
+      "file": "CREDITS.AVI",
+      "bytes": 10267062,
+      "sha256": "3cd46312443d92d4c9c92a32dbfcb8542744b29e8f7c0f6775627336ae3c512d"
+    },
+    {
+      "file": "DEATH.AVI",
+      "bytes": 2071878,
+      "sha256": "8de5757bec49f37f8924c664c0e6e03e20677dc817b8e3a1bd908c457835050c"
+    },
+    {
+      "file": "DELTA.AVI",
+      "bytes": 382488,
+      "sha256": "22dd0e6f41612ec1951ff667519d2d0f27d70ec9f41218a5d0515da187113d82"
+    },
+    {
+      "file": "DELT_TH.AVI",
+      "bytes": 81188,
+      "sha256": "c64210bad086ba83b79591ecd05156f8727d1ae61e85e8eb6b3c0d7ae2d5ce48"
+    },
+    {
+      "file": "DROPSHIP.AVI",
+      "bytes": 3401964,
+      "sha256": "c7443c4a498d8c31948c931a610e570f6e9324b1c69d5351cf725c7df1e10f72"
+    },
+    {
+      "file": "END1A.AVI",
+      "bytes": 99230,
+      "sha256": "4d496bd9baa80df9066af9f6eea07bc50f2dff5300401a1fc71c402ac776a33c"
+    },
+    {
+      "file": "ES1.AVI",
+      "bytes": 1041358,
+      "sha256": "ff0a4f090e0687d8172e74b9ab98188b38dafd25d15006e9375f519ae4806ab9"
+    },
+    {
+      "file": "ES2.AVI",
+      "bytes": 1010494,
+      "sha256": "57dbfadd9e9d2843a91b75f697215b8a06facc8c41b954ce6ab41efa73bb2460"
+    },
+    {
+      "file": "ES2CREDC.AVI",
+      "bytes": 7359818,
+      "sha256": "3824afcdf7c63608761c3ddfaa65bacef0047d5f5fcfdd27195be2fb1c9ea376"
+    },
+    {
+      "file": "ES2DROP3.AVI",
+      "bytes": 5270404,
+      "sha256": "4f2b110330a9b3de5eb5aa16d370df7a3e876220f46eeb25fd506156006a6385"
+    },
+    {
+      "file": "ES3.AVI",
+      "bytes": 1135806,
+      "sha256": "951d9f3913d7b4fcb9cb49351f11b4373c64eee462fd7d2ce0c94f559988db9a"
+    },
+    {
+      "file": "ES4.AVI",
+      "bytes": 1187390,
+      "sha256": "0357273fe7ad2808ae9ee5743b86883c04b624c541528b7f2fc266661c0d7103"
+    },
+    {
+      "file": "ESTAB2.AVI",
+      "bytes": 252838,
+      "sha256": "1fe5112ab074664e99207ca3d744aabfc37250d7f3f20992b40567d20d7b2be4"
+    },
+    {
+      "file": "EX1.AVI",
+      "bytes": 840078,
+      "sha256": "eb200a29afc1a7d6517427910f0d5a03345bbb19f1f2a92b2602e934d2534fa9"
+    },
+    {
+      "file": "EX2.AVI",
+      "bytes": 629934,
+      "sha256": "7133cff67b2d9c470088d24f8944304fc68b6059c39894f0746920bca6dbbc51"
+    },
+    {
+      "file": "EX3.AVI",
+      "bytes": 780350,
+      "sha256": "e1934661c655bcfbe32cdcac71854713d644b861f1a292da6ccf64f64e4bcd66"
+    },
+    {
+      "file": "EX4.AVI",
+      "bytes": 679422,
+      "sha256": "688974c6ed9f78f770d8b1d3e2d916b0aa35c8c4349c759509923bfb39ffd2bc"
+    },
+    {
+      "file": "FL1.AVI",
+      "bytes": 551678,
+      "sha256": "75bde0af05f493532822a68e59ee8c7c717b817c945386ae881cfb51c79796a1"
+    },
+    {
+      "file": "FL2.AVI",
+      "bytes": 674990,
+      "sha256": "c3ed1aaa26535badd54460f370ca13faa1a444bcf9cf7d74a46c8fab622236ee"
+    },
+    {
+      "file": "FL3.AVI",
+      "bytes": 749438,
+      "sha256": "a29a533465c69024961e49262439f0be1e27ee2bdd89766f79ce6a7111b5c405"
+    },
+    {
+      "file": "FL4.AVI",
+      "bytes": 1133998,
+      "sha256": "98f34f2d7d6667f4c748b1599c4b29d05ace229e31ad133c5a832aa3bf07560b"
+    },
+    {
+      "file": "GD1.AVI",
+      "bytes": 813118,
+      "sha256": "e4ae3f30606479942ad437df38caede47d21d219f4a885aca585578b0e0ecebc"
+    },
+    {
+      "file": "GD2.AVI",
+      "bytes": 903086,
+      "sha256": "22239141f29341a826cca25838aefc99f6862af42bf6a34678fc806a5a387bbb"
+    },
+    {
+      "file": "GD3.AVI",
+      "bytes": 745438,
+      "sha256": "c98d51cbb63f87c0f0454911385a6972b10d12f60db18084008d40ab4c08c05a"
+    },
+    {
+      "file": "GD4.AVI",
+      "bytes": 693950,
+      "sha256": "43b3a55a803cd3f366953e3637f07ede5800439ab253f40776ceb2c3778858e8"
+    },
+    {
+      "file": "HC1.AVI",
+      "bytes": 804878,
+      "sha256": "566d772ad604ddc670f45feb74e42af7db52713bfd0fcc201ae6d59b424fbd29"
+    },
+    {
+      "file": "HC2.AVI",
+      "bytes": 924382,
+      "sha256": "59aa8659ab67266a64da6fcc841bd9bc2f26185d40b4909aff5724b511c00068"
+    },
+    {
+      "file": "HC3.AVI",
+      "bytes": 1823294,
+      "sha256": "ebeeb618b57619ae9e357cae459e47933f286145f0e9a693a964680c3f0be51d"
+    },
+    {
+      "file": "HC4.AVI",
+      "bytes": 767774,
+      "sha256": "6dae5ac0e7648dc7cb7b0f05f7a6903f709a3571e637956d38519d77f00a83b0"
+    },
+    {
+      "file": "INTR_PT1.AVI",
+      "bytes": 7104766,
+      "sha256": "13e4fb1b6965584db5eeabbdfd8225b0b5bc1267fb92ac9995eb8d248dc63ce9"
+    },
+    {
+      "file": "INTR_PT2.AVI",
+      "bytes": 6005218,
+      "sha256": "f7cdd4ce57f4bb6346631edb145d34e6bf58a8c9d87c7520cc6cc223dfee1260"
+    },
+    {
+      "file": "LUNA.AVI",
+      "bytes": 703662,
+      "sha256": "f3ce19676a471ebf8d59b7b1effe9f287d9c1ffe7f0b5517bac326a44de1d406"
+    },
+    {
+      "file": "OMICRON.AVI",
+      "bytes": 383348,
+      "sha256": "bf55615fd3c19fb44e4048538c63d79210ca1934615c238ecdb301550e99799a"
+    },
+    {
+      "file": "OMIC_TH.AVI",
+      "bytes": 95486,
+      "sha256": "e08cfe837ff72ceddfaf3e67b126aa155bb94b13db48657208f9412cd2876682"
+    },
+    {
+      "file": "PT1.AVI",
+      "bytes": 1137854,
+      "sha256": "b9fb6b94504ec05fc33c7947871682ee9a9d8556f63fdd711fbb20c6a03605ba"
+    },
+    {
+      "file": "PT2.AVI",
+      "bytes": 1226206,
+      "sha256": "d4477e8a4207ed28ac0292362b88ed4d06624d33cdc4c2c08c9797e138946804"
+    },
+    {
+      "file": "PT3.AVI",
+      "bytes": 1034974,
+      "sha256": "a4ebb74f9c524c9077b8ac5d3fa6566c16474ff9ab16c1d9e33685952ef21d3b"
+    },
+    {
+      "file": "PT4.AVI",
+      "bytes": 1277838,
+      "sha256": "2eaf4c054dcd7f9565b777b6f99fd8ecd5e974f712f2adf07bb33121a10abfbd"
+    },
+    {
+      "file": "PT5.AVI",
+      "bytes": 1213822,
+      "sha256": "2ab21480cccf3cf1764cc7f3ed2e1789fcfd40272e278eaa0dfd684f99c0fd64"
+    },
+    {
+      "file": "PT6.AVI",
+      "bytes": 1033310,
+      "sha256": "f7710d99a6d14ab6b343db81465961a3deea955c0ac82cd7a4ba3679cac6450f"
+    },
+    {
+      "file": "RC1.AVI",
+      "bytes": 1088462,
+      "sha256": "51f82602d2d3716370be32ebcfd5dff73a4ad316d80b720a99aae8adecbfb673"
+    },
+    {
+      "file": "RC2.AVI",
+      "bytes": 1436062,
+      "sha256": "c6baed57273927292757e233f9fd83046816d02834d0b81615eca9e00dd3f20e"
+    },
+    {
+      "file": "RC3.AVI",
+      "bytes": 1238398,
+      "sha256": "149cb2b4383cfe38788bcab73aa2abec3f2615defda34701fd79556c1e12fc5e"
+    },
+    {
+      "file": "RC4.AVI",
+      "bytes": 1602238,
+      "sha256": "537100681737a0426d32019fc7c5505356b0ee1c795669bbceec6d589e676ba8"
+    },
+    {
+      "file": "RC5.AVI",
+      "bytes": 2279102,
+      "sha256": "395a5f2863bdef96a443f8cc7380939980a493006f74f4d36b801d997139e8f0"
+    },
+    {
+      "file": "RD1.AVI",
+      "bytes": 1212062,
+      "sha256": "64dd0c876fbd5cd05edecd12311a30c80206f437e2d2e44dc894da555bbf65dc"
+    },
+    {
+      "file": "RD2.AVI",
+      "bytes": 1045742,
+      "sha256": "e4d2f0ea9f5cb4d75b198fab004c636521579a0ee5fcc7fcb98a705963f54b1f"
+    },
+    {
+      "file": "RD3.AVI",
+      "bytes": 872606,
+      "sha256": "eeb4f87e0d3721c21c41066565e5c9209412efca048e1943f01a96602bc4ac01"
+    },
+    {
+      "file": "RD4.AVI",
+      "bytes": 1291790,
+      "sha256": "da342dee2ef40093263af6785981872e145eab5287ef8aa2ef8eb6971f473263"
+    },
+    {
+      "file": "RF1.AVI",
+      "bytes": 957294,
+      "sha256": "e17bf89f14860ef3cc19119bfbb1ab79445f55e1ea5a9c1f5b50355b3276ea73"
+    },
+    {
+      "file": "RF2.AVI",
+      "bytes": 1148382,
+      "sha256": "c6d7f9d4b55a3c8daf1ad7ea7599702f9c61fdeca64484b2779e8b858ba6ab72"
+    },
+    {
+      "file": "RF3.AVI",
+      "bytes": 957150,
+      "sha256": "a63018b14e64adbeeb6ba6edf3eb6d48141b5efbf9e1e228fa826f5d44dd90f8"
+    },
+    {
+      "file": "RF4.AVI",
+      "bytes": 632078,
+      "sha256": "f3e4f7db37f37ac81382ae5101ad92b7a5c421e495af6fb50ce86d1fe5a50b4e"
+    },
+    {
+      "file": "RS1.AVI",
+      "bytes": 1102990,
+      "sha256": "378cf254ae5ebac21ad0f38ba4cdacc993d76ba047175a145e1e60dcb3b95f89"
+    },
+    {
+      "file": "RS2.AVI",
+      "bytes": 854030,
+      "sha256": "afb79844b8021609dd6c6e8ec6f75788a03b6d631de6e2f124b9691052d29dfd"
+    },
+    {
+      "file": "RS3.AVI",
+      "bytes": 1298366,
+      "sha256": "ac03604743bdc4b95b32998b0ae74f3dc04cef0fd1bf1b194140660e2238684b"
+    },
+    {
+      "file": "RS4.AVI",
+      "bytes": 1806094,
+      "sha256": "4346eec0eea98b41b7a653922f5f68cd5c89ec0a4e355a642fce099fae55b258"
+    },
+    {
+      "file": "SC1.AVI",
+      "bytes": 567918,
+      "sha256": "2b18ddba09b60e36899943a2c3187b9f10aeda8920945c6d63e9c93a6d30bd1a"
+    },
+    {
+      "file": "SC2.AVI",
+      "bytes": 1139326,
+      "sha256": "da290fda5d63c405bee803d13b41e5e8846376f4b8ab674e38cdb722afc58d20"
+    },
+    {
+      "file": "SC3.AVI",
+      "bytes": 769726,
+      "sha256": "44f6293e18c87d79d785febf208fbfffabbdab235c7b2647b0cddcb3006530fe"
+    },
+    {
+      "file": "SC4.AVI",
+      "bytes": 1014062,
+      "sha256": "d0f0177d5b523005baacb80a5ac4e368355ab3bc6291de22dc845cff9bae535e"
+    },
+    {
+      "file": "SC5.AVI",
+      "bytes": 845302,
+      "sha256": "e37bd5658d522e4ca4364ab8c07be46f32955ffbdb5346441eb6757148358979"
+    },
+    {
+      "file": "SK1.AVI",
+      "bytes": 506238,
+      "sha256": "01fc075d650e386967240c365c4fc873e88a5a35ed2031b62075807fb006a2f8"
+    },
+    {
+      "file": "SK2.AVI",
+      "bytes": 845934,
+      "sha256": "a440b49b509d9aa352f3d767b20c1d6e25dc2c187a9f38e8d60c1fc206770a69"
+    },
+    {
+      "file": "SK3.AVI",
+      "bytes": 1045118,
+      "sha256": "d9cc4e7e886134a24c31060f23535e0410382052ea3c9588be4d997a1afe7f12"
+    },
+    {
+      "file": "SK4.AVI",
+      "bytes": 1125182,
+      "sha256": "eed7de996f7379070a4e6f7cc02c4e52e7e54315a0dbc33c38e6d34e69baf26a"
+    },
+    {
+      "file": "SP1.AVI",
+      "bytes": 2090014,
+      "sha256": "ef4a05ba95bdee1b361771feb5267712c214ff6b5a64b6762d1c3cc1dfaf4cda"
+    },
+    {
+      "file": "SV1.AVI",
+      "bytes": 545822,
+      "sha256": "df23ffbd9ecd77c5c4076657ee0a6edf15d5bf9708d4d085cfc4fe7d24dbfa71"
+    },
+    {
+      "file": "SV2.AVI",
+      "bytes": 595118,
+      "sha256": "c28098acba31eb06a8fd2eea298357ce655eb4537ecf481426555d3efc95ef23"
+    },
+    {
+      "file": "SV3.AVI",
+      "bytes": 695854,
+      "sha256": "5c217387b03e598d20a664ce6fb02391fd2abba88492a40625759260e28e8d04"
+    },
+    {
+      "file": "SV4.AVI",
+      "bytes": 765774,
+      "sha256": "86487f135d21c0bcc0ed84aba1450dd141be98ca37edb38eb68e083afbcb7881"
+    },
+    {
+      "file": "TRANSM3.AVI",
+      "bytes": 165454,
+      "sha256": "413f9ed6951dc5975299a9fc0e85f0b4e5a16431b78f62657003778c9469b424"
+    },
+    {
+      "file": "VICTORY.AVI",
+      "bytes": 3638268,
+      "sha256": "e32b9300cdc4193d24e9c81b1433b947e7234886ca71eae2e397a293b65d8836"
+    }
+  ]
+}

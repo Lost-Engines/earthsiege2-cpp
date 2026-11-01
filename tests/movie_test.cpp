@@ -1,0 +1,61 @@
+#include "media/movie.h"
+#include "resources/binary_reader.h"
+#include "resources/binary_writer.h"
+#include <fstream>
+#include <iostream>
+using namespace earthsiege2;
+int main(int argc, char **argv) {
+  try {
+    if(argc != 3)
+      throw std::runtime_error{"expected AVI directory and comparison manifest"};
+    std::ifstream manifest{argv[2]};
+    std::string name;
+    int width, height, frames;
+    uint32_t video_crc, audio_crc;
+    size_t audio_bytes;
+    size_t tested{}, total_frames{};
+    while(manifest >> name >> width >> height >> frames >> video_crc >> audio_bytes >> audio_crc) {
+      movie_decoder movie{std::filesystem::path{argv[1]} / name};
+      binary_writer checksums, pcm;
+      int count{};
+      double last = -1;
+      auto append_sound = [&] {
+        for(auto sample : movie.take_audio())
+          pcm.integer(sample);
+      };
+      while(movie.next()) {
+        if(movie.width() != width || movie.height() != height || movie.time() < last)
+          throw std::runtime_error{name + ": frame dimensions or clock"};
+        last = movie.time();
+        std::vector<uint8_t> rgb;
+        rgb.reserve(movie.pixels().size() * 3);
+        for(auto pixel : movie.pixels()) {
+          rgb.push_back(uint8_t(pixel >> 16));
+          rgb.push_back(uint8_t(pixel >> 8));
+          rgb.push_back(uint8_t(pixel));
+        }
+        checksums.integer(crc32(rgb));
+        ++count;
+        append_sound();
+      }
+      append_sound();
+      auto video = checksums.take(), sound = pcm.take();
+      if(count != frames || crc32(video) != video_crc || sound.size() != audio_bytes ||
+         crc32(sound) != audio_crc) {
+        std::cerr << name << ": frames " << count << '/' << frames << ", RGB " << crc32(video) << '/'
+                  << video_crc << ", PCM bytes " << sound.size() << '/' << audio_bytes << ", PCM "
+                  << crc32(sound) << '/' << audio_crc << '\n';
+        return 1;
+      }
+      ++tested;
+      total_frames += count;
+    }
+    if(!tested)
+      throw std::runtime_error{"empty movie fixture"};
+    std::cout << tested << " original AVIs, " << total_frames
+              << " RGB frames and complete stereo PCM match FFmpeg captures\n";
+  } catch(std::exception const &e) {
+    std::cerr << e.what() << '\n';
+    return 1;
+  }
+}

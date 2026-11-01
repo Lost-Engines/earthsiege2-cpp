@@ -1,10 +1,10 @@
 #pragma once
+#include "render/framebuffer.h"
+#include <SDL.h>
 #include <array>
 #include <memory>
-#include <SDL.h>
 #include <string_view>
 #include <vector>
-#include "render/framebuffer.h"
 
 namespace earthsiege2 {
 
@@ -13,7 +13,7 @@ public:
   sdl_context();
   ~sdl_context();
   sdl_context(sdl_context const &) = delete;
-  auto operator=(sdl_context const &)->sdl_context & = delete;
+  auto operator=(sdl_context const &) -> sdl_context & = delete;
 };
 
 class window {
@@ -25,12 +25,14 @@ private:
   std::vector<uint32_t> display;
   int pixel_width{};
   int pixel_height{};
+  void resize_canvas(int width, int height);
 
 public:
   explicit window(unsigned int scale = 0);
   void present(framebuffer const &frame, palette const &colours);
-  auto poll(SDL_Event &event)->bool;
-  auto pointer_position() const->std::array<int, 2>;
+  void present_rgba(std::span<uint32_t const> pixels, int width = 640, int height = 480);
+  auto poll(SDL_Event &event) -> bool;
+  auto pointer_position() const -> std::array<int, 2>;
   void title(std::string_view value);
   void capture_mouse(bool captured);
 };

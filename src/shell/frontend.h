@@ -4,6 +4,7 @@
 #include "shell/chrome.h"
 #include "shell/hangar_art.h"
 #include "shell/mission_map.h"
+#include "shell/presentation.h"
 #include <filesystem>
 #include <map>
 namespace earthsiege2 {
@@ -34,6 +35,10 @@ class shell_frontend {
   palette current_palette;
   shell_page page{shell_page::main};
   shell_action pending{};
+  std::vector<shell_movie> movies;
+  std::vector<bool> sounds;
+  bool briefing_seen{}, mission_inactive{};
+  void queue_briefing();
   struct hit {
     int id;
     rectangle rect;
@@ -115,6 +120,12 @@ public:
   void type(std::string_view text);
   void erase();
   void enter();
+  void persist();
+  auto start_music() -> int;
+  auto options() const -> std::array<uint8_t, 54> const &;
+  auto take_movies() -> std::vector<shell_movie>;
+  auto take_sounds() -> std::vector<bool>; // true: tab switch, false: button press
+  void finish_campaign_map();
   auto take_action() -> shell_action;
   auto colours() const -> palette const &;
   auto current_page() const -> shell_page;

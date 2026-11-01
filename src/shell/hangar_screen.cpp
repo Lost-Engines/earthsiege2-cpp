@@ -43,10 +43,11 @@ void shell_frontend::visit_tab(int tab) {
   constexpr std::array pages{shell_page::main,  shell_page::saves,  shell_page::weapons, shell_page::repair,
                              shell_page::build, shell_page::armory, shell_page::crew,    shell_page::mission};
   auto next = pages.at(tab);
-  if(page == next)
+  if(page == next && !(tab == 7 && mission_inactive))
     return;
   if(!campaign_mode && tab >= 3 && tab <= 5)
     return;
+  sounds.push_back(true);
   if(tab == 6) {
     change_page(next);
     for(int row : {0, 1, 2, 3, 0}) {
@@ -86,6 +87,8 @@ void shell_frontend::visit_tab(int tab) {
       armory_row = 0;
     if(tab == 7) {
       campaign_map = false;
+      mission_inactive = false;
+      queue_briefing();
       mission_text_view = 1;
       mission_text_page = 0;
     }

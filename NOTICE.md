@@ -26,3 +26,9 @@ The hangar implementation also adapts Herculan's `ShellBayPictures`,
 `ShellRepairDiagrams`, crew, armory and hangar consumers. Crew mutations and
 component-repair accounting are compared independently with the original v1.1
 executable. The retained MIT notice applies to these references and adaptations.
+
+Shell movie IDs, placement, startup ordering and sound-selection rules also use
+Herculan's attributed shell research. Movie decoding and colour/audio conversion
+use the host FFmpeg libraries; their licenses and notices remain with those
+libraries. No codec source is copied into this repository. The illustrated
+manual was exported by the analysis's attributed WinHelp extraction tools.

@@ -46,6 +46,13 @@ int main(int argc, char **argv) {
     auto initial = write_mission_script(ui.current_mission().script);
     auto initial_text = ui.current_mission().text;
     paint("campaign-map");
+    auto films = ui.take_movies();
+    require(films.size() == 2 && films[0].id == 0x46 && films[1].id == 0x4b && films[1].location,
+            "campaign introduction queue");
+    ui.finish_campaign_map();
+    click(590, 15);
+    films = ui.take_movies();
+    require(films.size() == 1 && films[0].id == ui.current_game().career.movie, "briefing film queue");
     click(220, 15);
     require(ui.current_page() == shell_page::weapons, "weapons navigation");
     paint("weapons");
@@ -175,7 +182,8 @@ int main(int argc, char **argv) {
     click(306, 215);
     click(470, 365);
     require(std::filesystem::exists(root / "prefs.cfg"), "preferences save");
-    std::cout << "Menus, crew, equipment, repair/build/stock screens, launch refusal, saved career continuity, practice "
+    std::cout << "Menus, crew, equipment, repair/build/stock screens, launch refusal, saved career "
+                 "continuity, practice "
                  "and preferences pass\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';

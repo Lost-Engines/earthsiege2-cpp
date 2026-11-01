@@ -5,6 +5,7 @@
 #include <format>
 #include <fstream>
 #include <stdexcept>
+#include <utility>
 namespace earthsiege2 {
 namespace {
 using align = text_alignment;
@@ -95,6 +96,12 @@ void shell_frontend::change_page(shell_page value) {
   pressed = -1;
   hits.clear();
   name_focus = value == shell_page::registration;
+  if(value == shell_page::mission && campaign_map && game.career.stage > 0) {
+    int stage = game.career.stage;
+    movies.push_back({stage + 0x45, {21, 86, 259, 264}});
+    movies.push_back({stage + 0x4a, {290, 67, 584, 292}, true});
+    mission_inactive = false;
+  }
 }
 void shell_frontend::control(shell_painter &ui, rectangle r, int id, std::string_view label, bool enabled,
                              uint8_t border, uint8_t colour) {
@@ -288,6 +295,8 @@ void shell_frontend::mouse(int x, int y, bool down, bool right) {
     }
     pressed = id;
     auto it = std::find_if(hits.begin(), hits.end(), [&](auto const &h) { return h.id == id; });
+    if(it != hits.end() && !it->press_action)
+      sounds.push_back(false);
     if(it != hits.end() && it->press_action && !right) {
       fire(id, right);
       pressed = -1;
@@ -357,6 +366,35 @@ auto shell_frontend::current_mission() const -> mission_compilation const & {
     throw std::runtime_error{"no current mission"};
   return *mission;
 }
+void shell_frontend::persist() {
+  if(mission)
+    save_slot(game.career.stage > 0 ? 10 : 11);
+  save_preferences();
+}
+auto shell_frontend::start_music() -> int {
+  int result = preferences[5] ? 1 : 2;
+  preferences[5] = preferences[5] ? 0 : 1;
+  save_preferences();
+  return result;
+}
+auto shell_frontend::options() const -> std::array<uint8_t, 54> const & {
+  return preferences;
+}
+auto shell_frontend::take_movies() -> std::vector<shell_movie> {
+  return std::exchange(movies, {});
+}
+auto shell_frontend::take_sounds() -> std::vector<bool> {
+  return std::exchange(sounds, {});
+}
+void shell_frontend::finish_campaign_map() {
+  mission_inactive = true;
+  campaign_map = false;
+}
+void shell_frontend::queue_briefing() {
+  if(!briefing_seen && game.career.movie >= 0)
+    movies.push_back({game.career.movie, {21, 86, 259, 264}});
+  briefing_seen = true;
+}
 void shell_frontend::save_preferences() {
   write_file(directory / "prefs.cfg", preferences);
 }
@@ -386,6 +424,8 @@ void shell_frontend::restore_slot(int index) {
   auto number = std::to_string(index);
   auto suffix = index < 10 ? number : index == 10 ? "r" : "t";
   map.reset();
+  briefing_seen = false;
+  campaign_map = true;
   game = read_save(read_file(directory / ("sav/game_" + suffix + ".sav")));
   restore_stock_order(game);
   mission.emplace();
@@ -446,6 +486,7 @@ void shell_frontend::fire(int id, bool right) {
   }
   if(id == 103) {
     map.reset();
+    briefing_seen = false;
     game = start_career(catalog, pilot_name, skill, random);
     mission = load_career_mission(resources, catalog, game, random);
     last_handoff = export_squad(game);

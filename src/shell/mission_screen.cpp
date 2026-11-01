@@ -65,6 +65,10 @@ void shell_frontend::paint_tabs(framebuffer &frame, int selected) {
 }
 void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
   using align = text_alignment;
+  if(mission_inactive) {
+    paint_tabs(frame, -1);
+    return;
+  }
   int stage = game.career.stage;
   current_palette = read_palette(
       resources.read(campaign_map ? (stage >= 5 ? "dpl/cam_moon.dpl" : "dpl/cam_er.dpl")

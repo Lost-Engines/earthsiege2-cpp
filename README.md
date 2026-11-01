@@ -6,18 +6,24 @@ Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
 The implementation includes bounded resource readers, original archive priority
 rules, bitmap/font decoding, complete model hierarchies and animation, the
 indexed software renderer, terrain generation and drawing, the mission compiler
-and a visible SDL window. The shell controller includes registration, practice settings, preferences, native save
-slots, campaign briefings, the route map, crew assignment, weapon fitting,
-component repairs, chassis construction and the armory. Its input flow is tested separately
-while it is being connected to the application. The application currently displays the original shell
-backdrops; game integration is in progress. Left/right change the preview and
-Escape exits. An assembled mission preview draws the original sky, terrain,
-buildings and equipped HERCs together.
+and an SDL application. Normal startup plays the introduction and opens the
+original shell. Registration, practice settings, preferences, save slots, campaign
+briefings, the route map, crew assignment, weapon fitting, component repairs,
+chassis construction and the armory are interactive. The original recorded shell
+music, click sounds, AVI presentations and illustrated manual are included.
+
+Launching a mission currently opens an inspection view of the assembled sky,
+terrain, buildings and equipped HERCs. Live simulation, the cockpit and recorded
+demo playback are still being connected. This is a work in progress, not yet a
+playable reconstruction.
 
 ## Build and run
 
-Requires CMake 3.30 or newer, a compiler with C++26 mode and SDL 2.0.18 or newer.
-On Linux, install the SDL2 development package, then run:
+Requires CMake 3.30 or newer, a compiler with C++26 mode, SDL 2.0.18 or newer,
+pkg-config and FFmpeg development libraries (`libavformat`, `libavcodec`,
+`libavutil`, `libswscale`, `libswresample`). On Debian-based systems the multimedia
+packages are `libsdl2-dev libavformat-dev libavcodec-dev libavutil-dev
+libswscale-dev libswresample-dev`. Then run:
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -32,7 +38,15 @@ black borders when a resized window does not match its aspect ratio.
 
 `--scale N` chooses the initial integer scale. `--inspect` lists the effective
 resources and their source archives. `--frames N --screenshot output.ppm` runs a
-bounded window capture for automation.
+bounded window capture for automation. `--skip-intro` starts directly at the
+menu; `--no-movies` disables all AVI presentations and `--no-audio` leaves the
+audio device closed. Saves and preferences use SDL's per-user data directory
+(on Linux, normally `~/.local/share/lost-engines/earthsiege2`). `--save-dir PATH`
+selects another directory. Original game resources are never used for saves.
+
+Esc, Space or a mouse click skips a playing movie. Skipping either introduction
+part also skips the remaining part. The Online Manual button opens the bundled
+illustrated manual in the default browser.
 
 An original compiled mission can be inspected with:
 
@@ -42,9 +56,17 @@ An original compiled mission can be inspected with:
 
 In this inspection mode, WASD moves the camera, Q/E changes height, Shift speeds
 up movement and holding the right mouse button turns the view. Actors retain
-their initial poses; this mode does not yet simulate a battle.
+their initial poses; this mode does not yet simulate a battle. Escape returns
+to the shell after a menu launch, or exits a command-line inspection.
 
 ## Validation
+
+All 93 bundled AVIs decode to 15,323 source RGB frames and 178,935,528 bytes of
+44,100 Hz stereo PCM matching independent FFmpeg captures. Decoding is streamed;
+AVI timestamp gaps hold the preceding picture. These comparisons establish
+agreement with FFmpeg, not with the original Windows codec implementations.
+Real SDL input checks cover registration, hangar tabs, mission inspection,
+returning to the shell and closing the application.
 
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
