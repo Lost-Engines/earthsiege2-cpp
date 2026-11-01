@@ -80,6 +80,10 @@ void audio_output::volume(uint64_t id, int gain) {
     if(v.id == id)
       v.gain = std::clamp(gain, 0, 100);
 }
+auto audio_output::playing(uint64_t id) -> bool {
+  std::scoped_lock lock{mutex};
+  return id && std::ranges::any_of(voices, [&](auto const &v) { return v.id == id && bool(v.clip); });
+}
 void audio_output::stop(uint64_t id) {
   std::scoped_lock lock{mutex};
   for(auto &v : voices)

@@ -13,6 +13,7 @@ void message_port::post(int subject, std::string text, std::span<uint8_t const> 
                        uint32_t(attr(4)) * 60,
                        now + uint32_t(attr(5)) * 60,
                        now + uint32_t(attr(6)) * 60};
+  entry.token = ++serial_;
   if(queue_.size() == 10) {
     auto last = std::prev(queue_.end());
     if(&*last == current_)

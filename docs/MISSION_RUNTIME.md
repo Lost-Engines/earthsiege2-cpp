@@ -409,8 +409,8 @@ contents. This small rendering repair is documented in the README.
 
 F2 now paints the original six-order panel, hotkeys, selection outline and XMIT
 feedback. Mouse selection, double-click transmission, keyboard navigation and
-Alt shortcuts call the live squad receiver. Replies enter the existing gameplay
-event stream; message presentation and speech are the next integration step.
+Alt shortcuts call the live squad receiver. Replies enter the gameplay
+event stream and the squad communication channel described below.
 
 The receiver preserves refusal conditions, tactical-state changes, radar and
 fire latches, target selection, guard destinations and reply suppression. The
@@ -447,5 +447,40 @@ The full-queue and priority-insertion defects are repaired as described in the
 README. Separate checks exercise those repaired paths. The sample test decodes
 all English archive speech and the four message/static tones. The SDL input
 check exercises the ticker in the live cockpit; its ACTIVE RADAR MODE capture
-was inspected. Pilot portraits, training instructions and squad speech are the
-next message consumers to connect. Full positional battle audio is separate.
+was inspected. The squad and training channel is now connected as described
+below. Full positional battle audio is separate.
+
+
+## Squad radio and training instructions
+
+Squad callouts and Flash Comm acknowledgements use the pilot's original voice
+bank, name, portrait and SNC mouth animation. A reply opens with static, speaks
+and closes with static. Its subtitle waits for the portrait to start. The MFD
+shows the transmitting pilot in place of its current page, clipped to the inset;
+portrait offsets remain in device pixels while the bitmap doubles. Pilot names
+use their assigned slot colours. The death scream alternates frame 27 with
+static and leaves the lost pilot's radio on static when its script ends.
+
+Speakerless mission warnings use COMMAND0 and the HQ caption. TRAIN1 through
+TRAIN4 use their numbered command tables, join every sentence of an instruction
+and play its loose TM recording. The CD's 65 English instructor files are
+included byte for byte under `assets/game/SIMVOICE`, with a hash manifest.
+`--data` also locates that directory beside a selected VOL directory. Archive
+priorities remain separate from these loose recordings.
+
+Native comparisons cover 8,192 three-box service cases, 1,112 persistent portrait
+histories (41,149 observations in each of two retail builds), 512 pilot-caption
+paint plans and all 65 training blocks at both original line limits. The radio
+service captures control speech and paint callbacks; the timeline check executes
+the original start, decoder and global service. The caption check supplies font
+metrics and framebuffer sinks. These component checks do not establish an entire
+original cockpit frame or a full battle's presentation-RNG history.
+
+The real-resource integration check exercises 117 replies across all three voice
+banks, three death screams, 65 instructor messages and the HQ warning. Audio
+checks decode all 213 English archive voices and 65 instructor recordings. Review
+captures are generated under `build/radio-captures`. The original scheduler's
+concurrent-slot overwrite is repaired as documented in the README.
+
+The heads-down squad panel, in-flight message preference controls, external-view
+transitions and positional battle sounds remain separate integration work.

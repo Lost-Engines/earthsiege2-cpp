@@ -1,11 +1,11 @@
 #pragma once
+#include "resources/archive.h"
 #include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
-#include "resources/archive.h"
 
 namespace earthsiege2 {
 
@@ -20,14 +20,16 @@ struct resource_reference {
 class resource_store {
 private:
   std::vector<std::unique_ptr<archive>> volumes;
+  std::map<std::string, std::filesystem::path, std::less<>> loose_voices;
   std::map<std::string, resource_reference, std::less<>> simulator;
   std::map<std::string, resource_reference, std::less<>> shell;
 
 public:
   explicit resource_store(std::filesystem::path const &root);
-  auto entries(program target) const->std::map<std::string, resource_reference, std::less<>> const &;
-  auto find(std::string_view name, program target = program::simulator) const->resource_reference const *;
-  auto read(std::string_view name, program target = program::simulator) const->bytes;
+  auto loose_file(std::string_view name) const -> std::filesystem::path;
+  auto entries(program target) const -> std::map<std::string, resource_reference, std::less<>> const &;
+  auto find(std::string_view name, program target = program::simulator) const -> resource_reference const *;
+  auto read(std::string_view name, program target = program::simulator) const -> bytes;
 };
 
 } // namespace earthsiege2

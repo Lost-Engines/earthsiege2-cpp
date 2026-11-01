@@ -9,12 +9,14 @@ struct queued_message {
   int id{}, subject{-1}, variant{}, priority{}, clip{};
   std::string text;
   uint32_t min_time{}, max_time{}, min_wait{}, max_wait{};
+  uint32_t token{};
 };
 // Both original channels share these queue and timing rules. The pilot portrait
 // marks its message ready; the computer ticker does so on the following frame.
 class message_port {
   std::list<queued_message> queue_;
   queued_message *current_{};
+  uint32_t serial_{};
   void pop();
 
 public:

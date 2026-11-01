@@ -23,8 +23,10 @@ components throw their original wreckage and gun models, with attached fires.
 Gun and missile towers and landed transports fire their weapons. Convoys follow
 routes and formations, with surviving vehicles taking over a lost leader.
 Computer warnings use the original scrolling ticker, recorded voice and alert
-tones. Other instruments, squad speech, battle sounds and wider gameplay coverage
-remain under development.
+tones. Squadmates answer with their recorded speech, animated portraits and
+subtitles. Training missions display the original instructions and play the
+instructor recordings. Remaining cockpit controls, battle sounds and wider
+gameplay coverage remain under development.
 
 ## Build and run
 
@@ -391,3 +393,12 @@ view scale and hull-heading rotation. Its raster and nearest-texel placement are
 checked against complete original frames. The original builder reads beyond its
 height-colour table at the north edge in C2_08 and C3_09. Those undefined samples
 are transparent zero here; the map's remaining indexing and coverage are preserved.
+
+
+The original portrait scheduler can overwrite a pending callback when another
+pilot starts speaking. A native two-slot probe leaves the first face stuck on
+frame 1 after the second reply ends. Each C++ portrait owns its timer. Normal
+single-speaker timing matches both retail executables, including exact event
+boundaries and frames skipped during a delayed update. Overlapping replies can
+therefore both finish. The original reply-selection weighting is retained: for
+three-recording replies, a nonzero roll still selects recording two.

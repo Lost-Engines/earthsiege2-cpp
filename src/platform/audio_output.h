@@ -31,6 +31,7 @@ public:
   auto play(audio_clip clip, bool loop = false, int gain = 100) -> uint64_t;
   void volume(uint64_t id, int gain);
   void stop(uint64_t id);
+  auto playing(uint64_t id) -> bool;
   void append_movie(std::span<int16_t const> samples);
   void clear_movie();
 };

@@ -17,6 +17,10 @@ add_library(earthsiege2_core
   src/render/cockpit_renderer.cpp
   src/render/cockpit_instruments.cpp
   src/render/ui_primitives.cpp
+  src/simulation/speech_timeline.cpp
+  src/render/training_text.cpp
+  src/render/squad_communications.cpp
+  src/simulation/squad_radio.cpp
   src/simulation/message_port.cpp
   src/simulation/squad_commands.cpp
   src/simulation/fire_chain.cpp
@@ -193,6 +197,21 @@ if(BUILD_TESTING)
   add_executable(message_paint_test tests/message_paint_test.cpp)
   target_link_libraries(message_paint_test PRIVATE earthsiege2_core)
   add_test(NAME message_paint COMMAND message_paint_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/message-paint.bin" "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(speech_timeline_test tests/speech_timeline_test.cpp)
+  target_link_libraries(speech_timeline_test PRIVATE earthsiege2_core)
+  add_test(NAME speech_timeline COMMAND speech_timeline_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/speech-timeline.bin" "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(training_text_test tests/training_text_test.cpp)
+  target_link_libraries(training_text_test PRIVATE earthsiege2_core)
+  add_test(NAME training_text COMMAND training_text_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/training-text.bin" "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(squad_communications_test tests/squad_communications_test.cpp)
+  target_link_libraries(squad_communications_test PRIVATE earthsiege2_core)
+  add_test(NAME squad_communications COMMAND squad_communications_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/radio-captures")
+  add_executable(pilot_paint_test tests/pilot_paint_test.cpp)
+  target_link_libraries(pilot_paint_test PRIVATE earthsiege2_core)
+  add_test(NAME pilot_paint COMMAND pilot_paint_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/pilot-paint.bin" "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(squad_radio_test tests/squad_radio_test.cpp)
+  target_link_libraries(squad_radio_test PRIVATE earthsiege2_core)
+  add_test(NAME squad_radio COMMAND squad_radio_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/squad-radio.bin")
   add_executable(message_port_test tests/message_port_test.cpp)
   target_link_libraries(message_port_test PRIVATE earthsiege2_core)
   add_test(NAME message_port COMMAND message_port_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/message-port.bin")

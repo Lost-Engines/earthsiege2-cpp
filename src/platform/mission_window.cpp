@@ -6,6 +6,7 @@
 #include "render/gunsight.h"
 #include "render/mfd_display.h"
 #include "render/mission_visuals.h"
+#include "render/squad_communications.h"
 #include "resources/strings.h"
 #include "simulation/device_input.h"
 #include "simulation/fixed_math.h"
@@ -166,6 +167,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   cockpit_instruments instruments{resources};
   mfd_display mfd{resources, script, scene, squad, player};
   cockpit_messages messages{resources};
+  squad_communications radio{resources, scene, squad, player, script.header[4]};
   std::map<std::string, audio_clip> samples;
   std::map<int, uint64_t> tone_voices;
   std::vector<uint64_t> speech_voices;
@@ -179,6 +181,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     audio_clip clip;
     if(resources.find(name))
       clip = load_game_sample(resources.read(name));
+    else if(auto loose = resources.loose_file(name); !loose.empty())
+      clip = load_game_sample(read_file(loose));
     return samples.emplace(name, std::move(clip)).first->second;
   };
   messages.computer.speak = [&](int clip) {
@@ -193,6 +197,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     tone_voices[id] = audio->play(sample("hmx/" + normalise_path(entry.text)), false,
                                   int(entry.attributes.at(1)) * 65000 / 65536);
   };
+  radio.speak = [&](std::string const &name) {
+    if(audio)
+      speech_voices.push_back(audio->play(sample(name)));
+  };
+  radio.tone = messages.computer.tone;
+  radio.hiss_playing = [&] { return audio && audio->playing(tone_voices[28]); };
   bool power_announced = razor;
   int mfd_pressed = -1;
   gunsight_renderer gunsight{resources};
@@ -221,8 +231,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     update_scanner(instruments.scanner, self, world.combat().ordered_units());
     int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
     instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor);
-    mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
-             uint32_t(world.elapsed()) >> 5, mfd_pressed);
+    if(radio.transmission().image && mfd.mode() != 5) {
+      instruments.draw_mfd_chrome(frame, cockpit.layout(), mfd.mode(), mfd_pressed);
+      radio.draw_transmission(frame, cockpit.layout());
+    } else
+      mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
+               uint32_t(world.elapsed()) >> 5, mfd_pressed);
     hud_target_input target;
     target.selected = self.target >= 0;
     target.armed = target.selected;
@@ -255,6 +269,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
                    cursor, h.auto_track, uint32_t(world.elapsed()) >> 5});
     messages.draw(frame, cockpit.layout(), uint32_t(world.elapsed()) >> 5);
+    radio.draw_caption(frame, cockpit.layout());
   };
   uint64_t previous = SDL_GetTicks64();
   double accumulator{};
@@ -516,8 +531,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         result.status = world.final_status;
       }
       auto coarse = uint32_t(world.elapsed()) >> 5;
-      for(auto const &event : world.take_events())
+      for(auto const &event : world.take_events()) {
         messages.handle(event, coarse);
+        radio.handle(event, coarse);
+      }
       if(!power_announced && coarse > 200) {
         auto readouts = h.health.components.readouts(h.table);
         bool damaged =
@@ -528,6 +545,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       messages.computer.right = cockpit.layout().rect(1684).right;
       messages.computer.disabled = world.combat().unit(player).destroyed;
       messages.computer.update(coarse);
+      radio.disabled = messages.computer.disabled;
+      radio.update(coarse, world.combat());
     }
     draw();
     display.present(frame, colours);

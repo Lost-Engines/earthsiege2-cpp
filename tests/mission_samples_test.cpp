@@ -2,7 +2,9 @@
 #include "resources/resource_store.h"
 #include "resources/strings.h"
 #include <array>
+#include <format>
 #include <iostream>
+#include <set>
 using namespace earthsiege2;
 int main(int argc, char **argv) try {
   if(argc != 2)
@@ -16,6 +18,24 @@ int main(int argc, char **argv) try {
         throw std::runtime_error{"invalid voice " + name};
       ++speech;
     }
+  size_t training{};
+  for(int mission = 1; mission <= 4; ++mission) {
+    std::set<int> ids;
+    for(auto const &group : read_string_groups(r.read(std::format("str/command{}.str", mission))))
+      for(auto const &s : group)
+        ids.insert(s.attributes.at(0));
+    for(int id : ids) {
+      auto path = r.loose_file(std::format("SIMVOICE/TM{}_{:04}.WAV", mission, id + 1));
+      if(path.empty())
+        throw std::runtime_error{"missing training clip"};
+      auto clip = load_game_sample(read_file(path));
+      if(!clip || clip->empty() || clip->size() % 2)
+        throw std::runtime_error{"invalid instructor recording"};
+      ++training;
+    }
+  }
+  if(training != 65)
+    throw std::runtime_error{"incomplete instructor collection"};
   std::vector<attributed_string> catalog;
   for(auto const &g : read_string_groups(r.read("str/sounds.str")))
     catalog.insert(catalog.end(), g.begin(), g.end());
@@ -29,8 +49,8 @@ int main(int argc, char **argv) try {
   auto clip = load_game_sample(raw);
   if(clip->size() != 24 || clip->at(0) != -32768 || clip->at(8) != 0 || clip->at(16) != 32512)
     throw std::runtime_error{"raw sample levels/rate wrong"};
-  std::cout << speech << " original English speech clips decoded; " << samples
-            << " stereo tone samples and raw levels checked\n";
+  std::cout << speech << " archive speech clips and " << training << " instructor recordings decoded; "
+            << samples << " stereo tone samples and raw levels checked\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
   return 1;

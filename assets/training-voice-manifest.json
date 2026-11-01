@@ -1,0 +1,330 @@
+{
+  "source": "cd_v1_1_1997_09/cd/SIMVOICE",
+  "files": [
+    {
+      "name": "TM1_0001.WAV",
+      "size": 202535,
+      "sha256": "2d301c364bc34acb92a1b1275358c8baf79fd01889437faf16a3ae4b3f171a68"
+    },
+    {
+      "name": "TM1_0003.WAV",
+      "size": 209188,
+      "sha256": "62dc52f41722425da422c5f146abfb1a1da654237a4c84e8a4a5f393590fdbe9"
+    },
+    {
+      "name": "TM1_0006.WAV",
+      "size": 58412,
+      "sha256": "cda12df896c561f9c1f921525edd6fe057601032041cd5f8a24873c7b8e62b9c"
+    },
+    {
+      "name": "TM1_0007.WAV",
+      "size": 95788,
+      "sha256": "f411ae53059462de281ca2a71d9fe7bdfbc82f2f177546d70303d1273145ee09"
+    },
+    {
+      "name": "TM1_0008.WAV",
+      "size": 137179,
+      "sha256": "37c12d6b3a4796632e2e40ab1990932ddc5a707488e585b05d849bcec32fa8fb"
+    },
+    {
+      "name": "TM1_0010.WAV",
+      "size": 157883,
+      "sha256": "7d7f7fda753cbc31992581bbf78389ece9d2f654fb0171fb5209e62615f02677"
+    },
+    {
+      "name": "TM1_0012.WAV",
+      "size": 54316,
+      "sha256": "3d77faa44dc70e2d551371a98636d8a6912535b73a1147bfc3e0d4db4232d593"
+    },
+    {
+      "name": "TM1_0013.WAV",
+      "size": 89644,
+      "sha256": "b887d7de230b749bf053077564f52410fa36fdee4882bee941353a4c56c05736"
+    },
+    {
+      "name": "TM1_0014.WAV",
+      "size": 53292,
+      "sha256": "e70f0d8aa23a4468704200a08c05a2bf8470bbbf1295de886c7457ab16ddf270"
+    },
+    {
+      "name": "TM1_0015.WAV",
+      "size": 133857,
+      "sha256": "9a2ebaa017e4fc3b56936fdbdb192e3832d2c48f0bcfca5f76dbed9300f6bea7"
+    },
+    {
+      "name": "TM1_0017.WAV",
+      "size": 120262,
+      "sha256": "df93ea4bfadd1ca684415403f53293a6c406cd818c3437387f3a652e20c09674"
+    },
+    {
+      "name": "TM1_0019.WAV",
+      "size": 52268,
+      "sha256": "e5eec29f3e80a8e5f41d370085bc3dee32f55268ba06ba9f319f8e8d445b525e"
+    },
+    {
+      "name": "TM1_0020.WAV",
+      "size": 177594,
+      "sha256": "bc00db3e7ccfd73a6217dcc23eaaf4104661d097ffe0b4a01f5a74836245e816"
+    },
+    {
+      "name": "TM1_0022.WAV",
+      "size": 205915,
+      "sha256": "4ffea47233c3320470512878aa626085c68b03852dc3279a85957f7bd4c0444e"
+    },
+    {
+      "name": "TM1_0025.WAV",
+      "size": 35372,
+      "sha256": "d58fc6613d22d9e554875e26f9e5a23d2819bbe047ac1b9fbba50235680f7239"
+    },
+    {
+      "name": "TM1_0026.WAV",
+      "size": 146635,
+      "sha256": "f86b75c28a07986d99a9ece0bd0b996a6cb5609989d7106a343f9626a5429ee4"
+    },
+    {
+      "name": "TM2_0001.WAV",
+      "size": 138868,
+      "sha256": "9bcb28a50b9c698ee935df4ea0333fcd34ec6942f5eac9044eebab768d5ee907"
+    },
+    {
+      "name": "TM2_0003.WAV",
+      "size": 95276,
+      "sha256": "e720861c7a31b43aedb9f57b56a84cc8ed1891010f5c8fa58499f90d5b9621ed"
+    },
+    {
+      "name": "TM2_0004.WAV",
+      "size": 171335,
+      "sha256": "52dc46aba8a31148137736e376b0a9cb26779272e8969d48f5c59fb3537833cd"
+    },
+    {
+      "name": "TM2_0006.WAV",
+      "size": 83500,
+      "sha256": "6f0ac521f2911c8217e02f677199112553072590d9304b3991b82623c61c25e8"
+    },
+    {
+      "name": "TM2_0007.WAV",
+      "size": 263733,
+      "sha256": "d36e10bcbdfff1b9d0594125958bf9f898753aafd64ffbb9af58aa8221d15ba8"
+    },
+    {
+      "name": "TM2_0011.WAV",
+      "size": 49196,
+      "sha256": "72eccdb34947e296940ba9eb445d080aadafa3d832d2277efddaa34527529747"
+    },
+    {
+      "name": "TM2_0012.WAV",
+      "size": 142419,
+      "sha256": "e9537ce875e1efb7c7d80438fe2237217a81c52d6e44f367407d53a0064a58b0"
+    },
+    {
+      "name": "TM2_0014.WAV",
+      "size": 69676,
+      "sha256": "d7af3b54c12d9def01874321b9eafd7b53ee8e1ff4a5fea1b2b4c5d711cfce4c"
+    },
+    {
+      "name": "TM2_0015.WAV",
+      "size": 121069,
+      "sha256": "c38b94ae56fd8d24403162aa0d0c5bec4efcb053a26f00e136d205140565f24f"
+    },
+    {
+      "name": "TM2_0017.WAV",
+      "size": 126061,
+      "sha256": "a9b8b1345f649e22d09d620dcee00feeef4d50a1e3228aff5893c746622d2741"
+    },
+    {
+      "name": "TM2_0019.WAV",
+      "size": 35884,
+      "sha256": "8c230b0aeeb65df45857999d180f408eafb51b6099bc0596f6ae7364b8a5a5e4"
+    },
+    {
+      "name": "TM2_0020.WAV",
+      "size": 47652,
+      "sha256": "01d4b70306474902d22d335235ec1092c2aad3fc802b5191d28c4ac4d4294162"
+    },
+    {
+      "name": "TM2_0021.WAV",
+      "size": 93740,
+      "sha256": "9e7d14e3eba170fcfc92f727a775f4081be1f265084622b52ca5c5721febf152"
+    },
+    {
+      "name": "TM2_0022.WAV",
+      "size": 151084,
+      "sha256": "91a7cc3c2795dac08bfb40fbbd176ebcdd4838ebd4c480394fcee03e7b25749a"
+    },
+    {
+      "name": "TM2_0023.WAV",
+      "size": 60972,
+      "sha256": "df42461d2c4dbd3aed8bc1b6607c68a0ce9f4e1960f5b4f38f6c1dc25e69f861"
+    },
+    {
+      "name": "TM2_0024.WAV",
+      "size": 178220,
+      "sha256": "16cf01818a0595889d6cdb5425ff728b9f3729fa48a9ee66412c52b8dc5a79b0"
+    },
+    {
+      "name": "TM2_0025.WAV",
+      "size": 68652,
+      "sha256": "cc34af081db8a6eff9ac89bbc7d0d9cf4ac3cbea266daa6b66241c85efba707a"
+    },
+    {
+      "name": "TM2_0026.WAV",
+      "size": 53292,
+      "sha256": "9da194a4ce3b0bb1765657d924b850f3ee37f7f2439fc935aa5e7a614471135c"
+    },
+    {
+      "name": "TM2_0027.WAV",
+      "size": 174689,
+      "sha256": "f2ebe6846f588ee501c6b2a211175122a38de6a6d681991e01032d3a44cd5ff9"
+    },
+    {
+      "name": "TM2_0029.WAV",
+      "size": 79404,
+      "sha256": "6f8c7862746142e48f5bddc2fc046d4c5960d0b824a68ed7dea3226236a7e50c"
+    },
+    {
+      "name": "TM3_0001.WAV",
+      "size": 220885,
+      "sha256": "546aaf1a0f29f3148d75c0d70d8396080809e0d6e7c2d112e9173f14b6ddae86"
+    },
+    {
+      "name": "TM3_0003.WAV",
+      "size": 52268,
+      "sha256": "ccbdd71a11e23d6f3abfeef3517e0a194ca25490f23734a822d88980c8061f8f"
+    },
+    {
+      "name": "TM3_0004.WAV",
+      "size": 70188,
+      "sha256": "3720e1bf3a20006137d2982a694919c2897ceb2d1520ad16c40121a55f085952"
+    },
+    {
+      "name": "TM3_0005.WAV",
+      "size": 187241,
+      "sha256": "b2240973dc1a9de849728d4a005f98e38a045e85c3eae09ec009b17bc2cbf64b"
+    },
+    {
+      "name": "TM3_0007.WAV",
+      "size": 168937,
+      "sha256": "79405a7c41132684098201f878b2f4633fd0c8c6b4d80bc576df893176f133b1"
+    },
+    {
+      "name": "TM3_0009.WAV",
+      "size": 133991,
+      "sha256": "b0e87f7090a2ac9812b23590504492cc9f84655d01f7f8b7d7236f5126c31a4f"
+    },
+    {
+      "name": "TM3_0011.WAV",
+      "size": 68140,
+      "sha256": "e06c781c44b02a632d61bdb9b5ea7ede8bccf7070df9df28deb2825f222e828d"
+    },
+    {
+      "name": "TM3_0012.WAV",
+      "size": 61397,
+      "sha256": "c0b99b72b57535b252be76f26f961c30373a07f21cae92845a54ce827777197f"
+    },
+    {
+      "name": "TM3_0014.WAV",
+      "size": 157219,
+      "sha256": "57b19aca99e08ddaa3825bca56370ebd5a5adc275034ad248f30968173abd466"
+    },
+    {
+      "name": "TM3_0016.WAV",
+      "size": 56364,
+      "sha256": "98fa865c97aca2ba6bfd3a64e2203d20c1d6bc96070f6d4aef173a1351ba5a8e"
+    },
+    {
+      "name": "TM3_0017.WAV",
+      "size": 124300,
+      "sha256": "a4f46f8a0fd68d3b078621bc7fe88f0ddddeb4fa226404810b8c787485c693aa"
+    },
+    {
+      "name": "TM3_0019.WAV",
+      "size": 168431,
+      "sha256": "4d0dfcd64d47fa49e8d793758579cb42c5f2562d9d1e4cc252e13928d7c83565"
+    },
+    {
+      "name": "TM3_0021.WAV",
+      "size": 52780,
+      "sha256": "fd4ca2d7507b3607763ea23f132ab7766c5921f974d16e517af66ae47ddd5360"
+    },
+    {
+      "name": "TM3_0022.WAV",
+      "size": 174334,
+      "sha256": "fae28ba85bccfe610cea414aed485856523e96a652c0cdd4b8e45e8c7d47f910"
+    },
+    {
+      "name": "TM3_0024.WAV",
+      "size": 25644,
+      "sha256": "5c952842215957d3b345afc6f9cdce663da6f31193bbebd6ffc658f0225248da"
+    },
+    {
+      "name": "TM3_0025.WAV",
+      "size": 86060,
+      "sha256": "696b50c516f089f4809014bb5d77fb91cd94d25b26ab503045f776058bf11a7b"
+    },
+    {
+      "name": "TM3_0026.WAV",
+      "size": 82476,
+      "sha256": "644b52f2af8f741468c6c01026879df5c14bf27ea7963c7c4d062e99abb467fb"
+    },
+    {
+      "name": "TM3_0027.WAV",
+      "size": 192589,
+      "sha256": "2b0459884820e3980c7f839a5bd85a8680b2829c8b2258665b947bf7b832edd5"
+    },
+    {
+      "name": "TM3_0029.WAV",
+      "size": 181639,
+      "sha256": "77fc3d8f84cac759401c6b317ed748ff4ce20a1f357b3c51047bb28962b25cd0"
+    },
+    {
+      "name": "TM4_0001.WAV",
+      "size": 181943,
+      "sha256": "4bd91df459fd58942c33ccc0dcaab34e6d0e275679541e107aa95e03a2383d7c"
+    },
+    {
+      "name": "TM4_0003.WAV",
+      "size": 162619,
+      "sha256": "0811823c80d9f8c5df96772255f0e2e19ad9b9c72ad93063e165a55168b7c5fd"
+    },
+    {
+      "name": "TM4_0005.WAV",
+      "size": 145650,
+      "sha256": "f26181395a92c8ab9e142b62a70c11b713dd82b52e9c99203ee3593b0c3a1878"
+    },
+    {
+      "name": "TM4_0007.WAV",
+      "size": 201479,
+      "sha256": "54d1938839af41b8faaacb2713c8f93fe061e86186131f15a1af062f4f4205fa"
+    },
+    {
+      "name": "TM4_0009.WAV",
+      "size": 268058,
+      "sha256": "27937ca741847fe946c5ca3aa98661f4bfc9e1c981d4110c554e3d4112231bb9"
+    },
+    {
+      "name": "TM4_0012.WAV",
+      "size": 244067,
+      "sha256": "b2e139a16f3377672a3df3fb38b4324b77e5c35c9fbdcecfec453b818f2b85d1"
+    },
+    {
+      "name": "TM4_0015.WAV",
+      "size": 93015,
+      "sha256": "b69920e242fa3e9b5e562d89bd69f0f4c85c28ca8fa58638b9a005b3a6495832"
+    },
+    {
+      "name": "TM4_0017.WAV",
+      "size": 60972,
+      "sha256": "98632fadfeedfcf1588142b3fb1b4fa548d7fba6d979fb206a27909c1fc50327"
+    },
+    {
+      "name": "TM4_0018.WAV",
+      "size": 161233,
+      "sha256": "f152d1c19dd31f3c92a480cc3bb70d487f384a5ff5b67307836d07f8a7c9f1e6"
+    },
+    {
+      "name": "TM4_0021.WAV",
+      "size": 62508,
+      "sha256": "d75059b5365f2e03142ed7089ee4e0c9cb01ba507ce747a616842aefddb9e5ff"
+    }
+  ]
+}
