@@ -128,6 +128,11 @@ loss of mobility, reactor damage, shield capacity, mount notifications, death,
 target release and kill credit, with complete RNG and AI-state jitter. Weapon
 notification and visual creation calls are captured at their boundaries.
 
+Saved squad health now matches 504 original restorations, and 273 damaged
+spawns match all component values, mobility flags, shield values and final RNG
+states across all 21 chassis. Loadouts supply the damage and collision records
+used by each instance. Destruction visuals remain a separate callback boundary.
+
 Power allocation and missile-lock histories match 3,200 original updates,
 3,008 LOS queries and 107 cockpit tone requests. The checks include charging
 priority, shield recharge, radar locks, ECM spoofing, targeting-pod damage and
