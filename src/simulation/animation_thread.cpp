@@ -119,6 +119,17 @@ void animation_thread::target(int16_t index, int16_t frame, int16_t flags) {
   else { current.flags |= 1; current.armed_frame = -1; }
 }
 
+void animation_thread::restore(animation_thread const &saved) {
+  if(&source != &saved.source) throw std::invalid_argument{"cannot restore a different animation source"};
+  current = saved.current;
+}
+
+void animation_thread::clear_target() {
+  current.armed_frame = current.request_frame = current.request = -1;
+  current.request_flags = 0;
+  current.flags = 1;
+}
+
 void animation_thread::set_rate(int16_t rate) {
   bool const changed{(current.rate < 0) != (rate < 0)};
   current.rate = rate;

@@ -76,6 +76,14 @@ freeze, single-step, deferred effect removal, group deployment and ending dialog
 The subsystem callbacks are controlled in these tests; they do not yet prove a
 complete moving mission.
 
+Walking control matches 11,100 original gait snapshots across all twenty walking
+chassis. Another 11,466 cases check throttle handling and all 21 normalized
+chassis profiles. Complete root motion and blocked-step recovery match 3,200
+original snapshots, including every joint pose, collision call and random state.
+Acceleration uses the original per-update steps; animation integrates elapsed
+time. Terrain-contact answers are controlled in the recovery fixtures, so these
+checks do not yet cover a moving HERC in a complete world.
+
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
 ```sh

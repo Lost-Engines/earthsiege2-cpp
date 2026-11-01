@@ -19,6 +19,7 @@ public:
   void reset_pose();
   void apply_frame(unsigned int sequence, unsigned int frame, unsigned int next_sequence, unsigned int next_frame, int16_t fraction);
   void update();
+  void seed_root(model_transform const &root);
   std::span<animation_pose const> poses() const;
   std::span<model_transform const> transforms() const;
   std::span<uint16_t> cell_frames();

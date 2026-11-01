@@ -32,3 +32,8 @@ Herculan's attributed shell research. Movie decoding and colour/audio conversion
 use the host FFmpeg libraries; their licenses and notices remain with those
 libraries. No codec source is copied into this repository. The illustrated
 manual was exported by the analysis's attributed WinHelp extraction tools.
+
+Walking control and recovery also adapt the MIT-licensed Herculan
+`MechObject.Locomotion` research. Original instruction comparisons cover the
+resulting C++ state. Herculan's optional per-tick acceleration scaling is not
+used: the retail game applies those acceleration increments directly.

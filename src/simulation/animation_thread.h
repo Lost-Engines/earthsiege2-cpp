@@ -34,6 +34,8 @@ public:
   void seek(int16_t sequence, int16_t position);
   void target(int16_t sequence, int16_t frame = -1, int16_t flags = 0);
   void set_rate(int16_t rate);
+  void clear_target();
+  void restore(animation_thread const &saved);
   void seed(model_transform const &world);
   void step(int16_t delta);
   void apply(model_instance &instance) const;

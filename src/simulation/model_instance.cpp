@@ -43,6 +43,10 @@ void model_instance::apply_frame(unsigned int const sequence, unsigned int const
   }
 }
 
+void model_instance::seed_root(model_transform const &root) {
+  if(!world.empty()) world[0] = root;
+}
+
 void model_instance::update() {
   /// Rebuild dirty descendants in authored hierarchy order
   if(!source.animation) return;

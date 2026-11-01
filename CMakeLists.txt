@@ -6,6 +6,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/resources/replay.cpp
+  src/simulation/walking.cpp
+  src/simulation/locomotion.cpp
   src/simulation/device_input.cpp
   src/simulation/mission_tick.cpp
   src/shell/presentation.cpp
@@ -81,6 +83,15 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(walking_test tests/walking_test.cpp)
+  target_link_libraries(walking_test PRIVATE earthsiege2_core)
+  add_test(NAME walking_recovery COMMAND walking_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/walking.bin")
+  add_executable(gait_test tests/gait_test.cpp)
+  target_link_libraries(gait_test PRIVATE earthsiege2_core)
+  add_test(NAME walking_gaits COMMAND gait_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/gaits.bin")
+  add_executable(throttle_test tests/throttle_test.cpp)
+  target_link_libraries(throttle_test PRIVATE earthsiege2_core)
+  add_test(NAME chassis_controls COMMAND throttle_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/throttles.bin")
   add_executable(input_test tests/input_test.cpp)
   target_link_libraries(input_test PRIVATE earthsiege2_core)
   add_test(NAME replay_inputs COMMAND input_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/TAPES" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/inputs.bin")
