@@ -46,6 +46,86 @@ int main(int argc, char **argv) {
     auto initial = write_mission_script(ui.current_mission().script);
     auto initial_text = ui.current_mission().text;
     paint("campaign-map");
+    click(220, 15);
+    require(ui.current_page() == shell_page::weapons, "weapons navigation");
+    paint("weapons");
+    auto weapon = ui.current_game().hangar[0]->mounts[0]->weapon;
+    auto held = ui.current_game().inventory[weapon].units.size();
+    click(393, 454);
+    paint("hardpoint");
+    click(500, 435);
+    require(!ui.current_game().hangar[0]->mounts[0] &&
+                ui.current_game().inventory[weapon].units.size() == held + 1,
+            "unfitting lost the weapon");
+    hangar_art pictures{resources};
+    for(size_t i = 0; i < pictures.weapons.size(); ++i)
+      if(pictures.weapons[i].id == weapon)
+        click(i < 13 ? 300 : 500, 266 + 13 * int(i < 13 ? i : i - 13));
+    require(ui.current_game().hangar[0]->mounts[0] &&
+                ui.current_game().hangar[0]->mounts[0]->weapon == weapon &&
+                ui.current_game().inventory[weapon].units.size() == held,
+            "refitting did not conserve stock");
+    click(520, 15);
+    paint("crew");
+    click(500, 150);
+    click(100, 382);
+    require(ui.current_game().player.bay == 1, "player bay assignment");
+    click(100, 368);
+    require(ui.current_game().player.bay == 0, "player bay reassignment");
+    click(500, 235);
+    click(450, 95);
+    click(100, 382);
+    auto const &g = ui.current_game();
+    require(g.roster[g.members[0]].position == 1 && g.roster[g.members[0]].bay == 1,
+            "squad portrait assignment");
+    paint("crew-assigned");
+    click(290, 15);
+    paint("repair");
+    click(350, 355);
+    paint("internals");
+    click(360, 15);
+    click(100, 435);
+    paint("build");
+    auto build_budget = ui.current_game().salvage;
+    click(500, 445);
+    require(ui.current_game().hangar[5] && ui.current_game().hangar[5]->progress == 0 &&
+                ui.current_game().salvage < build_budget,
+            "chassis order");
+    paint("building");
+    click(370, 445);
+    click(370, 312);
+    require(!ui.current_game().hangar[5] && ui.current_game().salvage == build_budget,
+            "untouched chassis refund");
+    click(440, 15);
+    paint("armory");
+    auto salvage = ui.current_game().salvage;
+    auto stock = ui.current_game().inventory[1].units.size();
+    click(510, 410);
+    paint("scrap");
+    click(250, 312);
+    require(ui.current_game().salvage == salvage && ui.current_game().inventory[1].units.size() == stock,
+            "scrap cancel changed inventory");
+    click(510, 410);
+    click(370, 312);
+    require(ui.current_game().inventory[1].units.empty() &&
+                (stock == 0 || ui.current_game().salvage > salvage),
+            "weapon scrap did not settle");
+    click(520, 15);
+    click(500, 235);
+    click(100, 368);
+    require(ui.current_game().player.bay == -1, "taking the player bay did not unassign it");
+    click(590, 15);
+    click(570, 457);
+    require(ui.take_action() == shell_action::none, "unassigned player was allowed to launch");
+    paint("launch-refusal");
+    click(320, 180);
+    click(50, 15);
+    click(220, 252);
+    require(ui.current_game().player.bay == -1, "saving an unassigned player changed the crew");
+    click(520, 15);
+    click(500, 150);
+    click(100, 368);
+    require(ui.current_game().player.bay == 0, "could not reassign player after resume");
     click(590, 15);
     paint("briefing");
     click(400, 457);
@@ -95,7 +175,7 @@ int main(int argc, char **argv) {
     click(306, 215);
     click(470, 365);
     require(std::filesystem::exists(root / "prefs.cfg"), "preferences save");
-    std::cout << "Menu clicks, press cancellation, registration, saved career continuity, practice launch "
+    std::cout << "Menus, crew, equipment, repair/build/stock screens, launch refusal, saved career continuity, practice "
                  "and preferences pass\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';

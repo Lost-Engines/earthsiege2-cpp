@@ -5,11 +5,19 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/shell/hangar_art.cpp
+  src/shell/hangar_screen.cpp
+  src/shell/crew_screen.cpp
+  src/shell/weapons_screen.cpp
+  src/shell/repair_screen.cpp
+  src/shell/build_screen.cpp
+  src/shell/armory_screen.cpp
   src/shell/chrome.cpp
   src/shell/frontend.cpp
   src/shell/mission_map.cpp
   src/shell/mission_screen.cpp
   src/shell/save_screen.cpp
+  src/campaign/crew.cpp
   src/campaign/career.cpp
   src/campaign/economy.cpp
   src/campaign/debrief.cpp
@@ -61,6 +69,9 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(hangar_test tests/hangar_test.cpp)
+  target_link_libraries(hangar_test PRIVATE earthsiege2_core)
+  add_test(NAME hangar_accounting COMMAND hangar_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/hangar.bin")
   add_executable(shell_flow_test tests/shell_flow_test.cpp)
   target_link_libraries(shell_flow_test PRIVATE earthsiege2_core)
   add_test(NAME shell_flow COMMAND shell_flow_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_BINARY_DIR}/shell-flow")

@@ -7,8 +7,9 @@ The implementation includes bounded resource readers, original archive priority
 rules, bitmap/font decoding, complete model hierarchies and animation, the
 indexed software renderer, terrain generation and drawing, the mission compiler
 and a visible SDL window. The shell controller includes registration, practice settings, preferences, native save
-slots, campaign briefings and the route map. Its input flow is tested separately
-while the remaining hangar screens are being integrated. The application currently displays the original shell
+slots, campaign briefings, the route map, crew assignment, weapon fitting,
+component repairs, chassis construction and the armory. Its input flow is tested separately
+while it is being connected to the application. The application currently displays the original shell
 backdrops; game integration is in progress. Left/right change the preview and
 Escape exits. An assembled mission preview draws the original sky, terrain,
 buildings and equipped HERCs together.
@@ -45,7 +46,7 @@ their initial poses; this mode does not yet simulate a battle.
 
 ## Validation
 
-The shell widget paints match 72 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
+The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
 ```sh
 ctest --test-dir build --output-on-failure
@@ -92,6 +93,11 @@ endings. Two consecutive fifty-mission histories match every compiled mission
 and resulting save. These histories supply battle results explicitly. Another
 36 launch comparisons cover all practice missions, all chassis and difficulties,
 day/night and ammo/damage choices, and the three instant-action missions.
+Crew editing matches 240 complete original save-state changes. Component repairs
+match 2,535 original cases across every chassis and all repair-band boundaries.
+The shell workflow test covers fitting and returning stock, crew reassignment,
+purchases and refunds, scrap confirmation, launch refusal and saving an
+unassigned player without changing the last simulator handoff.
 
 The fixtures are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
@@ -110,6 +116,10 @@ original widget geometry and readout baselines without retaining stale caption
 pixels. The original registration refresh paths are `0043bdee` and `0043bfe1`
 in v1.0; the equivalent v1.1 widget paints are covered by the reference fixtures.
 
+
+An incomplete HERC's bay picture can ask for a frame beyond its construction
+artwork bank. The original reads beyond the frame table. Here the missing piece
+is omitted; the surrounding construction artwork and build state are preserved.
 
 Four building roots in `BASES_AN.DTS` contain 18 BSP records whose transform
 indices exceed the model's transform array. The original renderer reads beyond

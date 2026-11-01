@@ -100,6 +100,19 @@ void shell_painter::button(rectangle r, uint8_t border, std::string_view caption
   string({r.left + 1, r.top, r.right, r.bottom}, caption, text_alignment::centre, colour, backing,
          (int(face.height) + r.bottom - r.top + 1) / 2 - 2 + (pressed ? 2 : 0));
 }
+void shell_painter::divider(rectangle r, uint8_t border, uint8_t colour, int first, bool inner) {
+  clip_scope scope{target, r};
+  panel(r, border);
+  target.fill({r.left + 1, r.top + first, r.right - 1, r.bottom - 1}, colour);
+  target.fill({r.left + 1, r.top + first, r.right - 1, r.top + first}, border);
+  panel(r, border, false);
+  if(inner) {
+    target.fill({r.left + 2, r.top + 1, r.right - 1, r.top + 1}, border);
+    target.fill({r.right - 1, r.top + 2, r.right - 1, r.bottom - 2}, border);
+    target.fill({r.left + 2, r.bottom - 1, r.right - 1, r.bottom - 1}, border);
+    target.fill({r.left + 1, r.top + 2, r.left + 1, r.bottom - 2}, border);
+  }
+}
 void shell_painter::edit(rectangle r, std::string_view value, uint8_t colour, bool caret) {
   clip_scope const scope{target, r};
   target.fill(r, 0x10);

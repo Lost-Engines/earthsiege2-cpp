@@ -21,3 +21,8 @@ Original Earthsiege 2 artwork, sound, recordings and game data belong to their
 respective rights holders.
 
 The shell widget implementation also uses the MIT-licensed Herculan shell documentation and `ShellChrome.cs` as references. Its drawing rules were checked against the original v1.1 executable with the separately maintained `native_shell_paint.py` harness.
+
+The hangar implementation also adapts Herculan's `ShellBayPictures`,
+`ShellRepairDiagrams`, crew, armory and hangar consumers. Crew mutations and
+component-repair accounting are compared independently with the original v1.1
+executable. The retained MIT notice applies to these references and adaptations.

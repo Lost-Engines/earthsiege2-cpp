@@ -1,15 +1,31 @@
 #pragma once
+#include "campaign/crew.h"
 #include "campaign/practice.h"
 #include "shell/chrome.h"
+#include "shell/hangar_art.h"
 #include "shell/mission_map.h"
 #include <filesystem>
 #include <map>
 namespace earthsiege2 {
-enum class shell_page { main, registration, practice, preferences, mission, saves };
+enum class shell_page {
+  main,
+  registration,
+  practice,
+  preferences,
+  mission,
+  saves,
+  weapons,
+  repair,
+  build,
+  armory,
+  crew
+};
 enum class shell_action { none, quit, mission, demo, credits, manual };
 class shell_frontend {
   resource_store const &resources;
   campaign_catalog catalog;
+  campaign_economy economy;
+  hangar_art pictures;
   random_state random;
   std::filesystem::path directory;
   font face, tab_face;
@@ -32,14 +48,43 @@ class shell_frontend {
   std::array<uint8_t, 54> preferences{}, prior_preferences{};
   saved_game game;
   std::optional<mission_compilation> mission;
+  std::optional<squad_data> last_handoff;
   std::optional<shell_mission_map> map;
   bool campaign_mode{true}, have_autosave{};
   int mission_text_view{1}, mission_text_page{};
-  bool campaign_map{true}, save_return_to_mission{}, renaming{}, save_focus{};
+  bool campaign_map{true}, renaming{}, save_focus{};
+  shell_page save_return{shell_page::main};
   int selected_slot{-1};
   std::string save_name;
   std::array<std::string, 12> slot_labels;
   std::array<std::optional<saved_game>, 10> slot_games;
+  int launch_refusal{-1};
+  void launch();
+  void paint_launch_refusal(shell_painter &ui);
+  int selected_bay{-1}, hardpoint{-1}, weapon_row{}, guidance_picture{-1}, guidance_kind{-1};
+  int crew_row{}, crew_portrait{-1}, build_type{}, armory_row{}, scrap_dialog{};
+  int repair_category{}, repair_index{};
+  bool repair_flyer_names{}, repair_internals{};
+  int repair_mode_caption{0x41};
+  int32_t repair_snapshot_salvage{};
+  std::array<int16_t, 33> repair_snapshot{};
+  std::vector<std::string> weapon_descriptions, weapon_information, weapon_names;
+  void paint_tabs(framebuffer &frame, int selected);
+  void visit_tab(int selected);
+  void select_bay(int bay, bool assign = false);
+  auto selected_machine() -> hangar_machine *;
+  auto can_scrap() const -> bool;
+  auto weapon_id() const -> int;
+  void select_hardpoint(int slot);
+  void snapshot_repairs();
+  void paint_squad(framebuffer &frame, shell_painter &ui);
+  void paint_weapons(framebuffer &frame, shell_painter &ui);
+  void paint_repair(framebuffer &frame, shell_painter &ui);
+  void paint_build(framebuffer &frame, shell_painter &ui);
+  void paint_armory(framebuffer &frame, shell_painter &ui);
+  void paint_crew(framebuffer &frame, shell_painter &ui);
+  void paint_scrap(shell_painter &ui);
+  void fire_hangar(int id, bool right);
   void paint_saves(shell_painter &ui, uint32_t ticks);
   void save_slot(int index);
   void restore_slot(int index);

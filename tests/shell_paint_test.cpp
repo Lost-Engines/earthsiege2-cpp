@@ -45,6 +45,9 @@ int main(int argc, char **argv) {
       case 4:
         ui.text(r, caption, text_alignment(p[16]), p[6], backing);
         break;
+      case 6:
+        ui.divider(r, p[5], p[7], p[9], p[12]);
+        break;
       case 5:
         ui.edit(r, caption, p[6], p[17]);
         break;

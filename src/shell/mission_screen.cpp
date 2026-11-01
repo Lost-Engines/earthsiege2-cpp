@@ -41,6 +41,28 @@ auto wrap_text(std::string text, font const &face, int width) -> std::vector<std
   return result;
 }
 } // namespace
+void shell_frontend::paint_tabs(framebuffer &frame, int selected) {
+  frame.fill({0, 30, 639, 479}, 0x10);
+  auto const &tabs = art("dba/mnu_bttn.dba");
+  {
+    clip_scope clip{frame, {7, 4, 23, 27}};
+    frame.image(art("dba/online.dba").at(0), 7, 4);
+    frame.text(tab_face, "?", 7 + (16 - tab_face.text_width("?")) / 2,
+               4 + (int(tab_face.height) + 24) / 2 - 1);
+  }
+  hits.push_back({15, {7, 4, 23, 27}, true});
+  for(int i = 0; i < 8; ++i) {
+    rectangle r{25 + 76 * i, 4, 99 + 76 * i, 27};
+    clip_scope clip{frame, r};
+    bool lit = i == selected;
+    frame.image(tabs.at(lit ? 2 : 1), r.left, r.top);
+    int x = r.left + (r.right - r.left - tab_face.text_width(caption(0x13 + i))) / 2;
+    int y = r.top + (int(tab_face.height) + r.bottom - r.top + 1) / 2 + (lit ? 1 : -1);
+    frame.text(tab_face, caption(0x13 + i), x, y);
+    if(campaign_mode || (i != 3 && i != 4 && i != 5))
+      hits.push_back({400 + i, r, true});
+  }
+}
 void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
   using align = text_alignment;
   int stage = game.career.stage;
@@ -48,23 +70,7 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
       resources.read(campaign_map ? (stage >= 5 ? "dpl/cam_moon.dpl" : "dpl/cam_er.dpl")
                                   : "dpl/br_w" + std::to_string(std::clamp(stage, 1, 5)) + ".dpl",
                      program::shell));
-  frame.fill({0, 30, 639, 479}, 0x10);
-  auto const &tabs = art("dba/mnu_bttn.dba");
-  {
-    clip_scope clip{frame, {7, 4, 23, 27}};
-    frame.image(art("dba/online.dba").at(0), 7, 4);
-  }
-  hits.push_back({15, {7, 4, 23, 27}, true});
-  for(int i = 0; i < 8; ++i) {
-    rectangle r{25 + 76 * i, 4, 99 + 76 * i, 27};
-    clip_scope clip{frame, r};
-    bool lit = i == 7;
-    frame.image(tabs.at(lit ? 2 : 1), r.left, r.top);
-    int x = r.left + (r.right - r.left - tab_face.text_width(caption(0x13 + i))) / 2;
-    int y = r.top + (int(tab_face.height) + r.bottom - r.top + 1) / 2 + (lit ? 1 : -1);
-    frame.text(tab_face, caption(0x13 + i), x, y);
-    hits.push_back({400 + i, r, true});
-  }
+  paint_tabs(frame, 7);
   constexpr rectangle telecomm{7, 43, 275, 299}, map_panel{279, 43, 632, 299}, button_bar{7, 433, 632, 473};
   auto panel = [&](rectangle r, std::string_view title, bool hatch, uint8_t face) {
     ui.titled(r, 0x27, face, 16, 19, 38, 315, true, hatch);
@@ -91,7 +97,7 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
       text = groups.at(0).at(stage - 1).text;
   } else {
     if(!map)
-      map.emplace(resources, current_mission().script, export_squad(game).members.size());
+      map.emplace(resources, current_mission().script, std::max(1, int(game.strength)));
     map->draw(frame);
     auto append = [&](auto const &indices) {
       for(auto index : indices)
@@ -134,5 +140,38 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
     ui.text({17, y, 17 + line_width, y + int(face.height)}, lines[i + mission_text_page * per_page],
             align::left, 0x28, 0x10);
   }
+}
+void shell_frontend::launch() {
+  auto machine = [&](pilot_record const &p) -> hangar_machine const * {
+    return p.bay >= 0 && p.bay < 8 && game.hangar[p.bay] ? &*game.hangar[p.bay] : nullptr;
+  };
+  auto armed = [](hangar_machine const *h) {
+    return h &&
+           std::any_of(h->mounts.begin(), h->mounts.end(), [](auto const &m) { return m && m->weapon < 29; });
+  };
+  auto h = machine(game.player);
+  launch_refusal = game.player.bay < 0 ? 2 : !h || !deployable(*h) ? 0 : !armed(h) ? 1 : -1;
+  if(launch_refusal < 0)
+    for(int row = 1; row < game.positions; ++row)
+      if(auto p = pilot_at_position(game, row); p && p->active && !armed(machine(*p))) {
+        launch_refusal = 3;
+        break;
+      }
+  if(launch_refusal >= 0)
+    return;
+  last_handoff = export_squad(game);
+  save_current();
+  pending = shell_action::mission;
+}
+void shell_frontend::paint_launch_refusal(shell_painter &ui) {
+  using align = text_alignment;
+  hits.clear();
+  rectangle r{177, 103, 466, 198};
+  ui.titled(r, 0x15, 0x25, 0x10, 20, 100, 189, true);
+  ui.text({r.left, r.top, r.right, r.top + 20}, caption(0x13b), align::centre);
+  for(int i = 0; i < 2; ++i)
+    ui.text(inside(r, {5, 30 + 14 * i, 279, 43 + 14 * i}), caption(0x13c + 2 * launch_refusal + i),
+            align::centre);
+  control(ui, inside(r, {95, 69, 195, 84}), 960, caption(0x144));
 }
 } // namespace earthsiege2

@@ -16,6 +16,12 @@ public:
   campaign_economy(resource_store const &resources, campaign_catalog const &catalog);
   auto weapon_price(int16_t id) const -> int32_t;
   auto repair_cost(hangar_machine const &machine, int16_t target) const -> int32_t;
+  auto item_condition(hangar_machine const &machine, int category, int index) const -> int16_t;
+  auto item_repair_cost(hangar_machine const &machine, int category, int index) const -> int32_t;
+  auto repair_item(hangar_machine &machine, int category, int index) const -> int32_t;
+  auto repair_all(hangar_machine &machine) const -> int32_t;
+  auto stock_scrap_value(saved_game const &game, int weapon) const -> int32_t;
+  auto scrap_stock(saved_game &game, int weapon) const -> int32_t;
   auto auto_repair(hangar_machine &machine, int32_t budget) const -> int32_t;
   auto scrap_value(hangar_machine const &machine) const -> int32_t;
   void strip_mounts(saved_game &game, hangar_machine &machine) const;

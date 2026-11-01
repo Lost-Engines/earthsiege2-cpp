@@ -32,6 +32,7 @@ public:
               bool pressed = false, std::optional<uint8_t> backing = {});
   void text(rectangle r, std::string_view value, text_alignment alignment = text_alignment::left,
             uint8_t colour = 0x29, std::optional<uint8_t> backing = {});
+  void divider(rectangle r, uint8_t border, uint8_t colour, int first, bool inner = false);
   void edit(rectangle r, std::string_view value, uint8_t colour = 0x29, bool caret = false);
 };
 } // namespace earthsiege2

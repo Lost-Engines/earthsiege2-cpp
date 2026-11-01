@@ -33,12 +33,17 @@ auto read_text(bytes data) -> std::vector<std::string> {
 }
 } // namespace
 shell_frontend::shell_frontend(resource_store const &source, std::filesystem::path destination, int16_t seed)
-    : resources{source}, catalog{source}, random{seed}, directory{std::move(destination)},
-      face{read_font(source.read("dfn/font2.dfn", program::shell))},
+    : resources{source}, catalog{source}, economy{source, catalog}, pictures{source}, random{seed},
+      directory{std::move(destination)}, face{read_font(source.read("dfn/font2.dfn", program::shell))},
       tab_face{read_font(source.read("dfn/black.dfn", program::shell))},
       strings{read_indexed_strings(source.read("eng/estext.bin", program::shell))},
       current_palette{read_palette(source.read("dpl/palette.dpl", program::shell))} {
-  preferences[0] = preferences[1] = 1;
+  weapon_descriptions = read_indexed_strings(resources.read("eng/wpn_desc.bin", program::shell));
+  weapon_information = read_indexed_strings(resources.read("eng/wpn_info.bin", program::shell));
+  weapon_names = read_indexed_strings(resources.read("eng/weapons.bin", program::shell));
+  // Untouched DATA/PREFS.CFG from the v1.1 disc. Practice starts with both aids on.
+  preferences = {1, 1, 2, 2, 0, 0, 0, 2, 1, 4, 2, 2};
+  preferences[37] = preferences[38] = preferences[40] = 1;
   if(std::filesystem::exists(directory / "prefs.cfg")) {
     auto bytes = read_file(directory / "prefs.cfg");
     if(bytes.size() == preferences.size())
@@ -225,7 +230,38 @@ void shell_frontend::paint(framebuffer &frame, uint32_t ticks) {
     break;
   case shell_page::mission:
     paint_mission(frame, ui);
+    if(launch_refusal >= 0)
+      paint_launch_refusal(ui);
     break;
+  case shell_page::weapons:
+  case shell_page::repair:
+  case shell_page::build:
+  case shell_page::armory:
+  case shell_page::crew: {
+    int tab = page == shell_page::weapons  ? 2
+              : page == shell_page::repair ? 3
+              : page == shell_page::build  ? 4
+              : page == shell_page::armory ? 5
+                                           : 6;
+    current_palette =
+        read_palette(resources.read(tab == 3 ? "dpl/palette.dpl" : "dpl/arming.dpl", program::shell));
+    paint_tabs(frame, tab);
+    if(tab != 5)
+      paint_squad(frame, ui);
+    if(tab == 2)
+      paint_weapons(frame, ui);
+    if(tab == 3)
+      paint_repair(frame, ui);
+    if(tab == 4)
+      paint_build(frame, ui);
+    if(tab == 5)
+      paint_armory(frame, ui);
+    if(tab == 6)
+      paint_crew(frame, ui);
+    if(scrap_dialog)
+      paint_scrap(ui);
+    break;
+  }
   case shell_page::saves:
     paint_saves(ui, ticks);
     break;
@@ -337,7 +373,8 @@ void shell_frontend::save_slot(int index) {
   auto suffix = index < 10 ? number : index == 10 ? "r" : "t";
   write_file(directory / ("sav/script" + number + ".dat"), write_mission_script(mission->script));
   write_file(directory / ("sav/missn" + number + ".str"), write_mission_text(mission->text));
-  write_file(directory / ("sav/player" + number + ".mec"), write_squad(export_squad(game)));
+  if(last_handoff)
+    write_file(directory / ("sav/player" + number + ".mec"), write_squad(*last_handoff));
   write_file(directory / ("sav/game_" + suffix + ".sav"), write_save(game));
   if(index < 10)
     slot_games[index] = game;
@@ -354,6 +391,9 @@ void shell_frontend::restore_slot(int index) {
   mission.emplace();
   mission->script = read_mission_script(read_file(directory / ("sav/script" + number + ".dat")));
   mission->text = read_text(read_file(directory / ("sav/missn" + number + ".str")));
+  auto handoff = directory / ("sav/player" + number + ".mec");
+  last_handoff =
+      std::filesystem::exists(handoff) ? std::optional{read_squad(read_file(handoff))} : std::nullopt;
   campaign_mode = game.career.stage > 0;
 }
 void shell_frontend::write_slot_index() {
@@ -380,6 +420,18 @@ void shell_frontend::write_slot_index() {
   write_file(directory / "sav/gamefile.str", output.take());
 }
 void shell_frontend::fire(int id, bool right) {
+  if(id == 960) {
+    launch_refusal = -1;
+    return;
+  }
+  if(id >= 600) {
+    fire_hangar(id, right);
+    return;
+  }
+  if(id >= 402 && id <= 407) {
+    visit_tab(id - 400);
+    return;
+  }
   if(id == 100) {
     name_focus = true;
     return;
@@ -396,6 +448,7 @@ void shell_frontend::fire(int id, bool right) {
     map.reset();
     game = start_career(catalog, pilot_name, skill, random);
     mission = load_career_mission(resources, catalog, game, random);
+    last_handoff = export_squad(game);
     campaign_mode = true;
     campaign_map = true;
     change_page(shell_page::mission);
@@ -425,7 +478,7 @@ void shell_frontend::fire(int id, bool right) {
     save_preferences();
     mission = start_practice(resources, catalog, game, random, practice);
     campaign_mode = false;
-    pending = shell_action::mission;
+    launch();
     return;
   }
   if(id >= 300 && id < 315) {
@@ -479,7 +532,7 @@ void shell_frontend::fire(int id, bool right) {
     return;
   }
   if(id == 514) {
-    change_page(save_return_to_mission ? shell_page::mission : shell_page::main);
+    change_page(save_return);
     return;
   }
   if(id >= 430 && id < 436) {
@@ -498,7 +551,7 @@ void shell_frontend::fire(int id, bool right) {
     instant = (instant + 1) % 3;
     mission = start_practice(resources, catalog, game, random, options);
     campaign_mode = false;
-    pending = shell_action::mission;
+    launch();
     break;
   }
   case 4:
@@ -510,7 +563,7 @@ void shell_frontend::fire(int id, bool right) {
     change_page(shell_page::mission);
     break;
   case 6:
-    save_return_to_mission = false;
+    save_return = shell_page::main;
     selected_slot = -1;
     change_page(shell_page::saves);
     break;
@@ -541,7 +594,7 @@ void shell_frontend::fire(int id, bool right) {
     change_page(shell_page::main);
     break;
   case 401:
-    save_return_to_mission = true;
+    save_return = page;
     selected_slot = -1;
     change_page(shell_page::saves);
     break;
@@ -557,7 +610,7 @@ void shell_frontend::fire(int id, bool right) {
     mission_text_page = 0;
     break;
   case 423:
-    pending = shell_action::mission;
+    launch();
     break;
   case 424:
     mission_text_page = std::max(0, mission_text_page - 1);

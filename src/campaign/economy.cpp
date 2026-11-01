@@ -82,6 +82,46 @@ auto campaign_economy::repair_cost(hangar_machine const &h, int16_t target) cons
       item(weapons.at(h.mounts[i]->weapon), h.condition[23 + i]);
   return cost;
 }
+auto campaign_economy::item_condition(hangar_machine const &h, int category, int index) const -> int16_t {
+  if(category == 0)
+    return external_condition(h, index);
+  return h.condition.at((category == 1 ? 13 : 23) + index);
+}
+auto campaign_economy::item_repair_cost(hangar_machine const &h, int category, int index) const -> int32_t {
+  int value = category == 0   ? external.at(h.index).at(index)
+              : category == 1 ? internal.at(h.index).at(index)
+                              : weapons.at(h.mounts.at(index) ? h.mounts[index]->weapon : 0);
+  auto condition = item_condition(h, category, index);
+  auto level = repair_level(condition);
+  int target = level ? floors[level - 1] : 100;
+  return condition >= target ? 0 : (target - condition) * value / 100;
+}
+auto campaign_economy::repair_item(hangar_machine &h, int category, int index) const -> int32_t {
+  auto cost = item_repair_cost(h, category, index);
+  auto level = repair_level(item_condition(h, category, index));
+  int16_t target = level ? floors[level - 1] : 100;
+  if(category == 0) {
+    for(auto i : facets.at(index))
+      if(i >= 0)
+        h.condition[i] = target;
+  } else
+    h.condition.at((category == 1 ? 13 : 23) + index) = target;
+  return cost;
+}
+auto campaign_economy::repair_all(hangar_machine &h) const -> int32_t {
+  auto cost = repair_cost(h, 100);
+  apply_repair(h, 100);
+  return cost;
+}
+auto campaign_economy::stock_scrap_value(saved_game const &g, int weapon) const -> int32_t {
+  auto count = g.inventory.at(weapon).units.size();
+  return count ? std::max<int>(1, weapon_price(weapon) / 1000 * int(count) / 10) * 1000 : 0;
+}
+auto campaign_economy::scrap_stock(saved_game &g, int weapon) const -> int32_t {
+  auto value = stock_scrap_value(g, weapon);
+  g.inventory.at(weapon).units.clear();
+  return value;
+}
 auto campaign_economy::auto_repair(hangar_machine &h, int32_t budget) const -> int32_t {
   size_t level{};
   auto cost{repair_cost(h, targets[level])};
