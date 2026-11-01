@@ -6,6 +6,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/resources/cockpit.cpp
+  src/render/navigation_map.cpp
   src/render/mfd_display.cpp
   src/render/mfd_status.cpp
   src/resources/paper_doll.cpp
@@ -179,6 +180,9 @@ if(BUILD_TESTING)
   add_executable(keyboard_axes_test tests/keyboard_axes_test.cpp)
   target_link_libraries(keyboard_axes_test PRIVATE earthsiege2_core)
   add_test(NAME keyboard_axes COMMAND keyboard_axes_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/keyboard-axes.bin")
+  add_executable(navigation_map_test tests/navigation_map_test.cpp)
+  target_link_libraries(navigation_map_test PRIVATE earthsiege2_core)
+  add_test(NAME navigation_map COMMAND navigation_map_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/navigation-map.bin")
   add_executable(mfd_live_test tests/mfd_live_test.cpp)
   target_link_libraries(mfd_live_test PRIVATE earthsiege2_core)
   add_test(NAME mfd_live COMMAND mfd_live_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/mfd-captures")

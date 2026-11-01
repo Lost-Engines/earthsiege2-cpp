@@ -1,6 +1,7 @@
 #pragma once
 #include "render/cockpit_instruments.h"
 #include "render/mfd_status.h"
+#include "render/navigation_map.h"
 #include <map>
 namespace earthsiege2 {
 class mfd_display {
@@ -22,6 +23,8 @@ class mfd_display {
   std::vector<std::vector<attributed_string>> strings;
   std::vector<size_t> roster;
   size_t roster_cursor{}, player;
+  rectangle map_bounds;
+  bitmap terrain_map;
   int selected_mode{3};
   bool changed{true};
   uint32_t refresh{};
@@ -32,7 +35,7 @@ class mfd_display {
   auto diagram(std::string const &stem) -> diagram_asset const &;
 
 public:
-  mfd_display(resource_store const &resources, mission_scene const &scene,
+  mfd_display(resource_store const &resources, mission_script const &script, mission_scene const &scene,
               std::span<squad_member const> squad, size_t player);
   auto mode() const -> int {
     return selected_mode;

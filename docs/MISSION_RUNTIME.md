@@ -384,3 +384,22 @@ sinks are explicit boundaries. These are not whole original cockpit captures.
 distinct resource bindings. The SDL check covers F1, F5 and SELECT hold/cancel.
 Component selection/highlighting through the targeting pod, the other MFD/HDD
 pages and startup/dropout sequencing remain to be connected.
+
+## Navigation map
+
+F3 renders the mission's flattened height grid. The bounds are the entire compiled
+coordinate list, grown by 60000 units, not the visible actors or their routes.
+The map builder executes the two original contour triangles per cell, retaining
+the last unused row/column and palette indices 16-31. The live panel uses the
+original 200000-unit scale, player hull heading and five-pixel centre cross.
+
+`navigation_map_test` compares 32 whole terrain rasters, 2048 projected placements
+and 128 rotated/clipped frames with original x86 captures from both retail builds.
+The two builds agree on all these cases. `mfd_live_test` checks real terrain and
+rotation in four missions. A completely flat area can remain visually unchanged
+when rotated, so the integration check requires changes on the varied maps.
+
+The source builder admits last-column linear wrapping and reads one row past its
+allocation on the top edge. The 122-compilation audit reaches the latter only in
+C2_08 and C3_09. Out-of-allocation samples use transparent zero rather than heap
+contents. This small rendering repair is documented in the README.

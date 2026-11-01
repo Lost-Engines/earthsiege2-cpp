@@ -12,13 +12,15 @@ auto shifted(rectangle r, vec2<int> o) -> rectangle {
   return {r.left + o[0], r.top + o[1], r.right + o[0], r.bottom + o[1]};
 }
 } // namespace
-mfd_display::mfd_display(resource_store const &r, mission_scene const &scene,
+mfd_display::mfd_display(resource_store const &r, mission_script const &script, mission_scene const &scene,
                          std::span<squad_member const> squad, size_t self)
     : resources{r}, structures{read_structure_types(r.read("dat/bases.dat"))},
       identities(scene.actors.size()),
       fonts{read_font(r.read("hfn/white.hfn")), read_font(r.read("hfn/red.hfn")),
             read_font(r.read("hfn/cpgreen.hfn")), read_font(r.read("hfn/cpblue.hfn"))},
       strings{read_string_groups(r.read("str/strings0.str"))}, player{self} {
+  map_bounds = mission_map_bounds(script);
+  terrain_map = build_navigation_map(scene.ground, map_bounds);
   binary_reader colours{r.read("dat/colors.dat")};
   for(auto &v : logical)
     v = uint8_t(colours.integer<int16_t>());
@@ -89,7 +91,7 @@ auto mfd_display::read_subject(int id, mission_scene const &scene, mission_comba
   return s;
 }
 void mfd_display::set_mode(int value) {
-  if(value != 0 && value != 3 && value != 4)
+  if(value != 0 && value != 2 && value != 3 && value != 4)
     return; // Other pages are connected separately.
   if(value != selected_mode) {
     selected_mode = value;
@@ -110,6 +112,22 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
     refresh = now + 30;
   if(selected_mode == 3) {
     instruments.draw_scanner(frame, layout, twist, pressed);
+    return;
+  }
+  if(selected_mode == 2) {
+    instruments.draw_mfd_chrome(frame, layout, selected_mode, pressed);
+    auto r = layout.rect(952);
+    r.left += 36;
+    auto previous_clip = frame.clip();
+    frame.clip(r);
+    frame.fill(r, logical[19]);
+    vec2<int32_t> centre{r.left + ((r.right - r.left) >> 1), r.top + ((r.bottom - r.top) >> 1)};
+    auto const &actor = scene.actors.at(player);
+    draw_navigation_map(frame, terrain_map, map_bounds, {actor.position[0], actor.position[1]}, 200000,
+                        actor.heading, centre);
+    frame.fill({centre[0] - 2, centre[1], centre[0] + 2, centre[1]}, logical[16]);
+    frame.fill({centre[0], centre[1] - 2, centre[0], centre[1] + 2}, logical[16]);
+    frame.clip(previous_clip);
     return;
   }
   size_t index = selected_mode == 4;

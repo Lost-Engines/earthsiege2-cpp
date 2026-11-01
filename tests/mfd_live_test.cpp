@@ -1,6 +1,7 @@
 #include "render/mfd_display.h"
 #include "render/scene_renderer.h"
 #include "simulation/mission_runtime.h"
+#include <algorithm>
 #include <iostream>
 #include <set>
 using namespace earthsiege2;
@@ -16,7 +17,7 @@ int main(int argc, char **argv) try {
   auto squad = read_squad(blob());
   std::filesystem::create_directories(argv[3]);
   std::set<std::string> rendered;
-  size_t pages = 0;
+  size_t pages = 0, rotating_maps = 0;
   for(auto name : {"c1_01", "c1_04", "c1_06", "c5_10"}) {
     mission_compile_state compilation;
     auto compiled = compile_mission(
@@ -35,9 +36,17 @@ int main(int argc, char **argv) try {
     auto *herc = combat.herc(player);
     cockpit_renderer cockpit{resources, herc->profile().field(80)};
     cockpit_instruments instruments{resources};
-    mfd_display display{resources, scene, squad.members, player};
+    mfd_display display{resources, compiled.script, scene, squad.members, player};
     framebuffer image;
     uint32_t now = 100;
+    display.set_mode(2);
+    display.draw(image, cockpit.layout(), scene, combat, instruments, 0, now);
+    image.save(std::filesystem::path(argv[3]) / (std::string(name) + "-nav-map.ppm"), renderer.colours());
+    auto map_before = std::vector<uint8_t>(image.pixels().begin(), image.pixels().end());
+    scene.actors[player].heading = int16_t(uint16_t(scene.actors[player].heading) + 16384);
+    display.draw(image, cockpit.layout(), scene, combat, instruments, 0, ++now);
+    rotating_maps += !std::ranges::equal(map_before, image.pixels());
+    scene.actors[player].heading = int16_t(uint16_t(scene.actors[player].heading) - 16384);
     for(size_t id = 0; id < scene.actors.size(); ++id) {
       auto const &actor = scene.actors[id];
       combat.select_target(player, int(id));
@@ -62,6 +71,8 @@ int main(int argc, char **argv) try {
     display.set_mode(4);
     display.draw(image, cockpit.layout(), scene, combat, instruments, 0, now);
   }
+  if(rotating_maps < 2)
+    throw std::runtime_error{"navigation maps did not turn with the player"};
   if(rendered.size() < 20)
     throw std::runtime_error{"too few distinct live target resources exercised"};
   std::cout << pages << " live target pages, " << rendered.size() << " distinct resource bindings\n";

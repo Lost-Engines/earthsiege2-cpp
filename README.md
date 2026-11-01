@@ -76,12 +76,12 @@ cycles the three groups, W and Alt+W cycle their weapons, and L links matching
 paired weapons. T toggles automatic turret tracking. Brackets adjust shield
 allocation, and plus/minus adjust weapon power. Alt+R cycles scanner range;
 R changes passive/active radar. The corresponding console and scanner buttons
-also accept clicks. F1 shows player/squad status, F4 restores the scanner, and
+also accept clicks. F1 shows player/squad status, F3 shows the rotating navigation map, F4 restores the scanner, and
 F5 shows the selected target. SELECT cycles the F1 roster or the F5 targets.
 Status pages include the original damage diagrams, condition labels and
 selection scramble. Left clicks activate on release over the pressed control;
 releasing outside cancels. Right clicks act on the release position. Flash comm,
-nav map, missile camera, heads-down controls and external views remain in progress.
+missile camera, heads-down controls and external views remain in progress.
 
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
 Shift speeds up movement and right drag turns the camera. Escape exits inspection.
@@ -365,3 +365,9 @@ Shared simulation/render poses now pass 2,700 original-code movement steps
 steps. Another 3,360 probes match the original building-footprint consumer.
 Other actors remain static in this capture; damage recipients and presentation
 are boundaries, and the RNG starts from an explicit reset state.
+
+The F3 navigation map uses the original height-index contours, fixed 200000-unit
+view scale and hull-heading rotation. Its raster and nearest-texel placement are
+checked against complete original frames. The original builder reads beyond its
+height-colour table at the north edge in C2_08 and C3_09. Those undefined samples
+are transparent zero here; the map's remaining indexing and coverage are preserved.

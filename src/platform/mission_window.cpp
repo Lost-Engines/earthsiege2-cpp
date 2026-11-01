@@ -160,7 +160,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   cockpit_renderer cockpit{resources, h.profile().field(80)};
   mission_visuals visuals{resources};
   cockpit_instruments instruments{resources};
-  mfd_display mfd{resources, scene, squad, player};
+  mfd_display mfd{resources, script, scene, squad, player};
   int mfd_pressed = -1;
   gunsight_renderer gunsight{resources};
   status_panel panel{resources};
