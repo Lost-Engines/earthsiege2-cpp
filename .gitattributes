@@ -1,0 +1,2 @@
+# Preserve original game resources byte for byte.
+assets/game/** -text
