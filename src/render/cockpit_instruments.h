@@ -28,7 +28,9 @@ public:
   explicit cockpit_instruments(resource_store const &resources);
   void console(framebuffer &frame, cockpit_layout const &layout, herc_combat const &herc,
                combat_catalog const &catalog, int target_range = 0, bool track_hidden = false) const;
-  void draw_scanner(framebuffer &frame, cockpit_layout const &layout, int16_t twist) const;
+  void draw_scanner(framebuffer &frame, cockpit_layout const &layout, int16_t twist, int pressed = -1) const;
+  void draw_mfd_chrome(framebuffer &frame, cockpit_layout const &layout, int mode, int pressed = -1) const;
+  auto mfd_button(cockpit_layout const &layout, int x, int y, int mode) const -> int;
   // Scanner-specific button hit. Returns the original MFD button index, or -1.
   auto scanner_button(cockpit_layout const &layout, int x, int y) const -> int;
 };

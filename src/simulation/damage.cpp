@@ -20,6 +20,32 @@ component_health::component_health(damage_table const &t)
   for(size_t i = 0; i < t.pieces.size(); ++i)
     active[i] = !t.pieces[i].dependents.empty();
 }
+auto component_health::readouts(damage_table const &t) const -> std::array<int16_t, 42> {
+  std::array<int16_t, 42> result{};
+  for(size_t i = 0; i < 19; ++i) {
+    int maximum = t.pieces.at(i).armour;
+    if(main.at(i) < 0)
+      result[i + 1] = 256;
+    else {
+      if(!maximum)
+        throw std::runtime_error{"zero armour diagram capacity"};
+      result[i + 1] = wrap_word(int(main[i]) * 256 / maximum);
+    }
+  }
+  for(size_t i = 0; i < 12; ++i) {
+    int maximum = t.internals.at(i);
+    result[20 + i] = !maximum ? 0 : internals.at(i) < 0 ? 256 : wrap_word(int(internals[i]) * 256 / maximum);
+  }
+  for(size_t i = 0; i < 10; ++i) {
+    int armour = t.pieces.at(19 + i).armour, internal = t.internals.at(12 + i);
+    int value = (main.at(19 + i) < 0 ? armour : main[19 + i]) +
+                (internals.at(12 + i) < 0 ? internal : internals[12 + i]);
+    if(!(armour + internal))
+      throw std::runtime_error{"zero weapon diagram capacity"};
+    result[32 + i] = wrap_word(value * 256 / (armour + internal));
+  }
+  return result;
+}
 auto component_health::maximum(damage_table const &t, size_t index) const -> int32_t {
   int32_t sum = t.pieces.at(index).armour;
   for(auto const &d : t.pieces[index].dependents)

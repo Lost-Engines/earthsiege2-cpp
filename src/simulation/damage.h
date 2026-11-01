@@ -11,6 +11,7 @@ public:
 struct component_health {
   std::vector<int16_t> main, internals, active;
   explicit component_health(damage_table const &table);
+  auto readouts(damage_table const &table) const -> std::array<int16_t, 42>;
   auto maximum(damage_table const &table, size_t index) const -> int32_t;
   auto percent(damage_table const &table, size_t index) const -> int16_t;
   auto internal_percent(damage_table const &table, size_t index) const -> int16_t;

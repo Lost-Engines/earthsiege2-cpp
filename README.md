@@ -76,8 +76,12 @@ cycles the three groups, W and Alt+W cycle their weapons, and L links matching
 paired weapons. T toggles automatic turret tracking. Brackets adjust shield
 allocation, and plus/minus adjust weapon power. Alt+R cycles scanner range;
 R changes passive/active radar. The corresponding console and scanner buttons
-also accept clicks. Other MFD screens, heads-down controls and external views
-remain in progress.
+also accept clicks. F1 shows player/squad status, F4 restores the scanner, and
+F5 shows the selected target. SELECT cycles the F1 roster or the F5 targets.
+Status pages include the original damage diagrams, condition labels and
+selection scramble. Left clicks activate on release over the pressed control;
+releasing outside cancels. Right clicks act on the release position. Flash comm,
+nav map, missile camera, heads-down controls and external views remain in progress.
 
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
 Shift speeds up movement and right drag turns the camera. Escape exits inspection.

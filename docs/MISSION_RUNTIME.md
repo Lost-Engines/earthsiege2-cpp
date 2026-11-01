@@ -162,8 +162,9 @@ The canopy and viewport use HB0, HD0 and VUE. The high resolution canvas remains
 shield palette entries follow actual charge divided by the base shield capacity.
 The energy meter receives the reactor pool as a Q10 fraction of 10,000. The
 original compass, throttle sprites and torso rotation indicator are drawn at
-their device-pixel positions. The weapon console and scanner are now connected as described below. Other MFD
-modes, startup animations and damage dropouts remain to be connected.
+their device-pixel positions. The weapon console, scanner and F1/F5 status pages
+are connected as described below. The other MFD modes, startup animations and
+damage dropouts remain to be connected.
 
 `cockpit_test` compares 324 complete LED framebuffer CRCs, 234 throttle positions,
 2,049 shield palettes and 2,048 compass positions with v1.1 original instructions.
@@ -348,3 +349,38 @@ boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
 SDL check still passes movement, turret/fire, console controls and pause/exit,
 and its composed cockpit capture was inspected. Whole original cockpit frames,
 startup/dropouts and the remaining MFD/HDD modes are still separate work.
+
+
+## MFD status and target pages
+
+F1 and F5 share the original status painter. The player and squadmate pages use
+pilot names; other HERCs use their type names. Buildings and vehicles use the
+BASES/VEHICLES silhouette and string-table index; flyers use FLYERS frame 0.
+The initial squad roster persists after casualties. SELECT advances that roster
+or the live target list, with the original brief scrambled readouts.
+
+All 21 chassis PDGs are decoded, including each view and its hardpoint placements.
+The compact status diagram averages the correct armour components for each
+limb. Internal damage drives OK/SHIELDS DN/INT DAMAGE/CRITICAL/DESTROYED labels.
+Friendly subjects show integrity; Cybrids show the v1.1 three-dimensional range
+in metres. The name font is changed for HERCs and empty targets; a building or
+flyer retains the preceding font, as the original does. The tint walk replaces
+only the region's palette-key pixels. Overlay and additive modes are also
+implemented for the later full damage page.
+
+The status screens retain an unavailable destroyed or immobile subject for 300
+coarse ticks. A new subject does not clear the existing hold latch. Refresh and
+selection scramble use strict unsigned deadline comparisons. The MFD body is
+clipped to its inset; mode buttons sit outside that clip. Cockpit button actions
+now use left-release matching and right-release hit tests, with momentary button
+feedback and cancellation on release outside.
+
+`mfd_status_test` compares 2,048 original paint dispatches and label sets across
+all 21 real diagrams, 1,024 retention steps, 2,048 complete component-readout
+arrays, 1,024 scramble updates and 128 full pixel recolouring walks. The original
+v1.1 painter executes; object records, damage-query virtuals and final draw/label
+sinks are explicit boundaries. These are not whole original cockpit captures.
+`mfd_live_test` draws 190 target pages from four compiled missions, exercising 37
+distinct resource bindings. The SDL check covers F1, F5 and SELECT hold/cancel.
+Component selection/highlighting through the targeting pod, the other MFD/HDD
+pages and startup/dropout sequencing remain to be connected.

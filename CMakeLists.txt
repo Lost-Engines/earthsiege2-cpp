@@ -6,6 +6,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/resources/cockpit.cpp
+  src/render/mfd_display.cpp
+  src/render/mfd_status.cpp
+  src/resources/paper_doll.cpp
   src/render/gunsight.cpp
   src/render/hud_target.cpp
   src/render/cockpit_renderer.cpp
@@ -176,6 +179,12 @@ if(BUILD_TESTING)
   add_executable(keyboard_axes_test tests/keyboard_axes_test.cpp)
   target_link_libraries(keyboard_axes_test PRIVATE earthsiege2_core)
   add_test(NAME keyboard_axes COMMAND keyboard_axes_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/keyboard-axes.bin")
+  add_executable(mfd_live_test tests/mfd_live_test.cpp)
+  target_link_libraries(mfd_live_test PRIVATE earthsiege2_core)
+  add_test(NAME mfd_live COMMAND mfd_live_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/mfd-captures")
+  add_executable(mfd_status_test tests/mfd_status_test.cpp)
+  target_link_libraries(mfd_status_test PRIVATE earthsiege2_core)
+  add_test(NAME mfd_status COMMAND mfd_status_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mfd-status.bin")
   add_executable(gunsight_test tests/gunsight_test.cpp)
   target_link_libraries(gunsight_test PRIVATE earthsiege2_core)
   add_test(NAME gunsight COMMAND gunsight_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/gunsight.bin")

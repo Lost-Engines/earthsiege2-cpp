@@ -2,6 +2,7 @@
 #include "render/cockpit_instruments.h"
 #include "render/cockpit_renderer.h"
 #include "render/gunsight.h"
+#include "render/mfd_display.h"
 #include "render/mission_visuals.h"
 #include "resources/strings.h"
 #include "simulation/device_input.h"
@@ -159,6 +160,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   cockpit_renderer cockpit{resources, h.profile().field(80)};
   mission_visuals visuals{resources};
   cockpit_instruments instruments{resources};
+  mfd_display mfd{resources, scene, squad, player};
+  int mfd_pressed = -1;
   gunsight_renderer gunsight{resources};
   status_panel panel{resources};
   framebuffer frame;
@@ -185,7 +188,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     update_scanner(instruments.scanner, self, world.combat().ordered_units());
     int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
     instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor);
-    instruments.draw_scanner(frame, cockpit.layout(), world.pilot().turret().twist);
+    mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
+             uint32_t(world.elapsed()) >> 5, mfd_pressed);
     hud_target_input target;
     target.selected = self.target >= 0;
     target.armed = target.selected;
@@ -250,6 +254,48 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     world.combat().select_target(player, target);
   };
+  int pressed_widget = -1;
+  auto hit_control = [&](std::array<int, 2> p) {
+    for(int row = 0; row < cockpit.layout().words[4]; ++row)
+      if(cockpit.layout().rect(20 + 16 * row).contains(p[0], p[1]))
+        return row;
+    for(int i = 0; i < 3; ++i)
+      if(cockpit.layout().rect(484 + 16 * i).contains(p[0], p[1]))
+        return 32 + i;
+    int button = instruments.mfd_button(cockpit.layout(), p[0], p[1], mfd.mode());
+    return button >= 0 ? 64 + button : -1;
+  };
+  auto click_control = [&](int widget, bool right) {
+    if(widget < 32) {
+      h.select_row(widget, right);
+      return;
+    }
+    if(widget == 32)
+      h.set_group((h.fire_group + 1) % 3);
+    if(widget == 33)
+      h.toggle_link();
+    if(widget == 34 && !razor) {
+      h.auto_track = !h.auto_track;
+      if(!h.auto_track)
+        centre = true;
+    }
+    int button = widget - 64;
+    if(button >= 0 && button < 6)
+      mfd.set_mode(button);
+    if(button == 7) {
+      if(mfd.mode() == 4)
+        choose_target();
+      mfd.select();
+    }
+    if(button == 8)
+      instruments.scanner.range_index = (instruments.scanner.range_index + 1) % 3;
+    if(button == 9)
+      choose_target();
+    if(button == 11 || button == 12) {
+      h.health.radar = button == 12;
+      world.combat().refresh();
+    }
+  };
   constexpr std::array<int, 20> ending_button{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
   while(!result.closed && !result.ended) {
     SDL_Event event;
@@ -257,40 +303,31 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       if(event.type == SDL_QUIT)
         result.closed = true;
       if(event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+        pressed_widget = -1;
+        mfd_pressed = -1;
         modal(0);
         continue;
       }
-      if(event.type == SDL_MOUSEBUTTONDOWN) {
-        auto p = display.pointer_position();
-        for(int row = 0; row < cockpit.layout().words[4]; ++row)
-          if(cockpit.layout().rect(20 + 16 * row).contains(p[0], p[1]))
-            h.select_row(row, event.button.button == SDL_BUTTON_RIGHT);
-        for(int i = 0; i < 3; ++i)
-          if(cockpit.layout().rect(484 + 16 * i).contains(p[0], p[1])) {
-            if(i == 0)
-              h.set_group((h.fire_group + 1) % 3);
-            if(i == 1)
-              h.toggle_link();
-            if(i == 2 && !razor) {
-              h.auto_track = !h.auto_track;
-              if(!h.auto_track)
-                centre = true;
-            }
-          }
-        int button = instruments.scanner_button(cockpit.layout(), p[0], p[1]);
-        if(button == 8)
-          instruments.scanner.range_index = (instruments.scanner.range_index + 1) % 3;
-        if(button == 9)
-          choose_target();
-        if(button == 11 || button == 12) {
-          h.health.radar = button == 12;
-          world.combat().refresh();
-        }
+      if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
+        pressed_widget = hit_control(display.pointer_position());
+        mfd_pressed = pressed_widget >= 64 ? pressed_widget - 64 : -1;
+      }
+      if(event.type == SDL_MOUSEBUTTONUP) {
+        int released = hit_control(display.pointer_position());
+        bool right = event.button.button == SDL_BUTTON_RIGHT;
+        if(released >= 0 && (right || (event.button.button == SDL_BUTTON_LEFT && released == pressed_widget)))
+          click_control(released, right);
+        pressed_widget = -1;
+        mfd_pressed = -1;
       }
       if(event.type != SDL_KEYDOWN)
         continue;
       auto key = event.key.keysym.sym;
       bool alt = event.key.keysym.mod & KMOD_ALT, ctrl = event.key.keysym.mod & KMOD_CTRL;
+      if(key >= SDLK_F1 && key <= SDLK_F6 && !alt && !ctrl) {
+        mfd.set_mode(key - SDLK_F1);
+        continue;
+      }
       if(key == SDLK_p && !alt && !ctrl) {
         modal(0);
         continue;

@@ -140,24 +140,48 @@ auto cockpit_instruments::scanner_button(cockpit_layout const &layout, int x, in
       return b.index;
   return -1;
 }
-void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const &layout,
-                                       int16_t twist) const {
+auto cockpit_instruments::mfd_button(cockpit_layout const &layout, int x, int y, int mode) const -> int {
+  auto o = inset(layout);
+  for(int i = 0; i < 6; ++i)
+    if(relative({-16, 1 + i * 10, -2, 8 + i * 10}, o).contains(x, y))
+      return i;
+  if((mode == 0 || mode == 4) && relative({50, 2, 95, 11}, o).contains(x, y))
+    return 7;
+  if(mode == 3)
+    return scanner_button(layout, x, y);
+  return -1;
+}
+void cockpit_instruments::draw_mfd_chrome(framebuffer &frame, cockpit_layout const &layout, int mode,
+                                          int pressed) const {
+  auto o = inset(layout);
+  if(mode == 0 || mode == 1 || mode == 3 || mode == 4)
+    frame.image(mfd.at(mode == 3 ? 2 : 1), o[0], o[1], true);
+  for(int i = 0; i < 6; ++i) {
+    auto r = relative({-16, 1 + i * 10, -2, 8 + i * 10}, o);
+    frame.image(mfd.at(i == mode ? 4 : 3), r.left, r.top, true);
+    cockpit_label(frame, i == mode ? dark : white, "F" + std::to_string(i + 1), r);
+  }
+  cockpit_label(frame, white, caption(5, mode), relative({4, 0, 40, 9}, o), 1);
+  if(mode == 0 || mode == 4) {
+    auto r = relative({50, 2, 95, 11}, o);
+    frame.image(mfd.at(pressed == 7 ? 6 : 5), r.left, r.top, true);
+    cockpit_label(frame, pressed == 7 ? dark : white, caption(5, 7), r);
+  }
+}
+void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const &layout, int16_t twist,
+                                       int pressed) const {
   auto o = inset(layout);
   auto blit = [&](int image, int x, int y) { frame.image(mfd.at(image), o[0] + x * 2, o[1] + y * 2, true); };
   auto label = [&](font const &face, std::string_view text, rectangle r, int align = 2) {
     cockpit_label(frame, face, text, relative(r, o), align);
   };
-  blit(2, 0, 0);
-  for(int i = 0; i < 6; ++i) {
-    blit(i == 3 ? 4 : 3, -16, 1 + i * 10);
-    label(i == 3 ? dark : white, "F" + std::to_string(i + 1), {-16, 1 + i * 10, -2, 8 + i * 10});
-  }
+  draw_mfd_chrome(frame, layout, 3);
   for(auto b : scanner_buttons) {
-    bool selected = (b.index == 11 && scanner.passive) || (b.index == 12 && !scanner.passive);
+    bool selected =
+        (b.index == 11 && scanner.passive) || (b.index == 12 && !scanner.passive) || b.index == pressed;
     blit(b.frame + selected, b.rect.left, b.rect.top);
     label(selected ? dark : white, caption(5, b.index), b.rect);
   }
-  label(white, caption(5, 3), {4, 0, 40, 9}, 1);
   int cx = o[0] + 130, cy = o[1] + 56;
   frame.fill({o[0] + 76, o[1] + 2, o[0] + 76 + int(mfd[14].width) - 1, o[1] + 2 + int(mfd[14].height) - 1},
              17);
