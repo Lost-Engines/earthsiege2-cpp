@@ -253,27 +253,30 @@ void mission_motion::move(size_t id, int16_t delta, unsigned int difficulty) {
   w->move(*rigs[id].pose, delta, scene.random, cb);
   sync(id);
 }
-void mission_motion::drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
-                           bool ignore_obstacles, std::span<vec2<int32_t> const> firing_line) {
+auto mission_motion::drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
+                           bool ignore_obstacles, std::span<vec2<int32_t> const> firing_line)
+    -> gait_context {
   auto w = walker(id);
   if(!w || scene.actors[id].waiting)
-    return;
+    return context;
   callbacks cb{*this, id};
   cb.firing_line = firing_line;
   auto const &p = w->state().position;
   context.normal = scene.ground.normal_at(p[0], p[1]);
   w->drive(turn, desired, delta, context, cb, ignore_obstacles);
   sync(id);
+  return context;
 }
-void mission_motion::pilot(size_t id, int16_t turn, int16_t axis, int16_t delta, gait_context context,
-                           bool incremental, int16_t direction) {
+auto mission_motion::pilot(size_t id, int16_t turn, int16_t axis, int16_t delta, gait_context context,
+                           bool incremental, int16_t direction) -> gait_context {
   auto w = walker(id);
   if(!w || scene.actors[id].waiting)
-    return;
+    return context;
   callbacks cb{*this, id};
   auto const &p = w->state().position;
   context.normal = scene.ground.normal_at(p[0], p[1]);
   w->pilot(turn, axis, delta, context, cb, incremental, direction);
   sync(id);
+  return context;
 }
 } // namespace earthsiege2

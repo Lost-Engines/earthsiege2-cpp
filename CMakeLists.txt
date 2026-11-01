@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/simulation/structure_health.cpp
+  src/simulation/mission_pilot.cpp
+  src/simulation/torso.cpp
   src/simulation/herc_combat.cpp
   src/simulation/mission_motion.cpp
   src/simulation/walking_actor.cpp
@@ -111,6 +114,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(structure_health_test tests/structure_health_test.cpp)
+  target_link_libraries(structure_health_test PRIVATE earthsiege2_core)
+  add_test(NAME structure_health COMMAND structure_health_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/structure-health.bin")
+  add_executable(torso_test tests/torso_test.cpp)
+  target_link_libraries(torso_test PRIVATE earthsiege2_core)
+  add_test(NAME torso COMMAND torso_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/torso.bin")
   add_executable(initial_health_test tests/initial_health_test.cpp)
   target_link_libraries(initial_health_test PRIVATE earthsiege2_core)
   add_test(NAME initial_health COMMAND initial_health_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/initial-health.bin")

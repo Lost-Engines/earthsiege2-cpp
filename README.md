@@ -133,6 +133,11 @@ spawns match all component values, mobility flags, shield values and final RNG
 states across all 21 chassis. Loadouts supply the damage and collision records
 used by each instance. Destruction visuals remain a separate callback boundary.
 
+Torso twist, pitch and centring match 9,660 original control steps across all
+21 chassis. Structure health, delayed collapse, dependent destruction and idle
+animation match 3,120 hits and 12,808 ticks across all 65 structure types.
+These fixtures capture visual effect requests before effect allocation.
+
 Power allocation and missile-lock histories match 3,200 original updates,
 3,008 LOS queries and 107 cockpit tone requests. The checks include charging
 priority, shield recharge, radar locks, ECM spoofing, targeting-pod damage and

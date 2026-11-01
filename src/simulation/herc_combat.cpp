@@ -264,6 +264,15 @@ void herc_combat::select_next(int direction) {
   }
   power.selected = -1;
 }
+void herc_combat::converge(int32_t range) {
+  for(size_t i = 0; i < mounts.size(); ++i) {
+    auto offset = mount_offset(mounts[i], catalog.weapons.at(weapons[i].id));
+    auto aim = range ? aim_angles({offset[0], offset[1], offset[2] - profile().field(100)}, {0, range, 0})
+                     : vec3<int16_t>{};
+    firing[i].aim = {mounts[i].pitch_node >= 0 ? int16_t(0) : aim[0],
+                     mounts[i].yaw_node >= 0 ? int16_t(0) : aim[2]};
+  }
+}
 auto herc_combat::shoot(bool pressed, bool unlimited, int owner, model_transform const &world)
     -> trigger_result {
   if(power.selected < 0 || health.destroyed)

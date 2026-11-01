@@ -49,9 +49,9 @@ public:
   auto blocked_by_structure(vec3<int32_t> const &point) const -> bool;
   auto shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &end) const -> std::optional<int32_t>;
   void move(size_t id, int16_t delta, unsigned int difficulty = 1);
-  void drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
-             bool ignore_obstacles = false, std::span<vec2<int32_t> const> firing_line = {});
-  void pilot(size_t id, int16_t turn, int16_t axis, int16_t delta, gait_context context,
-             bool incremental = true, int16_t direction = 0);
+  auto drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
+             bool ignore_obstacles = false, std::span<vec2<int32_t> const> firing_line = {}) -> gait_context;
+  auto pilot(size_t id, int16_t turn, int16_t axis, int16_t delta, gait_context context,
+             bool incremental = true, int16_t direction = 0) -> gait_context;
 };
 } // namespace earthsiege2
