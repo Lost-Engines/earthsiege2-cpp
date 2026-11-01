@@ -297,6 +297,58 @@ auto mission_rules::objective(mission_record const &r) const -> std::optional<bo
     return {};
   }
 }
+void mission_rules::tick_player(size_t id, int16_t step) {
+  auto const &self = combat.unit(id);
+  auto g = size_t(scene.actors.at(id).group);
+  if(scene.groups[g].actors.empty() || scene.groups[g].actors.front() != id)
+    return;
+  auto cursor = group_states[g].cursor;
+  auto next = waypoint(g, int(cursor) + 1);
+  auto route_id = scene.groups[g].route;
+  bool closing{};
+  if(route_id >= 0) {
+    auto const &refs = script.table(mission_block::routes).at(route_id);
+    closing = int(cursor) + 1 == int(refs.size()) - 1 && refs.size() > 1 && refs.front() == refs.back();
+  }
+  if(next && !closing &&
+     fast_distance_2d((*next)[0] - self.position[0], (*next)[1] - self.position[1]) < 10000) {
+    events.mission_message(0x1d, false);
+    advance_route(g);
+  }
+  auto kind = script.header[3];
+  if(kind == 0 && !target_announced && self.target >= 0 && is_order_target(g, self.target)) {
+    target_announced = goal_reached = true;
+    events.mission_message(0x19, false);
+  } else if(kind == 5) {
+    auto point = order_position(g).value_or(self.position);
+    if(fast_distance_2d(point[0] - self.position[0], point[1] - self.position[1]) < 40000)
+      goal_reached = true;
+  } else if((kind == 3 || kind == 7) && link_step < 4) {
+    auto t = order_target(g);
+    bool linked{};
+    if(t >= 0) {
+      auto const &other = combat.unit(t);
+      auto bearing = point_bearing(other.position, self.position);
+      linked = !other.destroyed && !other.waiting &&
+               fast_distance(delta(other.position, self.position)) < 10000 &&
+               uint16_t(bearing - self.heading + self.twist + 8192) < 16384;
+    }
+    if(linked) {
+      link_countdown = countdown_long(link_countdown, step);
+      if(!link_countdown) {
+        constexpr std::array<int32_t, 4> delays{5000, 5000, -25536, 0};
+        link_countdown = delays[link_step];
+        events.mission_message(0x34 + link_step, false);
+        datalink_complete = ++link_step == 4;
+      }
+    } else {
+      if(link_step)
+        events.mission_message(0x38, false);
+      link_step = 0;
+      link_countdown = 0;
+    }
+  }
+}
 auto mission_rules::outside_box(size_t id, int margin) const -> bool {
   if(max_x < min_x || max_y < min_y)
     return false;

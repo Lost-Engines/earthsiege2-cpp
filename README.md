@@ -71,8 +71,10 @@ Walking AI follows authored orders, acquires targets, aims and fires into live
 collision geometry. Native captures additionally cover world-point aiming,
 combat ratings and ramming movement. The launch-speed connection matches 24
 original dispatch captures covering
-walkers and flying HERCs. This layer is not yet driven by the window's
-mission loop. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
+walkers and flying HERCs. The live mission driver now advances ground and aircraft
+AI, movement, weapons, reinforcements and mission rules together. Five authored
+missions run with both player chassis classes in integration tests. Displaying
+that runtime in the window is the next connection. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
 
 ## Validation
 

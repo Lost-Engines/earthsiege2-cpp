@@ -74,6 +74,11 @@ class mission_herc_ai : private herc_policy_world {
   auto track(size_t id, vec3<int32_t> const &point) -> vec2<int16_t>;
 
 public:
+  // Installed by the world after constructing the shared aircraft adapter.
+  std::function<void(size_t, int16_t)> flying_move;
+  auto state_jitter() -> uint16_t & {
+    return jitter;
+  }
   mission_herc_ai(resource_store const &resources, mission_script const &script, mission_scene &scene,
                   mission_combat &combat, mission_motion &motion, mission_rules &rules,
                   mission_ordnance &ordnance, combat_events &events);

@@ -40,6 +40,23 @@ void blast_herc(herc_health_state &h, herc_impact_context const &c, int16_t amou
       world.damage(i, wrap_word((int64_t(radius - distance) * overflow) / radius), attacker);
   }
 }
+void direct_herc_damage(herc_health_state &h, damage_table const &table, herc_impact_context const &c,
+                        size_t component, vec3<int32_t> const &position, projectile_ray const &ray,
+                        random_state &random, herc_impact_world &world) {
+  auto before = h.components.percent(table, component);
+  auto share = wrap_word((ray.armour * ray.splash) >> 10);
+  world.damage(component, wrap_word(ray.armour - share), ray.owner);
+  if(share)
+    blast_herc(h, c, share, position, 500, ray.owner, random, world);
+  auto after = h.components.percent(table, component);
+  size_t group = (before >> 5) == (after >> 5) ? 1 : 2;
+  if(group == 2 && c.player && after < 100 && (component == 0 || component == 1))
+    world.shake();
+  if(world.effect_available())
+    world.effect(ray.effects[group * 4 + (random.next() & 3)], position);
+  if(group == 2 && after != 256)
+    world.debris(2, position);
+}
 auto hit_herc(herc_health_state &h, damage_table const &table, herc_impact_state &s,
               herc_impact_context const &c, projectile_ray const &ray, random_state &random,
               herc_impact_world &world) -> int32_t {
@@ -80,18 +97,7 @@ auto hit_herc(herc_health_state &h, damage_table const &table, herc_impact_state
   distance = hit->distance;
   s.damage_total = wrap_long(int64_t(s.damage_total) + ray.armour);
   auto position = transform_point({0, distance, 0}, ray.frame);
-  auto before = h.components.percent(table, hit->component);
-  auto share = wrap_word((ray.armour * ray.splash) >> 10);
-  world.damage(hit->component, wrap_word(ray.armour - share), ray.owner);
-  if(share)
-    blast_herc(h, c, share, position, 500, ray.owner, random, world);
-  auto after = h.components.percent(table, hit->component);
-  size_t group = (before >> 5) == (after >> 5) ? 1 : 2;
-  if(group == 2 && c.player && after < 100 && (hit->component == 0 || hit->component == 1))
-    world.shake();
-  effect(group, position);
-  if(group == 2 && after != 256)
-    world.debris(2, position);
+  direct_herc_damage(h, table, c, hit->component, position, ray, random, world);
   return distance;
 }
 } // namespace earthsiege2

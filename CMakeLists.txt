@@ -18,6 +18,8 @@ add_library(earthsiege2_core
   src/simulation/mission_motion.cpp
   src/simulation/walking_actor.cpp
   src/simulation/object_impact.cpp
+  src/render/mission_visuals.cpp
+  src/render/beam_renderer.cpp
   src/simulation/beams.cpp
   src/simulation/herc_impact.cpp
   src/simulation/hit_delivery.cpp
@@ -30,6 +32,8 @@ add_library(earthsiege2_core
   src/resources/damage.cpp
   src/simulation/damage.cpp
   src/simulation/mission_herc_ai.cpp
+  src/simulation/mission_aircraft.cpp
+  src/simulation/mission_runtime.cpp
   src/simulation/herc_policy.cpp
   src/simulation/behaviour.cpp
   src/simulation/sensors.cpp
@@ -44,7 +48,7 @@ add_library(earthsiege2_core
   src/simulation/footsteps.cpp
   src/simulation/walking.cpp
   src/simulation/aircraft_motion.cpp
-  src/simulation/flight.cpp
+  src/simulation/flight.cpp src/simulation/flyer_control.cpp
   src/simulation/locomotion.cpp
   src/simulation/device_input.cpp
   src/simulation/mission_tick.cpp
@@ -134,6 +138,9 @@ if(BUILD_TESTING)
   add_executable(structure_health_test tests/structure_health_test.cpp)
   target_link_libraries(structure_health_test PRIVATE earthsiege2_core)
   add_test(NAME structure_health COMMAND structure_health_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/structure-health.bin")
+  add_executable(flyer_control_test tests/flyer_control_test.cpp)
+  target_link_libraries(flyer_control_test PRIVATE earthsiege2_core)
+  add_test(NAME flyer_control COMMAND flyer_control_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/flyer-control.bin")
   add_executable(ramming_test tests/ramming_test.cpp)
   target_link_libraries(ramming_test PRIVATE earthsiege2_core)
   add_test(NAME ramming COMMAND ramming_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ramming.bin")
@@ -158,6 +165,9 @@ if(BUILD_TESTING)
   add_executable(object_impact_test tests/object_impact_test.cpp)
   target_link_libraries(object_impact_test PRIVATE earthsiege2_core)
   add_test(NAME object_impact COMMAND object_impact_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/other-impacts.bin")
+  add_executable(beam_renderer_test tests/beam_renderer_test.cpp)
+  target_link_libraries(beam_renderer_test PRIVATE earthsiege2_core)
+  add_test(NAME beam_ribbons COMMAND beam_renderer_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/beam-ribbons.bin")
   add_executable(beams_test tests/beams_test.cpp)
   target_link_libraries(beams_test PRIVATE earthsiege2_core)
   add_test(NAME beams COMMAND beams_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/beams.bin")
@@ -185,6 +195,9 @@ if(BUILD_TESTING)
   add_executable(damage_test tests/damage_test.cpp)
   target_link_libraries(damage_test PRIVATE earthsiege2_core)
   add_test(NAME component_damage COMMAND damage_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/damage.bin")
+  add_executable(mission_runtime_test tests/mission_runtime_test.cpp)
+  target_link_libraries(mission_runtime_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_runtime COMMAND mission_runtime_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin")
   add_executable(mission_ai_test tests/mission_ai_test.cpp)
   target_link_libraries(mission_ai_test PRIVATE earthsiege2_core)
   add_test(NAME mission_ai COMMAND mission_ai_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin")

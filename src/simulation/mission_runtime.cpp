@@ -1,0 +1,234 @@
+#include "mission_runtime.h"
+#include "simulation/fixed_math.h"
+#include <algorithm>
+#include <utility>
+namespace earthsiege2 {
+mission_runtime::mission_runtime(resource_store const &r, mission_script const &script, mission_scene &s,
+                                 std::span<model_rig const> rigs, std::span<squad_member const> squad,
+                                 std::span<int16_t const, 1000> counters,
+                                 std::function<model_rig(size_t)> replace)
+    : scene{s}, structures{read_structure_types(r.read("dat/bases.dat"))} {
+  std::ranges::copy(counters, flags.begin());
+  combat_ = std::make_unique<mission_combat>(r, s, rigs, squad, static_cast<combat_events &>(*this),
+                                             [this, replace](size_t id) {
+                                               auto rig = replace(id);
+                                               if(motion_)
+                                                 motion_->replace_rig(id, rig);
+                                               return rig;
+                                             });
+  if(!combat_->player())
+    throw std::runtime_error{"a live mission requires a player squad"};
+  motion_ = std::make_unique<mission_motion>(r, s, rigs, *combat_);
+  rules_ = std::make_unique<mission_rules>(r, script, s, *combat_, *motion_, flags,
+                                           static_cast<mission_rule_events &>(*this));
+  ordnance_ = std::make_unique<mission_ordnance>(r, s, *combat_, static_cast<combat_events &>(*this));
+  pods_ = std::make_unique<mission_drop_pods>(r, s, *combat_, *rules_, static_cast<combat_events &>(*this));
+  hercs_ = std::make_unique<mission_herc_ai>(r, script, s, *combat_, *motion_, *rules_, *ordnance_,
+                                             static_cast<combat_events &>(*this));
+  aircraft_ = std::make_unique<mission_aircraft>(r, s, *combat_, *rules_, *ordnance_,
+                                                 static_cast<combat_events &>(*this), hercs_->state_jitter());
+  hercs_->flying_move = [this](size_t id, int16_t dt) { aircraft_->move(id, dt); };
+  pilot_ = std::make_unique<mission_pilot>(s, *motion_, player(), rigs[player()], *combat_->herc(player()));
+  for(auto const &u : combat_->ordered_units()) {
+    auto kind = s.actors[u.id].kind;
+    if(kind == actor_kind::structure)
+      pools[0].push_back(u.id);
+    else if(kind == actor_kind::herc)
+      pools[1].push_back(u.id);
+  }
+  view();
+  settings(1);
+}
+mission_runtime::~mission_runtime() = default;
+void mission_runtime::settings(int level, bool infinite, bool lever) {
+  difficulty = level;
+  unlimited = infinite;
+  combat_->settings(level, infinite);
+  hercs_->settings(level);
+  aircraft_->settings(lever);
+}
+auto mission_runtime::step(pilot_controls const &c, int16_t delta) -> bool {
+  if(finished)
+    return true;
+  controls = c;
+  timing.delta = delta;
+  finished = run_mission_tick(timing, *this);
+  if(!timing.frozen)
+    clock = wrap_long(int64_t(clock) + timing.delta);
+  ++ticks;
+  return finished;
+}
+void mission_runtime::prepare_draw() {
+  ordnance_->flush();
+  pods_->flush();
+}
+auto mission_runtime::player() const -> size_t {
+  return *combat_->player();
+}
+auto mission_runtime::input() -> int16_t {
+  return timing.delta;
+}
+auto mission_runtime::oldest(actor_pool pool) -> std::optional<size_t> {
+  if(pool == actor_pool::projectiles)
+    return ordnance_->oldest();
+  if(pool == actor_pool::meteors)
+    return pods_->oldest();
+  if(pool != actor_pool::structures && pool != actor_pool::hercs)
+    return {};
+  auto const &p = pools[pool == actor_pool::hercs];
+  return p.empty() ? std::nullopt : std::optional<size_t>{p.front()};
+}
+auto mission_runtime::newer(actor_pool pool, size_t id) -> std::optional<size_t> {
+  if(pool == actor_pool::projectiles)
+    return ordnance_->newer(id);
+  if(pool == actor_pool::meteors)
+    return pods_->newer(id);
+  if(pool != actor_pool::structures && pool != actor_pool::hercs)
+    return {};
+  auto const &p = pools[pool == actor_pool::hercs];
+  auto at = std::ranges::find(p, id);
+  return at == p.end() || ++at == p.end() ? std::nullopt : std::optional<size_t>{*at};
+}
+auto mission_runtime::effect(actor_pool pool, size_t id) -> bool {
+  if(pool == actor_pool::projectiles)
+    return ordnance_->tick(id, timing.delta, difficulty, missile_input, camera_.translation);
+  if(pool == actor_pool::meteors)
+    return pods_->tick(id, timing.delta, camera_.translation);
+  return false;
+}
+void mission_runtime::defer_remove(actor_pool pool, size_t id) {
+  if(pool == actor_pool::projectiles)
+    ordnance_->defer_remove(id);
+  if(pool == actor_pool::meteors)
+    pods_->defer_remove(id);
+}
+auto mission_runtime::groups() const -> size_t {
+  return scene.groups.size();
+}
+auto mission_runtime::waiting(size_t g) const -> bool {
+  return scene.groups.at(g).deployment >= 0;
+}
+auto mission_runtime::group_of(actor_pool, size_t id) const -> size_t {
+  return scene.actors.at(id).group;
+}
+void mission_runtime::structure(size_t id) {
+  combat_->tick_building(id, timing.delta);
+}
+void mission_runtime::deploy(size_t g) {
+  rules_->tick_deployment(g);
+}
+void mission_runtime::orders(size_t g) {
+  rules_->tick_orders(g);
+  for(auto id : scene.groups[g].actors) {
+    if(scene.actors[id].kind == actor_kind::herc)
+      hercs_->tick(id, timing.delta);
+    else if(scene.actors[id].kind == actor_kind::flyer)
+      aircraft_->tick(id, timing.delta);
+  }
+}
+auto mission_runtime::player_input(mission_tick_state &state) -> bool {
+  auto id = player();
+  auto h = combat_->herc(id);
+  if(h->health.destroyed)
+    return false;
+  if(aircraft_->flies(id)) {
+    if(!state.frozen)
+      aircraft_->control(id, {controls.turn, controls.throttle, controls.twist, controls.pitch}, state.delta);
+    ordnance_->fire(h->shoot(controls.fire, unlimited, int(id), combat_->world(id)).shots);
+  } else {
+    ordnance_->fire(pilot_->input(controls, state.delta, unlimited).shots);
+    combat_->unit(id).twist = pilot_->turret().twist;
+  }
+  return false;
+}
+void mission_runtime::action_timers() {
+  rules_->tick_timers(timing.delta);
+}
+void mission_runtime::actions() {
+  rules_->tick_actions();
+}
+void mission_runtime::view() {
+  camera_ = pilot_->eye();
+  aircraft_->camera(camera_.translation);
+}
+void mission_runtime::detection() {
+  combat_->tick_detection(timing.delta);
+}
+void mission_runtime::systems(size_t id) {
+  ordnance_->fire(combat_->tick_systems(id, timing.delta, clock));
+  hercs_->systems(id, timing.delta);
+}
+auto mission_runtime::dead(size_t id) const -> bool {
+  return combat_->unit(id).destroyed;
+}
+auto mission_runtime::status() -> int {
+  return rules_->poll(timing.delta);
+}
+void mission_runtime::outnumbered_damage() {
+  auto group = scene.actors[player()].group;
+  for(auto id : scene.groups[group].actors) {
+    if(!combat_->herc(id) || rules_->clear_of_threats(id))
+      continue;
+    int friendly{}, hostile{};
+    auto const &self = combat_->unit(id);
+    for(auto const &other : combat_->ordered_units()) {
+      if(other.waiting || rules_->out_of_action(other.id))
+        continue;
+      int range{}, strength{};
+      if(auto h = combat_->herc(other.id)) {
+        range = 45000;
+        strength = h->profile().field(82);
+      } else if(other.kind == combat_kind::aircraft) {
+        range = 50000;
+        strength = 500;
+      } else if(scene.actors[other.id].kind == actor_kind::structure &&
+                structures.at(scene.actors[other.id].type).armament) {
+        range = 35000;
+        strength = 500;
+      }
+      vec3<int32_t> d;
+      for(size_t i = 0; i < 3; ++i)
+        d[i] = wrap_long(int64_t(self.position[i]) - other.position[i]);
+      if(!range || fast_distance(d) >= range)
+        continue;
+      (other.side == self.side ? friendly : hostile) += strength;
+    }
+    friendly = std::max(friendly - 600, 0);
+    for(; friendly < hostile; hostile -= 400)
+      combat_->spread_damage(id, 64, 64);
+  }
+}
+auto mission_runtime::death_camera() -> bool {
+  if(death_countdown < 0)
+    death_countdown = aircraft_->flies(player()) ? 6000 : 20000;
+  death_countdown = countdown_long(death_countdown, timing.delta);
+  return !death_countdown;
+}
+auto mission_runtime::alert(int status) -> int {
+  final_status = status;
+  return show_alert ? show_alert(status) : -1;
+}
+void mission_runtime::emit(combat_event const &e) {
+  if(rules_)
+    rules_->handle(e);
+  if(hercs_)
+    hercs_->handle(e);
+  notices.push_back(e);
+}
+void mission_runtime::mission_message(int id, bool command) {
+  emit({combat_event_kind::message, -1, int(command), id});
+}
+void mission_runtime::order_changed(size_t g) {
+  if(hercs_)
+    hercs_->orders_changed(g);
+  if(aircraft_)
+    aircraft_->orders_changed(g);
+}
+void mission_runtime::launch_drop_pod(size_t g, vec3<int32_t> const &p) {
+  if(pods_)
+    pods_->launch(g, p);
+}
+auto mission_runtime::take_events() -> std::vector<combat_event> {
+  return std::exchange(notices, {});
+}
+} // namespace earthsiege2

@@ -48,11 +48,9 @@ Complete-world comparisons still require the remaining systems listed below.
   effect construction and RNG consumption. The current event sink records requests; it does not construct the
   explosion, fire and debris effects. Complete combat RNG comparisons must wait
   for those constructors.
-- The live mission driver, flying actor AI, result accounting and modal alerts.
-  The walking AI adapter runs in integration tests; the SDL application still
-  needs these connections.
-- Flying actor motion, target-point selection, player weapon-chain management,
-  equipment pods and cockpit controls.
+- Result accounting and modal alerts in the host application.
+- Player target-point selection, weapon-chain management, equipment pods and
+  the complete cockpit controls.
 - Original cockpit/HUD drawing, sounds, recorded demo playback and an SDL mission
   loop. Launching a mission still opens the inspection view.
 
@@ -112,5 +110,43 @@ was incorrect; it is the rating-valid flag.
 
 The scanner activation flag also remains separate from the radar visibility
 flag. Patrol loops close by repeating a waypoint reference, not simply by
-repeating its coordinates. Flying HERCs, turbo-pod use, player firing-line
+repeating its coordinates. Turbo-pod use, player firing-line
 avoidance and squad-console commands remain to be connected.
+
+## Live mission driver and aircraft
+
+`mission_runtime` now drives the connected world through `run_mission_tick`.
+The same object is available to the SDL host and deterministic tests. Actor pools,
+group deployment, movement, player controls, actions, sensor passes and per-HERC
+systems retain their original order. Expired ordnance and drop pods are flushed
+at drawing, after the simulation passes.
+
+`mission_aircraft` connects the shared flight model to both airframe classes.
+The Razor integrates velocity and checks individual airframe contacts. Landskimmers
+add their flight displacement directly each tick and steer away from terrain
+without taking contact damage. Their seven-state AI follows routes and formation
+stations, acquires targets, makes attack passes and launches missiles and paired
+bullets. The shared behaviour-install jitter counter advances across both classes.
+A configured throttle lever also affects the Landskimmer's zero throttle command,
+as in the original.
+
+The player think advances waypoints, announces designated targets and performs
+the four-stage data link. These connections follow the traced consumers in the
+reference research; they do not yet have their own native comparison fixture.
+The data-transfer delay retains the executable's negative third delay.
+
+`mission_runtime_test` runs 3,000 updates through TRAIN1, TRAIN8, C1_01, C1_04 and
+C5_10, each with a ground HERC and a Razor. It checks player and enemy aircraft
+movement, live shots, frozen world positions and cockpit-node camera attachment,
+and draws intermediate scenes. The underlying flight-control fixture compares
+11,264 original decisions and 254 generated shot requests. The existing movement
+and physics captures remain separate tests, with terrain and hit boundaries
+controlled explicitly.
+
+`mission_visuals` submits live bullets, rockets, beams and pods into the same
+terrain cells as the actors. Beam ribbons preserve the original Q11 screen-space
+perpendicular, four-pixel width floor, opaque texture copy and the ELF muzzle
+stub. A further 1,024 original beam draws compare clipped endpoint projection,
+corner coordinates and UVs, including 703 visible ribbons. World-to-view input
+and polygon submission are controlled boundaries in that capture; the software
+rasterizer has its own original-output tests.

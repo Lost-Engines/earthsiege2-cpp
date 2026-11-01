@@ -76,7 +76,8 @@ void mission_herc_ai::publish(size_t id) {
   h->health.radar = v.policy.radar_enabled;
   h->impact.silence = v.policy.radar_silence;
   u.active = h->health.radar;
-  u.twist = v.torso->state.twist;
+  if(!u.player)
+    u.twist = v.torso->state.twist;
   u.committed =
       v.policy.brain.index >= 0 && (descriptor(behaviour_family::herc, v.policy.brain.index).mask & 2);
   if(v.policy.changed)
@@ -525,8 +526,11 @@ void mission_herc_ai::ram(size_t id) {
   }
 }
 void mission_herc_ai::move(size_t id) {
-  if(!motion.walker(id))
-    return; // Razor movement is supplied by the flight adapter.
+  if(!motion.walker(id)) {
+    if(flying_move)
+      flying_move(id, delta);
+    return;
+  }
   auto &v = states[id];
   if(v.policy.brain.index == int16_t(herc_state::ramming)) {
     bool blocked = motion.ram_move(id, delta, difficulty);
@@ -547,8 +551,10 @@ auto mission_herc_ai::think(size_t id) -> bool {
   auto &v = states[id];
   auto &p = v.policy;
   auto state = herc_state(p.brain.index);
-  if(unit(id).player)
-    return false; // Separate player input pass follows the group pass.
+  if(unit(id).player) {
+    rules.tick_player(id, delta);
+    return false; // Controls follow separately, after every group.
+  }
   switch(state) {
   case herc_state::patrolling:
   case herc_state::search_destroy: {

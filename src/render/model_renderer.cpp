@@ -159,7 +159,7 @@ class drawing {
   }
 
   void billboard(part_header const &header, billboard_part const &source, part_context const &part) {
-    if(source.bitmap >= textures->bitmaps.size()) throw std::out_of_range{"billboard bitmap exceeds bank"};
+    if(source.bitmap >= textures->bitmaps.size()) throw std::out_of_range{"billboard bitmap " + std::to_string(source.bitmap) + " exceeds bank of " + std::to_string(textures->bitmaps.size()) + " frames"};
     auto const &image{textures->bitmaps[source.bitmap]};
     auto const centre{transform_point(vector_cast<int32_t>(header.centre), part.camera)};
     if(centre[1] <= view.projection.near_distance) return;

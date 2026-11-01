@@ -164,7 +164,8 @@ void scene_renderer::draw_actor(framebuffer &target, scene_actor const &actor, s
   }
 }
 
-auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene_view const &view)
+auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene_view const &view,
+                          std::span<scene_object const> extras, extra_draw const &draw_extra)
     -> scene_render_counts {
   scene_render_counts counts;
   auto const surface{surface_of(scene.ground)};
@@ -189,7 +190,8 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
                 ymax]{std::ranges::minmax_element(region.polygon, {}, [](auto const &p) { return p[1]; })};
     order_view.cell_bounds = {(*xmin)[0], (*ymin)[1], (*xmax)[0], (*ymax)[1]};
   }
-  auto const entries{objects(scene)};
+  auto entries{objects(scene)};
+  entries.insert(entries.end(), extras.begin(), extras.end());
   auto const submitted{submit_scene(order_view, entries, [&](auto const &p) {
     return terrain_face_visible(scene.ground, p, view.position);
   })};
@@ -202,16 +204,21 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
   object_view.camera = inverse_transform(camera);
   object_view.projection = view.projection;
   object_view.bounds = view.bounds;
+  auto draw_object = [&](size_t id) {
+    if(id < scene.actors.size())
+      draw_actor(target, scene.actors.at(id), id, object_view);
+    else if(draw_extra)
+      draw_extra(id, object_renderer, target, object_view, {palette_data, remap.subspan(fog_bias), sun});
+  };
   auto const draw_bucket{[&](vec2<int32_t> const &cell) {
     auto const it{buckets.find(cell)};
     if(it == buckets.end())
       return;
     for(auto const &entry : order_cell(order_view, entries, it->second)) {
-      auto const &actor{scene.actors.at(entry.id)};
-      auto const tag{actor.kind == actor_kind::herc ? 7 : actor.kind == actor_kind::flyer ? 6 : 5};
+      auto const tag = std::ranges::find(entries, entry.id, &scene_object::id)->tag;
       shading.apply(palette_data, tag, entry.distance, entry.radius);
       fog_bias = fog_slice(entry.distance, order_view.visibility, fog_slices) * shade_levels * 256;
-      draw_actor(target, actor, entry.id, object_view);
+      draw_object(entry.id);
       ++counts.objects;
     }
     buckets.erase(it);
@@ -240,7 +247,7 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
       throw std::runtime_error{"terrain commands disagree with cell traversal"};
   }
   for(auto id : submitted.outside) {
-    draw_actor(target, scene.actors.at(id), id, object_view);
+    draw_object(id);
     ++counts.objects;
   }
   // The original always visits an external player's flying-HERC cell last.

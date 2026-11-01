@@ -30,6 +30,9 @@ auto intersect_shield(shield_state &shield, model_transform const &object_in_ray
 void blast_herc(herc_health_state &health, herc_impact_context const &context, int16_t damage,
                 vec3<int32_t> const &centre, int16_t radius, int attacker, random_state &random,
                 herc_impact_world &world);
+void direct_herc_damage(herc_health_state &health, damage_table const &table,
+                        herc_impact_context const &context, size_t component, vec3<int32_t> const &position,
+                        projectile_ray const &ray, random_state &random, herc_impact_world &world);
 auto hit_herc(herc_health_state &health, damage_table const &table, herc_impact_state &state,
               herc_impact_context const &context, projectile_ray const &ray, random_state &random,
               herc_impact_world &world) -> int32_t;

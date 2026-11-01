@@ -47,7 +47,11 @@ public:
   auto replace_model(mission_scene const &scene, size_t id) -> model_rig;
   void weapon_cell(size_t actor, size_t slot, uint16_t frame);
   auto colours() const -> palette const &;
-  auto draw(framebuffer &target, mission_scene const &scene, scene_view const &view) -> scene_render_counts;
+  using extra_draw = std::function<void(size_t, model_renderer &, framebuffer &, model_view const &,
+                                        model_environment const &)>;
+  auto draw(framebuffer &target, mission_scene const &scene, scene_view const &view,
+            std::span<scene_object const> extras = {}, extra_draw const &draw_extra = {})
+      -> scene_render_counts;
 };
 
 } // namespace earthsiege2

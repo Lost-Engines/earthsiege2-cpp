@@ -623,6 +623,20 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> st
   sync(id);
   return shots;
 }
+void mission_combat::airframe_contact(size_t id, int16_t component, vec3<int32_t> const &p, int16_t armour,
+                                      int16_t shield) {
+  auto h = herc(id);
+  if(!h)
+    return;
+  projectile_ray ray;
+  ray.armour = armour;
+  ray.shield = shield;
+  ray.owner = -1;
+  ray.effects = {11, 11, 11, 11, 0, 1, 4, 5, 0, 1, 4, 5};
+  callbacks cb{*this, id};
+  direct_herc_damage(h->health, h->table, impact_context(id), component, p, ray, scene.random, cb);
+  sync(id);
+}
 void mission_combat::tick_building(size_t id, int16_t delta, int detail) {
   auto &b = *bodies.at(id);
   if(!b.structure || scene.actors[id].waiting)
