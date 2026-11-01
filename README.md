@@ -48,7 +48,9 @@ and perspective textures, including the high-resolution path. Complete model
 rendering matches 483 polygon frames and 599 billboard frames. Animation matches
 27,487 original snapshots across all 29 animation lists, including transitions,
 reverse playback and root movement. Texture packing matches 20 original layouts
-covering 872 frames and 47 pages.
+covering 872 frames and 47 pages. Another 420 complete frames check bare and
+equipped HERCs across all chassis, joint remapping and ten distance/detail
+combinations. Empty hardpoints remove the original placeholder geometry.
 They are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
 `scripts/export_resource_fixtures.py` with the analysis environment.

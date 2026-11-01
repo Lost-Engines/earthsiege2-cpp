@@ -23,7 +23,10 @@ class drawing {
   model_transform const &placement;
   model_view const &view;
   model_environment const &environment;
-  model_textures const &textures;
+  model_textures const *textures;
+  std::span<uint16_t const> cells;
+  std::span<model_attachment const> attachments;
+  bool in_attachment{};
   texture_workspace &workspace;
   std::array<vec3<int32_t>, 4> &texture_points;
   std::vector<light> local_lights;
@@ -109,8 +112,8 @@ class drawing {
     bool const shaded{polygon.kind == model_kind::shaded_polygon || polygon.kind == model_kind::aliased_shaded_polygon};
     auto const point_index{[&](unsigned int index) { return mesh.indices.empty() ? index : mesh.indices.at(index); }};
     if(textured) {
-      if(!textures.atlas || fill >= textures.descriptors.size() || polygon.vertex_count > 4) throw std::out_of_range{"model texture descriptor"};
-      auto const &descriptor{textures.descriptors[fill]};
+      if(!textures->atlas || fill >= textures->descriptors.size() || polygon.vertex_count > 4) throw std::out_of_range{"model texture descriptor"};
+      auto const &descriptor{textures->descriptors[fill]};
       std::array<vec2<int32_t>, 4> uv{{{descriptor.left, descriptor.top}, {descriptor.right, descriptor.top}, {descriptor.right, descriptor.bottom}, {descriptor.left, descriptor.bottom}}};
       for(size_t i{}; i < polygon.vertex_count; ++i) texture_points[i] = vector_cast<int32_t>(mesh.points.at(point_index(polygon.vertex_list + i)));
       if(back) { std::swap(texture_points[1], texture_points[3]); std::swap(uv[1], uv[3]); }
@@ -119,13 +122,13 @@ class drawing {
       // ES2's optional mode 2 fabricates a corner gradient from the face light;
       // a textured polygon has no vertex-normal list of its own.
       std::array<uint8_t, 4> shades{intensity, static_cast<uint8_t>(std::min(255, intensity + (intensity >> 1))), intensity, static_cast<uint8_t>(intensity >> 1)};
-      int const mode{textures.descriptors.empty() || view.fullbright_textures ? 0 : view.texture_mode};
+      int const mode{textures->descriptors.empty() || view.fullbright_textures ? 0 : view.texture_mode};
       if(mode != 2) shades.fill(intensity);
       texture_view const projection{view.projection.perspective_shift, view.projection.near_distance, view.projection.centre, view.bounds};
       auto const vertices{project_texture(points, std::span{uv}.first(points.size()), std::span{shades}.first(points.size()), projection, mode, view.perspective_textures)};
       texture_style const style{.mode{mode}, .shade{intensity}, .transparent{descriptor.transparent}};
-      if(view.perspective_textures) draw_perspective_texture(target, vertices, textures.atlas->page(descriptor.page), environment.remap, view.bounds, style, workspace);
-      else draw_linear_texture(target, vertices, textures.atlas->page(descriptor.page), environment.remap, view.bounds, style, workspace);
+      if(view.perspective_textures) draw_perspective_texture(target, vertices, textures->atlas->page(descriptor.page), environment.remap, view.bounds, style, workspace);
+      else draw_linear_texture(target, vertices, textures->atlas->page(descriptor.page), environment.remap, view.bounds, style, workspace);
       return;
     }
     std::vector<camera_vertex> vertices;
@@ -156,8 +159,8 @@ class drawing {
   }
 
   void billboard(part_header const &header, billboard_part const &source, part_context const &part) {
-    if(source.bitmap >= textures.bitmaps.size()) throw std::out_of_range{"billboard bitmap exceeds bank"};
-    auto const &image{textures.bitmaps[source.bitmap]};
+    if(source.bitmap >= textures->bitmaps.size()) throw std::out_of_range{"billboard bitmap exceeds bank"};
+    auto const &image{textures->bitmaps[source.bitmap]};
     auto const centre{transform_point(vector_cast<int32_t>(header.centre), part.camera)};
     if(centre[1] <= view.projection.near_distance) return;
     auto const project{[&](vec3<int32_t> p) {
@@ -219,14 +222,36 @@ class drawing {
 
 public:
   drawing(framebuffer &target, model_instance const &instance, model_transform const &placement, model_view const &view,
-          model_environment const &environment, model_textures const &textures, texture_workspace &workspace, std::array<vec3<int32_t>, 4> &texture_points) :
-    target{target}, instance{instance}, placement{placement}, view{view}, environment{environment}, textures{textures},
+          model_environment const &environment, model_textures const &textures, texture_workspace &workspace, std::array<vec3<int32_t>, 4> &texture_points, std::span<model_attachment const> attachments) :
+    target{target}, instance{instance}, placement{placement}, view{view}, environment{environment}, textures{&textures}, cells{instance.cell_frames()}, attachments{attachments},
     workspace{workspace}, texture_points{texture_points}, saved_light(instance.transforms().size() + 1) {
     transform_lights(placement);
     saved_light[0] = local_lights.empty() ? light{} : local_lights[0];
   }
 
   void part(model_part const &source) {
+    if(!in_attachment) {
+      auto const attachment{std::ranges::find(attachments, source.header.id, &model_attachment::part)};
+      if(attachment != attachments.end()) {
+        if(attachment->geometry) {
+          auto const previous_node{current_node};
+          auto const previous_light{local_lights.empty() ? light{} : local_lights[0]};
+          auto const previous_textures{textures};
+          auto const previous_cells{cells};
+          context(source.header.transform);
+          textures = &attachment->textures;
+          cells = attachment->cells;
+          in_attachment = true;
+          for(auto const &child : std::get<shape_part>(attachment->geometry->content).children) part(child);
+          in_attachment = false;
+          textures = previous_textures;
+          cells = previous_cells;
+          current_node = previous_node;
+          if(!local_lights.empty()) local_lights[0] = previous_light;
+        }
+        return;
+      }
+    }
     if(source.kind == model_kind::null) return;
     auto const current{context(source.header.transform)};
     std::visit([&](auto const &value) {
@@ -237,7 +262,7 @@ public:
       } else if constexpr(std::is_same_v<type, detail_part>) {
         auto detail{view.detail}; detail.projection_shift = view.projection.perspective_shift;
         part(value.children.at(detail_draw_index(value, source.header.radius, current.eye, detail)));
-      } else if constexpr(std::is_same_v<type, cell_part>) part(value.children.at(cell_draw_index(value, instance.cell_frames())));
+      } else if constexpr(std::is_same_v<type, cell_part>) part(value.children.at(cell_draw_index(value, cells)));
       else if constexpr(std::is_same_v<type, part_list> || std::is_same_v<type, shape_part>) {
         for(auto const &child : value.children) part(child);
       } else if constexpr(std::is_same_v<type, billboard_part>) {
@@ -250,8 +275,8 @@ public:
 } // anonymous namespace
 
 void model_renderer::draw(framebuffer &target, model_part const &model, model_instance const &instance, model_transform const &placement,
-                          model_view const &view, model_environment const &environment, model_textures const &textures) {
-  drawing{target, instance, placement, view, environment, textures, workspace, texture_points}.part(model);
+                          model_view const &view, model_environment const &environment, model_textures const &textures, std::span<model_attachment const> attachments) {
+  drawing{target, instance, placement, view, environment, textures, workspace, texture_points, attachments}.part(model);
 }
 
 } // namespace earthsiege2

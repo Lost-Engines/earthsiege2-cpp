@@ -65,9 +65,7 @@ auto projected_radius(int16_t radius, vec3<int32_t> const &eye, model_detail con
   int32_t projected{wrap(static_cast<int64_t>(radius) * (int64_t{1} << detail.projection_shift)) / distance};
   if(projected == 0) projected = 1;
   int64_t const scaled{static_cast<int64_t>(projected) * detail.scale};
-  // Preserve the signed-product rounding instruction used by 0x5e818.
-  uint32_t const rounding{(scaled == static_cast<int32_t>(scaled) ? 0U : ~0U) ^ 0x200U};
-  projected = wrap((scaled + rounding) >> 10);
+  projected = wrap(scaled >> 10);
   return projected;
 }
 

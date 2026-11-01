@@ -13,6 +13,7 @@ struct model_view {
   camera_projection projection;
   rectangle bounds{0, 0, 319, 239};
   model_detail detail;
+  model_detail actor_detail{8, 2000, 0};
   int texture_mode{1};
   bool perspective_textures{};
   bool fullbright_textures{};
@@ -22,6 +23,13 @@ struct model_textures {
   texture_atlas const *atlas{};
   std::span<texture_descriptor const> descriptors;
   std::span<bitmap const> bitmaps;
+};
+
+struct model_attachment {
+  int16_t part{};
+  model_part const *geometry{};
+  model_textures textures;
+  std::span<uint16_t const> cells;
 };
 
 struct model_environment {
@@ -38,7 +46,7 @@ private:
 public:
   void draw(framebuffer &target, model_part const &model, model_instance const &instance,
             model_transform const &placement, model_view const &view, model_environment const &environment,
-            model_textures const &textures = {});
+            model_textures const &textures = {}, std::span<model_attachment const> attachments = {});
 };
 
 } // namespace earthsiege2
