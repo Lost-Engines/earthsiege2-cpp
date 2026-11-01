@@ -1,0 +1,90 @@
+#pragma once
+#include "render/damage_detail.h"
+#include "render/heads_down_state.h"
+#include "render/navigation_map.h"
+#include "render/squad_communications.h"
+#include "resources/paper_doll.h"
+#include "simulation/mission_runtime.h"
+namespace earthsiege2 {
+class heads_down_display {
+  struct pick {
+    vec3<int32_t> point{};
+    int unit{-1};
+    bool held{};
+  };
+  struct marker {
+    int actor{-1}, frame{}, extent{}, nominal{}, colour{};
+    bool ranged{};
+    vec2<int32_t> last{};
+    int half{};
+    bool placed{};
+  };
+  resource_store const &resources;
+  mission_scene const &scene;
+  mission_runtime &world;
+  squad_communications &radio;
+  cockpit_layout const &layout;
+  size_t player;
+  rectangle screen, column, damage_column, map_area;
+  std::array<rectangle, 15> buttons;
+  std::array<font, 13> faces;
+  std::array<uint8_t, 27> logical;
+  std::vector<std::vector<attributed_string>> strings;
+  std::vector<bitmap> plates, icons;
+  damage_detail damage;
+  std::array<int, 5> subjects{};
+  std::array<std::string, 5> names;
+  std::array<pick, 3> current_picks, saved_picks;
+  std::vector<marker> markers;
+  std::vector<vec3<int32_t>> route;
+  bitmap terrain_map;
+  heads_down_map_state map;
+  int page_{}, category_{}, subject_{}, selected_pilot{-1}, selected_order{-1}, chosen_unit{-1};
+  int pressed{-1};
+  bool ready{}, blink{};
+  uint32_t next_blink{};
+  auto text(int group, int entry = 0) const -> std::string const &;
+  void select_pilot(int slot);
+  void select_order(int verb);
+  void transmit();
+  void cancel();
+  void select_subject(int step);
+  void pick_at(vec2<int32_t> p);
+  auto unit_at(vec2<int32_t> p) const -> int;
+  void cycle_unit();
+  void map_page(framebuffer &frame, uint32_t now, std::optional<vec3<int32_t>> nav);
+  void damage_page(framebuffer &frame);
+  void comm_boxes(framebuffer &frame);
+  void draw_marker(framebuffer &frame, marker &mark, bool selected);
+
+public:
+  heads_down_display(resource_store const &resources, mission_script const &script,
+                     mission_scene const &scene, mission_runtime &world, squad_communications &radio,
+                     cockpit_layout const &layout);
+  auto page() const -> int {
+    return page_;
+  }
+  auto category() const -> int {
+    return category_;
+  }
+  auto pilot() const -> int {
+    return selected_pilot;
+  }
+  auto order() const -> int {
+    return selected_order;
+  }
+  auto view_state() const -> heads_down_map_state const & {
+    return map;
+  }
+  void set_page(int page);
+  void activate(int widget);
+  auto hit(vec2<int32_t> point) const -> int;
+  void press(int widget) {
+    pressed = widget;
+  }
+  void click(vec2<int32_t> point, bool twice = false);
+  // Original PC set-1 scancodes, independent of the window library.
+  auto key(int scancode, vec2<int32_t> pointer) -> bool;
+  void draw(framebuffer &frame, uint32_t now, std::optional<vec3<int32_t>> nav = {});
+};
+} // namespace earthsiege2

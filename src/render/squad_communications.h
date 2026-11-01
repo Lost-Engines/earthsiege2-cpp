@@ -16,6 +16,7 @@ class squad_communications : private radio_hooks {
   struct seat {
     int actor{-1}, pilot{-1}, bank{};
     std::string name, voice;
+    radio_picture picture;
     std::vector<bitmap> portraits;
     std::array<vec2<int32_t>, 28> offsets{};
     std::vector<uint8_t> script;
@@ -58,7 +59,7 @@ public:
   message_port port;
   squad_radio radio;
   int mode{2};
-  bool disabled{}, transition{};
+  bool disabled{}, transition{}, heads_down{};
   std::function<void(std::string const &)> speak;
   std::function<void(int)> tone;
   std::function<bool()> hiss_playing;
@@ -66,6 +67,15 @@ public:
                        std::span<squad_member const> squad, size_t player, int training_mission = 0);
   squad_communications(squad_communications const &) = delete;
   auto operator=(squad_communications const &) -> squad_communications & = delete;
+  auto actor(int slot) const -> int {
+    return seats.at(slot).actor;
+  }
+  auto name(int slot) const -> std::string const & {
+    return seats.at(slot).name;
+  }
+  auto box_picture(int slot) const -> radio_picture {
+    return seats.at(slot).picture;
+  }
   void post(int id, int actor, uint32_t now);
   void handle(combat_event const &event, uint32_t now);
   void update(uint32_t now, mission_combat const &combat);

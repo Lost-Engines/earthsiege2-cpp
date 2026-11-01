@@ -48,24 +48,26 @@ cockpit_renderer::cockpit_renderer(resource_store const &r, int s)
   std::string stem = names[s];
   auto read = [&](std::string const &ext) { return r.read(ext + "/" + stem + "." + ext); };
   layout_ = read_cockpit_layout(read("gau"), read("vue"));
-  front = read_bitmaps(read("hb0")).at(0);
-  heads_down = read_bitmaps(read("hb1")).at(0);
-  if(front.width != 640 || front.height != 480)
-    throw std::runtime_error{"unexpected high-resolution canopy size"};
-  mask = read_cockpit_mask(read("hd0"), 640, 480);
+  for(int i = 0; i < 3; ++i) {
+    canopies[i] = read_bitmaps(read("hb" + std::to_string(i))).at(0);
+    if(canopies[i].width != 640 || canopies[i].height != 480)
+      throw std::runtime_error{"unexpected high-resolution canopy size"};
+  }
+  for(int i = 0; i < 4; ++i)
+    masks[i] = read_cockpit_mask(read("hd" + std::to_string(i)), 640, 480);
   throttle = read_bitmaps(r.read("hba/throttle.hba"));
   heading = read_bitmaps(r.read("hba/hudhtick.hba"));
   hud = read_bitmaps(r.read("hba/hud.hba"));
 }
-auto cockpit_renderer::projection() const -> camera_projection {
-  auto c = layout_.views[0].centre;
-  return {9, 256, 256, {c[0] * 2, c[1] * 2}};
+auto cockpit_renderer::projection(int view) const -> camera_projection {
+  auto const &v = layout_.views.at(view);
+  return {9, 256, 256, {(v.centre[0] - v.origin[0]) * 2, (v.centre[1] - v.origin[1]) * 2}};
 }
-auto cockpit_renderer::viewport() const -> rectangle {
-  auto r = layout_.views[0].viewport;
+auto cockpit_renderer::viewport(int view) const -> rectangle {
+  auto r = layout_.views.at(view).viewport;
   return {r.left * 2, r.top * 2, std::min(r.right * 2, 639), std::min(r.bottom * 2, 479)};
 }
-auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_values const &v) const
+auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_values const &v, int view) const
     -> palette {
   if(frame.width() != 640 || frame.height() != 480)
     throw std::runtime_error{"cockpit requires 640x480 canvas"};
@@ -80,11 +82,23 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
   for(size_t i = 0; i < shields.size(); ++i)
     set(66 + i, shields[i]);
   frame.clip({0, 0, 639, 479});
-  for(size_t i = 0; i < mask.size(); ++i)
-    if(!mask[i])
-      frame.pixels()[i] = front.pixels[i];
-  auto origin = layout_.views[1].origin;
-  frame.image(heads_down, origin[0] * 2, origin[1] * 2);
+  auto const &mask = masks.at(view);
+  auto const &art = canopies.at(std::min(view, 2));
+  for(int y = 0; y < 480; ++y)
+    for(int x = 0; x < 640; ++x) {
+      auto i = size_t(y) * 640 + x;
+      if(!mask[i])
+        frame.pixels()[i] = art.pixels[size_t(y) * 640 + (view == 3 ? 639 - x : x)];
+    }
+  // Startup installs HB1 and then HB0. The forward image owns the overlap.
+  if(view == 1) {
+    int first = layout_.views[1].origin[1] * 2;
+    for(int y = 0; y < 480 - first; ++y)
+      std::copy_n(canopies[0].pixels.begin() + size_t(first + y) * 640, 640,
+                  frame.pixels().begin() + size_t(y) * 640);
+  }
+  if(view != 0)
+    return colours;
   draw_energy_meter(frame, layout_.rect(564), v.energy);
   auto track = layout_.rect(1016);
   auto top = [&](int value) {
@@ -106,10 +120,10 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
   frame.image(hud.at(std::abs(int(v.twist)) > 299 ? 12 : 13), left, bar_y, true);
   return colours;
 }
-void cockpit_renderer::target(framebuffer &frame, hud_target_input input) const {
-  input.projection = projection();
+void cockpit_renderer::target(framebuffer &frame, hud_target_input input, int view) const {
+  input.projection = projection(view);
   input.reticle = layout_.point(1136);
   input.area = layout_.rect(1148);
-  draw_target_indicator(frame, target_indicator(input, hud), hud, mask);
+  draw_target_indicator(frame, target_indicator(input, hud), hud, masks.at(view));
 }
 } // namespace earthsiege2

@@ -3,6 +3,7 @@
 #include "resources/strings.h"
 #include "simulation/mission_combat.h"
 namespace earthsiege2 {
+auto weapon_display_name(weapon_state const &weapon, combat_catalog const &catalog) -> std::string;
 struct scanner_contact {
   int id{}, x{}, y{}, colour{};
 };

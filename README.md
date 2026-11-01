@@ -94,7 +94,13 @@ move through the list; X or XMIT sends it. Double-clicking an order also sends i
 Alt plus its letter sends an order from other screens. SCAN/EMCON and
 FIRE AT WILL/HOLD FIRE change after an accepted transmission. Squad members
 apply these orders, with the original voices, portraits and captions.
-Heads-down controls and external views remain in progress.
+F7 opens the heads-down command map; F8 opens damage detail. On the map, arrows
+pan, +/- zoom, and keypad 5 recentres. Select a squadmate with 1-3 or its portrait,
+choose an order, pick its target or location if required, and press X to transmit.
+Backspace cancels. S, I and W select structural, internal and weapon damage;
+left/right select the inspected HERC and up/down change category. F1-F6 return to
+the forward cockpit. Escape toggles forward/heads-down. F9 and F10 look left and
+right; Escape returns forward. External views remain in progress.
 
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
 Shift speeds up movement and right drag turns the camera. Escape exits inspection.
@@ -319,6 +325,12 @@ their original trajectories and opening sequence, including obstructed arrivals;
 
 ## Deliberate fixes
 
+Empty weapon slots stay blank in the heads-down damage list. The original reuses
+name pointers from a previous subject, allowing an empty slot to inherit a
+weapon name. Occupied pilot boxes also remain clickable after changing pages;
+the original visibility table hides them from mouse selection. The damage page
+does not queue clicks for the invisible map underneath it.
+
 The message queue keeps distinct owned records when full and when inserting a
 higher-priority message. The original frees the wrong record after a full queue
 has reused slots, and its priority insertion loses the last waiting message.
@@ -412,3 +424,12 @@ missile-view frames match the original renderer across all ten theaters.
 Keyboard and mission tests cover guidance, trigger release, impact latching,
 automatic display switching and manual display overrides. These checks use
 explicit scene snapshots; a complete original cockpit run is a separate check.
+
+The heads-down damage renderer matches 257 complete indexed page images across
+all 21 chassis, three categories, mixed damage and missing weapons. Native
+constructors and tint loops supply these results; allocation, glyph writes and
+bitmap blits are explicit harness boundaries. Another 8,192 pan/zoom updates,
+360 view-command gates and 2,048 marker paint plans match original instructions.
+Real-resource tests cover all nine cockpit layouts and squad-command delivery.
+These checks do not yet establish an entire moving cockpit frame, its startup
+and dropout scheduling, or a full battle's presentation RNG history.

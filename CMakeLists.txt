@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/render/damage_detail.cpp
+  src/render/heads_down_display.cpp
+  src/render/heads_down_state.cpp
   src/resources/cockpit.cpp
   src/render/cockpit_messages.cpp
   src/render/navigation_map.cpp
@@ -156,6 +159,18 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(heads_down_markers_test tests/heads_down_markers_test.cpp)
+  target_link_libraries(heads_down_markers_test PRIVATE earthsiege2_core)
+  add_test(NAME heads_down_markers COMMAND heads_down_markers_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/hdd-markers.bin")
+  add_executable(heads_down_paint_test tests/heads_down_paint_test.cpp)
+  target_link_libraries(heads_down_paint_test PRIVATE earthsiege2_core)
+  add_test(NAME heads_down_paint COMMAND heads_down_paint_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/hdd-paint.bin")
+  add_executable(heads_down_live_test tests/heads_down_live_test.cpp)
+  target_link_libraries(heads_down_live_test PRIVATE earthsiege2_core)
+  add_test(NAME heads_down_live COMMAND heads_down_live_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/hdd-captures")
+  add_executable(heads_down_state_test tests/heads_down_state_test.cpp)
+  target_link_libraries(heads_down_state_test PRIVATE earthsiege2_core)
+  add_test(NAME heads_down_state COMMAND heads_down_state_test ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/hdd-state.bin)
   add_executable(mission_effects_test tests/mission_effects_test.cpp)
   target_link_libraries(mission_effects_test PRIVATE earthsiege2_core)
   add_test(NAME mission_effects COMMAND mission_effects_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin")

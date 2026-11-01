@@ -217,13 +217,16 @@ void squad_communications::hiss() {
 void squad_communications::idle(int slot) {
   if(radio.boxes.at(slot).destroyed)
     static_frame(slot);
+  else
+    seats.at(slot).picture = {};
 }
 auto squad_communications::flush(int) -> bool {
-  return false; /* The heads-down panel is offscreen. */
+  return heads_down;
 }
 void squad_communications::publish(int slot, bitmap const &image, vec2<int32_t> offset) {
+  seats.at(slot).picture = {&image, offset, slot, radio.boxes[slot].phase};
   if(radio.speaker == slot)
-    picture = {&image, offset, slot, radio.boxes[slot].phase};
+    picture = seats.at(slot).picture;
 }
 void squad_communications::static_frame(int slot) {
   auto &s = seats.at(slot);

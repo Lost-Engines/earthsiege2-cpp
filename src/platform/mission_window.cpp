@@ -4,6 +4,7 @@
 #include "render/cockpit_messages.h"
 #include "render/cockpit_renderer.h"
 #include "render/gunsight.h"
+#include "render/heads_down_display.h"
 #include "render/mfd_display.h"
 #include "render/mission_visuals.h"
 #include "render/squad_communications.h"
@@ -172,6 +173,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   mfd_display mfd{resources, script, scene, squad, player};
   cockpit_messages messages{resources};
   squad_communications radio{resources, scene, squad, player, script.header[4]};
+  heads_down_display hdd{resources, script, scene, world, radio, cockpit.layout()};
+  int cockpit_view = 0, view_command = -1, view_cooldown = 0, view_destination = -1;
+  auto queue_view = [&](int command) {
+    view_command = queue_cockpit_view(cockpit_view, view_command, command);
+  };
   std::map<std::string, audio_clip> samples;
   std::map<int, uint64_t> tone_voices;
   std::vector<uint64_t> speech_voices;
@@ -230,9 +236,15 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     visuals.draw(target, renderer, scene, world, camera);
   };
   auto draw = [&] {
+    int active_view = view_destination >= 0 ? view_destination : cockpit_view;
+    view.projection = cockpit.projection(active_view);
+    view.bounds = cockpit.viewport(active_view);
     view.position = world.camera().translation;
     view.angles = transform_angles(world.camera());
-    visuals.draw(frame, renderer, scene, world, view);
+    if(view.bounds.bottom > 0)
+      visuals.draw(frame, renderer, scene, world, view);
+    else
+      frame.clear();
     int throttle = razor ? world.aircraft().state(player).flight->state().throttle
                          : world.motion().walker(player)->state().throttle;
     auto shield = [&](int charge) {
@@ -242,7 +254,15 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     colours =
         cockpit.draw(frame, renderer.colours(),
                      {int(h.power.pool) * 1024 / 10000, shield(h.health.shields.front),
-                      shield(h.health.shields.rear), throttle, self.heading, world.pilot().turret().twist});
+                      shield(h.health.shields.rear), throttle, self.heading, world.pilot().turret().twist},
+                     active_view);
+    if(active_view == 1) {
+      hdd.draw(frame, uint32_t(world.elapsed()) >> 5,
+               gunsight.marker.present ? std::optional{gunsight.marker.position} : std::nullopt);
+      return;
+    }
+    if(active_view != 0)
+      return;
     update_scanner(instruments.scanner, self, world.combat().ordered_units());
     int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
     instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor);
@@ -320,6 +340,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   world.show_alert = modal;
   display.title("Earthsiege 2 C++");
   unsigned rendered{};
+  framebuffer transition_source;
   bool stop{}, centre{};
   int shortlist_head = -1;
   auto choose_target = [&](bool nearest = false) {
@@ -340,6 +361,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   int pressed_widget = -1;
   auto hit_control = [&](std::array<int, 2> p) {
+    if(cockpit_view == 1) {
+      int widget = hdd.hit(p);
+      return widget >= 0 ? widget + 200 : -1;
+    }
+    if(cockpit_view != 0)
+      return -1;
     for(int row = 0; row < cockpit.layout().words[4]; ++row)
       if(cockpit.layout().rect(20 + 16 * row).contains(p[0], p[1]))
         return row;
@@ -360,6 +387,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     mfd.comm.transmitted(accepted);
   };
   auto click_control = [&](int widget, bool right, bool twice = false) {
+    if(widget >= 200) {
+      // The map and order list accept only left clicks; the buttons accept either.
+      if(right && widget >= 215)
+        return;
+      hdd.click(display.pointer_position(), twice);
+      return;
+    }
     if(widget >= 100) {
       int row = widget - 100;
       if(twice && row == mfd.comm.selected) {
@@ -412,11 +446,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       if(event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
         pressed_widget = -1;
         mfd_pressed = -1;
+        hdd.press(-1);
         modal(0);
         continue;
       }
       if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
         pressed_widget = hit_control(display.pointer_position());
+        hdd.press(pressed_widget >= 200 ? pressed_widget - 200 : -1);
         mfd_pressed = pressed_widget >= 64 && pressed_widget < 100 ? pressed_widget - 64 : -1;
       }
       if(event.type == SDL_MOUSEBUTTONUP) {
@@ -426,6 +462,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
           click_control(released, right, event.button.clicks >= 2);
         pressed_widget = -1;
         mfd_pressed = -1;
+        hdd.press(-1);
       }
       if(event.type != SDL_KEYDOWN)
         continue;
@@ -433,9 +470,123 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       bool alt = event.key.keysym.mod & KMOD_ALT, ctrl = event.key.keysym.mod & KMOD_CTRL;
       if(key >= SDLK_F1 && key <= SDLK_F6 && !alt && !ctrl) {
         mfd.set_mode(key - SDLK_F1);
+        if(cockpit_view == 1)
+          queue_view(1);
+        else if(cockpit_view == 2 || cockpit_view == 3)
+          queue_view(6);
         continue;
       }
-      if(!ctrl) {
+      if(!alt && !ctrl) {
+        if(key == SDLK_F7 || key == SDLK_F8) {
+          hdd.set_page(key - SDLK_F7);
+          queue_view(0);
+          continue;
+        }
+        if(key == SDLK_F9 || key == SDLK_F10) {
+          queue_view(key == SDLK_F9 ? 5 : 4);
+          continue;
+        }
+        if(key == SDLK_ESCAPE) {
+          queue_view(cockpit_view == 0 ? 0 : cockpit_view == 1 ? 1 : 6);
+          continue;
+        }
+        if(cockpit_view == 1) {
+          int code = 0;
+          switch(key) {
+          case SDLK_UP:
+          case SDLK_KP_8:
+            code = 0x48;
+            break;
+          case SDLK_DOWN:
+          case SDLK_KP_2:
+            code = 0x50;
+            break;
+          case SDLK_LEFT:
+          case SDLK_KP_4:
+            code = 0x4b;
+            break;
+          case SDLK_RIGHT:
+          case SDLK_KP_6:
+            code = 0x4d;
+            break;
+          case SDLK_MINUS:
+          case SDLK_KP_MINUS:
+            code = 0xc;
+            break;
+          case SDLK_EQUALS:
+          case SDLK_KP_PLUS:
+            code = 0xd;
+            break;
+          case SDLK_1:
+            code = 2;
+            break;
+          case SDLK_2:
+            code = 3;
+            break;
+          case SDLK_3:
+            code = 4;
+            break;
+          case SDLK_s:
+            code = 0x1f;
+            break;
+          case SDLK_i:
+            code = 0x17;
+            break;
+          case SDLK_w:
+            code = 0x11;
+            break;
+          case SDLK_d:
+            code = 0x20;
+            break;
+          case SDLK_a:
+            code = 0x1e;
+            break;
+          case SDLK_f:
+            code = 0x21;
+            break;
+          case SDLK_t:
+            code = 0x14;
+            break;
+          case SDLK_g:
+            code = 0x22;
+            break;
+          case SDLK_o:
+            code = 0x18;
+            break;
+          case SDLK_c:
+            code = 0x2e;
+            break;
+          case SDLK_e:
+            code = 0x12;
+            break;
+          case SDLK_COMMA:
+            code = 0x33;
+            break;
+          case SDLK_PERIOD:
+            code = 0x34;
+            break;
+          case SDLK_TAB:
+            code = 0xf;
+            break;
+          case SDLK_RETURN:
+          case SDLK_KP_ENTER:
+            code = 0x1c;
+            break;
+          case SDLK_x:
+            code = 0x2d;
+            break;
+          case SDLK_BACKSPACE:
+            code = 0xe;
+            break;
+          case SDLK_KP_5:
+            code = 0x4c;
+            break;
+          }
+          if(code && hdd.key(code, display.pointer_position()))
+            continue;
+        }
+      }
+      if(!ctrl && cockpit_view != 1) {
         int row = -1;
         switch(key) {
         case SDLK_a:
@@ -496,7 +647,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         }
         continue;
       }
-      if(key >= SDLK_0 && key <= SDLK_9 && !ctrl) {
+      if(key >= SDLK_0 && key <= SDLK_9 && !ctrl && (cockpit_view != 1 || alt)) {
         int row = key == SDLK_0 ? 9 : int(key - SDLK_1);
         if(alt)
           h.toggle_chain(row);
@@ -557,7 +708,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(frames)
       accumulator = 40;
     while(accumulator >= 40 && !result.closed && !result.ended) {
-      auto controls = held_controls(SDL_GetKeyboardState(nullptr), razor, world.missile_driving());
+      auto controls = cockpit_view == 1
+                          ? pilot_controls{}
+                          : held_controls(SDL_GetKeyboardState(nullptr), razor, world.missile_driving());
       controls.stop = std::exchange(stop, false);
       controls.centre = std::exchange(centre, false);
       accumulator -= 40;
@@ -581,10 +734,49 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       messages.computer.disabled = world.combat().unit(player).destroyed;
       messages.computer.update(coarse);
       radio.disabled = messages.computer.disabled;
+      radio.heads_down = cockpit_view == 1;
+      radio.transition = view_destination >= 0;
       radio.update(coarse, world.combat());
     }
     draw();
+    if(view_destination >= 0) {
+      auto origin = cockpit.layout().views[cockpit_view].origin;
+      auto dest = cockpit.layout().views[view_destination].origin;
+      int dx = (dest[0] - origin[0]) * 2, dy = (dest[1] - origin[1]) * 2;
+      int travel = std::abs(dx ? dx : dy), step = dx ? 20 : 10;
+      framebuffer slide;
+      for(int moved = step; moved < travel + step; moved += step) {
+        int ox = dx ? (dx > 0 ? moved : -moved) : 0, oy = dy ? (dy > 0 ? moved : -moved) : 0;
+        for(int y = 0; y < 480; ++y)
+          for(int x = 0; x < 640; ++x) {
+            int sx = x + ox, sy = y + oy, tx = sx - dx, ty = sy - dy;
+            bool source = sx >= 0 && sx < 640 && sy >= 0 && sy < 480,
+                 target = tx >= 0 && tx < 640 && ty >= 0 && ty < 480;
+            slide.pixels()[size_t(y) * 640 + x] = target && (!source || view_destination == 0)
+                                                      ? frame.pixels()[size_t(ty) * 640 + tx]
+                                                  : source ? transition_source.pixels()[size_t(sy) * 640 + sx]
+                                                           : 0;
+          }
+        display.present(slide, colours);
+      }
+      cockpit_view = view_destination;
+      view_destination = -1;
+      view_command = -1;
+      view_cooldown = 2;
+      previous = SDL_GetTicks64();
+      accumulator = 0;
+    }
     display.present(frame, colours);
+    if(view_cooldown)
+      --view_cooldown;
+    else if(view_command >= 0) {
+      transition_source = frame;
+      view_destination = view_command == 0   ? 1
+                         : view_command == 1 ? 0
+                         : view_command == 4 ? 2
+                         : view_command == 5 ? 3
+                                             : 0;
+    }
     if(frames && ++rendered >= frames)
       break;
     SDL_Delay(4);

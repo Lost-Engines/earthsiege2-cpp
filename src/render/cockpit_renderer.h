@@ -17,8 +17,8 @@ struct cockpit_values {
 };
 class cockpit_renderer {
   cockpit_layout layout_;
-  bitmap front, heads_down;
-  std::vector<uint8_t> mask;
+  std::array<bitmap, 3> canopies;
+  std::array<std::vector<uint8_t>, 4> masks;
   std::vector<bitmap> throttle, heading, hud;
   palette schemes;
   int scheme;
@@ -28,9 +28,10 @@ public:
   auto layout() const -> cockpit_layout const & {
     return layout_;
   }
-  auto projection() const -> camera_projection;
-  auto viewport() const -> rectangle;
-  void target(framebuffer &frame, hud_target_input input) const;
-  auto draw(framebuffer &frame, palette const &world, cockpit_values const &values) const -> palette;
+  auto projection(int view = 0) const -> camera_projection;
+  auto viewport(int view = 0) const -> rectangle;
+  void target(framebuffer &frame, hud_target_input input, int view = 0) const;
+  auto draw(framebuffer &frame, palette const &world, cockpit_values const &values, int view = 0) const
+      -> palette;
 };
 } // namespace earthsiege2

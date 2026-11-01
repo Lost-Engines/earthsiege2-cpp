@@ -59,13 +59,17 @@ cockpit_instruments::cockpit_instruments(resource_store const &r)
 auto cockpit_instruments::caption(size_t group, size_t entry) const -> std::string const & {
   return strings.at(group).at(entry).text;
 }
-void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layout, herc_combat const &h,
-                                  combat_catalog const &catalog, int range, bool track_hidden) const {
+auto weapon_display_name(weapon_state const &w, combat_catalog const &catalog) -> std::string {
   static constexpr std::array names{
       "",       "ATC20",  "ATC35", "ATC50", "ATC75", "ATC100", "ELF",   "EMP",  "LAS100", "LAS200", "LAS300",
       "LAS400", "LAS500", "6",     "8",     "10",    "24",     "PBEAM", "ECM",  "EMP",    "PBEAM",  "MISSL",
       "ELF2",   "EMP2",   "PBW2",  "PLAS",  "LAEW",  "MINE",   "MAGN",  "TARG", "SHIELD", "TURBO",  "ENERGY"};
   static constexpr std::array missiles{"SARH", "ARH", "ARM", "EO"};
+  int kind = ammunition_kind(w, catalog.projectiles);
+  return kind >= 0 && kind < 4 ? missiles[kind] : names.at(w.id);
+}
+void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layout, herc_combat const &h,
+                                  combat_catalog const &catalog, int range, bool track_hidden) const {
   auto partner = h.linked();
   for(size_t i = 0; i < h.weapons.size(); ++i) {
     auto const &w = h.weapons[i];
@@ -79,14 +83,13 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
     bool pod = equipment_pod(w.id), ammo = ammunition_weapon(w.id),
          selected = int(i) == h.power.selected || partner == i;
     bool ready = h.can_fire(i, range);
-    int kind = ammunition_kind(w, catalog.projectiles);
     auto const &face = selected ? white : grey;
     frame.image(underlay.at(0), x, y, true);
     if(!pod)
       frame.image(weapons.at(selected ? 0 : 1), x - 2, y - 2, true);
     if(selected || (!pod && h.in_group(i)))
       frame.image(weapons.at(ready ? 4 : 5), x + 12, y, true);
-    std::string name = kind >= 0 && kind < 4 ? missiles[kind] : names.at(w.id);
+    std::string name = weapon_display_name(w, catalog);
     if(w.destroyed)
       name = caption(2, 0);
     else if(pod && w.id != 31)

@@ -348,7 +348,7 @@ the world-to-camera result, UI contexts and final raster endpoints are explicit
 boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
 SDL check still passes movement, turret/fire, console controls and pause/exit,
 and its composed cockpit capture was inspected. Whole original cockpit frames,
-startup/dropouts and the remaining MFD/HDD modes are still separate work.
+startup/dropouts and the remaining camera controls are still separate work.
 
 
 ## MFD status and target pages
@@ -482,8 +482,9 @@ checks decode all 213 English archive voices and 65 instructor recordings. Revie
 captures are generated under `build/radio-captures`. The original scheduler's
 concurrent-slot overwrite is repaired as documented in the README.
 
-The heads-down squad panel, in-flight message preference controls, external-view
-transitions and positional battle sounds remain separate integration work.
+The heads-down squad panel is now connected as described below. In-flight
+message preference controls, external-view transitions and positional battle
+sounds remain separate integration work.
 
 
 ## Missile camera and EO guidance
@@ -534,3 +535,53 @@ post-impact trigger latch in a real mission. SDL checks additionally use actual
 keyboard events for F6, weapon selection, held-fire guidance and page overrides.
 These checks do not establish full original cockpit repaint scheduling or a
 complete battle's input/RNG history.
+
+
+## Heads-down cockpit and side views
+
+F7/F8 now connect the command map and damage detail to the live mission. The map
+uses the same native terrain raster as F3, with the original mission-border
+margin, zoom bounds, integer pan steps, grid, markers, route and dropped nav
+point. The selected pilot blinks and draws the saved/current order link. Selecting
+a unit frames its last drawn map position, including the original retained box
+when a contact stops being visible. Pilot selection, order keys, map clicks,
+Tab, XMIT and CANCEL feed the existing verified squad-command receiver.
+
+Damage detail follows the selected player, squadmate or target, using that
+chassis's PDG region order, hardpoint slots, weapon pictures and live damage.
+The original first-13-row limit is retained; no input binding for the unused
+paging functions has been established. Structural cockpit halves share their
+mean tint, while retaining individual percentages. Weapon-view recolouring
+reads the current raster; structural tint mode 0 restores pixels from the clean
+chassis art. Caption drawing precedes the doll and can be partly recoloured by
+an overlapping view rectangle. Percentages align left within their reserved
+column. Text receives the constructor's original (0,-1) offset.
+
+Squad boxes show the current portrait/static frame or five idle labels. Idle
+condition uses the mean of 19 structural readings, despite the original text's
+references to shields and internal damage. The order line follows the native
+behaviour descriptor and standing-order overrides. Both video states retain
+the pilot's name plate. Empty slots are flooded inside their bezel.
+
+F9/F10 use the original left/right canvas origins, projection centres and clip
+masks. HB2 is mirrored for the left view. HB0 is installed after HB1, preserving
+the forward image's six-row overlap. View commands pass the original queue gates;
+transitions scroll by 10 vertical or 20 horizontal pixels per presentation step.
+Heads-down arrows belong to the map/damage panel, with movement input disabled.
+The Razor's heads-down viewport retains its visible world corners.
+
+Validation consists of 257 original damage rasters, 2,048 marker plans, 8,192
+persistent map state observations and 360 command gates. The damage capture runs
+DBSIM's constructors, icon placement, tint choices and pixel walks; its resource
+records, allocators, text metrics, glyph output and sprite blits are supplied.
+The marker captures supply projected positions and distances, then record the
+original sprite/box/ellipse calls. Existing map/raster fixtures test their lower
+layers. The nine-layout integration test exercises actual resource bindings and
+orders; SDL tests cover the visible controls and forward/side transitions.
+Regeneration tools are `export_cpp_hdd_state.py`, `export_cpp_hdd_paint.py` and
+`export_cpp_hdd_markers.py` in the analysis repository. The three repairs to empty
+weapon names and hidden click regions are recorded in the top-level README.
+
+Startup/dropout composition, targeting-pod component selection, preferences,
+external views and complete original cockpit frames remain to be connected or
+compared. A complete battle comparison remains a separate integration check.
