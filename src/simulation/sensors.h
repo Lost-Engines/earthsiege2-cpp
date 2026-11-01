@@ -2,7 +2,8 @@
 #include "simulation/targeting.h"
 namespace earthsiege2 {
 struct sensor_unit : combatant {
-  bool waiting{}, active{}, engagement{}, ecm{}, action{};
+  // +0xa2 suppresses mission actions; missile-lock spoofing is a different field.
+  bool waiting{}, active{}, action_held{}, action{}, defeat_action{};
   int32_t sight_height{500};
   // Structure getters share a static transform; HERC nodes are per-instance.
   bool shared_sight_transform{}, omnidirectional{};

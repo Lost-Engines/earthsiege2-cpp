@@ -11,7 +11,7 @@ void add_contact(sensor_unit &a, int id) {
     a.contacts.push_back(id);
 }
 void activate(sensor_unit const &a, sensor_world &world) {
-  if(a.action && !a.ecm)
+  if(a.action && !a.action_held)
     world.engage(a.id);
 }
 auto arc(sensor_unit const &a, int16_t bearing) -> bool {
@@ -48,9 +48,9 @@ void sweep(std::span<sensor_unit> objects, sensor_unit &a, random_state &random,
       continue;
     if(has_contact(a, b.id) && has_contact(b, a.id)) {
       if(distance < 50000) {
-        b.engagement = true;
+        b.engaged = true;
         activate(a, world);
-        a.engagement = true;
+        a.engaged = true;
         activate(b, world);
       }
       continue;
@@ -91,7 +91,7 @@ void share_contact(std::span<sensor_unit> objects, sensor_unit &a, sensor_unit &
       continue;
     add_contact(member, b.id);
     if(distance < 50000) {
-      b.engagement = true;
+      b.engaged = true;
       activate(member, world);
     }
   }
@@ -119,6 +119,6 @@ void tick_sensors(std::span<sensor_unit> objects, int16_t delta, random_state &r
   if(player)
     sweep(objects, *player, random, world);
   for(auto &a : objects)
-    a.ecm = false;
+    a.action_held = false;
 }
 } // namespace earthsiege2

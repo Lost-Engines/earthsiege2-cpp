@@ -96,6 +96,28 @@ int main(int argc, char **argv) {
     require(combat.ray(shot) > 0, "shielded target missed");
     require(h.health.shields.front + h.health.shields.rear < shield, "shield did not absorb shot");
     require(after == h.health.components.main, "shielded shot reached armour");
+    // A hit marks the shooter engaged, while activating the target's action.
+    // Its action hold survives refresh and is independent of lock spoofing.
+    combat.select_target(player, int(target_id));
+    combat.unit(player).engaged = combat.unit(target_id).engaged = false;
+    combat.unit(target_id).action = true;
+    combat.unit(target_id).action_held = true;
+    h.power.spoofed = false;
+    auto targeted = shot;
+    targeted.owner = int(player);
+    targeted.armour = targeted.shield = 0;
+    out.log.clear();
+    require(combat.ray(targeted) > 0, "selected target missed");
+    require(combat.unit(player).engaged && !combat.unit(target_id).engaged,
+            "hit assigned engagement to the wrong object");
+    auto actions = [&] {
+      return std::ranges::count(out.log, combat_event_kind::engagement, &combat_event::kind);
+    };
+    require(actions() == 0, "held engagement action fired");
+    combat.unit(target_id).action_held = false;
+    h.power.spoofed = true;
+    require(combat.ray(targeted) > 0 && actions() == 1,
+            "missile spoofing incorrectly suppressed a mission action");
     // Real projectile type records travel through the same world collision path.
     mission_ordnance rounds{resources, scene, combat, out};
     h.health.shields.front = h.health.shields.rear = 0;

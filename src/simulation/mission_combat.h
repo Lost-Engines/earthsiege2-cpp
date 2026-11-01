@@ -103,6 +103,7 @@ public:
   auto target_point(size_t id) const -> vec3<int32_t>;
   auto component_point(size_t id, size_t component) -> vec3<int32_t>;
   auto rocket_components(size_t id) -> std::vector<rocket_component>;
+  auto overall_damage(size_t id) const -> int;
   auto snapshot() const -> std::vector<hit_body>;
   void refresh();
   void settings(int level, bool infinite_ammunition);

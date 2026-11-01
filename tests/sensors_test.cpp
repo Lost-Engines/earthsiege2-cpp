@@ -44,7 +44,7 @@ int main(int argc, char **argv) {
       std::vector<sensor_unit> units(n);
       for(auto &a : units) {
         static_cast<combatant &>(a) = fixture::combat_unit(f);
-        for(auto *x : {&a.waiting, &a.active, &a.engagement, &a.ecm, &a.action})
+        for(auto *x : {&a.waiting, &a.active, &a.engaged, &a.action_held, &a.action})
           *x = f.integer<uint8_t>();
         a.sight_height = f.integer<int32_t>();
         a.shared_sight_transform = f.integer<uint8_t>();
@@ -84,9 +84,9 @@ int main(int argc, char **argv) {
           auto los = f.take(n);
           auto timer = f.integer<int16_t>(), decay = f.integer<int16_t>();
           bool ecm = f.integer<uint8_t>();
-          if(a.radar != radar || actual != contacts || a.engagement != engaged ||
+          if(a.radar != radar || actual != contacts || a.engaged != engaged ||
              !std::ranges::equal(a.los, los) || a.los_timer != timer || a.decay_timer != decay ||
-             a.ecm != ecm)
+             a.action_held != ecm)
             f.fail(label + " object " + std::to_string(a.id));
         }
         auto events = f.integer<uint16_t>();

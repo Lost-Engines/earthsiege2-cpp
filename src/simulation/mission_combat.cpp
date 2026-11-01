@@ -147,6 +147,7 @@ struct mission_combat::callbacks : herc_damage_effects,
     m.notify(combat_event_kind::credit, int(id), attacker, (stopped ? 1 : 0) | (dead ? 2 : 0));
   }
   void report(bool dead) override {
+    m.sync(id);
     m.notify(combat_event_kind::report, int(id), -1, dead);
   }
   void action() override {
@@ -281,6 +282,14 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
     sensor_unit u;
     u.id = int(id);
     u.los.resize(rigs.size());
+    auto const &a = scene.actors[id];
+    if(a.kind == actor_kind::structure) {
+      // Base_Construct sets +0xa5 for plain structures and radars only.
+      static constexpr std::array<int, 37> passive{0,  1,  2,  3,  4,  5,  6,  7,  9,  12, 13, 14, 15,
+                                                   16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+                                                   29, 30, 31, 33, 36, 37, 38, 39, 40, 41, 42};
+      u.unarmed = std::ranges::find(passive, a.type) != passive.end() || a.type == 43 || a.type == 44;
+    }
     units.push_back(std::move(u));
   }
   refresh();
@@ -368,7 +377,6 @@ void mission_combat::sync(size_t id) {
     u.collapsed = h.collapsed;
     u.target = h.health.target;
     u.active = h.health.radar;
-    u.ecm = h.power.spoofed;
     auto node = model_part_node(*rigs[id].root, h.profile().field(10));
     u.sight_height = node >= 0 ? rigs[id].pose->transforms().at(node).translation[2] : 500;
   } else if(b.structure) {
@@ -415,7 +423,7 @@ auto mission_combat::damage_context(size_t id, int attacker) const -> herc_damag
   auto c = herc(id)->context();
   c.player = player_id == id;
   c.invulnerable = unit(id).invulnerable;
-  c.action = unit(id).action;
+  c.action = unit(id).defeat_action;
   c.attacker_player = attacker >= 0 && player_id == size_t(attacker);
   c.selected = c.attacker_player && unit(attacker).target == int(id);
   return c;
@@ -434,9 +442,13 @@ void mission_combat::component_damage(size_t id, int16_t index, int16_t amount, 
     damage_structure(*b.structure, structures.at(scene.actors[id].type), index, amount, attacker,
                      scene.random, cb);
   else if(b.flyer && b.flyer->apply(b.table, index, amount, scene.random, cb) && index == 0) {
-    cb.neutralised(attacker, b.impact.dead);
+    if(attacker >= 0 && player_id == size_t(attacker) && unit(attacker).target == int(id) && !b.impact.dead)
+      cb.message(0x2e);
+    cb.credit(attacker, false, true);
     b.impact.dead = true;
     scene.actors[id].position[2] = -100000;
+    cb.report(true);
+    cb.action();
   }
   sync(id);
 }
@@ -463,6 +475,14 @@ auto mission_combat::receive(hit_body &hit, projectile_ray const &ray, model_tra
   static_cast<combatant &>(hit) = unit(id);
   return distance;
 }
+auto mission_combat::overall_damage(size_t id) const -> int {
+  auto const &b = *bodies.at(id);
+  if(b.herc)
+    return b.herc->health.components.overall_percent(b.herc->table);
+  if(b.structure)
+    return b.structure->fraction(structures.at(scene.actors.at(id).type));
+  return b.flyer ? b.flyer->overall_percent(b.table) : 0;
+}
 auto mission_combat::snapshot() const -> std::vector<hit_body> {
   std::vector<hit_body> result;
   for(auto const &u : units) {
@@ -470,7 +490,7 @@ auto mission_combat::snapshot() const -> std::vector<hit_body> {
     static_cast<combatant &>(b) = u;
     b.waiting = u.waiting;
     b.action = u.action;
-    b.action_blocked = u.ecm;
+    b.action_blocked = u.action_held;
     auto const &a = scene.actors[u.id];
     b.radius = a.kind == actor_kind::herc        ? herc(u.id)->profile().field(110)
                : a.kind == actor_kind::structure ? structures.at(a.type).hit_radius
@@ -488,7 +508,10 @@ auto mission_combat::ray(projectile_ray shot, int excluded) -> int32_t {
       wingman = u.id;
       break;
     }
-  return deliver_shot(targets, shot, excluded, difficulty, wingman, scene.random, *this).distance;
+  auto result = deliver_shot(targets, shot, excluded, difficulty, wingman, scene.random, *this);
+  if(result.engaged && shot.owner >= 0)
+    unit(shot.owner).engaged = true;
+  return result.distance;
 }
 auto mission_combat::explosion(vec3<int32_t> const &p, int32_t radius, int16_t damage, int owner,
                                int excluded) -> bool {
@@ -513,7 +536,6 @@ void mission_combat::blast_damage(int id, int16_t damage, vec3<int32_t> const &p
   sync(id);
 }
 void mission_combat::engage(int id) {
-  unit(id).engagement = true;
   notify(combat_event_kind::engagement, id);
 }
 void mission_combat::friendly_warning(int id) {
@@ -561,7 +583,7 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> st
     return std::ranges::any_of(h->weapons, [&](auto const &w) { return w.id == type && !w.destroyed; });
   };
   c.own_jammer_pod = pod(18);
-  c.own_jammer_button = h->power.own_jammer;
+  c.own_jammer_button = h->ecm_enabled;
   if(pod(29)) {
     auto at = std::ranges::find_if(h->weapons, [](auto const &w) { return w.id == 29; });
     c.targeting_damage = at->cached_damage;
@@ -572,6 +594,8 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> st
     sync(u.target);
     auto &t = unit(u.target);
     target = &t;
+    if(c.own_jammer_pod && h->ecm_enabled)
+      t.action_held = true;
     c.target_active = t.active;
     if(auto enemy = herc(u.target))
       c.target_jammer = enemy->power.own_jammer;

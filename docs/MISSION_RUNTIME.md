@@ -2,7 +2,7 @@
 
 The original executable fixtures establish the behaviour of individual routines.
 The mission integration tests exercise their connections using the shipped data.
-A passing integration test is not a claim of complete original-world agreement.
+Complete-world comparisons still require the remaining systems listed below.
 
 ## Connected
 
@@ -28,13 +28,24 @@ A passing integration test is not a claim of complete original-world agreement.
 - Per-instance sensor caches, target holder counts, weapon capacitors and locks
   survive between ticks. Damage and effects publish ordered events for the world.
 
+- `mission_rules` binds each actor's engagement and defeat actions separately.
+  Original one-shot counters, area triggers and timers drive group deployment.
+  Orders retain their first route and track completed slots; objectives read live
+  health, threats, engagement and route state. Mission messages and delayed status
+  alerts use separate state from the objective counter latches.
+- The ECM action gate belongs to the selected target. It survives until detection
+  clears it, independently of the missile-lock spoof result. Shot engagement is
+  recorded on the shooter. Plain structures and radar installations start disarmed.
+
 ## Still to connect
 
 - Fixed-capacity effect-pool allocation and cross-class recycled memory, plus
   effect construction and RNG consumption. The current event sink records requests; it does not construct the
   explosion, fire and debris effects. Complete combat RNG comparisons must wait
   for those constructors.
-- Group orders, deployment, actor AI, reactions, objectives and mission results.
+- The live mission driver, actor AI and reactions, drop-pod construction/landing,
+  result accounting and modal alerts. The rule interpreter provides their mission
+  state, but the SDL application still needs these connections.
 - Flying actor motion, target-point selection, player weapon-chain management,
   equipment pods and cockpit controls.
 - Original cockpit/HUD drawing, sounds, recorded demo playback and an SDL mission
@@ -52,3 +63,17 @@ fixtures for the underlying damage, hits, movement and collapse routines remain
 separate tests. Another 24 original missile dispatch captures vary walker and
 Razor speeds, including signed overflow, so the fixture's original speed scalar
 of 123 is no longer inadvertently used as a fixed launch-speed value.
+
+`mission_rules_test` compares 675 out-of-action counter writes, 942 objective
+cases (including repeat polls and mixed success/failure requirements), 720 action
+cases and 882 area-edge tests with the original v1.1 executable. Group, route and
+threat predicates are explicit boundaries in the objective captures; the live
+adapter is exercised separately with TRAIN8. That test destroys the actual wave
+leaders, verifies delayed deployment and one-shot drop-pod requests, then checks
+that the defended base remains threatened until the two aircraft are destroyed.
+Drop-pod arrival is still a request boundary in this test.
+
+Unknown objective conditions retain the preceding record's answer, as in the
+executable. For an unsupported first record the C++ reducer starts from false;
+the original inherits a caller register. Authored valid conditions do not use
+that fallback.

@@ -35,7 +35,7 @@ public:
   std::vector<weapon_state> weapons;
   std::vector<firing_state> firing;
   trigger_state trigger;
-  bool collapsed{}, no_salvage{};
+  bool collapsed{}, no_salvage{}, ecm_enabled{};
   int16_t travel_speed{};
   herc_combat(resource_store const &resources, combat_catalog const &catalog, scene_actor const &actor,
               model_rig const &rig);

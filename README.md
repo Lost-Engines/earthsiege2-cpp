@@ -234,6 +234,12 @@ Original executable comparisons, remaining integration work and evidence
 boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. CI is
 intentionally deferred while game integration is under development.
 
+The mission rule interpreter now joins real actor health to group orders,
+reinforcement triggers and objective state. Native fixtures cover the counter and
+objective decisions; a TRAIN8 integration check follows its reinforcement waves
+and base-defense objective. The SDL mission host remains an inspection view while
+AI, drop pods, cockpit controls and result accounting are connected.
+
 ## Deliberate fixes
 
 Shell captions are repainted once per frame. The original can repaint a button's
@@ -266,6 +272,11 @@ and verifies that they are safely ignored here. See the analysis's
 A player stepping onto ground with no surface normal is blocked. The original
 can dereference a null normal while attempting to slide off-map. Valid terrain
 normal handling is unchanged and covered by the contact fixtures.
+
+A reinforcement placement search stops with a diagnostic after 4,096 failed
+probes. The original retries forever if the search runs off the north or south
+edge of its terrain. Successful searches preserve the original probe order and
+west/east cell wrapping.
 
 See [NOTICE.md](NOTICE.md) and
 [assets/README.md](assets/README.md) for resource provenance and attribution.

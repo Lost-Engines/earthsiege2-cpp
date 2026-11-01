@@ -154,6 +154,9 @@ class ray_walk {
   }
 
 public:
+  auto standing_blocked(int32_t x, int32_t y) const -> bool {
+    return blocks_at(x, y, {});
+  }
   explicit ray_walk(terrain const &ground) : g{ground}, size{1 << ground.cell_shift()} {}
   auto run(vec3<int32_t> start, vec3<int32_t> end, bool volume) const -> std::optional<vec3<int32_t>> {
     vec3<int32_t> delta;
@@ -293,6 +296,9 @@ public:
   }
 };
 } // namespace
+auto terrain::blocks_movement_at(int32_t x, int32_t y) const -> bool {
+  return ray_walk{*this}.standing_blocked(x, y);
+}
 auto terrain::normal_at(int32_t x, int32_t y) const -> std::optional<vec3<int16_t>> {
   int cx = x >> shift, cy = y >> shift;
   if(!valid(cx, cy))
