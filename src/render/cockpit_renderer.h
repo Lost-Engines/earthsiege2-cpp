@@ -1,4 +1,5 @@
 #pragma once
+#include "render/hud_target.h"
 #include "render/projection.h"
 #include "resources/cockpit.h"
 namespace earthsiege2 {
@@ -29,6 +30,7 @@ public:
   }
   auto projection() const -> camera_projection;
   auto viewport() const -> rectangle;
+  void target(framebuffer &frame, hud_target_input input) const;
   auto draw(framebuffer &frame, palette const &world, cockpit_values const &values) const -> palette;
 };
 } // namespace earthsiege2

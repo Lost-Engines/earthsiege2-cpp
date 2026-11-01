@@ -283,7 +283,7 @@ fixtures include those transitions. Terrain keeps its precomputed lighting.
 `mission_effects_test` also checks capacity, settled/secondary debris, attachment
 movement, fire eviction, Moon filtering, deferred light release and rendered
 HERC destruction. Captures are in the analysis's `analysis/cpp/destruction`.
-The full suite currently has 85 passing tests. Isolated native comparisons and
+The full suite currently has 87 passing tests. Isolated native comparisons and
 the joined C++ checks are distinct from a complete original battle replay.
 
 ## Armed structures and convoys
@@ -320,3 +320,31 @@ compares 4,096 full convoy updates and 2,048 contact tests. The original navigat
 leader selection, formation calculation and terrain-query coordinates execute in
 these captures. Waypoint storage, terrain heights and collision answers remain
 supplied boundaries. The joined tests use the real mission stores and terrain.
+
+## Target HUD and gunsight
+
+The forward cockpit draws the original reticle states, target pips and brackets,
+locked colours and off-screen direction triangles. The target box is masked by
+the canopy cutout; the reticle and arrow use the cockpit canvas. Box height uses
+the horizontal distance from the player's origin, while the arrow's unusual
+up-axis check uses approximate 3D distance from the camera eye. These two origins
+must not be combined. Sizing still clamps to 25-75 device pixels in both video
+scales. At exact horizontal coincidence the reconstruction guards the original
+zero divisor, as documented in README.
+
+Waypoint diamonds and arrows follow the group's next route point. Alt+D drops
+the separate nav marker. It arms only after moving more than 10,000 units away,
+and clears on returning strictly inside that range, posting WAYPOINT REACHED.
+The compass labels use the original quantized metres. The clock advances once
+when its unsigned coarse-time deadline expires and wraps at 99:59. It does not
+catch up multiple seconds after a missed redraw. The speed readout uses the
+normalized walking profile or the Razor's separate ceiling-rounded scaling.
+
+Independent v1.1 captures compare 4,096 target draw sequences, 2,048 waypoint
+polygons/captions, 8,192 clock updates, 2,048 speed calculations and 2,048 marker
+updates. Original projection and arrow rotation execute in the target captures;
+the world-to-camera result, UI contexts and final raster endpoints are explicit
+boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
+SDL check still passes movement, turret/fire, console controls and pause/exit,
+and its composed cockpit capture was inspected. Whole original cockpit frames,
+startup/dropouts and the remaining MFD/HDD modes are still separate work.

@@ -15,7 +15,8 @@ music, click sounds, AVI presentations and illustrated manual are included.
 Launching a mission opens a live cockpit. Walking and flying movement, AI,
 weapons, collisions, reinforcements and mission rules run together. The cockpit
 displays the original canopy, compass, energy, throttle, shield gauges, weapon
-console and scanner. Returning from a mission settles damage, salvage and kills,
+console and scanner, target brackets and direction arrows, speed, clock and
+waypoint markers. Returning from a mission settles damage, salvage and kills,
 shows the debrief and prepares the next mission. Death and campaign defeat offer
 a replay from the pre-mission autosave. Explosions cast dynamic lights; destroyed
 components throw their original wreckage and gun models, with attached fires.
@@ -64,7 +65,8 @@ In a live mission, arrows or the keypad drive, J/K turn the torso, I/M tilt it,
 Backspace centres it, keypad 5 stops, and Space fires. W selects the next weapon
 (Alt+W the previous); L toggles linked fire. Enter cycles forward targets,
 apostrophe selects the nearest and semicolon clears selection. R toggles radar.
-P pauses, Q opens mission status and Ctrl+Q asks to exit. In the Razor, the
+Alt+D drops a nav marker at the current position. P pauses, Q opens mission
+status and Ctrl+Q asks to exit. In the Razor, the
 movement pair controls roll and pitch; J/K control rudder and keypad +/- throttle.
 
 The live forward cockpit now includes weapon rows, ammo and capacitor gauges,
@@ -299,6 +301,11 @@ their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 
 ## Deliberate fixes
+
+Target-box sizing uses a one-unit divisor if the target and player have identical
+horizontal coordinates. The original divides by zero in that case. The normal
+distance calculation, sizing limits and canopy clipping remain as authored.
+
 
 Replacing a fire in a full pool keeps the shared fire-sound count tied to the
 actual live entries. The original overwrites the least-lived fire and increments

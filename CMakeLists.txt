@@ -6,6 +6,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/resources/cockpit.cpp
+  src/render/gunsight.cpp
+  src/render/hud_target.cpp
   src/render/cockpit_renderer.cpp
   src/render/cockpit_instruments.cpp
   src/render/ui_primitives.cpp
@@ -174,6 +176,12 @@ if(BUILD_TESTING)
   add_executable(keyboard_axes_test tests/keyboard_axes_test.cpp)
   target_link_libraries(keyboard_axes_test PRIVATE earthsiege2_core)
   add_test(NAME keyboard_axes COMMAND keyboard_axes_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/keyboard-axes.bin")
+  add_executable(gunsight_test tests/gunsight_test.cpp)
+  target_link_libraries(gunsight_test PRIVATE earthsiege2_core)
+  add_test(NAME gunsight COMMAND gunsight_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/gunsight.bin")
+  add_executable(hud_target_test tests/hud_target_test.cpp)
+  target_link_libraries(hud_target_test PRIVATE earthsiege2_core)
+  add_test(NAME hud_target COMMAND hud_target_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/hud-target.bin")
   add_executable(cockpit_test tests/cockpit_test.cpp)
   target_link_libraries(cockpit_test PRIVATE earthsiege2_core)
   add_test(NAME cockpit COMMAND cockpit_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/cockpit-gauges.bin")

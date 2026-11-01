@@ -83,6 +83,9 @@ public:
     return clock;
   }
   auto take_events() -> std::vector<combat_event>;
+  void computer_message(int id) {
+    mission_message(id, false);
+  }
   auto combat() -> mission_combat & {
     return *combat_;
   }

@@ -1,9 +1,11 @@
 #include "mission_window.h"
 #include "render/cockpit_instruments.h"
 #include "render/cockpit_renderer.h"
+#include "render/gunsight.h"
 #include "render/mission_visuals.h"
 #include "resources/strings.h"
 #include "simulation/device_input.h"
+#include "simulation/fixed_math.h"
 #include <algorithm>
 #include <iostream>
 #include <utility>
@@ -157,6 +159,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   cockpit_renderer cockpit{resources, h.profile().field(80)};
   mission_visuals visuals{resources};
   cockpit_instruments instruments{resources};
+  gunsight_renderer gunsight{resources};
   status_panel panel{resources};
   framebuffer frame;
   palette colours = renderer.colours();
@@ -183,6 +186,37 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
     instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor);
     instruments.draw_scanner(frame, cockpit.layout(), world.pilot().turret().twist);
+    hud_target_input target;
+    target.selected = self.target >= 0;
+    target.armed = target.selected;
+    target.locked = h.power.lamp;
+    if(target.selected) {
+      auto point = world.combat().target_point(self.target);
+      for(size_t i = 0; i < 3; ++i)
+        target.world_delta[i] = wrap_long(int64_t(point[i]) - view.position[i]);
+      for(size_t i = 0; i < 2; ++i)
+        target.player_delta[i] = wrap_long(int64_t(point[i]) - scene.actors[player].position[i]);
+      target.view_point = transform_point(point, inverse_transform(world.camera()));
+      target.radius = world.combat().model(self.target).root->header.radius;
+    }
+    cockpit.target(frame, target);
+    auto const &actor = scene.actors[player];
+    int speed;
+    if(razor) {
+      auto const &flight = *world.aircraft().state(player).flight;
+      speed =
+          display_speed(true, flight.state().body[1], h.profile().field(192), flight.parameters().max_speed);
+    } else {
+      auto const &walker = *world.motion().walker(player);
+      speed = display_speed(false, walker.state().speed, walker.controller().profile().field(192),
+                            walker.controller().profile().field(4));
+    }
+    auto cursor = world.rules().group(actor.group).cursor;
+    if(gunsight.marker.tick(actor.position))
+      world.computer_message(0x1d);
+    gunsight.draw(frame, cockpit.layout(),
+                  {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
+                   cursor, h.auto_track, uint32_t(world.elapsed()) >> 5});
   };
   uint64_t previous = SDL_GetTicks64();
   double accumulator{};
@@ -280,6 +314,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         continue;
       }
       if(alt || ctrl) {
+        if(alt && key == SDLK_d)
+          gunsight.marker.drop(scene.actors[player].position);
         if(alt && key == SDLK_r)
           instruments.scanner.range_index = (instruments.scanner.range_index + 1) % 3;
         if(alt && key == SDLK_t)

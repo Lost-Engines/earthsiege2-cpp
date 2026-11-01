@@ -104,8 +104,12 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
   int left = bar_x + (twist + 0x38e3) * 180 / (0x38e3 * 2) + (twist < 0) - 30;
   frame.image(hud.at(11), bar_x, bar_y - 4, true);
   frame.image(hud.at(std::abs(int(v.twist)) > 299 ? 12 : 13), left, bar_y, true);
-  auto reticle = layout_.point(1136);
-  frame.image(hud.at(0), reticle[0] - int(hud[0].width) / 2, reticle[1] - int(hud[0].height) / 2, true);
   return colours;
+}
+void cockpit_renderer::target(framebuffer &frame, hud_target_input input) const {
+  input.projection = projection();
+  input.reticle = layout_.point(1136);
+  input.area = layout_.rect(1148);
+  draw_target_indicator(frame, target_indicator(input, hud), hud, mask);
 }
 } // namespace earthsiege2

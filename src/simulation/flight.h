@@ -26,6 +26,9 @@ public:
                     vec3<int32_t> const &position, int32_t speed, int16_t throttle);
   void control(std::array<int32_t, 4> const &axes, std::array<bool, 4> const &damage, int16_t delta,
                bool lever = false, int32_t ground = 0);
+  auto parameters() const -> flight_parameters const & {
+    return p;
+  }
   auto state() -> flight_state & {
     return s;
   }
