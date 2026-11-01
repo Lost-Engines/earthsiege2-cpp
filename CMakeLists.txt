@@ -6,6 +6,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/resources/cockpit.cpp
+  src/render/cockpit_messages.cpp
   src/render/navigation_map.cpp
   src/render/flash_comm.cpp
   src/render/mfd_display.cpp
@@ -16,6 +17,7 @@ add_library(earthsiege2_core
   src/render/cockpit_renderer.cpp
   src/render/cockpit_instruments.cpp
   src/render/ui_primitives.cpp
+  src/simulation/message_port.cpp
   src/simulation/squad_commands.cpp
   src/simulation/fire_chain.cpp
   src/resources/effects.cpp
@@ -185,6 +187,15 @@ if(BUILD_TESTING)
   add_executable(flash_comm_test tests/flash_comm_test.cpp)
   target_link_libraries(flash_comm_test PRIVATE earthsiege2_core)
   add_test(NAME flash_comm COMMAND flash_comm_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/flash-comm.bin" "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(mission_samples_test tests/mission_samples_test.cpp src/platform/audio_output.cpp)
+  target_link_libraries(mission_samples_test PRIVATE earthsiege2_core SDL2::SDL2)
+  add_test(NAME mission_samples COMMAND mission_samples_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(message_paint_test tests/message_paint_test.cpp)
+  target_link_libraries(message_paint_test PRIVATE earthsiege2_core)
+  add_test(NAME message_paint COMMAND message_paint_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/message-paint.bin" "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(message_port_test tests/message_port_test.cpp)
+  target_link_libraries(message_port_test PRIVATE earthsiege2_core)
+  add_test(NAME message_port COMMAND message_port_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/message-port.bin")
   add_executable(squad_commands_test tests/squad_commands_test.cpp)
   target_link_libraries(squad_commands_test PRIVATE earthsiege2_core)
   add_test(NAME squad_commands COMMAND squad_commands_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/squad-commands.bin")

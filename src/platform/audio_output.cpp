@@ -28,6 +28,16 @@ auto load_wave(bytes source) -> audio_clip {
   std::memcpy(result->data(), converted.data(), result->size() * 2);
   return result;
 }
+auto load_game_sample(bytes source) -> audio_clip {
+  if(source.size() >= 4 && std::memcmp(source.data(), "RIFF", 4) == 0)
+    return load_wave(source);
+  // Headerless catalog effects are unsigned 8-bit mono at 11025 Hz.
+  auto result = std::make_shared<std::vector<int16_t>>();
+  result->reserve(source.size() * 8);
+  for(auto value : source)
+    result->insert(result->end(), 8, int16_t((int(value) - 128) * 256));
+  return result;
+}
 audio_output::audio_output(bool enabled) {
   if(!enabled)
     return;

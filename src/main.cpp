@@ -1,3 +1,4 @@
+#include "platform/audio_output.h"
 #include "platform/mission_preview.h"
 #include "platform/mission_window.h"
 #include "platform/shell_runtime.h"
@@ -90,7 +91,8 @@ auto run(int argc, char **argv) -> int {
     else {
       window display{scale};
       std::array<int16_t, 1000> flags{};
-      play_mission(display, resources, script, squad.members, flags, frames, screenshot);
+      audio_output audio{!options.no_audio};
+      play_mission(display, resources, script, squad.members, flags, frames, screenshot, &audio);
     }
     return EXIT_SUCCESS;
   }

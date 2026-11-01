@@ -1,0 +1,37 @@
+#include "platform/audio_output.h"
+#include "resources/resource_store.h"
+#include "resources/strings.h"
+#include <array>
+#include <iostream>
+using namespace earthsiege2;
+int main(int argc, char **argv) try {
+  if(argc != 2)
+    throw std::runtime_error{"resources required"};
+  resource_store r{argv[1]};
+  size_t speech{}, samples{};
+  for(auto const &[name, source] : r.entries(program::simulator))
+    if(name.starts_with("simvoice/") && name.ends_with(".wav")) {
+      auto clip = load_game_sample(r.read(name));
+      if(!clip || clip->empty() || clip->size() % 2)
+        throw std::runtime_error{"invalid voice " + name};
+      ++speech;
+    }
+  std::vector<attributed_string> catalog;
+  for(auto const &g : read_string_groups(r.read("str/sounds.str")))
+    catalog.insert(catalog.end(), g.begin(), g.end());
+  for(int id : {24, 25, 26, 28}) {
+    auto clip = load_game_sample(r.read("hmx/" + normalise_path(catalog[id].text)));
+    if(clip->empty())
+      throw std::runtime_error{"empty message tone"};
+    samples += clip->size();
+  }
+  std::array<uint8_t, 3> raw{0, 128, 255};
+  auto clip = load_game_sample(raw);
+  if(clip->size() != 24 || clip->at(0) != -32768 || clip->at(8) != 0 || clip->at(16) != 32512)
+    throw std::runtime_error{"raw sample levels/rate wrong"};
+  std::cout << speech << " original English speech clips decoded; " << samples
+            << " stereo tone samples and raw levels checked\n";
+} catch(std::exception const &e) {
+  std::cerr << e.what() << '\n';
+  return 1;
+}

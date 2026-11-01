@@ -200,7 +200,7 @@ void mission_herc_ai::contact(size_t id, int target) {
 }
 void mission_herc_ai::message(size_t id, int value) {
   if(!unit(id).destroyed)
-    events.emit({combat_event_kind::message, int(id), -1, value, unit(id).position});
+    events.emit({combat_event_kind::squad_message, int(id), -1, value, unit(id).position});
 }
 void mission_herc_ai::orders_changed(size_t group) {
   for(auto id : scene.groups.at(group).actors)

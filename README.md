@@ -22,7 +22,9 @@ a replay from the pre-mission autosave. Explosions cast dynamic lights; destroye
 components throw their original wreckage and gun models, with attached fires.
 Gun and missile towers and landed transports fire their weapons. Convoys follow
 routes and formations, with surviving vehicles taking over a lost leader.
-Other instruments, mission sound and wider gameplay coverage remain under development.
+Computer warnings use the original scrolling ticker, recorded voice and alert
+tones. Other instruments, squad speech, battle sounds and wider gameplay coverage
+remain under development.
 
 ## Build and run
 
@@ -312,6 +314,13 @@ their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 
 ## Deliberate fixes
+
+The message queue keeps distinct owned records when full and when inserting a
+higher-priority message. The original frees the wrong record after a full queue
+has reused slots, and its priority insertion loses the last waiting message.
+The retail message tables all use equal priorities, but the full-queue defect
+can occur with ordinary data. Queue capacity, deadlines and suppression rules
+are preserved; native fixtures cover the defined paths.
 
 The original JOIN ON ME broadcast ranks recipients using an uninitialized stack
 value. Here each eligible recipient starts with a neutral score, so distance

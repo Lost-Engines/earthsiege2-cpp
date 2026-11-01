@@ -9,6 +9,7 @@
 namespace earthsiege2 {
 using audio_clip = std::shared_ptr<std::vector<int16_t> const>;
 auto load_wave(bytes source) -> audio_clip;
+auto load_game_sample(bytes source) -> audio_clip;
 class audio_output {
   SDL_AudioDeviceID device{};
   std::mutex mutex;

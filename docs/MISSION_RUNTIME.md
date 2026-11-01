@@ -425,3 +425,27 @@ paint plans. The live test applies radar, fire, movement and join orders to a
 four-member squad. The SDL check selects F2, sends SCAN and EMCON, and verifies
 XMIT press/release feedback. JOIN ON ME's undefined ranking value is repaired as
 described in the README.
+
+
+## Computer message port
+
+The live cockpit consumes computer warnings, paints the original red marquee
+and plays its recorded CVM clip and selected alert tone. Radar and automatic
+tracking changes withdraw their two opposing announcements before posting the
+new mode. Walking HERCs announce power-up after 200 coarse ticks, reading the
+first ten internal systems. Flyers do not make that announcement. Leaving the
+mission releases its speech and tone voices; `--no-audio` also applies here.
+
+`message_port_test` compares 10,240 steps in 80 persistent histories with both
+retail executables. It covers posting, delay, expiry, queue order, withdrawal,
+minimum/maximum display time, duplicate suppression, disabled-player and
+external-view gates, speech and tone choice. Clock and output devices are
+supplied boundaries. `message_paint_test` compares 512 native plans for frame,
+text position, baseline, blinking and clipping. Complete original cockpit-frame comparisons remain a separate task.
+
+The full-queue and priority-insertion defects are repaired as described in the
+README. Separate checks exercise those repaired paths. The sample test decodes
+all English archive speech and the four message/static tones. The SDL input
+check exercises the ticker in the live cockpit; its ACTIVE RADAR MODE capture
+was inspected. Pilot portraits, training instructions and squad speech are the
+next message consumers to connect. Full positional battle audio is separate.
