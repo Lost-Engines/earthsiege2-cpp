@@ -27,7 +27,8 @@ enum class combat_event_kind {
   taking_fire,
   sighted,
   model_changed,
-  friendly_fire
+  friendly_fire,
+  ground_shape
 };
 struct combat_event {
   combat_event_kind kind{};

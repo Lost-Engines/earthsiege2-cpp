@@ -1,5 +1,6 @@
 #include "render/scene_renderer.h"
 #include "simulation/fixed_math.h"
+#include "simulation/mission_drop_pods.h"
 #include "simulation/mission_rules.h"
 #include <iostream>
 using namespace earthsiege2;
@@ -121,6 +122,7 @@ void native_checks(char const *path) {
 }
 struct events : combat_events, mission_rule_events {
   mission_rules *rules{};
+  mission_drop_pods *arrivals{};
   std::vector<size_t> pods, orders;
   std::vector<std::pair<int, bool>> messages;
   void emit(combat_event const &e) override {
@@ -133,8 +135,10 @@ struct events : combat_events, mission_rule_events {
   void order_changed(size_t group) override {
     orders.push_back(group);
   }
-  void launch_drop_pod(size_t group, vec3<int32_t> const &) override {
+  void launch_drop_pod(size_t group, vec3<int32_t> const &target) override {
     pods.push_back(group);
+    if(arrivals)
+      arrivals->launch(group, target);
   }
 };
 void joined_checks(char const *root, char const *fixture) {
@@ -165,6 +169,8 @@ void joined_checks(char const *root, char const *fixture) {
   moving = &motion;
   mission_rules rules{resources, script, scene, combat, motion, compile.flags, out};
   out.rules = &rules;
+  mission_drop_pods arrivals{resources, scene, combat, rules, out};
+  out.arrivals = &arrivals;
   require(scene.groups.size() >= 9 && !scene.groups[2].actors.empty(), "TRAIN8 group binding");
   require(scene.groups[2].deployment < 0 && scene.groups[3].deployment == 0 &&
               scene.groups[4].deployment == 0,
@@ -195,8 +201,25 @@ void joined_checks(char const *root, char const *fixture) {
   require(out.pods == std::vector<size_t>{6, 7}, "drop pods launched more than once or in wrong order");
   require(scene.groups[6].deployment >= 0 && scene.groups[7].deployment >= 0,
           "drop-pod group deployed before landing");
-  rules.deploy(6);
+  for(int tick = 0; tick < 300 && arrivals.oldest(); ++tick) {
+    for(auto id = arrivals.oldest(); id; id = arrivals.newer(*id))
+      if(arrivals.tick(*id, 81, {}))
+        arrivals.defer_remove(*id);
+    arrivals.flush();
+  }
+  require(!arrivals.oldest(), "drop pods did not finish opening");
+  require(scene.groups[6].deployment < 0 && scene.groups[7].deployment < 0,
+          "opened pods did not deploy both groups");
   require(!scene.actors[scene.groups[6].actors.front()].waiting, "landing did not release actors");
+  for(auto g : {6, 7}) {
+    auto id = scene.groups[g].actors.front();
+    auto p = scene.actors[id].position;
+    require(motion.walker(id)->state().position == p,
+            "arriving HERC kept its pre-deployment motion position");
+    motion.move(id, 81);
+    require(fast_distance_2d(scene.actors[id].position[0] - p[0], scene.actors[id].position[1] - p[1]) < 5000,
+            "first movement returned a delivered HERC to its placeholder position");
+  }
   // Objectives follow actual surviving health, with waiting groups retained.
   require(rules.evaluate_objectives().status != 9, "TRAIN8 completed while Cybrids survived");
   for(size_t i = 0; i < scene.actors.size(); ++i)

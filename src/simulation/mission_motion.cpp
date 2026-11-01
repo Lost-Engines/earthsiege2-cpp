@@ -58,6 +58,21 @@ auto mission_motion::walker(size_t id) -> walking_actor * {
 auto mission_motion::walker(size_t id) const -> walking_actor const * {
   return bodies.at(id)->walking.get();
 }
+void mission_motion::place(size_t id, vec3<int32_t> const &position, std::optional<int16_t> heading) {
+  auto &a = scene.actors.at(id);
+  a.position = position;
+  if(heading)
+    a.heading = *heading;
+  if(auto w = walker(id)) {
+    auto &s = w->state();
+    s.position = position;
+    if(heading) {
+      s.angles[2] = *heading;
+      s.cached = false;
+      w->controller().state().heading = *heading;
+    }
+  }
+}
 void mission_motion::replace_rig(size_t id, model_rig rig) {
   if(scene.actors.at(id).kind != actor_kind::structure || !rig.root || !rig.pose)
     throw std::runtime_error{"only structure rigs can be replaced during a mission"};

@@ -420,13 +420,18 @@ void mission_rules::place_group(size_t g, vec3<int32_t> const &point, int16_t he
   auto const &members = scene.groups.at(g).actors;
   if(members.empty())
     return;
-  scene.actors[members.front()].position = point;
-  scene.actors[members.front()].heading = heading;
+  motion.place(members.front(), point, heading);
   auto frame = rotation_transform({0, 0, heading});
   frame.translation = point;
   for(size_t i = 1; i < members.size(); ++i)
-    scene.actors[members[i]].position = transform_point(formation_offset(members[i]), frame);
+    motion.place(members[i], transform_point(formation_offset(members[i]), frame));
   combat.refresh();
+}
+void mission_rules::land_group(size_t g, vec3<int32_t> const &point) {
+  auto const &members = scene.groups.at(g).actors;
+  if(!members.empty())
+    motion.place(members.front(), point);
+  deploy(g);
 }
 void mission_rules::deploy(size_t g) {
   scene.groups.at(g).deployment = -1;

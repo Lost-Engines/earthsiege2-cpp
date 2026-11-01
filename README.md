@@ -238,7 +238,9 @@ The mission rule interpreter now joins real actor health to group orders,
 reinforcement triggers and objective state. Native fixtures cover the counter and
 objective decisions; a TRAIN8 integration check follows its reinforcement waves
 and base-defense objective. The SDL mission host remains an inspection view while
-AI, drop pods, cockpit controls and result accounting are connected.
+AI, cockpit controls and result accounting are connected. Drop pods now follow
+their original trajectories and opening sequence, including obstructed arrivals;
+96 launches and 5,836 updates match original-executable captures.
 
 ## Deliberate fixes
 

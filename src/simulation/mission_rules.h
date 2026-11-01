@@ -82,6 +82,7 @@ public:
   void tick_deployment(size_t group);
   void place_group(size_t group, vec3<int32_t> const &point, int16_t leader_heading);
   void deploy(size_t group);
+  void land_group(size_t group, vec3<int32_t> const &point);
   auto evaluate_objectives() -> objective_result;
   auto evaluate(int16_t delta, bool quiet = false) -> int16_t;
   auto poll(int16_t delta) -> int16_t;

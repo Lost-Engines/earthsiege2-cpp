@@ -44,6 +44,7 @@ public:
   }
   auto walker(size_t id) -> walking_actor *;
   auto walker(size_t id) const -> walking_actor const *;
+  void place(size_t actor, vec3<int32_t> const &position, std::optional<int16_t> heading = {});
   void replace_rig(size_t id, model_rig rig);
   auto feet(size_t id) -> footstep_state &;
   auto player_eye() const -> vec3<int32_t>;
