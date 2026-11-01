@@ -89,7 +89,12 @@ including 4,640 shadow placements, 367 sounds and 516 cockpit kicks. Ground
 probes match 2,566 v1.1 terrain rays and 2,893 normals across eleven grids.
 Collision geometry matches 758 derived cluster bounds, 11,520 articulated rays,
 5,856 building-height queries and 5,996 building-volume rays. These tests use
-all authored collision families, including fitted weapon shapes.
+all authored collision families, including weapon shapes. The Razor and
+Landskimmer flight controller matches 5,660 original snapshots over 130
+trajectories. Their movement and contact handling match another 3,072 cases
+and 28,136 ordered terrain, damage, debris, sound and convergence calls.
+Terrain answers and damage outcomes are supplied at the boundaries of those
+movement tests; complete airborne missions remain an integration task.
 
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 

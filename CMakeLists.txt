@@ -11,6 +11,8 @@ add_library(earthsiege2_core
   src/simulation/walk_contacts.cpp
   src/simulation/footsteps.cpp
   src/simulation/walking.cpp
+  src/simulation/aircraft_motion.cpp
+  src/simulation/flight.cpp
   src/simulation/locomotion.cpp
   src/simulation/device_input.cpp
   src/simulation/mission_tick.cpp
@@ -88,6 +90,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(aircraft_motion_test tests/aircraft_motion_test.cpp)
+  target_link_libraries(aircraft_motion_test PRIVATE earthsiege2_core)
+  add_test(NAME aircraft_motion COMMAND aircraft_motion_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/aircraft-motion.bin")
+  add_executable(flight_test tests/flight_test.cpp)
+  target_link_libraries(flight_test PRIVATE earthsiege2_core)
+  add_test(NAME flight_dynamics COMMAND flight_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/flight.bin")
   add_executable(collision_test tests/collision_test.cpp)
   target_link_libraries(collision_test PRIVATE earthsiege2_core)
   add_test(NAME collision_geometry COMMAND collision_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/collision.bin")
