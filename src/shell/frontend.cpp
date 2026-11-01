@@ -1,4 +1,5 @@
 #include "frontend.h"
+#include "simulation/preferences.h"
 #include "resources/binary_writer.h"
 #include "resources/strings.h"
 #include <algorithm>
@@ -43,13 +44,7 @@ shell_frontend::shell_frontend(resource_store const &source, std::filesystem::pa
   weapon_information = read_indexed_strings(resources.read("eng/wpn_info.bin", program::shell));
   weapon_names = read_indexed_strings(resources.read("eng/weapons.bin", program::shell));
   // Untouched DATA/PREFS.CFG from the v1.1 disc. Practice starts with both aids on.
-  preferences = {1, 1, 2, 2, 0, 0, 0, 2, 1, 4, 2, 2};
-  preferences[37] = preferences[38] = preferences[40] = 1;
-  if(std::filesystem::exists(directory / "prefs.cfg")) {
-    auto bytes = read_file(directory / "prefs.cfg");
-    if(bytes.size() == preferences.size())
-      std::copy(bytes.begin(), bytes.end(), preferences.begin());
-  }
+  preferences=load_options(directory / "prefs.cfg");
   practice.skill = std::min<int>(preferences[39], 3);
   practice.night = preferences[41] != 0;
   practice.unlimited = preferences[37] != 0;
@@ -466,6 +461,7 @@ void shell_frontend::queue_briefing() {
     movies.push_back({game.career.movie, {21, 86, 259, 264}});
   briefing_seen = true;
 }
+void shell_frontend::reload_options(){preferences=load_options(directory / "prefs.cfg",preferences);}
 void shell_frontend::save_preferences() {
   write_file(directory / "prefs.cfg", preferences);
 }

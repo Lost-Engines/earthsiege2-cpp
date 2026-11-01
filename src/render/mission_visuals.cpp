@@ -81,7 +81,9 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
           model_instance pose{std::get<shape_part>(e.shape->content)};
           if(e.sequence >= 0)
             pose.cell_frames()[e.sequence] = uint16_t(e.frame);
-          models.draw(frame, *e.shape, pose, e.placement, camera, env, textures(e.bank));
+          auto detail_view = camera;
+          detail_view.detail.bias = e.detail_bias;
+          models.draw(frame, *e.shape, pose, e.placement, detail_view, env, textures(e.bank));
         } else if(item.kind == 1) {
           auto const &p = world.pods().entry(item.slot).state;
           auto const &part = world.pods().shape(item.slot);

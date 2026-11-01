@@ -1,5 +1,6 @@
 #include "mission_window.h"
 #include "audio_output.h"
+#include "mission_preferences.h"
 #include "render/cockpit_instruments.h"
 #include "render/cockpit_messages.h"
 #include "render/cockpit_renderer.h"
@@ -152,7 +153,8 @@ auto held_controls(Uint8 const *keys, bool razor, bool missile) -> pilot_control
 } // namespace
 auto play_mission(window &display, resource_store const &resources, mission_script const &script,
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
-                  unsigned int frames, std::filesystem::path const &screenshot, audio_output *audio)
+                  unsigned int frames, std::filesystem::path const &screenshot, audio_output *audio,
+                  game_options options, std::filesystem::path const &preferences_file)
     -> mission_window_result {
   scene_loader loader{resources};
   auto scene = loader.load(script, squad);
@@ -210,7 +212,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     return samples.emplace(name, std::move(clip)).first->second;
   };
   messages.computer.speak = [&](int clip) {
-    if(audio)
+    if(audio && options[2])
       speech_voices.push_back(audio->play(sample(std::format("simvoice/cvm_{:04}.wav", clip))));
   };
   messages.computer.tone = [&](int id) {
@@ -219,10 +221,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     auto const &entry = sound_catalog[id];
     audio->stop(tone_voices[id]);
     tone_voices[id] = audio->play(sample("hmx/" + normalise_path(entry.text)), false,
-                                  int(entry.attributes.at(1)) * 65000 / 65536);
+                                  options[id < 10 ? 0 : 1] ? int(entry.attributes.at(1)) * 65000 / 65536 : 0);
   };
   radio.speak = [&](std::string const &name) {
-    if(audio)
+    if(audio && options[2])
       speech_voices.push_back(audio->play(sample(name)));
   };
   radio.tone = messages.computer.tone;
@@ -239,8 +241,32 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   view.projection = cockpit.projection();
   view.bounds = cockpit.viewport();
   view.attached = player;
+  bool have_voice = std::ranges::any_of(resources.entries(program::simulator), [](auto const &entry) {
+    return entry.second.archive_name.starts_with("SIMVOICE") ||
+           entry.second.archive_name.starts_with("simvoice");
+  });
+  if(!have_voice)
+    options[2] = options[3] = 0;
+  auto apply_preferences = [&] {
+    radio.mode = options[2];
+    messages.computer.mode = options[3];
+    world.effects_detail = std::min<int>(options[11], 2);
+    world.herc_detail = std::min<int>(options[9], 4);
+    view.detail = std::min<unsigned>(options[7], 2);
+    view.terrain_textures = options[8] != 0;
+    view.herc_detail = std::min<unsigned>(options[9], 4);
+    view.structure_detail = std::min<unsigned>(options[10], 2);
+    if(audio)
+      for(auto const &[id, voice] : tone_voices)
+        audio->volume(
+            voice, options[id < 10 ? 0 : 1] ? int(sound_catalog.at(id).attributes.at(1)) * 65000 / 65536 : 0);
+  };
+  apply_preferences();
   mfd.render_missile = [&](framebuffer &target, missile_camera_picture const &picture) {
     scene_view camera;
+    camera.detail = view.detail;
+    camera.herc_detail = view.herc_detail;
+    camera.structure_detail = view.structure_detail;
     camera.position = picture.position;
     camera.angles = picture.angles;
     camera.projection.perspective_shift = 7;
@@ -419,6 +445,26 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     accumulator = 0;
     return answer;
   };
+  auto preferences = [&] {
+    auto camera = external_camera.preferences_camera();
+    show_mission_preferences(
+        display, resources, options, preferences_file, razor, audio && audio->enabled(), have_voice,
+        [&](framebuffer &target, palette &p) {
+          external_camera.preview_tick(camera);
+          auto outside = view;
+          outside.attached.reset();
+          outside.position = camera.position;
+          outside.angles = camera.angles;
+          outside.bounds = {0, 0, 639, 299};
+          outside.projection = {9, 256, 256, {320, 100}};
+          target.clear(uint8_t(outside_colour));
+          visuals.draw(target, renderer, scene, world, outside);
+          p = renderer.colours();
+        },
+        apply_preferences, result.closed);
+    previous = SDL_GetTicks64();
+    accumulator = 0;
+  };
   world.show_alert = modal;
   display.title("Earthsiege 2 C++");
   unsigned rendered{};
@@ -552,6 +598,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         continue;
       auto key = event.key.keysym.sym;
       bool alt = event.key.keysym.mod & KMOD_ALT, ctrl = event.key.keysym.mod & KMOD_CTRL;
+      if((key == SDLK_F12 && !alt && !ctrl) || (key == SDLK_p && alt && !ctrl)) {
+        preferences();
+        continue;
+      }
       if(!alt && !ctrl && key == SDLK_v) {
         if(!external_camera.locked())
           queue_view(cockpit_view == 4 ? 3 : 2);
@@ -857,6 +907,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       messages.computer.right = cockpit.layout().rect(1684).right;
       messages.computer.disabled = world.combat().unit(player).destroyed;
+      messages.computer.external = cockpit_view == 4;
       messages.computer.update(coarse);
       radio.disabled = messages.computer.disabled;
       radio.heads_down = cockpit_view == 1;
@@ -931,6 +982,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     frame.save(screenshot, colours);
   std::cout << "Mission: " << world.tick_count() << " live ticks, " << scene.actors.size()
             << " actors, status " << result.status << '\n';
+  result.options = options;
   return result;
 }
 } // namespace earthsiege2

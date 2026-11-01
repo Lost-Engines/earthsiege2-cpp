@@ -4,6 +4,7 @@
 #include "resources/resource_store.h"
 #include "resources/save_game.h"
 #include "resources/squad.h"
+#include "simulation/preferences.h"
 namespace earthsiege2 {
 class audio_output;
 struct mission_window_result {
@@ -11,9 +12,11 @@ struct mission_window_result {
   int status{-1};
   std::optional<mission_results> results;
   std::array<int16_t, 1000> flags{};
+  game_options options{default_options()};
 };
 auto play_mission(window &display, resource_store const &resources, mission_script const &script,
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
                   unsigned int frames = 0, std::filesystem::path const &screenshot = {},
-                  audio_output *audio = nullptr) -> mission_window_result;
+                  audio_output *audio = nullptr, game_options options = default_options(),
+                  std::filesystem::path const &preferences_file = {}) -> mission_window_result;
 } // namespace earthsiege2

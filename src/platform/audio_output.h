@@ -28,6 +28,7 @@ class audio_output {
 public:
   explicit audio_output(bool enabled = true);
   ~audio_output();
+  auto enabled() const -> bool { return device != 0; }
   auto play(audio_clip clip, bool loop = false, int gain = 100) -> uint64_t;
   void volume(uint64_t id, int gain);
   void stop(uint64_t id);

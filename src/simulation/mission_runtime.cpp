@@ -72,7 +72,8 @@ auto mission_runtime::step(pilot_controls const &c, int16_t delta) -> bool {
     return true;
   controls = c;
   timing.delta = delta;
-  effects_->context(delta, camera_.translation);
+  effects_->context(delta, camera_.translation, effects_detail, herc_detail);
+  buildings_->effects_detail = effects_detail;
   finished = run_mission_tick(timing, *this);
   if(!timing.frozen)
     clock = wrap_long(int64_t(clock) + timing.delta);

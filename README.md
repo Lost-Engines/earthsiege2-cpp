@@ -100,7 +100,17 @@ choose an order, pick its target or location if required, and press X to transmi
 Backspace cancels. S, I and W select structural, internal and weapon damage;
 left/right select the inspected HERC and up/down change category. F1-F6 return to
 the forward cockpit. Escape toggles forward/heads-down. F9 and F10 look left and
-right; Escape returns forward. External views remain in progress.
+right; Escape returns forward. V opens the outside view. Arrows orbit, with
+Space held to zoom; Enter or Tab alternates camera and HERC control. N visits
+squadmates, and V or Escape returns inside. Each HERC retains its own camera.
+Ctrl+F from outside opens the free camera.
+
+F12 or Alt+P opens in-mission preferences. Music, effects, message modes, terrain
+range/textures and HERC/structure/effect detail apply immediately. The mission
+pauses while the preview orbits the player; CONTROLS freezes that background.
+Closing the panel restores the previous view and saves only its own settings,
+preserving unrelated preferences. The controls panel reproduces the original
+walking and Razor bindings; live joystick input is still being connected.
 
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
 Shift speeds up movement and right drag turns the camera. Escape exits inspection.

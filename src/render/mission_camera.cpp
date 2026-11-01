@@ -103,6 +103,19 @@ void mission_camera::input(pilot_controls &controls) {
   if(camera)
     controls = {};
 }
+auto mission_camera::preferences_camera() const -> view_camera {
+  auto c = current();
+  auto h = world.combat().herc(world.player());
+  c.attach(h ? vec3<int16_t>{0, h->profile().field(102), h->profile().field(104)} : vec3<int16_t>{});
+  return c;
+}
+void mission_camera::preview_tick(view_camera &camera, int16_t delta) {
+  trail.record(pose(world.player()), delta);
+  camera.steer(-64, 0, false);
+  camera.update(
+      pose(world.player()), trail, [&](auto p) { return scene.ground.height_at(p[0], p[1]); },
+      [&](auto p) { return scene.ground.normal_at(p[0], p[1]); });
+}
 void mission_camera::tick(int16_t delta) {
   trail.record(pose(world.player()), delta);
   ++frames;

@@ -85,6 +85,12 @@ void window::title(std::string_view value) {
   SDL_SetWindowTitle(handle.get(), std::string{value}.c_str());
 }
 
+void window::move_pointer(int x,int y) {
+  int window_x{},window_y{};
+  SDL_RenderLogicalToWindow(renderer.get(),float(x),float(y),&window_x,&window_y);
+  SDL_WarpMouseInWindow(handle.get(),window_x,window_y);
+}
+
 void window::capture_mouse(bool captured) {
   if(SDL_SetRelativeMouseMode(captured ? SDL_TRUE : SDL_FALSE) != 0)
     throw std::runtime_error{SDL_GetError()};

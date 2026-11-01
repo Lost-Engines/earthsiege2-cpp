@@ -1,0 +1,104 @@
+#include "mission_preferences.h"
+namespace earthsiege2 {
+void show_mission_preferences(window &display, resource_store const &resources, game_options &options,
+                              std::filesystem::path const &file, bool razor, bool sound, bool voice,
+                              std::function<void(framebuffer &, palette &)> const &background,
+                              std::function<void()> const &apply, bool &closed,
+                              joystick_capabilities capabilities) {
+  preferences_art art{resources};
+  preference_panel_state prefs{options, sound, voice};
+  framebuffer frame;
+  palette colours;
+  auto original_pointer = display.pointer_position();
+  auto focus = [&](int row, bool controls) {
+    auto r = controls ? art.control_button(row) : art.preference_button(row);
+    display.move_pointer((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+  };
+  auto events = [&](auto &state, bool controls, int &down, std::array<uint64_t, 14> &flashes) {
+    SDL_Event event;
+    while(display.poll(event)) {
+      if(event.type == SDL_QUIT) {
+        closed = true;
+        break;
+      }
+      if(event.type == SDL_KEYDOWN && !event.key.repeat) {
+        auto key = event.key.keysym.sym;
+        if(key == SDLK_TAB || key == SDLK_INSERT || key == SDLK_KP_0) {
+          state.focus = (state.focus + 1) % int(state.states.size());
+          focus(state.focus, controls);
+        } else if(key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_ESCAPE) {
+          int row = key == SDLK_ESCAPE ? int(state.states.size()) - 1 : state.focus;
+          if(state.states[row] != 2) {
+            state.click(row);
+            state.states[row] = 1;
+            flashes[row] = SDL_GetTicks64() + 160;
+            apply();
+          }
+        }
+      }
+      if(event.type == SDL_MOUSEBUTTONDOWN &&
+         (event.button.button == SDL_BUTTON_LEFT || event.button.button == SDL_BUTTON_RIGHT)) {
+        auto p = display.pointer_position();
+        down = art.hit(p[0], p[1], controls);
+        if(down >= 0 && state.states[down] == 2)
+          down = -1;
+      }
+      if(event.type == SDL_MOUSEBUTTONUP &&
+         (event.button.button == SDL_BUTTON_LEFT || event.button.button == SDL_BUTTON_RIGHT)) {
+        auto p = display.pointer_position();
+        int up = art.hit(p[0], p[1], controls);
+        if(down >= 0 && up == down) {
+          state.click(down, event.button.button == SDL_BUTTON_RIGHT);
+          apply();
+        }
+        down = -1;
+      }
+      if(state.done)
+        break;
+    }
+    for(size_t i = 0; i < state.states.size(); ++i)
+      if(flashes[i] && SDL_GetTicks64() >= flashes[i]) {
+        // The original timer writes normal state, even if another row now owns the highlight.
+        state.states[i] = 0;
+        flashes[i] = 0;
+      }
+  };
+  focus(0, false);
+  int down = -1;
+  std::array<uint64_t, 14> flashes{};
+  while(!closed && !prefs.done) {
+    events(prefs, false, down, flashes);
+    if(closed || prefs.done)
+      break;
+    background(frame, colours);
+    art.paint(frame, options, prefs, down);
+    if(prefs.controls_requested) {
+      auto frozen = frame;
+      auto saved_pointer = display.pointer_position();
+      controls_panel_state controls{options, razor, capabilities};
+      int child_down = -1;
+      std::array<uint64_t, 14> child_flashes{};
+      focus(0, true);
+      while(!closed && !controls.done) {
+        events(controls, true, child_down, child_flashes);
+        frame = frozen;
+        art.paint(frame, options, controls, child_down);
+        display.present(frame, colours);
+        SDL_Delay(8);
+      }
+      auto indices = controls.saved_indices();
+      if(!indices.empty())
+        save_selected_options(file, options, indices);
+      display.move_pointer(saved_pointer[0], saved_pointer[1]);
+      prefs.controls_returned();
+      focus(10, false);
+      down = -1;
+    } else
+      display.present(frame, colours);
+    SDL_Delay(8);
+  }
+  save_selected_options(file, options, preference_indices);
+  apply();
+  display.move_pointer(original_pointer[0], original_pointer[1]);
+}
+} // namespace earthsiege2

@@ -206,10 +206,14 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
   object_view.camera = inverse_transform(camera);
   object_view.projection = view.projection;
   object_view.bounds = view.bounds;
+  object_view.actor_detail.bias = 4-std::min(view.herc_detail,4u);
   auto draw_object = [&](size_t id) {
     auto object = std::ranges::find(entries, id, &scene_object::id);
     auto lights = effect_lights.select(light_sources, object->position, object->radius);
     lights.insert(lights.begin(), sun[0]);
+    object_view.detail.bias = id<scene.actors.size() && scene.actors[id].kind==actor_kind::herc
+      ? std::array{2u,2u,1u,1u,0u}[std::min(view.herc_detail,4u)]
+      : id<scene.actors.size()? 2-std::min(view.structure_detail,2u):0;
     if(id < scene.actors.size())
       draw_actor(target, scene.actors.at(id), id, object_view, lights);
     else if(draw_extra)

@@ -82,7 +82,7 @@ void mission_structures::tick(size_t id, int16_t delta) {
   bool armed = tower_type || (mobile_group && type.armament);
   bool transport_type = a.type == 34;
   bool dead = combat.unit(id).destroyed;
-  combat.tick_building(id, delta, 2, dead || (!armed && !transport_type));
+  combat.tick_building(id, delta, effects_detail, dead || (!armed && !transport_type));
   if(dead)
     return;
   callbacks cb{*this, id};

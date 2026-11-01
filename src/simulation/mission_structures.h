@@ -19,6 +19,7 @@ class mission_structures {
   void move(size_t actor, int16_t delta);
 
 public:
+  int effects_detail{2};
   std::function<int16_t(size_t)> target_speed;
   mission_structures(resource_store const &resources, mission_scene &scene, mission_combat &combat,
                      mission_motion &motion, mission_rules &rules, mission_ordnance &ordnance);

@@ -130,6 +130,7 @@ public:
   void erase();
   void enter();
   void persist();
+  void reload_options();
   auto start_music() -> int;
   auto options() const -> std::array<uint8_t, 54> const &;
   auto take_movies() -> std::vector<shell_movie>;

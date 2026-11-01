@@ -45,10 +45,11 @@ auto mission_effects::owner_database(int actor) -> std::pair<database const *, s
   }
   return {nullptr, {}};
 }
-void mission_effects::context(int16_t step, vec3<int32_t> const &eye, int effects_detail) {
+void mission_effects::context(int16_t step, vec3<int32_t> const &eye, int effects_detail, int herc_detail) {
   delta = step;
   camera = eye;
   detail = effects_detail;
+  weapon_detail_bias = std::array{2, 2, 1, 1, 0}.at(std::clamp(herc_detail, 0, 4));
 }
 void mission_effects::sound(combat_event_kind kind, int id, vec3<int32_t> const &point) {
   events.emit({kind, -1, -1, id, point});
@@ -170,6 +171,7 @@ void mission_effects::throw_weapon(combat_event const &event) {
   auto &e = debris_pool.get(*slot);
   e.shape = &weapon_models.roots.at(t.models[2]);
   e.bank = "dba/wpntex.dba";
+  e.detail_bias = weapon_detail_bias;
   auto [db, bank] = owner_database(event.actor);
   e.alternate = db;
   e.alternate_bank = bank;
@@ -352,6 +354,7 @@ auto mission_effects::visuals() const -> std::vector<effect_visual> {
     v.bank = e.bank;
     v.placement = rotation_transform(e.state.angles);
     v.placement.translation = e.state.position;
+    v.detail_bias = e.detail_bias;
     v.pool = 7;
     v.tag = 1;
     result.push_back(std::move(v));

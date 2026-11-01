@@ -74,6 +74,18 @@ int main(int argc, char **argv) try {
   camera.leave();
   camera.enter();
   require(camera.viewed() == mate, "chosen squadmate lost on cockpit return");
+  auto retained = camera.current();
+  auto preview = camera.preferences_camera();
+  auto initial_preview = preview;
+  for(int i = 0; i < 12; ++i)
+    camera.preview_tick(preview);
+  require(preview.orbit != initial_preview.orbit, "preferences preview did not orbit");
+  require(camera.mode() == 3 && camera.viewed() == mate && camera.camera_control(),
+          "preferences preview changed view ownership");
+  require(camera.current().position == retained.position && camera.current().angles == retained.angles &&
+              camera.current().orbit == retained.orbit && camera.current().rates == retained.rates &&
+              camera.current().distance == retained.distance,
+          "preferences preview changed retained camera");
   camera.chase();
   require(camera.mode() == 3, "retail orbit-to-chase no-op changed");
   camera.free();

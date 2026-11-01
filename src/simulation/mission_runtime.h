@@ -70,6 +70,7 @@ public:
   std::array<int16_t, 1000> flags{};
   std::function<int(int)> show_alert;
   int final_status{-1};
+  int effects_detail{2}, herc_detail{4};
   mission_runtime(resource_store const &resources, mission_script const &script, mission_scene &scene,
                   std::span<model_rig const> rigs, std::span<squad_member const> squad,
                   std::span<int16_t const, 1000> flags, std::function<model_rig(size_t)> rebuild_model);

@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/simulation/preferences.cpp
+  src/render/preferences_panel.cpp
   src/render/damage_detail.cpp
   src/render/heads_down_display.cpp
   src/render/panel_lifecycle.cpp
@@ -150,7 +152,7 @@ add_library(earthsiege2_core
 )
 target_include_directories(earthsiege2_core PUBLIC src)
 target_compile_options(earthsiege2_core PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic>)
-add_executable(earthsiege2 src/main.cpp src/platform/window.cpp src/platform/mission_preview.cpp src/platform/mission_window.cpp)
+add_executable(earthsiege2 src/main.cpp src/platform/window.cpp src/platform/mission_preview.cpp src/platform/mission_window.cpp src/platform/mission_preferences.cpp)
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game" ES2_DEFAULT_MANUAL="${CMAKE_CURRENT_SOURCE_DIR}/assets/manual/index.html")
 find_package(PkgConfig REQUIRED)
@@ -166,6 +168,9 @@ if(BUILD_TESTING)
   add_executable(mission_camera_test tests/mission_camera_test.cpp)
   target_link_libraries(mission_camera_test PRIVATE earthsiege2_core)
   add_test(NAME mission_camera COMMAND mission_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/camera-captures")
+  add_executable(preferences_test tests/preferences_test.cpp)
+  target_link_libraries(preferences_test PRIVATE earthsiege2_core)
+  add_test(NAME original_preferences COMMAND preferences_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/preferences.bin")
   add_executable(view_camera_test tests/view_camera_test.cpp)
   target_link_libraries(view_camera_test PRIVATE earthsiege2_core)
   add_test(NAME view_camera COMMAND view_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/external-camera.bin")

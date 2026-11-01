@@ -41,5 +41,7 @@ public:
   void death(bool flyer);
   void input(pilot_controls &controls);
   void tick(int16_t delta);
+  auto preferences_camera() const -> view_camera;
+  void preview_tick(view_camera &camera, int16_t delta = 81);
 };
 } // namespace earthsiege2

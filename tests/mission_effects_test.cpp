@@ -1,6 +1,6 @@
 #include "render/mission_visuals.h"
-#include <iostream>
 #include <algorithm>
+#include <iostream>
 using namespace earthsiege2;
 namespace {
 void require(bool b, std::string const &why) {
@@ -116,9 +116,18 @@ int main(int argc, char **argv) {
     world.motion().place(enemy, target.position);
     auto h = world.combat().herc(enemy);
     h->health.shields.front = h->health.shields.rear = 0;
+    world.effects().context(81, target.position, 2, 1);
     for(size_t i = 0; i < h->mounts.size(); ++i)
       if(h->weapons[i].id && h->weapons[i].id != 27)
         world.combat().damage(enemy, 19 + h->mounts[i].slot, 10000);
+    auto thrown = world.effects().visuals();
+    require(std::ranges::any_of(
+                thrown, [](auto const &v) { return v.bank == "dba/wpntex.dba" && v.detail_bias == 2; }),
+            "thrown weapons did not retain HERC detail at creation");
+    world.effects().context(81, target.position, 2, 4);
+    for(auto const &v : world.effects().visuals())
+      if(v.bank == "dba/wpntex.dba")
+        require(v.detail_bias == 2, "changing detail rewrote existing debris");
     world.combat().damage(enemy, 0, 30000);
     require(world.effects().oldest(actor_pool::debris).has_value(), "destruction did not spawn debris");
     scene_view view;

@@ -35,6 +35,7 @@ public:
   auto pointer_position() const -> std::array<int, 2>;
   void title(std::string_view value);
   void capture_mouse(bool captured);
+  void move_pointer(int x,int y);
 };
 
 } // namespace earthsiege2

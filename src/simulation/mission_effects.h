@@ -9,7 +9,7 @@ struct effect_visual {
   model_part const *shape{};
   std::string bank;
   model_transform placement;
-  int sequence{-1}, frame{}, pool{}, tag{};
+  int sequence{-1}, frame{}, pool{}, tag{}, detail_bias{};
   std::optional<size_t> owner;
   bool hidden{};
 };
@@ -23,6 +23,7 @@ class mission_effects {
     model_part const *shape{};
     database const *alternate{};
     std::string bank, alternate_bank;
+    int detail_bias{};
   };
   struct explosion_entry {
     explosion_state state;
@@ -40,7 +41,7 @@ class mission_effects {
   mission_combat &combat;
   combat_events &events;
   bool moon{};
-  int detail{2};
+  int detail{2}, weapon_detail_bias{};
   int16_t delta{81};
   vec3<int32_t> camera{};
   int32_t closest_fire{INT32_MAX};
@@ -67,7 +68,7 @@ public:
   mission_effects(resource_store const &resources, mission_scene &scene, mission_combat &combat,
                   combat_events &events, bool moon);
   std::function<vec3<int32_t>(size_t)> carrier_velocity;
-  void context(int16_t step, vec3<int32_t> const &eye, int effects_detail = 2);
+  void context(int16_t step, vec3<int32_t> const &eye, int effects_detail = 2, int herc_detail = 4);
   void handle(combat_event const &event);
   auto available() const -> bool {
     return explosion_pool.available();

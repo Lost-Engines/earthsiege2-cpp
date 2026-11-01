@@ -92,7 +92,12 @@ auto run(int argc, char **argv) -> int {
       window display{scale};
       std::array<int16_t, 1000> flags{};
       audio_output audio{!options.no_audio};
-      play_mission(display, resources, script, squad.members, flags, frames, screenshot, &audio);
+      if(options.saves.empty()){
+        char *path=SDL_GetPrefPath("lost-engines","earthsiege2");
+        if(!path)throw std::runtime_error{SDL_GetError()};options.saves=path;SDL_free(path);
+      }
+      auto prefs_file=options.saves/"prefs.cfg";
+      play_mission(display, resources, script, squad.members, flags, frames, screenshot, &audio,load_options(prefs_file),prefs_file);
     }
     return EXIT_SUCCESS;
   }
