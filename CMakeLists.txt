@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/simulation/systems.cpp
+  src/simulation/herc_health.cpp
   src/resources/projectiles.cpp
   src/simulation/weapons.cpp
   src/resources/damage.cpp
@@ -100,6 +102,12 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(systems_test tests/systems_test.cpp)
+  target_link_libraries(systems_test PRIVATE earthsiege2_core)
+  add_test(NAME power_and_locks COMMAND systems_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/systems.bin")
+  add_executable(herc_health_test tests/herc_health_test.cpp)
+  target_link_libraries(herc_health_test PRIVATE earthsiege2_core)
+  add_test(NAME herc_health COMMAND herc_health_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/herc-health.bin")
   add_executable(weapons_test tests/weapons_test.cpp)
   target_link_libraries(weapons_test PRIVATE earthsiege2_core)
   add_test(NAME weapon_decisions COMMAND weapons_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/weapons.bin")

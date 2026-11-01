@@ -122,8 +122,18 @@ weighted internal spills, 652 consecutive cascade hits and 2,400 shield
 transitions across all supplied damage tables. Weapon consumers match 53
 constructors, 276 range boundaries, 4,400 readiness cases, 2,400 capacitor
 updates, 2,048 AI choices and 3,968 condition notifications. The cascade test
-isolates destruction visuals; projectile spawning and full HERC consequences
-remain separate integration work.
+isolates destruction visuals. Whole-HERC health matches another 2,016 hits,
+15,925 ordered effects and 4,819 component destructions. These checks cover
+loss of mobility, reactor damage, shield capacity, mount notifications, death,
+target release and kill credit, with complete RNG and AI-state jitter. Weapon
+notification and visual creation calls are captured at their boundaries.
+
+Power allocation and missile-lock histories match 3,200 original updates,
+3,008 LOS queries and 107 cockpit tone requests. The checks include charging
+priority, shield recharge, radar locks, ECM spoofing, targeting-pod damage and
+unlimited-ammunition behavior. LOS answers and clock values are supplied.
+Jammer updates retain the original per-HERC order; moving-world integration
+and projectile spawning remain separate work.
 
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 

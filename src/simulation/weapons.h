@@ -7,7 +7,7 @@ auto ammunition_weapon(int16_t id) -> bool;
 auto equipment_pod(int16_t id) -> bool;
 struct weapon_state {
   int16_t id{}, subtype{}, projectile{-1};
-  bool destroyed{}, recent{}, next_recent{};
+  bool destroyed{}, recent{}, next_recent{}, charging{};
   int16_t refire{}, rounds{}, target{960}, charge{960};
   int32_t rate{20}, remaining_ammo{};
   int16_t refire_scale{1024}, cached_damage{};
