@@ -69,6 +69,7 @@ public:
   mission_tick_state timing;
   std::array<int16_t, 1000> flags{};
   std::function<int(int)> show_alert;
+  std::function<void()> player_commands;
   int final_status{-1};
   int effects_detail{2}, herc_detail{4};
   mission_runtime(resource_store const &resources, mission_script const &script, mission_scene &scene,

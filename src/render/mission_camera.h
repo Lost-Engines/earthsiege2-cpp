@@ -39,7 +39,7 @@ public:
   void free();
   void chase();
   void death(bool flyer);
-  void input(pilot_controls &controls);
+  void input(pilot_controls &controls, bool throttle_present = false);
   void tick(int16_t delta);
   auto preferences_camera() const -> view_camera;
   void preview_tick(view_camera &camera, int16_t delta = 81);

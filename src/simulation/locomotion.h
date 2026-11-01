@@ -3,6 +3,11 @@
 #include "simulation/animation_thread.h"
 namespace earthsiege2 {
 auto normalise_chassis(chassis_profile const &stored) -> chassis_profile;
+struct body_centre_result {
+  int16_t steering{}, twist{};
+  bool finished{};
+};
+auto centre_body_axes(int16_t heading, int16_t twist, int16_t target, int16_t speed) -> body_centre_result;
 struct throttle_result {
   int16_t throttle{}, steer{};
   int32_t desired_speed{};

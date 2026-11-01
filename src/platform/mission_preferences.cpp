@@ -4,7 +4,9 @@ void show_mission_preferences(window &display, resource_store const &resources, 
                               std::filesystem::path const &file, bool razor, bool sound, bool voice,
                               std::function<void(framebuffer &, palette &)> const &background,
                               std::function<void()> const &apply, bool &closed,
-                              joystick_capabilities capabilities) {
+                              joystick_capabilities capabilities,
+                              std::function<device_input()> const &poll_input,
+                              std::function<void(int)> const &latch) {
   preferences_art art{resources};
   preference_panel_state prefs{options, sound, voice};
   framebuffer frame;
@@ -56,6 +58,33 @@ void show_mission_preferences(window &display, resource_store const &resources, 
       if(state.done)
         break;
     }
+    if(poll_input && !state.done) {
+      auto device = poll_input();
+      int press = -1;
+      if(controls) {
+        device.buttons[0] = device.trigger;
+        for(int i = 0; i < 8; ++i)
+          if(device.buttons[i]) {
+            if(i < capabilities.buttons)
+              press = i + 4;
+            latch(i);
+            break;
+          }
+      } else if(device.trigger) {
+        press = state.focus;
+        latch(0);
+      } else if(device.buttons[1]) {
+        state.focus = (state.focus + 1) % int(state.states.size());
+        focus(state.focus, controls);
+        latch(1);
+      }
+      if(press >= 0 && state.states[press] != 2) {
+        state.click(press);
+        state.states[press] = 1;
+        flashes[press] = SDL_GetTicks64() + 160;
+        apply();
+      }
+    }
     for(size_t i = 0; i < state.states.size(); ++i)
       if(flashes[i] && SDL_GetTicks64() >= flashes[i]) {
         // The original timer writes normal state, even if another row now owns the highlight.
@@ -76,6 +105,9 @@ void show_mission_preferences(window &display, resource_store const &resources, 
       auto frozen = frame;
       auto saved_pointer = display.pointer_position();
       controls_panel_state controls{options, razor, capabilities};
+      if(latch)
+        for(int i = 0; i < 4; ++i)
+          latch(i);
       int child_down = -1;
       std::array<uint64_t, 14> child_flashes{};
       focus(0, true);

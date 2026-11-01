@@ -48,6 +48,10 @@ int main(int argc, char **argv) try {
     require(!input.turn && !input.throttle && !input.fire, "camera input reached player");
     camera.tick(81);
   }
+  pilot_controls lever{128, -128, 128, 192, true};
+  camera.input(lever, true);
+  require(!lever.turn && !lever.throttle && !lever.twist && !lever.fire && lever.pitch == 192,
+          "camera control lost the original throttle/hat pitch exception");
   auto saved = camera.current();
   require(saved.orbit[2] != 0 && saved.distance >= 2500, "orbit did not move");
   camera.next();

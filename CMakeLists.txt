@@ -88,6 +88,7 @@ add_library(earthsiege2_core
   src/simulation/aircraft_motion.cpp
   src/simulation/flight.cpp src/simulation/flyer_control.cpp
   src/simulation/locomotion.cpp
+  src/simulation/joystick_input.cpp
   src/simulation/device_input.cpp
   src/simulation/mission_tick.cpp
   src/shell/presentation.cpp
@@ -152,7 +153,7 @@ add_library(earthsiege2_core
 )
 target_include_directories(earthsiege2_core PUBLIC src)
 target_compile_options(earthsiege2_core PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic>)
-add_executable(earthsiege2 src/main.cpp src/platform/window.cpp src/platform/mission_preview.cpp src/platform/mission_window.cpp src/platform/mission_preferences.cpp)
+add_executable(earthsiege2 src/main.cpp src/platform/window.cpp src/platform/mission_preview.cpp src/platform/mission_window.cpp src/platform/mission_preferences.cpp src/platform/joystick.cpp)
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game" ES2_DEFAULT_MANUAL="${CMAKE_CURRENT_SOURCE_DIR}/assets/manual/index.html")
 find_package(PkgConfig REQUIRED)
@@ -168,6 +169,17 @@ if(BUILD_TESTING)
   add_executable(mission_camera_test tests/mission_camera_test.cpp)
   target_link_libraries(mission_camera_test PRIVATE earthsiege2_core)
   add_test(NAME mission_camera COMMAND mission_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/camera-captures")
+  add_executable(joystick_sdl_test tests/joystick_sdl_test.cpp src/platform/joystick.cpp)
+  target_link_libraries(joystick_sdl_test PRIVATE earthsiege2_core SDL2::SDL2)
+  add_test(NAME joystick_sdl COMMAND joystick_sdl_test)
+  set_tests_properties(joystick_sdl PROPERTIES ENVIRONMENT "SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000")
+  add_executable(preferences_sdl_test tests/preferences_sdl_test.cpp src/platform/joystick.cpp src/platform/window.cpp src/platform/mission_preferences.cpp)
+  target_link_libraries(preferences_sdl_test PRIVATE earthsiege2_core SDL2::SDL2)
+  add_test(NAME preferences_sdl COMMAND preferences_sdl_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_BINARY_DIR}/preferences-sdl")
+  set_tests_properties(preferences_sdl PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000")
+  add_executable(joystick_input_test tests/joystick_input_test.cpp)
+  target_link_libraries(joystick_input_test PRIVATE earthsiege2_core)
+  add_test(NAME joystick_input COMMAND joystick_input_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/joystick.bin")
   add_executable(preferences_test tests/preferences_test.cpp)
   target_link_libraries(preferences_test PRIVATE earthsiege2_core)
   add_test(NAME original_preferences COMMAND preferences_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/preferences.bin")

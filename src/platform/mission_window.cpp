@@ -1,5 +1,6 @@
 #include "mission_window.h"
 #include "audio_output.h"
+#include "joystick.h"
 #include "mission_preferences.h"
 #include "render/cockpit_instruments.h"
 #include "render/cockpit_messages.h"
@@ -31,7 +32,8 @@ public:
         title_face{read_font(r.read("hfn/title.hfn"))}, body_face{read_font(r.read("hfn/green6x8.hfn"))},
         button_face{read_font(r.read("hfn/active.hfn"))}, pressed_face{read_font(r.read("hfn/pushed.hfn"))},
         strings{read_string_groups(r.read("str/gnl_alrt.str"))} {}
-  auto show(window &display, framebuffer const &background, palette const &colours, int status, bool &closed)
+  auto show(window &display, framebuffer const &background, palette const &colours, int status, bool &closed,
+            std::function<device_input()> const &poll_input = {}, std::function<void(int)> const &latch = {})
       -> int {
     if(status < 0 || status >= 20)
       return -1;
@@ -100,6 +102,16 @@ public:
           down = -1;
         }
       }
+      if(poll_input && answer < 0) {
+        auto device = poll_input();
+        if(device.trigger) {
+          answer = focus;
+          latch(0);
+        } else if(device.buttons[1]) {
+          focus = (focus + 1) % count;
+          latch(1);
+        }
+      }
       auto frame = background;
       frame.clip({0, 0, 639, 479});
       frame.image(plates.at(small ? 1 : 0), x, y);
@@ -127,29 +139,6 @@ public:
     return -1;
   }
 };
-auto held_controls(Uint8 const *keys, bool razor, bool missile) -> pilot_controls {
-  auto held = [&](SDL_Scancode a, SDL_Scancode b) { return bool(keys[a] || keys[b]); };
-  std::array<bool, 14> states{held(SDL_SCANCODE_KP_7, SDL_SCANCODE_HOME),
-                              held(SDL_SCANCODE_KP_8, SDL_SCANCODE_UP),
-                              held(SDL_SCANCODE_KP_9, SDL_SCANCODE_PAGEUP),
-                              held(SDL_SCANCODE_KP_4, SDL_SCANCODE_LEFT),
-                              held(SDL_SCANCODE_KP_6, SDL_SCANCODE_RIGHT),
-                              held(SDL_SCANCODE_KP_1, SDL_SCANCODE_END),
-                              held(SDL_SCANCODE_KP_2, SDL_SCANCODE_DOWN),
-                              held(SDL_SCANCODE_KP_3, SDL_SCANCODE_PAGEDOWN),
-                              bool(keys[SDL_SCANCODE_M]),
-                              bool(keys[SDL_SCANCODE_J]),
-                              bool(keys[SDL_SCANCODE_K]),
-                              bool(keys[SDL_SCANCODE_I]),
-                              bool(razor && keys[SDL_SCANCODE_KP_MINUS]),
-                              bool(razor && keys[SDL_SCANCODE_KP_PLUS])};
-  auto axes = keyboard_axes(states);
-  if(missile) {
-    axes[1] = int16_t(-axes[1]);
-    axes[2] = axes[3] = 0;
-  }
-  return {axes[0], axes[1], axes[2], axes[3], bool(keys[SDL_SCANCODE_SPACE]), false, false};
-}
 } // namespace
 auto play_mission(window &display, resource_store const &resources, mission_script const &script,
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
@@ -171,6 +160,46 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   auto player = world.player();
   auto &h = *world.combat().herc(player);
   bool razor = world.aircraft().flies(player);
+  joystick_device joystick;
+  joystick_input live_input;
+  auto retained_bindings = options;
+  bool connected = joystick.capabilities().present;
+  bool restore_walking_bindings = !connected && options[12];
+  auto initial_bytes = initialise_joystick_options(options, connected);
+  if(!initial_bytes.empty())
+    save_selected_options(preferences_file, options, initial_bytes);
+  keyjoy_settings keyjoy;
+  auto keyjoy_file = preferences_file.parent_path() / "keyjoy.cfg";
+  if(!std::filesystem::exists(keyjoy_file))
+    keyjoy_file = resources.loose_file("data/keyjoy.cfg");
+  if(!keyjoy_file.empty()) {
+    auto bytes = read_file(keyjoy_file);
+    keyjoy = read_keyjoy(std::string_view{reinterpret_cast<char const *>(bytes.data()), bytes.size()});
+  }
+  auto configure_controller = [&](joystick_capabilities cap) {
+    world.pilot().throttle_mode =
+        cap.present && cap.throttle && options[14] == 1 ? (world.pilot().throttle_mode < 0 ? -1 : 1) : 0;
+    world.aircraft().settings(cap.present && cap.throttle && options[26] == 2);
+  };
+  auto read_input = [&](bool camera, bool missile, bool keys_enabled = true) {
+    auto keys = SDL_GetKeyboardState(nullptr);
+    auto held = held_axis_keys(keys, razor, keys_enabled);
+    auto cap = joystick.capabilities();
+    if(cap.present && !connected) {
+      if(restore_walking_bindings) {
+        auto saved = load_options(preferences_file, retained_bindings);
+        std::copy_n(saved.begin() + 13, 12, options.begin() + 13);
+        restore_walking_bindings = false;
+      }
+      auto changed = initialise_joystick_options(options, true);
+      if(!changed.empty())
+        save_selected_options(preferences_file, options, changed);
+    }
+    connected = cap.present;
+    configure_controller(cap);
+    return live_input.build(held, keys_enabled && keys[SDL_SCANCODE_SPACE] ? 1 : 0, joystick.poll(), cap,
+                            options, {razor, camera, missile, keyjoy});
+  };
   mission_camera external_camera{scene, world};
   auto camera_font = read_font(resources.read("hfn/green6x8.hfn"));
   auto camera_strings = read_string_groups(resources.read("str/strings0.str"));
@@ -252,6 +281,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     messages.computer.mode = options[3];
     world.effects_detail = std::min<int>(options[11], 2);
     world.herc_detail = std::min<int>(options[9], 4);
+    configure_controller(joystick.capabilities());
     view.detail = std::min<unsigned>(options[7], 2);
     view.terrain_textures = options[8] != 0;
     view.herc_detail = std::min<unsigned>(options[9], 4);
@@ -440,12 +470,16 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(frames)
       return -1;
     draw();
-    int answer = panel.show(display, frame, colours, status, result.closed);
+    live_input.enter_modal();
+    int answer = panel.show(
+        display, frame, colours, status, result.closed, [&] { return read_input(false, false); },
+        [&](int i) { live_input.latch(i); });
     previous = SDL_GetTicks64();
     accumulator = 0;
     return answer;
   };
   auto preferences = [&] {
+    live_input.enter_modal();
     auto camera = external_camera.preferences_camera();
     show_mission_preferences(
         display, resources, options, preferences_file, razor, audio && audio->enabled(), have_voice,
@@ -461,7 +495,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
           visuals.draw(target, renderer, scene, world, outside);
           p = renderer.colours();
         },
-        apply_preferences, result.closed);
+        apply_preferences, result.closed, joystick.capabilities(), [&] { return read_input(false, false); },
+        [&](int i) { live_input.latch(i); });
     previous = SDL_GetTicks64();
     accumulator = 0;
   };
@@ -566,6 +601,88 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       messages.replace(44, 45, h.health.radar ? 44 : 45, uint32_t(world.elapsed()) >> 5);
       world.combat().refresh();
     }
+  };
+  auto button_command = [&](int action) {
+    switch(action) {
+    case 2:
+      choose_target();
+      break;
+    case 3:
+      if(!razor)
+        world.pilot().centre_body();
+      break;
+    case 4:
+      centre = true;
+      break;
+    case 5:
+      if(joystick.capabilities().throttle && options[14] == 1)
+        world.pilot().throttle_mode = world.pilot().throttle_mode > 0 ? -1 : 1;
+      break;
+    case 6:
+      if(!razor) {
+        h.auto_track = !h.auto_track;
+        messages.replace(38, 39, h.auto_track ? 38 : 39, uint32_t(world.elapsed()) >> 5);
+        if(!h.auto_track)
+          centre = true;
+      }
+      break;
+    case 7:
+      if(auto w = world.motion().walker(player)) {
+        w->state().throttle = 0;
+        w->state().throttle_dirty = true;
+      }
+      break;
+    case 8:
+      choose_target(true);
+      break;
+    case 9:
+    case 10:
+      h.health.shields.balance =
+          std::clamp<int>(h.health.shields.balance + (action == 10 ? 102 : -102), 0, 1024);
+      break;
+    case 11:
+    case 17:
+      // The native HDD VIEW action tests the manager pointer, and can only leave.
+      if(cockpit_view == 1)
+        queue_view(1);
+      break;
+    case 12:
+      if(!external_camera.locked())
+        queue_view(cockpit_view == 4 ? 3 : 2);
+      break;
+    case 13:
+      h.toggle_link();
+      break;
+    case 14:
+      mfd.set_mode((mfd.mode() + 1) % 6);
+      break;
+    case 15:
+      external_camera.chase();
+      if(external_camera.mode() == 4 || external_camera.mode() == 2) {
+        cockpit_view = external_camera.external() ? 4 : 0;
+        view_destination = view_command = -1;
+      }
+      break;
+    case 16:
+      h.toggle_chain(0);
+      break;
+    case 18:
+      h.set_group((h.fire_group + 1) % 3);
+      break;
+    case 19:
+      h.select_next();
+      break;
+    case 20:
+      h.select_next(-1);
+      break;
+    default:
+      break;
+    }
+  };
+  device_input device;
+  world.player_commands = [&] {
+    if(auto action = live_input.action(device, options, razor))
+      button_command(*action);
   };
   constexpr std::array<int, 20> ending_button{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
   while(!result.closed && !result.ended) {
@@ -836,6 +953,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         stop = true;
       if(key == SDLK_BACKSPACE)
         centre = true;
+      if(key == SDLK_BACKSLASH && !razor) {
+        h.auto_track = false;
+        world.pilot().centre_body();
+      }
       if(key == SDLK_w)
         h.select_next();
       if(key == SDLK_BACKQUOTE)
@@ -874,12 +995,14 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(frames)
       accumulator = 40;
     while(accumulator >= 40 && !result.closed && !result.ended) {
-      auto controls = cockpit_view == 1
-                          ? pilot_controls{}
-                          : held_controls(SDL_GetKeyboardState(nullptr), razor, world.missile_driving());
-      if(external_camera.camera_control())
-        controls = held_controls(SDL_GetKeyboardState(nullptr), false, false);
-      external_camera.input(controls);
+      device = read_input(external_camera.camera_control(), world.missile_driving(), cockpit_view != 1);
+      for(int i = 0; i < 4; ++i)
+        if(device.hat[i]) {
+          queue_view(std::array{1, 0, 5, 4}[i]);
+          break;
+        }
+      pilot_controls controls{device.axes[0], device.axes[1], device.axes[2], device.axes[3], device.trigger};
+      external_camera.input(controls, joystick.capabilities().throttle);
       controls.stop = std::exchange(stop, false);
       controls.centre = std::exchange(centre, false);
       accumulator -= 40;
@@ -887,6 +1010,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         result.ended = true;
         result.status = world.final_status;
       }
+      if(world.ordnance().trigger_latched)
+        live_input.latch(0);
       if(h.health.destroyed && !world.timing.frozen && !external_camera.locked()) {
         external_camera.death(razor);
         cockpit_view = 4;

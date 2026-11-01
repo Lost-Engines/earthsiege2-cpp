@@ -47,7 +47,7 @@ Complete-world comparisons still require the remaining systems listed below.
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
 - Remaining modal-panel lifecycle and composed original UI frames.
-- Remaining developer camera commands and joystick bindings.
+- Remaining developer camera commands.
 - Remaining cockpit/HUD instruments, sounds and recorded demo playback. The SDL
   loop now drives the live mission; the static camera is available with `--preview`.
 
@@ -681,8 +681,7 @@ SDL additionally checks eleven keyboard/window interactions, with captures in
 checks, rather than a complete recorded original battle.
 
 The core also implements free and chase movement. Ctrl+F from outside enters
-free movement; the remaining developer spectator transitions and joystick-only
-chase binding are still integration work. The live camera runs on the same
+free movement; the remaining developer spectator transitions are still integration work. The live camera runs on the same
 fixed simulation steps as the current SDL host.
 
 
@@ -723,5 +722,48 @@ Sixteen SDL checks cover panel entry, pointer/keyboard interaction, frozen
 controls background, disk persistence and restoration of a squadmate's camera.
 The mission camera test also verifies that twelve preview updates leave its
 retained pose, orbit and rates unchanged. The preview advances per rendered
-pass, like the original, with an 8 ms host wait. The SDL joystick backend is the
-next integration step; without one the controls rows correctly appear disabled.
+pass, like the original, with an 8 ms host wait. Joystick controls are connected
+as described below; without a device the controls rows appear disabled.
+
+
+## Joysticks and original input bindings
+
+The SDL mission now accepts a joystick, throttle, rudder and cardinal POV hat.
+CONTROLS edits the original walking and Razor bindings. First connection seeds
+and saves the original defaults; later changes preserve unrelated preference
+bytes. A second device can supply missing throttle/rudder axes and extra buttons,
+up to eight in total. Unplugging a device immediately restores keyboard control.
+On Linux, named flight controls distinguish a twist grip from a throttle even
+when their SDL axis numbers differ from the old Windows API. The host mapping
+uses the [SDL Linux backend's axis ordering](https://github.com/libsdl-org/SDL/blob/SDL2/src/joystick/linux/SDL_sysjoystick.c).
+
+The response curve, dead zone, axis priorities, keyboard remapping, direction
+reversal, hat modes and held-button latches follow the original input builder.
+The FIRE lookup retains its original use of the walking binding block even in
+the Razor. Only the first pressed action button is dispatched on a tick. Modal
+panels use those same latches, so a held fire button does not immediately close
+a newly opened panel. Chase view, ATT, shield balance, target/weapon selection,
+fire groups and the original HDD-button quirk are connected. Backslash centres
+the legs under the torso; Backspace centres the torso on the legs.
+
+The shipped `DATA/KEYJOY.CFG` supplies Tilt, Backturn, Missile and Rudder reversal
+settings. A `keyjoy.cfg` in the user save directory overrides it. Each setting
+accepts the original `Default` or `Reverse` value. The SDL calibration range is
+converted to the original unsigned 16-bit response input; Windows device
+calibration and driver enumeration are outside the native comparison.
+
+`joystick_input_test` compares every one of the 65,536 raw axis values, 16,384
+button/hat packets, 8,192 persistent binding states and 4,096 leg-centring
+calculations against both retail builds. The harness executes the original
+response, input builder, latch updates, one-button dispatcher and fixed-point
+centring arithmetic. OS polling/capabilities, outgoing action recipients and
+C runtime memory routines are supplied boundaries. The fixture digest and
+scope are in `analysis/gameplay/cpp-joystick.json`; regeneration uses
+`tools/export_cpp_joystick.py` in the analysis tree.
+
+Virtual SDL devices additionally check two-device merging, hats, latches,
+disconnection, first-time preference writes and an actual CONTROLS interaction
+that changes and saves a button binding. Those tests exclude physical devices
+so a connected controller cannot change their results. Recipient actions are
+covered by their simulation tests and live integration checks; these fixtures
+do not establish a complete original mission trace.

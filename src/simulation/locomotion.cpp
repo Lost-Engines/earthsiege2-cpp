@@ -23,6 +23,21 @@ auto normalise_chassis(chassis_profile const &stored) -> chassis_profile {
   put(198, stored.field(4));
   return result;
 }
+auto centre_body_axes(int16_t heading, int16_t twist, int16_t target, int16_t speed) -> body_centre_result {
+  auto body_error = wrap_word(int(heading) - target);
+  auto turret_error = wrap_word(int(heading) - twist - target);
+  auto a = wrap_word(fixed_multiply(100, body_error, 10));
+  auto b = wrap_word(fixed_multiply(70, turret_error, 10));
+  int turn = int(a) * a >> 8, counter = int(b) * b >> 8;
+  bool done = turn < 30 && counter < 10;
+  if(a < 0)
+    turn = -turn;
+  if(b < 0)
+    counter = -counter;
+  if(speed < 0)
+    turn = -turn;
+  return {wrap_word(turn), wrap_word(counter), done};
+}
 auto apply_throttle(int16_t throttle, int16_t steer, int16_t axis, chassis_profile const &p, bool incremental,
                     int16_t direction) -> throttle_result {
   bool dirty{};

@@ -29,12 +29,31 @@ void mission_pilot::target(std::optional<vec3<int32_t>> point, int range) {
   target_point = point;
   target_range = range;
 }
+void mission_pilot::centre_body() {
+  body_heading = wrap_word(int(scene.actors[actor].heading) - torso.state.twist);
+  body_centring = true;
+  centring = false;
+}
 auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool unlimited) -> trigger_result {
   auto walker = motion.walker(actor);
   if(!walker)
     throw std::runtime_error{"walking pilot requires walking chassis"};
   if(controls.stop)
     walker->state().throttle = 0;
+  if(controls.centre) {
+    centring = true;
+    body_centring = false;
+    combat.auto_track = false;
+  }
+  bool centring_body = body_centring;
+  auto turn = controls.turn, twist = controls.twist;
+  if(centring_body) {
+    auto command = centre_body_axes(scene.actors[actor].heading, torso.state.twist, body_heading,
+                                    wrap_word(world_travel_speed(walker->state().speed, false)));
+    turn = command.steering;
+    twist = command.twist;
+    body_centring = !command.finished;
+  }
   auto &h = combat.health;
   gait_context c;
   c.player = true;
@@ -50,18 +69,14 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
       c.turbo_damage = w.cached_damage;
       break;
     }
-  c = motion.pilot(actor, controls.turn, controls.throttle, delta, c);
+  c = motion.pilot(actor, turn, controls.throttle, delta, c, !throttle_mode, throttle_mode);
   combat.collapsed = c.collapsed;
   combat.travel_speed = world_travel_speed(walker->state().speed, false);
   h.position = scene.actors[actor].position;
-  if(controls.centre) {
-    centring = true;
-    combat.auto_track = false;
-  }
   if(controls.twist || controls.pitch)
     centring = false;
   bool tracked = false;
-  if(!controls.twist && !controls.pitch && combat.auto_track) {
+  if(!centring_body && !controls.twist && !controls.pitch && combat.auto_track) {
     if(target_point) {
       auto node = model_part_node(*rig.root, rig.profile->field(10));
       auto camera = node >= 0 ? rig.pose->transforms().at(node) : model_transform{};
@@ -73,10 +88,10 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
     } else if(!(track_idle = countdown(track_idle, delta)))
       centring = true;
   }
-  if(centring)
+  if(centring && !centring_body)
     torso.centre(delta);
   else if(!tracked) {
-    torso.twist(controls.twist, delta);
+    torso.twist(twist, delta);
     torso.pitch(controls.pitch, delta);
   }
   torso.pose(*rig.pose);

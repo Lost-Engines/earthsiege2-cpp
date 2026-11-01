@@ -110,7 +110,11 @@ range/textures and HERC/structure/effect detail apply immediately. The mission
 pauses while the preview orbits the player; CONTROLS freezes that background.
 Closing the panel restores the previous view and saves only its own settings,
 preserving unrelated preferences. The controls panel reproduces the original
-walking and Razor bindings; live joystick input is still being connected.
+walking and Razor bindings. Joysticks, throttles, rudders and POV hats work
+through SDL, including button actions and chase view. Backslash centres the legs
+under the torso; Backspace centres the torso on the legs. Axis reversal settings
+come from the original `DATA/KEYJOY.CFG`, with an optional `keyjoy.cfg` override
+in the user save directory.
 
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
 Shift speeds up movement and right drag turns the camera. Escape exits inspection.
@@ -344,10 +348,15 @@ orbit, Space plus Up/Down zooms, Enter or Tab swaps camera/HERC control, and N
 visits the squad. V or Escape returns inside. Camera angles and distance are
 retained separately for each squadmate. The walker and Razor death cameras
 are connected. Native tests cover 9,216 camera updates in both retail builds.
-Joystick chase selection and the remaining developer spectator bindings still
-need connecting.
+Joystick chase selection is connected. The remaining developer spectator
+bindings still need connecting.
 
 ## Deliberate fixes
+
+The input layer clears an absent joystick instead of retaining the original
+freed-object pointer. Keyboard controls therefore keep their normal meaning
+when no device is present. Hotplug support also releases absolute throttle mode
+on disconnection.
 
 An exhausted Targeting Pod component list uses the target's origin for its
 one-frame invalid component request. The original HERC position getter indexes

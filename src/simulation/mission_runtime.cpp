@@ -203,6 +203,8 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
     combat_->unit(id).twist = pilot_->turret().twist;
   }
   missile_input.driving = missile_input.driving || h->trigger.eo[0];
+  if(player_commands)
+    player_commands();
   return false;
 }
 void mission_runtime::action_timers() {

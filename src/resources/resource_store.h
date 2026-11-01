@@ -20,7 +20,7 @@ struct resource_reference {
 class resource_store {
 private:
   std::vector<std::unique_ptr<archive>> volumes;
-  std::map<std::string, std::filesystem::path, std::less<>> loose_voices;
+  std::map<std::string, std::filesystem::path, std::less<>> loose_files;
   std::map<std::string, resource_reference, std::less<>> simulator;
   std::map<std::string, resource_reference, std::less<>> shell;
 

@@ -18,7 +18,12 @@ resource_store::resource_store(std::filesystem::path const &root) {
     if(entry.is_directory() && normalise_path(entry.path().filename().string()) == "simvoice")
       for(auto const &file : std::filesystem::directory_iterator{entry.path()})
         if(file.is_regular_file() && normalise_path(file.path().extension().string()) == ".wav")
-          loose_voices.emplace("simvoice/" + normalise_path(file.path().filename().string()), file.path());
+          loose_files.emplace("simvoice/" + normalise_path(file.path().filename().string()), file.path());
+  for(auto const &entry : std::filesystem::directory_iterator{media_root})
+    if(entry.is_directory() && normalise_path(entry.path().filename().string()) == "data")
+      for(auto const &file : std::filesystem::directory_iterator{entry.path()})
+        if(file.is_regular_file() && normalise_path(file.path().filename().string()) == "keyjoy.cfg")
+          loose_files.emplace("data/keyjoy.cfg", file.path());
   std::vector<std::filesystem::path> files;
   for(auto const &entry : std::filesystem::directory_iterator{path}) {
     if(entry.is_regular_file() && normalise_path(entry.path().extension().string()) == ".vol")
@@ -54,8 +59,8 @@ resource_store::resource_store(std::filesystem::path const &root) {
 }
 
 auto resource_store::loose_file(std::string_view name) const -> std::filesystem::path {
-  auto at = loose_voices.find(normalise_path(name));
-  return at == loose_voices.end() ? std::filesystem::path{} : at->second;
+  auto at = loose_files.find(normalise_path(name));
+  return at == loose_files.end() ? std::filesystem::path{} : at->second;
 }
 
 auto resource_store::entries(program target) const

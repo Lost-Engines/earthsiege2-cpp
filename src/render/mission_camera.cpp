@@ -96,12 +96,16 @@ void mission_camera::death(bool air) {
   c.locked = true;
   dying = true;
 }
-void mission_camera::input(pilot_controls &controls) {
+void mission_camera::input(pilot_controls &controls, bool throttle_present) {
   auto &c = cameras.at(viewed_);
   bool camera = camera_control();
   c.steer(camera ? controls.turn : 0, camera ? controls.throttle : 0, camera && controls.fire);
-  if(camera)
+  if(camera) {
+    auto pitch = controls.pitch;
     controls = {};
+    if(throttle_present)
+      controls.pitch = pitch;
+  }
 }
 auto mission_camera::preferences_camera() const -> view_camera {
   auto c = current();
