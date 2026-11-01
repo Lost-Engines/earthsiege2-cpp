@@ -6,6 +6,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/render/bitmap_raster.cpp
+  src/render/scene_order.cpp
   src/render/terrain_renderer.cpp
   src/render/terrain_region.cpp
   src/render/environment.cpp
@@ -24,10 +25,13 @@ add_library(earthsiege2_core
   src/resources/binary_reader.cpp
   src/resources/mission.cpp
   src/resources/mission_compiler.cpp
+  src/resources/squad.cpp
+  src/resources/structures.cpp
   src/resources/world.cpp
   src/resources/herc.cpp
   src/resources/model.cpp
   src/simulation/animation_thread.cpp
+  src/simulation/mission_scene.cpp
   src/simulation/terrain.cpp
   src/simulation/herc_model.cpp
   src/simulation/model_instance.cpp
@@ -44,6 +48,12 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(scene_order_test tests/scene_order_test.cpp)
+  target_link_libraries(scene_order_test PRIVATE earthsiege2_core)
+  add_test(NAME scene_order COMMAND scene_order_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scene-order.bin")
+  add_executable(scene_test tests/scene_test.cpp)
+  target_link_libraries(scene_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_scenes COMMAND scene_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scenes.bin")
   add_executable(ground_test tests/ground_test.cpp)
   target_link_libraries(ground_test PRIVATE earthsiege2_core)
   add_test(NAME ground_frames COMMAND ground_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ground.bin")

@@ -55,7 +55,10 @@ combinations. Empty hardpoints remove the original placeholder geometry.
 Terrain checks cover all 39 grids, 10,296 original height queries and 22 pad/flattening
 cases. Environment checks include 120 original sky frames, all ten palette-range
 tables and 1,024 fog selections. All 60 visibility regions and 8,674 cell visits
-match, as do 60 complete ground frames and their 11,622 draw commands.
+match, as do 60 complete ground frames and their 11,622 draw commands. Mission
+assembly matches 123 analysis snapshots with 4,179 actor placements, including
+base footprints, shared group members and the captured original starting squad.
+Another 256 original cases cover mixed-object filing and per-cell drawing order.
 
 The fixtures are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
