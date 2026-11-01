@@ -1,6 +1,7 @@
 #include "mission_runtime.h"
 #include "simulation/fixed_math.h"
 #include <algorithm>
+#include <ranges>
 #include <utility>
 namespace earthsiege2 {
 mission_runtime::mission_runtime(resource_store const &r, mission_script const &script, mission_scene &s,
@@ -88,7 +89,9 @@ auto mission_runtime::results() -> mission_results {
   bool success = rules_->evaluate_objectives().status == 9;
   std::vector<result_actor> actors;
   std::vector<size_t> indices(scene.actors.size(), size_t(-1));
-  for(auto const &u : combat_->ordered_units())
+  // The native HERC pool prepends new allocations. Its reverse salvage walk
+  // therefore visits creation order, unlike the pool order supplied here.
+  for(auto const &u : std::views::reverse(combat_->ordered_units()))
     if(auto h = combat_->herc(u.id)) {
       indices[u.id] = actors.size();
       result_actor a{
@@ -141,11 +144,13 @@ void mission_runtime::prepare_draw() {
     push_energy_gauge(w);
   // Cockpit commands change the view selection first. The original publishes
   // it to the HERC here, after weapon-selection and gauge exchange.
-  if(target != self.target) {
+  bool target_changed = target != self.target;
+  if(target_changed) {
     h.power.lamp = false;
     combat_->select_target(player(), target);
     synchronize_component_target();
   }
+  pilot_->update_tracking(target_changed, target >= 0, timing.delta);
   cockpit_selection.reset();
   effects_->flush();
   ordnance_->flush();

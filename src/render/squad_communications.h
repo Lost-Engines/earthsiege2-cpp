@@ -36,7 +36,7 @@ class squad_communications : private radio_hooks {
   random_state owned_random;
   random_state &random;
   uint32_t now_{};
-  radio_picture picture;
+  radio_picture picture, mfd_picture;
   std::string caption;
   int caption_slot{-1};
   void begin(queued_message const &message);

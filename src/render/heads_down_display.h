@@ -41,6 +41,15 @@ class heads_down_display {
   heads_down_map_state map;
   int page_{}, category_{}, subject_{}, selected_pilot{-1}, selected_order{-1}, chosen_unit{-1};
   int pressed{-1}, pending_button{-1};
+  std::array<uint32_t, 15> flash_deadlines{};
+  std::array<bool, 15> flash_active{}, flash_painted{};
+  int warning_prompt{-1}, warning_periods{};
+  bool prompt_visible{};
+  std::array<int, 3> indicator_colours{-1, -1, -1};
+  std::array<int, 8> order_outlines{-1, -1, -1, -1, -1, -1, -1, -1};
+  int previous_order{-1};
+  bool orders_repaint{};
+  void key_button(int widget, uint32_t now);
   bool dark{};
   bool ready{}, blink{true};
   uint32_t next_blink{31};
@@ -89,7 +98,7 @@ public:
   }
   void click(vec2<int32_t> point, bool twice = false);
   // Original PC set-1 scancodes, independent of the window library.
-  auto key(int scancode, vec2<int32_t> pointer) -> bool;
+  auto key(int scancode, vec2<int32_t> pointer, uint32_t now = 0) -> bool;
   void draw(framebuffer &frame, uint32_t now, std::optional<vec3<int32_t>> nav = {});
 };
 } // namespace earthsiege2

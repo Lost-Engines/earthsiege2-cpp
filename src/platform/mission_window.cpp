@@ -168,7 +168,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   alert_art panel{resources};
   // The original cockpit buffer has 640 visible columns in a 1280-byte row.
   // Writes just beyond the view land in padding, not the next visible row.
-  framebuffer frame{640, 480, 1280}, mfd_saved;
+  framebuffer frame{640, 480, 1280}, mfd_saved, frame_without_caption;
   int mfd_saved_mode = -1;
   palette colours = renderer.colours();
   mission_window_result result;
@@ -407,12 +407,15 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                     {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
                      cursor, h.auto_track, presentation_time()});
     messages.draw(frame, cockpit.layout(), presentation_time(), motion.transitioning);
-    radio.draw_caption(frame, cockpit.layout());
   };
   auto draw = [&] {
     draw_content();
-    if(motion.mode != 4)
+    frame_without_caption = frame;
+    radio.draw_caption(frame, cockpit.layout());
+    if(motion.mode != 4) {
       cockpit.scroll(frame, motion.window_y, motion.mode);
+      cockpit.scroll(frame_without_caption, motion.window_y, motion.mode);
+    }
   };
   uint64_t previous = SDL_GetTicks64();
   double accumulator{};
@@ -779,7 +782,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
           code = 0x4c;
           break;
         }
-        if(code && hdd.key(code, pointer_position()))
+        if(code && hdd.key(code, pointer_position(), presentation_time()))
           return;
       }
     }
@@ -1053,7 +1056,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         }
         sounds.handle(event);
         messages.handle(event, coarse);
-        radio.handle(event, coarse);
+        radio.handle(event, event_time);
       }
       if(!power_announced && coarse > 200) {
         auto readouts = h.health.components.readouts(h.table);
@@ -1083,6 +1086,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       int dx = (dest[0] - origin[0]) * 2, dy = (dest[1] - origin[1]) * 2;
       int travel = std::abs(dx ? dx : dy), step = dx ? 20 : 10;
       framebuffer slide;
+      // Only message lifecycle updates are gated during the pending transition.
+      // The slide redraws an existing caption at a fixed screen position.
+      radio.transition = false;
       for(int moved = step; moved < travel + step; moved += step) {
         int ox = dx ? (dx > 0 ? moved : -moved) : 0, oy = dy ? (dy > 0 ? moved : -moved) : 0;
         for(int y = 0; y < 480; ++y)
@@ -1095,6 +1101,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                                                   : source ? transition_source.pixels()[size_t(sy) * 640 + sx]
                                                            : 0;
           }
+        radio.draw_caption(slide, cockpit.layout());
         display.present(slide, colours);
       }
       cockpit_view = view_destination;
@@ -1102,6 +1109,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       view_command = -1;
       view_cooldown = 2;
       motion.finish_slide();
+      radio.transition = false;
+      radio.draw_caption(frame, cockpit.layout());
       previous = SDL_GetTicks64();
       accumulator = 0;
     }
@@ -1112,7 +1121,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(view_cooldown)
       --view_cooldown;
     else if(view_command >= 0) {
-      transition_source = frame;
+      transition_source = frame_without_caption;
       if(view_command == 2 || view_command == 3)
         external_camera.apply_transition();
       view_destination = view_command == 2   ? 4

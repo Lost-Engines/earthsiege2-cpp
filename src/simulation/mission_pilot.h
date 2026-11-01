@@ -35,6 +35,7 @@ public:
   }
   void converge(int32_t range);
   void centre_body();
+  void update_tracking(bool target_changed, bool selected, int16_t delta);
   void target(std::optional<vec3<int32_t>> point, int range);
 };
 } // namespace earthsiege2

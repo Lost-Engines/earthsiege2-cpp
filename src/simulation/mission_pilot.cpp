@@ -27,10 +27,19 @@ void mission_pilot::converge(int32_t range) {
   combat.converge(range);
 }
 void mission_pilot::target(std::optional<vec3<int32_t>> point, int range) {
-  if(target_point && !point && combat.auto_track)
-    track_idle = 4500;
   target_point = point;
   target_range = range;
+}
+void mission_pilot::update_tracking(bool target_changed, bool selected, int16_t delta) {
+  // Player_PerFrameCockpitUpdate runs this timer after the input pass.
+  // Expiry requests centring on the next input, even while the pilot is
+  // twisting manually; a selected but destroyed target does not arm it.
+  if(combat.auto_track && !selected) {
+    if(target_changed)
+      track_idle = 4500;
+    if(!(track_idle = countdown(track_idle, delta)))
+      centring = true;
+  }
 }
 void mission_pilot::centre_body() {
   body_heading = wrap_word(int(scene.actors[actor].heading) - torso.state.twist);
@@ -89,8 +98,7 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
       converge(range);
       centring = false;
       tracked = true;
-    } else if(!(track_idle = countdown(track_idle, delta)))
-      centring = true;
+    }
   }
   if(centring && !centring_body)
     torso.centre(delta);

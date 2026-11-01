@@ -1,5 +1,6 @@
 #include "squad_communications.h"
 #include "render/cockpit_instruments.h"
+#include "render/ui_primitives.h"
 #include <algorithm>
 #include <format>
 namespace earthsiege2 {
@@ -9,14 +10,6 @@ auto flatten(resource_store const &r, std::string const &path) -> std::vector<at
   for(auto const &group : read_string_groups(r.read(path)))
     out.insert(out.end(), group.begin(), group.end());
   return out;
-}
-auto doubled(bitmap const &source) -> bitmap {
-  bitmap image{source.width * 2, source.height * 2, source.flags, {}};
-  image.pixels.resize(size_t(image.width) * image.height);
-  for(unsigned y = 0; y < image.height; ++y)
-    for(unsigned x = 0; x < image.width; ++x)
-      image.pixels[size_t(y) * image.width + x] = source.pixels[size_t(y / 2) * source.width + x / 2];
-  return image;
 }
 auto slot_colour(int slot) -> int {
   return std::array{12, 15, 26}.at(slot);
@@ -54,7 +47,7 @@ squad_communications::squad_communications(resource_store const &r, mission_scen
   for(auto &c : colours)
     c = uint8_t(data.integer<int16_t>());
   for(auto image : read_bitmaps(r.read("dba/static.dba")))
-    static_images.push_back(doubled(image));
+    static_images.push_back(std::move(image));
   catalogs[-1] = flatten(r, std::format("str/command{}.str", training));
   headquarters = read_string_groups(r.read("str/strings0.str")).at(8).at(0).text;
   for(int bank : {1, 2, 4})
@@ -79,7 +72,7 @@ squad_communications::squad_communications(resource_store const &r, mission_scen
       s.bank = 4;
     s.name = names[s.pilot].text;
     for(auto image : read_bitmaps(r.read(std::format("dba/pilot{}.dba", portrait))))
-      s.portraits.push_back(doubled(image));
+      s.portraits.push_back(std::move(image));
     binary_reader offsets{r.read(std::format("ofs/pilot{}.ofs", portrait))};
     for(int i = 0; i < 27; ++i) {
       offsets.integer<int32_t>();
@@ -254,6 +247,8 @@ void squad_communications::scream(int slot) {
   s.previous_scream = s.scream_static;
 }
 void squad_communications::update(uint32_t now, mission_combat const &combat) {
+  // The MFD consumes the published frame before the HDD services its comm boxes.
+  mfd_picture = radio.speaker < 0 || picture.slot != radio.speaker ? radio_picture{} : picture;
   now_ = now;
   for(int i = 0; i < 3; ++i)
     if(radio.boxes[i].occupied) {
@@ -263,11 +258,11 @@ void squad_communications::update(uint32_t now, mission_combat const &combat) {
     }
   if(port.due && port.current() && (training || port.current()->clip))
     port.ready = true;
-  port.tick(now, disabled);
   service_radio(radio, now, *this);
+  port.tick(now, disabled);
 }
 auto squad_communications::transmission() const -> radio_picture {
-  return radio.speaker < 0 || picture.slot != radio.speaker ? radio_picture{} : picture;
+  return mfd_picture;
 }
 void squad_communications::draw_transmission(framebuffer &f, cockpit_layout const &layout) const {
   auto p = transmission();
@@ -279,7 +274,8 @@ void squad_communications::draw_transmission(framebuffer &f, cockpit_layout cons
   f.clip({std::max(old.left, r.left), std::max(old.top, r.top), std::min(old.right, r.right),
           std::min(old.bottom, r.bottom)});
   f.fill(r, 17);
-  f.image(*p.image, r.left + 40 + p.offset[0], r.top + p.offset[1]);
+  draw_rotated_bitmap(f, *p.image, {r.left + 40 + p.offset[0], r.top + p.offset[1]}, 0,
+                       {int(p.image->width) * 2, int(p.image->height) * 2});
   if(p.phase == 2) {
     rectangle label{r.left + 44, r.top + 92, r.left + 148, r.top + 104};
     f.fill(label, colours[slot_colour(p.slot)]);

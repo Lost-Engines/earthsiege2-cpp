@@ -94,38 +94,66 @@ heads_down_display::heads_down_display(resource_store const &r, mission_script c
     }
     markers.push_back(m);
   }
+  // BuildMapMarkers walks the structure, HERC and flyer pools in that order.
+  // Each pool's reverse walk restores creation order within its class.
+  auto marker_class = [&](marker const &m) {
+    auto kind = scene.actors[m.actor].kind;
+    return kind == actor_kind::structure ? 0 : kind == actor_kind::herc ? 1 : 2;
+  };
+  std::ranges::stable_sort(markers, [&](auto const &a, auto const &b) {
+    return marker_class(a) < marker_class(b);
+  });
 }
 auto heads_down_display::text(int g, int i) const -> std::string const & {
   return strings.at(g).at(i).text;
 }
 void heads_down_display::set_page(int p) {
   page_ = std::clamp(p, 0, 1);
+  order_outlines.fill(-1);
+  previous_order = -1;
   pressed = -1;
   page_repaint = 2;
   map_dirty = true;
 }
 void heads_down_display::select_pilot(int slot) {
-  map_dirty = true;
+  orders_repaint = true;
   if(selected_pilot >= 0 && selected_order >= 0) {
     current_picks[selected_pilot].held = false;
     selected_order = -1;
     ready = false;
     chosen_unit = -1;
+    prompt_visible = false;
   }
+  if(selected_pilot >= 0)
+    indicator_colours[selected_pilot] = logical[13];
   selected_pilot = slot;
   if(slot >= 0)
-    radio.post(0x22, subjects[slot + 1], uint32_t(world.elapsed()) >> 5);
+    indicator_colours[slot] = logical[15];
+  if(slot >= 0)
+    radio.post(0x22, subjects[slot + 1], 1 + (uint32_t(world.elapsed()) >> 5));
 }
 void heads_down_display::select_order(int verb) {
-  map_dirty = true;
-  if(selected_pilot < 0)
+  if(selected_pilot < 0) {
+    warning_prompt = 0;
+    warning_periods = 6;
+    prompt_visible = true;
     return;
+  }
   selected_order = verb;
   ready = verb < 11 || verb > 14;
+  prompt_visible = !ready;
+  if(prompt_visible)
+    warning_prompt = verb == 11 ? 3 : 2;
 }
 void heads_down_display::transmit() {
-  if(selected_pilot < 0 || selected_order < 10 || !ready)
+  if(selected_pilot < 0 || selected_order < 10 || !ready) {
+    warning_prompt = selected_order >= 11 && selected_order <= 14 ? (selected_order == 11 ? 3 : 2)
+                       : selected_pilot < 0                        ? 0
+                                                                  : 1;
+    warning_periods = 6;
+    prompt_visible = true;
     return;
+  }
   squad_command c{.verb = int16_t(selected_order), .issuer = player};
   if(selected_order >= 11 && selected_order <= 14) {
     saved_picks[selected_pilot] = current_picks[selected_pilot];
@@ -160,7 +188,6 @@ void heads_down_display::sensor_state(bool value) {
   dark = value;
 }
 void heads_down_display::activate(int widget) {
-  map_dirty = true;
   if(widget < 0 || widget >= 15)
     return;
   if(widget < 2) {
@@ -175,7 +202,8 @@ void heads_down_display::activate(int widget) {
   pending_button = -1;
   if(widget >= 10 && widget <= 12) {
     int slot = widget - 10;
-    set_page(0);
+    if(page_ != 0)
+      set_page(0);
     if(subjects[slot + 1] >= 0 && !world.combat().unit(subjects[slot + 1]).destroyed &&
        selected_pilot != slot)
       select_pilot(slot);
@@ -190,6 +218,7 @@ void heads_down_display::activate(int widget) {
     return;
   }
   if(page_ == 0) {
+    map_dirty |= widget >= 2 && widget <= 7;
     if(widget == 2 || widget == 3)
       map.move(1, widget == 2 ? 1 : -1);
     if(widget == 4 || widget == 5)
@@ -240,12 +269,14 @@ void heads_down_display::pick_at(vec2<int32_t> p) {
      world.combat().unit(id).side == (selected_order == 11 ? 1 : 0)) {
     pick.unit = chosen_unit = id;
     pick.held = ready = true;
+    prompt_visible = false;
     if(radio.tone)
       radio.tone(20);
   } else if(selected_order != 11) {
     auto v = map.unproject(p, {map_area.left, map_area.top});
     pick = {.point = {v[0], v[1], 0}, .unit = -1, .held = true};
     ready = true;
+    prompt_visible = false;
     if(radio.tone)
       radio.tone(20);
   }
@@ -297,25 +328,32 @@ void heads_down_display::cycle_unit() {
     }
   }
   if(chosen_unit >= 0) {
-    map_dirty = true;
     auto &p = current_picks[selected_pilot];
     p.unit = chosen_unit;
     p.held = ready = true;
+    prompt_visible = false;
+    if(radio.tone)
+      radio.tone(26);
   }
 }
-auto heads_down_display::key(int code, vec2<int32_t> pointer) -> bool {
+void heads_down_display::key_button(int widget, uint32_t now) {
+  activate(widget);
+  flash_deadlines[widget] = now + 10;
+  flash_active[widget] = true;
+}
+auto heads_down_display::key(int code, vec2<int32_t> pointer, uint32_t now) -> bool {
   static constexpr std::array keycodes{0x48, 0x50, 0x4b, 0x4d, 0x4a, 0x4e};
   auto at = std::ranges::find(keycodes, code);
   if(at != keycodes.end()) {
-    activate(2 + int(at - keycodes.begin()));
+    key_button(2 + int(at - keycodes.begin()), now);
     return true;
   }
   if(code == 0xc || code == 0xd) {
-    activate(code == 0xc ? 6 : 7);
+    key_button(code == 0xc ? 6 : 7, now);
     return true;
   }
   if(code >= 2 && code <= 4) {
-    activate(10 + code - 2);
+    key_button(10 + code - 2, now);
     return true;
   }
   if(code == 0x1f || code == 0x17 || code == 0x11) {
@@ -354,15 +392,16 @@ auto heads_down_display::key(int code, vec2<int32_t> pointer) -> bool {
     return true;
   }
   if(code == 0x2d) {
-    transmit();
+    key_button(13, now);
     return true;
   }
   if(code == 0xe) {
-    cancel();
+    key_button(14, now);
     return true;
   }
   if(code == 0x4c) {
-    map_dirty = true;
+    // Native KeyDispatch only clears the offsets; the next timed repaint
+    // installs them. The key does not invalidate the map immediately.
     map.pan = {};
     return true;
   }
@@ -420,6 +459,8 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
   else if(now > next_blink) {
     blink = !blink;
     next_blink = now + 30;
+    if(warning_periods && !--warning_periods)
+      prompt_visible = false;
     repaint = true;
   }
   if(repaint)
@@ -481,19 +522,19 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
     for(auto &m : markers) {
       if(m.actor == held)
         last = &m;
-      else {
+      else
         draw_marker(frame, m, false);
-        selected_box(m);
-      }
     }
     if(nav) {
       auto p = map.project(xy(*nav), {map_area.left, map_area.top});
       frame.image(icons.at(87), p[0] - 4, p[1] - 4, true);
     }
-    if(last) {
+    if(last)
       draw_marker(frame, *last, true);
-      selected_box(*last);
-    }
+    // The picked unit's outline is drawn after every marker, including the
+    // selected pilot, so an overlapping marker cannot cover it.
+    for(auto const &m : markers)
+      selected_box(m);
   }
   if(repaint) {
     saved_map = frame;
@@ -505,22 +546,32 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
   rectangle banner{column.left, column.top, column.right, column.top + 14};
   // The message label starts empty. Orders needing a map pick install a
   // prompt; ordinary pilot selection does not populate it.
-  if(selected_order >= 11 && selected_order <= 14) {
+  int prompt = prompt_visible ? warning_prompt : -1;
+  if(prompt >= 0) {
     frame.fill(banner, logical[14]);
-    cockpit_label(frame, faces[2], text(32, selected_order == 11 ? 3 : 2), banner, 2);
+    cockpit_label(frame, faces[2], text(32, prompt), banner, 2);
+  }
+  // RefreshOrders repaints the labels without erasing the old selection.
+  // The next ordinary update clears that outline through its previous-order field.
+  if(!orders_repaint && previous_order != selected_order) {
+    if(previous_order >= 10)
+      order_outlines[previous_order - 10] = 4;
+    previous_order = selected_order;
   }
   for(int row = 0; row < 8; ++row) {
     rectangle r{column.left + 5, column.top + (row + 1) * pitch, column.right,
                 column.top + (row + 1) * pitch + 14};
     bool selected = !dark && selected_order == row + 10;
-    if(selected) {
-      frame.image(plates.at(selected_pilot < 0 ? 4 : pressed == 13 ? 3 : 2), r.left, r.top, true);
+    if(selected)
       frame.fill({column.left, r.top + 3, column.left + 1, r.bottom - 3}, logical[15]);
-    }
+    if(selected)
+      order_outlines[row] = (pressed == 13 || flash_painted[13]) ? 3 : 2;
+    if(order_outlines[row] >= 0)
+      frame.image(plates.at(order_outlines[row]), column.left, r.top, true);
     int font = selected ? 3 : !dark && selected_pilot >= 0 ? 1 : 0;
     auto const &entry = strings[0][row + 10];
     cockpit_label(frame, faces[font], entry.text, r, 1);
-    if(!dark && !selected && selected_pilot >= 0 && !entry.attributes.empty()) {
+    if(!dark && selected_pilot >= 0 && !entry.attributes.empty()) {
       size_t hot = entry.attributes[0];
       if(hot < entry.text.size()) {
         r.left += faces[font].text_width(std::string_view(entry.text).substr(0, hot));
@@ -528,6 +579,7 @@ void heads_down_display::map_page(framebuffer &frame, uint32_t now, std::optiona
       }
     }
   }
+  orders_repaint = false;
 }
 void heads_down_display::damage_page(framebuffer &frame) {
   if(dark) {
@@ -565,7 +617,8 @@ void heads_down_display::comm_boxes(framebuffer &frame) {
     if(pic.image) {
       auto old = frame.clip();
       frame.clip(r);
-      frame.image(*pic.image, r.left + pic.offset[0], r.top + pic.offset[1]);
+      draw_rotated_bitmap(frame, *pic.image, {r.left + pic.offset[0], r.top + pic.offset[1]}, 0,
+                           {int(pic.image->width) * 2, int(pic.image->height) * 2});
       frame.clip(old);
     } else {
       auto const &h = *world.combat().herc(id);
@@ -601,7 +654,8 @@ void heads_down_display::comm_boxes(framebuffer &frame) {
     rectangle name{r.left + 4, r.top + 8, r.right - 4, r.top + 8 + int(faces[2].height)};
     frame.fill(name, logical[slot_colours[i]]);
     cockpit_label(frame, faces[2], names[i + 1], name, 2);
-    frame.fill(layout.rect(1532 + i * 16), logical[selected_pilot == i ? 15 : 13]);
+    if(indicator_colours[i] >= 0)
+      frame.fill(layout.rect(1532 + i * 16), uint8_t(indicator_colours[i]));
   }
 }
 void heads_down_display::draw(framebuffer &frame, uint32_t now, std::optional<vec3<int32_t>> nav) {
@@ -622,7 +676,7 @@ void heads_down_display::draw(framebuffer &frame, uint32_t now, std::optional<ve
                 : i < 6 ? layout.words[1580 / 4] * 8 + 5 + (i - 2) * 2
                 : i < 8 ? 21 + (i - 6) * 2
                         : 0;
-    bool pushed = i >= 2 && pressed == i;
+    bool pushed = i >= 2 && (pressed == i || flash_painted[i]);
     if(pushed)
       ++image;
     auto r = buttons[i];
@@ -637,5 +691,11 @@ void heads_down_display::draw(framebuffer &frame, uint32_t now, std::optional<ve
   frame.fill(buttons[9], logical[19]);
   cockpit_label(frame, faces[10], page_ == 0 ? "MAP" : text(12, category_), buttons[9], 2);
   comm_boxes(frame);
+  for(size_t i = 0; i < flash_active.size(); ++i)
+    if(flash_active[i]) {
+      flash_painted[i] = now < flash_deadlines[i];
+      if(!flash_painted[i])
+        flash_active[i] = false;
+    }
 }
 } // namespace earthsiege2

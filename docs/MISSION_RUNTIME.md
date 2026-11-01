@@ -1,7 +1,7 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare twelve controlled
+the shipped data, and complete-process captures now compare fourteen controlled
 v1.1 mission runs through the documented comparison limits tick by tick. Remaining coverage is listed below.
 
 ## Complete original-process comparisons
@@ -17,12 +17,14 @@ exported exclusively from those captures, with no C++-generated expected values.
 The retained runs are the first campaign mission's 1,024-tick drive/fire
 encounter, a 512-tick movement/turret/fire sequence, a 768-tick four-member
 squad/destruction run, five missile runs, a 768-tick Razor flight, the first
-training mission through tick 4,341, and the first 328 ticks of the same combat controls in v1.0. Defence training adds an unmodified 1,936-tick prefix and a separately guarded
-6,000-tick run. Together they check 20,554 snapshots and
-165,688,571 values. Actor ordering, position/orientation, AI state and timers,
+three training missions through success at ticks 4,341, 7,689 and 7,317, and the
+first 328 ticks of the same combat controls in v1.0. Defence training adds an unmodified 1,936-tick prefix and a separately guarded
+6,000-tick run. Together they check 35,562 snapshots and
+198,076,896 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
-simulation RNG word agree. The extended defence battle covers 237.3 simulated seconds; the training run covers 171.69 seconds and matches the original success dialog and all 80 result-file bytes. Squad, missile
+simulation RNG word agree. The extended defence battle covers 237.3 simulated seconds; the three completed training runs match their original success dialogs and
+all 80, 92 and 128 result-file bytes. Squad, missile
 and flight runs also check firing lines and debris. The Razor capture adds its
 complete flight state, including the initial identity cache.
 
@@ -97,8 +99,8 @@ through tick 6,000. Its fixture is labelled `training-8-extended`; the unmodifie
 fixture stops immediately before the bad read. Four-build instruction checks
 confirm the defect. This deliberate fix is not hidden by ignoring turret fields.
 
-Further mission outcomes, moving-cockpit pixels, all effect-pool internals,
-presentation RNG and final host audio remain separate comparisons.
+Further mission outcomes, moving battle-frame pixels, all effect-pool internals,
+battle presentation RNG and final host audio remain separate comparisons.
 
 ## Training settings
 
@@ -156,7 +158,7 @@ carry a controlled laser loadout so their energy spending can be checked.
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
-- Moving battle frames and further tactical-map interactions. Seventy-two idle,
+- Moving battle frames and further tactical-map interactions. One hundred and thirty-seven idle,
   movement and view-change frames now match every pixel and palette entry, as
   detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
@@ -324,8 +326,9 @@ native charge updates, including depleted reactor budgets and disabled pods.
 
 The live runtime writes the original result layout: success, salvage, recovered
 weapons and each squad member's 33 condition words and three kill tallies. It
-reevaluates objectives before writing counters, visits wrecks in reverse actor
-order and preserves recovered-weapon order. The C++ results match 968 complete
+reevaluates objectives before writing counters and visits wrecks in reverse
+HERC-pool order. New HERCs enter the pool at its head, so salvage visits them
+in creation order and preserves each wreck's mount order. The C++ results match 968 complete
 original result files, including 128 mixed squads with equipped enemy wrecks.
 The fixture owns the actor records, private files and clear-of-threats answer.
 
@@ -461,9 +464,9 @@ updates. Original projection and arrow rotation execute in the target captures;
 the world-to-camera result, UI contexts and final raster endpoints are explicit
 boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
 SDL check still passes movement, turret/fire, console controls and pause/exit,
-and its composed cockpit capture was inspected. Five complete original idle
-cockpit frames now match exactly. Moving frames and the remaining camera controls
-still need further comparison.
+and its composed cockpit capture was inspected. The complete-frame regression
+below now covers 137 idle, moving, view-change and squad-command samples. Battle effects and
+further interactive camera controls still need comparison.
 
 
 ## MFD status and target pages
@@ -696,7 +699,8 @@ Regeneration tools are `export_cpp_hdd_state.py`, `export_cpp_hdd_paint.py` and
 weapon names and hidden click regions are recorded in the top-level README.
 
 Preferences are connected as described below. Complete original cockpit-frame
-comparisons remain outstanding; current battle comparisons are listed above.
+comparisons now cover map/damage entry and return; further interactive map
+operations remain to be checked. Current battle comparisons are listed above.
 
 
 ## Cockpit power-up and damaged sensors
@@ -1114,9 +1118,8 @@ fitted visual effects. Each world/impact palette also retains its own shield
 ring colours, updated only by the gauge's dirty/repaint path.
 
 The ordinary twenty-interaction SDL cockpit test passes. The complete-frame
-regression below now covers forward-view movement. The modern fresh-frame
-compositor still needs native pixel comparisons for side-view restoration
-strips and view transitions. Original launch timing remains
+regression below covers forward-view movement, side-view restoration and
+heads-down transitions. Original launch timing and battle frames remain
 separate from the verified motion arithmetic.
 
 The lift-start and separate death-flash code identified in the reference are
@@ -1155,8 +1158,9 @@ have not yet been compared.
 idle, moving and view-command input, with a fixed simulation delta of 81. The
 original process uses the same coarse clock, `1 + floor(elapsed / 32)`. Five idle
 frames, twenty-five movement frames through tick 511 and forty-two view-change
-frames match all 22,118,400 indexed pixels and all seventy-two RGB6 palettes. The fixture contains original
-process bytes, with no masked or ignored regions.
+frames, thirty-three map-control frames and thirty-two squad-command frames
+match all 42,086,400 indexed pixels and all 137 RGB6 palettes. The fixture contains original process bytes, with no
+masked or ignored regions.
 
 This comparison corrected scaled HUD spacing, capacitor colours, the MFD clip
 rectangle and the message viewport's translated glyph origin. It also found
@@ -1223,5 +1227,74 @@ These comparisons established the following details:
 
 The capture inputs use ordinary view commands and leave the mission data
 unchanged. All captured indices and palette entries match without masks.
-Squad-order prompt blinking and further interactive map operations are still
-separate comparisons.
+Additional captures below cover map controls and squad orders.
+
+
+### Map keys, warning prompts and button flashes
+
+A further 33 complete frames in `cockpit-map-controls` match the original after
+XMIT with no selected pilot, zooming both ways, panning, recentering, and changing
+pages. The warning row starts empty. An invalid XMIT request calls
+`HddCommandScreen_SetMessageRow` (`0x44dc44`) with six refresh periods remaining;
+`HddCommandScreen_BlinkTick` (`0x44d348`) counts those down. The captured SELECT
+PILOT label and its background disappear on the same refresh in both programs.
+
+A keyboard press calls `WidgetRoot_FlashPress` (`0x453078`) with a deadline ten
+coarse ticks ahead. The flash service follows widget painting, so the pressed
+image appears on the following frame. The arrows, magnifiers and XMIT now keep
+that order. Mouse presses still follow the pointer's held state.
+
+Keypad 5 only zeroes the pan offsets in `HddCommandScreen_KeyDispatch`
+(`0x44cc40`). It does not request a repaint. Forcing an immediate repaint moved
+a convoy marker one frame earlier than the original. The next timed map update
+now installs the new offsets. Squad-order selection and transmission are
+covered by the next comparison.
+
+### Completed training comparisons
+
+The first three original training handoffs now reach the same success ticks:
+4,341, 7,689 and 7,317. Their result files match all 80, 92 and 128 bytes. The
+third run includes reinforcement deployment, destroyed and immobilised HERCs,
+four kills and twelve recovered weapons. Ordinary recorded steering, targeting
+and firing inputs drive these runs; the mission data is unchanged.
+
+That run corrected the automatic turret's lost-target timer, which advances in
+the post-input cockpit update, and salvage ordering. The original pool prepends
+new HERCs, then visits wrecks backwards, giving creation order. The permanent
+whole-process fixture checks both the delayed return to centre and the final
+ordered salvage records.
+
+### Squad orders and radio portraits
+
+The `cockpit-squad-controls` capture adds 32 exact full frames. Its ordinary
+keyboard recording selects Jones and Ortega, designates the player as a defend
+target, transmits DEFEND POSITION and SCAN FOR HOSTILES, changes pages during
+replies, and returns to the forward cockpit while Ortega is talking. Together
+with the earlier captures, the fixture compares 137 frames and 42,086,400
+palette indices, plus every RGB6 palette component.
+
+The original instructions explain the differences found in this sequence:
+
+- `HddCommandScreen_Update` (`0x44c960`) caches the map between its timed
+  refreshes. Pilot/order selection and Tab do not force a map refresh.
+- `HddCommandScreen_DrawMap` (`0x44e30c`) draws the chosen unit's outline after
+  all markers. Drawing it beside that unit instead allowed other markers to
+  cover the outline.
+- The selected order keeps its red hotkey. `RefreshOrders` (`0x44ddec`)
+  redraws the labels; the next ordinary update erases the old selection outline
+  through the previous-order field. A selected row's plate covers its small
+  yellow selection bar where they overlap.
+- Portraits use `Bitmap_BlitRotatedUnpacked` (`0x481750`) at twice their native
+  size, with colour zero transparent. Its integer texture sampling differs from
+  repeating each source pixel in a two-by-two block.
+- `CockpitView_PerFrameUpdate` (`0x4327ac`) visits the MFD before the HDD. The
+  MFD therefore consumes the preceding published portrait or static frame;
+  the HDD shows the newly serviced frame. The message port then sees the new
+  speech state, matching the caption's start and end.
+- During the heads-down slide, the original restores the old caption background
+  and redraws the current caption at a fixed screen position. The C++ slide now
+  does the same rather than scrolling or hiding the caption.
+
+Every captured pixel and palette entry matches. The final image of each slide
+is part of this comparison; intermediate slide presentations are not yet a
+separate pixel fixture.
