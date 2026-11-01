@@ -80,7 +80,7 @@ auto walking_controller::turn_tent(int speed, bool suppressed) const -> int {
 }
 void walking_controller::control(int16_t turn, int16_t desired, int16_t delta) {
   struct no_effects : gait_effects {
-    void avoid(int16_t &, int16_t &, bool) override {}
+    void avoid(int16_t &, int16_t &, bool, gait_context const &) override {}
     void spread_damage(int16_t, int16_t) override {}
     void sound(int) override {}
   } effects;
@@ -111,7 +111,7 @@ void walking_controller::control(int16_t turn, int16_t desired, int16_t delta, g
     } else
       desired = context.backing ? type.field(2) : type.field(4);
     if(!context.player)
-      effects.avoid(turn, desired, ignore_obstacles);
+      effects.avoid(turn, desired, ignore_obstacles, context);
   }
   if(context.legs_crippled || context.reactor_critical)
     desired = wrap_word(fixed_multiply(400, desired, 10));

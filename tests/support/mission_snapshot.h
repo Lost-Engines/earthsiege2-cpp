@@ -28,6 +28,26 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
   out["rng"].push_back(rng.first);
   out["rng"].push_back(rng.second);
   array("flags", world.flags);
+  auto line = world.motion().firing_line();
+  field("firing_line/size", int32_t(line.size()));
+  for(size_t i = 0; i < line.size(); ++i)
+    array("firing_line/" + std::to_string(i), line[i]);
+  auto debris = world.effects().debris();
+  field("debris/size", int32_t(debris.size()));
+  for(size_t i = 0; i < debris.size(); ++i) {
+    auto key = "debris/" + std::to_string(i) + "/";
+    auto const &e = debris[i];
+    auto const &s = e.state;
+    field(key + "pending", e.pending);
+    array(key + "position", s.position);
+    array(key + "angles", s.angles);
+    array(key + "velocity", s.velocity);
+    field(key + "radius", s.radius);
+    field(key + "child", s.child);
+    field(key + "effect", s.death_effect);
+    field(key + "spin", s.spin);
+    field(key + "timer", s.timer);
+  }
   field("objects/size", int32_t(units.size()));
   for(size_t i = 0; i < units.size(); ++i) {
     auto const &u = units[i];

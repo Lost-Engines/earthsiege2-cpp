@@ -53,6 +53,14 @@ int main(int argc, char **argv) try {
         out << ',';
       out << world.flags[i];
     }
+    out << "],\"firing_line\":[";
+    bool first_point = true;
+    for(auto const &point : world.motion().firing_line()) {
+      if(!first_point)
+        out << ',';
+      first_point = false;
+      array(point);
+    }
     out << "],\"objects\":[";
     bool first = true;
     for(auto const &unit : world.combat().ordered_units()) {
@@ -163,6 +171,22 @@ int main(int argc, char **argv) try {
           },
           entry.state);
       out << '}';
+    }
+    out << "],\"debris\":[";
+    bool first_debris = true;
+    for(auto const &e : world.effects().debris()) {
+      if(!first_debris)
+        out << ',';
+      first_debris = false;
+      auto const &s = e.state;
+      out << "{\"pending\":" << int(e.pending) << ",\"position\":";
+      point(s.position);
+      out << ",\"angles\":";
+      array(s.angles);
+      out << ",\"velocity\":";
+      array(s.velocity);
+      out << ",\"spin\":" << s.spin << ",\"radius\":" << s.radius << ",\"child\":" << s.child
+          << ",\"effect\":" << s.death_effect << ",\"timer\":" << s.timer << '}';
     }
     out << "],\"groups\":[";
     for(size_t g = 0; g < scene.groups.size(); ++g) {

@@ -204,19 +204,28 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
   auto h = combat_->herc(id);
   if(h->health.destroyed)
     return false;
+  trigger_result fire;
   if(aircraft_->flies(id)) {
     if(!state.frozen)
       aircraft_->control(id, {controls.turn, controls.throttle, controls.twist, controls.pitch}, state.delta);
     if(!controls.camera)
-      ordnance_->fire(h->shoot(controls.fire, unlimited, int(id), combat_->world(id)).shots);
+      fire = h->shoot(controls.fire, unlimited, int(id), combat_->world(id));
   } else {
     auto const &self = combat_->unit(id);
     int target = self.target;
     bool live = target >= 0 && !combat_->unit(target).destroyed;
     pilot_->target(live ? std::optional{combat_->target_point(target)} : std::nullopt,
                    target >= 0 ? combat_distance(self, combat_->unit(target)) : 0);
-    ordnance_->fire(pilot_->input(controls, state.delta, unlimited).shots);
+    fire = pilot_->input(controls, state.delta, unlimited);
     combat_->unit(id).twist = pilot_->turret().twist;
+  }
+  ordnance_->fire(fire.shots);
+  if(!controls.camera) {
+    auto const &actor = scene.actors[id];
+    int target = h->health.target;
+    motion_->firing_line(player_firing_line(
+        actor.position, actor.heading, combat_->unit(id).twist,
+        target >= 0 ? std::optional{scene.actors.at(target).position} : std::nullopt, fire.fired));
   }
   missile_input.driving = missile_input.driving || h->trigger.eo[0];
   if(player_commands)

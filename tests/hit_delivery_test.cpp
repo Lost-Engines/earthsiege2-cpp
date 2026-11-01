@@ -5,12 +5,12 @@ using namespace earthsiege2;
 namespace {
 using event = std::pair<int, std::vector<int32_t>>;
 struct world final : hit_world {
-  int32_t ground{};
+  std::optional<int32_t> ground;
   bool available{};
   std::vector<int32_t> distances;
   std::vector<bool> kill;
   std::vector<event> events;
-  auto terrain(projectile_ray const &r) -> int32_t override {
+  auto terrain(projectile_ray const &r) -> std::optional<int32_t> override {
     events.push_back({0, {r.length, r.slack}});
     return ground;
   }
@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
     auto raw = read_file(argv[1]);
     binary_reader f{raw, "hit dispatch"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2HIT01")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2HIT02")
       f.fail("magic");
     auto n = f.integer<uint32_t>();
     size_t sweeps{}, blasts{}, calls{};
@@ -99,7 +99,9 @@ int main(int argc, char **argv) {
       auto bodies = actors(f, w);
       std::optional<random_state> rng;
       if(kind == 0) {
-        w.ground = f.integer<int32_t>();
+        auto ground = f.integer<int32_t>();
+        if(ground >= 0)
+          w.ground = ground;
         auto wingman = f.integer<int16_t>();
         w.available = f.integer<uint8_t>();
         projectile_ray ray;

@@ -1,7 +1,7 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare two controlled
+the shipped data, and complete-process captures now compare three controlled
 v1.1 mission runs tick by tick. Remaining coverage is listed below.
 
 ## Complete original-process comparisons
@@ -13,12 +13,15 @@ animation, collision, AI, sensors, combat and rendering itself. The fixture is
 exported exclusively from those captures, with no C++-generated expected values.
 
 The retained runs are the first campaign mission's 1,024-tick drive/fire
-encounter, a 512-tick movement/turret/fire sequence, and the first 328 ticks of
-the same combat controls in v1.0. Together they check 1,867 snapshots and
-23,652,423 values. Actor ordering, position/orientation, AI state and timers,
+encounter, a 512-tick movement/turret/fire sequence, a 768-tick four-member
+squad/destruction run, and the first 328 ticks of the same combat controls in
+v1.0. Together they check 2,636 snapshots and
+34,737,069 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
-simulation RNG word agree. The v1.1 runs cover 40.5 and 20.25 simulated seconds.
+simulation RNG word agree. The v1.1 runs cover 40.5, 20.25 and 30.375 simulated
+seconds. The squad run also checks firing-line points and every captured debris
+state.
 
 The older build first disagrees at tick 329: a building-to-HERC terrain ray
 reports a hit without an intersection point, where v1.1 reports none. Radar and
@@ -27,7 +30,7 @@ captured ray has been replayed through all four supplied executable families.
 The port follows v1.1; the complete v1.0 capture is retained in the analysis,
 while its regression case ends before this known behavioural difference.
 
-The comparisons exposed and corrected five integration errors:
+The comparisons exposed and corrected these integration errors:
 
 - The live object list is authored HERCs, player squad, flyers, then structures.
   Renderer filing uses its separate order.
@@ -41,6 +44,15 @@ The comparisons exposed and corrected five integration errors:
   also includes the parked torso channels.
 - Component aim points round separately in bone and world space. AI lead narrows
   its distance term before multiplying, preserving native signed overflow.
+- Player firing publishes the original 4,096-unit avoidance points for the next
+  squad update. Obstacle probes use the HERC's sampled ground height and rebuild
+  their endpoint from the original quantised angle and approximate length.
+- Building and terrain intersections at distance zero remain hits. Their
+  adapters preserve the native hit flag separately from the distance.
+- Building-collapse debris uses the component fire/debris attachment point.
+  Using its component centre changed later ground-contact and child-burst timing.
+- Avoidance sees the newly expired reversing timer, rather than its previous
+  copy in the walking state.
 
 The analysis tools are `trace_original_mission.py`, `compare_mission_traces.py`,
 `export_cpp_mission_traces.py` and `check_original_trace_versions.py`. The C++
@@ -153,7 +165,8 @@ was incorrect; it is the rating-valid flag.
 
 The scanner activation flag also remains separate from the radar visibility
 flag. Patrol loops close by repeating a waypoint reference, not simply by
-repeating its coordinates. Player firing-line avoidance remains to be connected. Squad commands are described below.
+repeating its coordinates. Player firing-line avoidance is connected and checked
+in the original squad process trace. Squad commands are described below.
 Turbo-pod use is connected, as described below.
 
 ## Live mission driver and aircraft

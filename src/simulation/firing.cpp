@@ -6,6 +6,28 @@ namespace earthsiege2 {
 auto world_travel_speed(int16_t speed, bool flyer) -> int16_t {
   return flyer ? speed : wrap_word((2000 * int(speed)) >> 10);
 }
+auto player_firing_line(vec3<int32_t> const &position, int16_t heading, int16_t twist,
+                        std::optional<vec3<int32_t>> target, bool fired) -> std::vector<vec2<int32_t>> {
+  if(!fired)
+    return {};
+  int count = 20;
+  if(target) {
+    vec3<int32_t> delta;
+    for(size_t i = 0; i < delta.size(); ++i)
+      delta[i] = wrap_long(int64_t(position[i]) - (*target)[i]);
+    count = std::clamp(fast_distance(delta) >> 12, 1, 40);
+  }
+  auto step = transform_point({0, 4096, 0}, rotation_transform({0, 0, wrap_word(heading - twist)}));
+  vec2<int32_t> point{position[0], position[1]};
+  std::vector<vec2<int32_t>> points;
+  points.reserve(count);
+  for(int i = 0; i < count; ++i) {
+    for(size_t axis = 0; axis < point.size(); ++axis)
+      point[axis] = wrap_long(int64_t(point[axis]) + step[axis]);
+    points.push_back(point);
+  }
+  return points;
+}
 namespace {
 auto elf(int16_t id) -> bool {
   return id == 6 || id == 22;

@@ -27,4 +27,7 @@ public:
 auto grid_height(collision_heightfield const &grid, vec3<int32_t> const &point, int16_t radius) -> int32_t;
 auto grid_ray(collision_heightfield const &grid, vec3<int32_t> const &start, vec3<int32_t> const &end,
               int16_t radius) -> std::optional<vec3<int32_t>>;
+auto grid_ray_distance(collision_heightfield const &grid, model_transform const &object,
+                       int32_t object_radius, model_transform const &ray, int32_t length, int16_t slack)
+    -> std::optional<int32_t>;
 } // namespace earthsiege2

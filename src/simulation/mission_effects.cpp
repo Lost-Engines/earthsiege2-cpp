@@ -383,4 +383,10 @@ auto mission_effects::lights() const -> std::vector<effect_light_source> {
       result.push_back(*s);
   return result;
 }
+auto mission_effects::debris() const -> std::vector<debris_snapshot> {
+  std::vector<debris_snapshot> result;
+  for(auto i = debris_pool.oldest(); i; i = debris_pool.newer(*i))
+    result.push_back({debris_pool.get(*i).state, debris_pool.pending(*i)});
+  return result;
+}
 } // namespace earthsiege2

@@ -9,7 +9,7 @@ struct hit_body : combatant {
 class hit_world {
 public:
   virtual ~hit_world() = default;
-  virtual auto terrain(projectile_ray const &ray) -> int32_t = 0;
+  virtual auto terrain(projectile_ray const &ray) -> std::optional<int32_t> = 0;
   virtual auto receive(hit_body &body, projectile_ray const &ray, model_transform const &inverse)
       -> int32_t = 0;
   virtual void engage(int id) = 0;

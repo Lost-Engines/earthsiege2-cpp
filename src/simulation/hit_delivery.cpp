@@ -22,8 +22,8 @@ auto deliver_shot(std::span<hit_body> bodies, projectile_ray &ray, int excluded,
     ray.armour = wrap_word((ray.armour * scale) >> 10);
     ray.shield = wrap_word((ray.shield * scale) >> 10);
   }
-  if(ground && ground < ray.length) {
-    ray.length = ground;
+  if(ground && *ground < ray.length) {
+    ray.length = *ground;
     hit = true;
     obstacle = -2;
   }

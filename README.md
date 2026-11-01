@@ -28,7 +28,7 @@ subtitles. Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Two controlled mission runs now
+cockpit and flash the original impact palette. Three controlled mission runs now
 match the original simulator tick by tick. Complete moving-cockpit comparisons
 and wider gameplay coverage remain under development.
 
@@ -197,10 +197,11 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 1,867 tick snapshots and 23,652,423 values: actor ordering,
+captures now compare 2,636 tick snapshots and 34,737,069 values: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The two v1.1 runs cover 1,024 combat ticks and 512 ticks combining movement,
-turret control and fire. A v1.0 run matches through tick 328; its next visibility
+The three v1.1 runs cover 1,024 combat ticks, 512 ticks combining movement,
+turret control and fire, and 768 ticks with a four-member squad, building
+destruction and complete debris-state comparison. A v1.0 run matches through tick 328; its next visibility
 check differs because of the documented older terrain-ray bug. The reference
 remains v1.1. See [process comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons).
 

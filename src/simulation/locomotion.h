@@ -29,7 +29,7 @@ struct gait_context {
 class gait_effects {
 public:
   virtual ~gait_effects() = default;
-  virtual void avoid(int16_t &turn, int16_t &desired, bool ignore) = 0;
+  virtual void avoid(int16_t &turn, int16_t &desired, bool ignore, gait_context const &context) = 0;
   virtual void spread_damage(int16_t maximum, int16_t odds) = 0;
   virtual void sound(int id) = 0;
 };

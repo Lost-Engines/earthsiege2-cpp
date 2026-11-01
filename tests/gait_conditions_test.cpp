@@ -46,7 +46,7 @@ namespace {
 struct effects : gait_effects {
   vec2<int16_t> output{};
   std::vector<std::vector<int16_t>> events;
-  void avoid(int16_t &turn, int16_t &speed, bool ignore) override {
+  void avoid(int16_t &turn, int16_t &speed, bool ignore, gait_context const &) override {
     events.push_back({0, turn, speed, int16_t(ignore)});
     turn = output[0];
     speed = output[1];

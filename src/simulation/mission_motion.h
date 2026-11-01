@@ -29,6 +29,7 @@ class mission_motion {
   std::vector<structure_type> structures;
   std::vector<std::unique_ptr<body>> bodies;
   std::vector<size_t> order;
+  std::vector<vec2<int32_t>> firing_line_;
   motion_effects &effects;
   std::optional<size_t> player_id;
   void sync(size_t id);
@@ -36,6 +37,12 @@ class mission_motion {
   auto volume(size_t id) const -> collision_heightfield const *;
 
 public:
+  void firing_line(std::vector<vec2<int32_t>> points) {
+    firing_line_ = std::move(points);
+  }
+  auto firing_line() const -> std::span<vec2<int32_t> const> {
+    return firing_line_;
+  }
   void bind_animation(size_t actor, std::function<void(model_instance &)> animate);
   mission_motion(resource_store const &resources, mission_scene &scene, std::span<model_rig const> rigs,
                  motion_effects &effects);
@@ -59,7 +66,7 @@ public:
   auto ram_move(size_t id, int16_t delta, unsigned int difficulty = 1) -> bool;
   void move(size_t id, int16_t delta, unsigned int difficulty = 1);
   auto drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
-             bool ignore_obstacles = false, std::span<vec2<int32_t> const> firing_line = {}) -> gait_context;
+             bool ignore_obstacles = false) -> gait_context;
   auto pilot(size_t id, int16_t turn, int16_t axis, int16_t delta, gait_context context,
              bool incremental = true, int16_t direction = 0) -> gait_context;
 };

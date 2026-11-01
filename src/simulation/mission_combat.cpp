@@ -72,23 +72,13 @@ struct mission_combat::callbacks : herc_damage_effects,
                             compose_transforms(m.world(id), inverse_transform(ray.frame)), ray.length,
                             ray.slack, active);
   }
-  auto volume(projectile_ray const &ray) -> int32_t override {
+  auto volume(projectile_ray const &ray) -> std::optional<int32_t> override {
     auto const &rig = m.rigs[id];
     auto const &shape = std::get<shape_part>(rig.root->content);
-    auto const &a = m.scene.actors[id];
-    int reach = rig.root->header.radius + ray.slack;
-    if(!shape.collision || shape.collision->cells.empty() ||
-       fast_distance(difference(a.position, ray.frame.translation)) > reach + ray.length)
-      return 0;
-    auto centre = transform_point(a.position, inverse_transform(ray.frame));
-    if(centre[0] >= reach || centre[0] <= -reach || centre[1] <= -reach || centre[1] >= ray.length + reach)
-      return 0;
-    auto inverse = inverse_transform(m.world(id));
-    auto start = transform_point(ray.frame.translation, inverse);
-    auto end = transform_point(transform_point({0, ray.length, 0}, ray.frame), inverse);
-    if(auto hit = grid_ray(*shape.collision, start, end, ray.slack))
-      return fast_distance(difference(*hit, start));
-    return 0;
+    if(!shape.collision)
+      return {};
+    return grid_ray_distance(*shape.collision, m.world(id), rig.root->header.radius, ray.frame, ray.length,
+                             ray.slack);
   }
   auto effect_available() -> bool override {
     return m.events.effect_available();
@@ -208,7 +198,7 @@ struct mission_combat::callbacks : herc_damage_effects,
   }
   void debris(size_t i) override {
     auto const &t = m.structures.at(m.scene.actors[id].type).components.at(i);
-    auto p = transform_point(vector_cast<int32_t>(t.position), m.world(id));
+    auto p = transform_point(vector_cast<int32_t>(t.fire_point), m.world(id));
     debris(t.debris, p);
     if(t.debris > 5) {
       debris(10, p);
@@ -512,10 +502,10 @@ void mission_combat::component_damage(size_t id, int16_t index, int16_t amount, 
   }
   sync(id);
 }
-auto mission_combat::terrain(projectile_ray const &r) -> int32_t {
+auto mission_combat::terrain(projectile_ray const &r) -> std::optional<int32_t> {
   if(auto p = scene.ground.ray(r.frame.translation, transform_point({0, r.length, 0}, r.frame)))
     return fast_distance(difference(*p, r.frame.translation));
-  return 0;
+  return {};
 }
 auto mission_combat::receive(hit_body &hit, projectile_ray const &ray, model_transform const &) -> int32_t {
   auto id = size_t(hit.id);

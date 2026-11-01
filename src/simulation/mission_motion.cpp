@@ -3,6 +3,7 @@
 #include "simulation/collision_geometry.h"
 #include "simulation/fixed_math.h"
 #include "simulation/model_math.h"
+#include "simulation/projectile_motion.h"
 #include <algorithm>
 #include <numeric>
 #include <tuple>
@@ -167,18 +168,24 @@ auto mission_motion::vehicle_blocked(size_t id) -> bool {
 auto mission_motion::shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &end) const
     -> std::optional<std::pair<size_t, int32_t>> {
   std::optional<std::pair<size_t, int32_t>> nearest;
+  auto ray = rotation_transform(aim_angles(start, end));
+  ray.translation = start;
+  vec3<int32_t> delta{};
+  for(size_t i = 0; i < 3; ++i)
+    delta[i] = wrap_long(int64_t(end[i]) - start[i]);
+  auto length = fast_distance(delta);
+  // Retail rebuilds the endpoint from the quantised angle and approximate
+  // length, then shortens that ray after each structure hit.
   for(auto id : order)
     if(auto grid = volume(id)) {
       auto const &a = scene.actors[id];
       auto frame = rotation_transform({a.pitch, a.roll, a.heading});
       frame.translation = a.position;
-      auto inverse = inverse_transform(frame);
-      if(auto hit = grid_ray(*grid, transform_point(start, inverse), transform_point(end, inverse), 0)) {
-        auto p = transform_point(*hit, frame);
-        auto distance =
-            fast_distance_2d(wrap_long(int64_t(p[0]) - start[0]), wrap_long(int64_t(p[1]) - start[1]));
-        if(!nearest || distance < nearest->second)
-          nearest = std::pair{id, distance};
+      if(auto hit = grid_ray_distance(*grid, frame, rigs[id].root->header.radius, ray, length, 0)) {
+        length = *hit;
+        nearest = std::pair{id, length};
+        if(length < 500)
+          break;
       }
     }
   return nearest;
@@ -257,7 +264,7 @@ struct mission_motion::callbacks : walking_contacts,
   void spread_damage(int16_t maximum, int16_t odds) override {
     m.effects.spread_damage(id, maximum, odds);
   }
-  void avoid(int16_t &turn, int16_t &desired, bool ignore) override {
+  void avoid(int16_t &turn, int16_t &desired, bool ignore, gait_context const &context) override {
     auto const &w = *m.walker(id);
     auto const &s = w.state();
     avoidance_state self;
@@ -267,8 +274,8 @@ struct mission_motion::callbacks : walking_contacts,
     self.speed = s.speed;
     self.bias = s.bias;
     self.reverse_speed = w.controller().profile().field(2);
-    self.unstick = s.unstick;
-    self.backing = s.backing;
+    self.unstick = context.backoff;
+    self.backing = context.backing;
     self.leader_player = m.scene.actors[id].group == 0;
     std::vector<avoidance_body> others;
     for(auto const &c : m.contacts())
@@ -299,13 +306,12 @@ void mission_motion::move(size_t id, int16_t delta, unsigned int difficulty) {
   sync(id);
 }
 auto mission_motion::drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
-                           bool ignore_obstacles, std::span<vec2<int32_t> const> firing_line)
-    -> gait_context {
+                           bool ignore_obstacles) -> gait_context {
   auto w = walker(id);
   if(!w || scene.actors[id].waiting)
     return context;
   callbacks cb{*this, id};
-  cb.firing_line = firing_line;
+  cb.firing_line = firing_line_;
   auto const &p = w->state().position;
   context.normal = scene.ground.normal_at(p[0], p[1]);
   w->drive(turn, desired, delta, context, cb, ignore_obstacles);

@@ -3,6 +3,10 @@
 #include "simulation/weapons.h"
 namespace earthsiege2 {
 auto world_travel_speed(int16_t speed, bool flyer) -> int16_t;
+// The original AI keep-out points exist only when the player's trigger fires.
+auto player_firing_line(vec3<int32_t> const &position, int16_t heading, int16_t twist,
+                        std::optional<vec3<int32_t>> target, bool fired) -> std::vector<vec2<int32_t>>;
+
 struct firing_state {
   uint8_t mounting{4};
   vec3<int16_t> offset{};

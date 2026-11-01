@@ -131,4 +131,26 @@ auto grid_ray(collision_heightfield const &g, vec3<int32_t> const &a, vec3<int32
   }
   return {};
 }
+auto grid_ray_distance(collision_heightfield const &grid, model_transform const &object,
+                       int32_t object_radius, model_transform const &ray, int32_t length, int16_t slack)
+    -> std::optional<int32_t> {
+  auto difference = [](auto const &a, auto const &b) {
+    vec3<int32_t> result;
+    for(size_t i = 0; i < 3; ++i)
+      result[i] = wrap_long(int64_t(a[i]) - b[i]);
+    return result;
+  };
+  int reach = object_radius + slack;
+  if(grid.cells.empty() || fast_distance(difference(object.translation, ray.translation)) > reach + length)
+    return {};
+  auto centre = transform_point(object.translation, inverse_transform(ray));
+  if(centre[0] >= reach || centre[0] <= -reach || centre[1] <= -reach || centre[1] >= length + reach)
+    return {};
+  auto inverse = inverse_transform(object);
+  auto start = transform_point(ray.translation, inverse);
+  auto end = transform_point(transform_point({0, length, 0}, ray), inverse);
+  if(auto hit = grid_ray(grid, start, end, slack))
+    return fast_distance(difference(*hit, start));
+  return {};
+}
 } // namespace earthsiege2

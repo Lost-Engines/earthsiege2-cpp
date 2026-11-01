@@ -7,7 +7,7 @@ using event = std::pair<int, std::vector<int32_t>>;
 struct world final : object_impact_world {
   object_impact_state *state{};
   bool kill{}, available{};
-  int32_t volume_hit{};
+  std::optional<int32_t> volume_hit;
   std::vector<vec3<int32_t>> points;
   std::optional<component_hit> selected;
   std::vector<event> events;
@@ -24,7 +24,7 @@ struct world final : object_impact_world {
     events.push_back({2, {}});
     return selected;
   }
-  auto volume(projectile_ray const &) -> int32_t override {
+  auto volume(projectile_ray const &) -> std::optional<int32_t> override {
     events.push_back({5, {}});
     return volume_hit;
   }
@@ -46,7 +46,7 @@ int main(int argc, char **argv) {
     auto raw = read_file(argv[1]);
     binary_reader f{raw, "object impacts"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2OIM01")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2OIM02")
       f.fail("magic");
     auto count = f.integer<uint32_t>();
     fixture::native_capture t{f, {}};
@@ -84,7 +84,9 @@ int main(int argc, char **argv) {
         auto component = f.integer<int16_t>();
         if(component >= 0)
           w.selected = component_hit{distance, component};
-        w.volume_hit = f.integer<int32_t>();
+        auto volume = f.integer<int32_t>();
+        if(volume >= 0)
+          w.volume_hit = volume;
         ray.owner = f.integer<uint8_t>() ? 0 : -1;
         for(size_t j = 0; j < ray.effects.size(); ++j)
           ray.effects[j] = int16_t(j);

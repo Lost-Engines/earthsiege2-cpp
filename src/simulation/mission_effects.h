@@ -81,5 +81,10 @@ public:
   void impact(int type, vec3<int32_t> const &point, int owner = -1, bool play_sound = true);
   auto visuals() const -> std::vector<effect_visual>;
   auto lights() const -> std::vector<effect_light_source>;
+  struct debris_snapshot {
+    debris_state state;
+    bool pending{};
+  };
+  auto debris() const -> std::vector<debris_snapshot>;
 };
 } // namespace earthsiege2

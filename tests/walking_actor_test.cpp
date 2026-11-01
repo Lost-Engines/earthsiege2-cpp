@@ -85,7 +85,7 @@ int main(int argc, char **argv) {
     auto profiles = f.integer<uint16_t>();
     size_t steps{}, nodes{};
     struct effects final : gait_effects {
-      void avoid(int16_t &, int16_t &, bool) override {}
+      void avoid(int16_t &, int16_t &, bool, gait_context const &) override {}
       void spread_damage(int16_t, int16_t) override {}
       void sound(int) override {}
     } fx;

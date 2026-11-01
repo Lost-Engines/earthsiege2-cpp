@@ -13,12 +13,13 @@ void avoid_obstacles(avoidance_state const &self, std::span<avoidance_body const
   if(!ignore_probes) {
     auto frame = rotation_transform(self.angles);
     frame.translation = self.position;
+    // The original flattens both probes at the HERC's own ground height.
+    auto ground = world.height(self.position);
     for(size_t side = 0; side < 2; ++side) {
       auto sign = side ? 1 : -1;
       auto start = transform_point({sign * 1500, 0, 0}, frame);
       auto end = transform_point({sign * 10000, 20000, 0}, frame);
-      start[2] = world.height(start);
-      end[2] = world.height(end);
+      start[2] = end[2] = ground;
       if(auto distance = world.shape(start, end))
         nearest[side] = std::min(nearest[side], *distance);
       if(auto hit = world.terrain(start, end))

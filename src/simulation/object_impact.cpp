@@ -43,8 +43,8 @@ auto hit_object(object_impact_state &s, impact_kind kind, projectile_ray &ray, r
   if(kind == impact_kind::building && (wreck(s) || !s.spheres)) {
     auto volume = world.volume(ray);
     if(volume) {
-      ray.length = volume;
-      at = wrap_long(int64_t(volume) + 1);
+      ray.length = *volume;
+      at = wrap_long(int64_t(*volume) + 1);
       if(!armour && !ray.shield)
         armour = s.stash;
     }

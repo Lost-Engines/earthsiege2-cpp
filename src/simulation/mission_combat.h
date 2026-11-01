@@ -79,7 +79,7 @@ class mission_combat : public motion_effects, private hit_world, private sensor_
   auto damage_context(size_t id, int attacker) const -> herc_damage_context;
   auto impact_context(size_t id) const -> herc_impact_context;
   void component_damage(size_t id, int16_t component, int16_t amount, int attacker);
-  auto terrain(projectile_ray const &ray) -> int32_t override;
+  auto terrain(projectile_ray const &ray) -> std::optional<int32_t> override;
   auto receive(hit_body &body, projectile_ray const &ray, model_transform const &inverse) -> int32_t override;
   void engage(int id) override;
   void friendly_warning(int id) override;
