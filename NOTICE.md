@@ -14,6 +14,8 @@ compared independently with captures from the original VSHELL executable.
 Terrain height queries, frustum clipping and the polygon cell walk also adapt
 Herculan's `HeightGrid`, `TerrainVisibleRegion` and documented cell-walk rules.
 Original DBSIM instruction traces and full-frame fixtures verify these paths.
+The shell save layouts, campaign catalogs and campaign consumer addresses also
+use that research, checked against the supplied VSHELL binaries.
 
 Original Earthsiege 2 artwork, sound, recordings and game data belong to their
 respective rights holders.

@@ -5,6 +5,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/campaign/career.cpp
+  src/resources/save_game.cpp
+  src/resources/campaign_catalog.cpp
   src/render/bitmap_raster.cpp
   src/render/distance_shading.cpp
   src/render/scene_renderer.cpp
@@ -50,6 +53,12 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(campaign_rules_test tests/campaign_rules_test.cpp)
+  target_link_libraries(campaign_rules_test PRIVATE earthsiege2_core)
+  add_test(NAME campaign_rules COMMAND campaign_rules_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/campaign-rules.bin")
+  add_executable(campaign_test tests/campaign_test.cpp)
+  target_link_libraries(campaign_test PRIVATE earthsiege2_core)
+  add_test(NAME campaign COMMAND campaign_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/campaign.bin")
   add_executable(scene_frame_test tests/scene_frame_test.cpp)
   target_link_libraries(scene_frame_test PRIVATE earthsiege2_core)
   add_test(NAME assembled_frames COMMAND scene_frame_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scene-frames.bin")

@@ -76,6 +76,13 @@ resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and controlled texture-bank packing;
 they do not yet include live simulation, the cockpit or effects.
 
+Campaign checks compare sixteen generated careers across startup seeds and
+skill settings, including complete saves, pilot rosters, stock, mission scripts,
+briefings and PLAYER.MEC. Another 33 original save restorations check stock order
+and stale tails; eight exports cover sparse loadouts and all squad sizes. All
+420 campaign decision cases and 11,264 promotion results match the original
+shell. The three replay squads also round-trip without adding an unlock trailer.
+
 The fixtures are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
 `scripts/export_resource_fixtures.py` with the analysis environment.
@@ -94,6 +101,12 @@ The scene renderer treats only those invalid references as object-space planes,
 using the format's existing `-1` sentinel. Archive data and valid references
 remain intact. Details and original traces are in the analysis's
 `docs/ENVIRONMENT_AND_RENDERING.md` and `analysis/rendering/native-invalid-bsp.json`.
+
+The campaign reward loop stops at its 22 valid weapon-table entries. The
+original continues seven entries into adjacent executable data; no supplied
+mission writes those seven flags. The native comparison covers those inputs
+and verifies that they are safely ignored here. See the analysis's
+`docs/CAMPAIGN.md` for the original defect and its scope.
 
 See [NOTICE.md](NOTICE.md) and
 [assets/README.md](assets/README.md) for resource provenance and attribution.
