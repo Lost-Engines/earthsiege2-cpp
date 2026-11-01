@@ -1,0 +1,46 @@
+{
+  "LANG0.VOL": {
+    "bytes": 54404,
+    "sha256": "a6a513c31997f95a65a208ee7e24c1aa033cbe55e580cc4eaa23c3ffb8ce17a8"
+  },
+  "SHELL0.VOL": {
+    "bytes": 8826962,
+    "sha256": "fba8bda4dd2c7e43b625e5b188c87ce3505503c93fc92d1d48059a5193db16aa"
+  },
+  "SHELL1.VOL": {
+    "bytes": 69345,
+    "sha256": "df565a42ac045297716e101150363cd02e5694c2cae2fd6c2d1ef889778c32e5"
+  },
+  "SHLSOUND.VOL": {
+    "bytes": 2124648,
+    "sha256": "1e8fbcc4ae50f257b60fbb126185df1e08e46729e9f3579d6f89be3005c1154b"
+  },
+  "SIMALERT.VOL": {
+    "bytes": 748304,
+    "sha256": "8e75a0dc765da0eb6cc257ae2e212fa6d453c26338403a15f512b1f99cf67b5c"
+  },
+  "SIMLANG.VOL": {
+    "bytes": 41458,
+    "sha256": "2150bbb22c15bec063eecc08a609cedd6c14ca72c74008b3dfb77fdadd324cb4"
+  },
+  "SIMPATCH.VOL": {
+    "bytes": 72437,
+    "sha256": "c00ff6e0993bb2ffeb4ed5e78aa4bcae21d40e488f75eb51f6c4e5e5d3171e1b"
+  },
+  "SIMSOUND.VOL": {
+    "bytes": 2291346,
+    "sha256": "d78e8366cae221d2391256ca60dc8a7ecdfdf9e81985e8fe3e3907783d531676"
+  },
+  "SIMVOICE.VOL": {
+    "bytes": 7042407,
+    "sha256": "7f8cc292c7cbf8e43eace7cbc56de38e1bb79c3ae6e24ad8f421567ec9d12a37"
+  },
+  "SIMVOL0.VOL": {
+    "bytes": 30817065,
+    "sha256": "f352762f0b21d10d0fdcd1a770654ae6f8fa2de78214ed01ef51636c47582026"
+  },
+  "ZONES.VOL": {
+    "bytes": 2132329,
+    "sha256": "ce28cbba4596918b86fd173e1ecdbca2dbc0fd6ad7652940f3a8854391b83c7b"
+  }
+}

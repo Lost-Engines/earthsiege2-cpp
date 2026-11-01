@@ -1,0 +1,89 @@
+#include "framebuffer.h"
+#include <algorithm>
+#include <fstream>
+#include <stdexcept>
+
+namespace earthsiege2 {
+
+auto rectangle::contains(int x, int y) const->bool {
+  return x >= left && x <= right && y >= top && y <= bottom;
+}
+
+framebuffer::framebuffer(int width, int height) :
+  raster_width{width},
+  raster_height{height} {
+  if(width <= 0 || height <= 0 || width > 8192 || height > 8192) throw std::runtime_error{"invalid framebuffer dimensions"};
+  raster.resize(static_cast<size_t>(width) * height);
+}
+
+auto framebuffer::width() const->int {
+  return raster_width;
+}
+
+auto framebuffer::height() const->int {
+  return raster_height;
+}
+
+auto framebuffer::pixels() const->std::span<uint8_t const> {
+  return raster;
+}
+
+auto framebuffer::pixels()->std::span<uint8_t> {
+  return raster;
+}
+
+void framebuffer::clear(uint8_t colour) {
+  std::ranges::fill(raster, colour);
+}
+
+void framebuffer::pixel(int x, int y, uint8_t colour) {
+  if(x >= 0 && y >= 0 && x < raster_width && y < raster_height) raster[static_cast<size_t>(y) * raster_width + x] = colour;
+}
+
+void framebuffer::fill(rectangle area, uint8_t colour) {
+  /// Original UI rectangles include their right and bottom edges.
+  int const left{std::max(0, area.left)}, right{std::min(raster_width - 1, area.right)};
+  if(left > right) return;
+  for(int y{std::max(0, area.top)}; y <= std::min(raster_height - 1, area.bottom); ++y) {
+    std::fill_n(raster.begin() + static_cast<size_t>(y) * raster_width + left, right - left + 1, colour);
+  }
+}
+
+void framebuffer::image(bitmap const &source, int x, int y, bool transparent, bool flip) {
+  for(int row{std::max(0, -y)}; row < std::min(static_cast<int>(source.height), raster_height - y); ++row) {
+    for(int column{std::max(0, -x)}; column < std::min(static_cast<int>(source.width), raster_width - x); ++column) {
+      auto const value{source.pixels[static_cast<size_t>(row) * source.width + (flip ? source.width - column - 1 : column)]};
+      if(!transparent || value) pixel(x + column, y + row, value);
+    }
+  }
+}
+
+void framebuffer::text(font const &face, std::string_view value, int x, int baseline, int colour) {
+  /// Font y is the ink baseline, not the top of the glyph's padded raster.
+  int const top{baseline - face.ink_height};
+  for(unsigned char const character : value) {
+    if(!face.glyphs[character]) continue;
+    auto const &glyph{*face.glyphs[character]};
+    for(unsigned int row{}; row < face.height; ++row) {
+      for(unsigned int column{}; column < glyph.width; ++column) {
+        auto const ink{glyph.pixels[row * glyph.width + column]};
+        if(ink) pixel(x + static_cast<int>(column), top + static_cast<int>(row), colour < 0 ? ink : static_cast<uint8_t>(colour));
+      }
+    }
+    x += static_cast<int>(glyph.width);
+  }
+}
+
+void framebuffer::save(std::filesystem::path const &path, palette const &colours) const {
+  std::ofstream file{path, std::ios::binary};
+  if(!file) throw std::runtime_error{"cannot create screenshot: " + path.string()};
+  file << "P6\n" << raster_width << ' ' << raster_height << "\n255\n";
+  for(auto const value : raster) {
+    auto const rgb{colours.colours[value]};
+    char const sample[]{static_cast<char>(rgb >> 16), static_cast<char>(rgb >> 8), static_cast<char>(rgb)};
+    file.write(sample, 3);
+  }
+  if(!file) throw std::runtime_error{"cannot write screenshot: " + path.string()};
+}
+
+} // namespace earthsiege2

@@ -1,0 +1,48 @@
+# Earthsiege 2 C++
+
+A C++26 reconstruction of Dynamix's Earthsiege 2, using the original English
+Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
+
+The first increment supplies bounded resource readers, the original archive
+priority rules, bitmap/font decoding and a visible SDL window. The application
+currently displays the original shell backdrops; game integration is in
+progress. Left/right change the preview and Escape exits.
+
+## Build and run
+
+Requires CMake 3.30 or newer, a compiler with C++26 mode and SDL 2.0.18 or newer.
+On Linux, install the SDL2 development package, then run:
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+./build/earthsiege2
+```
+
+Original resources are included in `assets/game`. `--data DIRECTORY` selects an
+alternate installation or a directory containing its VOL files. Launching with
+no options opens a window. The canvas uses square pixels, integer scaling and
+black borders when a resized window does not match its aspect ratio.
+
+`--scale N` chooses the initial integer scale. `--inspect` lists the effective
+resources and their source archives. `--frames N --screenshot output.ppm` runs a
+bounded window capture for automation.
+
+## Validation
+
+```sh
+ctest --test-dir build --output-on-failure
+```
+
+Resource fixtures come from the independent Python analysis readers, including
+all effective payload checksums and decoded image/font/palette/string contents.
+They are retained in `tests/fixtures`; normal builds do not require Python or the
+analysis repository. Fixture regeneration uses
+`scripts/export_resource_fixtures.py` with the analysis environment.
+
+Original executable comparisons, remaining integration work and evidence
+boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. CI is
+intentionally deferred while game integration is under development.
+
+See [NOTICE.md](NOTICE.md) and
+[assets/README.md](assets/README.md) for resource provenance and attribution.

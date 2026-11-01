@@ -1,0 +1,7 @@
+/build*/
+/saves/
+/roms/
+*.ppm
+*.raw
+*.log
+__pycache__/

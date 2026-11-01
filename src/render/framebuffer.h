@@ -1,0 +1,39 @@
+#pragma once
+#include <cstdint>
+#include <filesystem>
+#include <span>
+#include <string_view>
+#include <vector>
+#include "resources/artwork.h"
+
+namespace earthsiege2 {
+
+struct rectangle {
+  int left{};
+  int top{};
+  int right{};
+  int bottom{};
+  auto contains(int x, int y) const->bool;
+};
+
+class framebuffer {
+private:
+  int raster_width;
+  int raster_height;
+  std::vector<uint8_t> raster;
+
+public:
+  explicit framebuffer(int width = 640, int height = 480);
+  auto width() const->int;
+  auto height() const->int;
+  auto pixels() const->std::span<uint8_t const>;
+  auto pixels()->std::span<uint8_t>;
+  void clear(uint8_t colour = 0);
+  void pixel(int x, int y, uint8_t colour);
+  void fill(rectangle area, uint8_t colour);
+  void image(bitmap const &source, int x, int y, bool transparent = false, bool flip = false);
+  void text(font const &face, std::string_view value, int x, int baseline, int colour = -1);
+  void save(std::filesystem::path const &path, palette const &colours) const;
+};
+
+} // namespace earthsiege2
