@@ -72,7 +72,7 @@ class mission_combat : public motion_effects, private hit_world, private sensor_
   std::optional<size_t> player_id;
   int source{-1};
   int difficulty{1};
-  bool unlimited{}, tone_seen{}, tone_phase{};
+  bool unlimited{}, player_invulnerable{}, tone_seen{}, tone_phase{};
   void notify(combat_event_kind kind, int actor, int other = -1, int value = 0,
               std::optional<vec3<int32_t>> position = {});
   void sync(size_t id);
@@ -123,7 +123,7 @@ public:
   auto overall_damage(size_t id) const -> int;
   auto snapshot() const -> std::vector<hit_body>;
   void refresh();
-  void settings(int level, bool infinite_ammunition);
+  void settings(int level, bool infinite_ammunition, bool player_invulnerable = false);
   void select_target(size_t id, int target);
   void tick_detection(int16_t delta);
   void share(size_t observer, size_t target);

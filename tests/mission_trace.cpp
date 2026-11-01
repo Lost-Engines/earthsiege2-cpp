@@ -29,7 +29,6 @@ int main(int argc, char **argv) try {
   mission_runtime world{resources, script, scene, rigs, squad.members, flags, [&](size_t id) {
                           return renderer.replace_model(scene, id);
                         }};
-  world.settings(script.header[7], script.header[5]);
   world.show_alert = [](int status) { return status == 9 ? 1 : -1; };
   int command{};
   bool finished{};

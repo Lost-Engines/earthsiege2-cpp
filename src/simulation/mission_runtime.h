@@ -32,7 +32,7 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   vec3<int32_t> target_aim{};
   void synchronize_component_target();
   int difficulty{1};
-  bool unlimited{}, finished{};
+  bool unlimited{}, player_invulnerable{}, finished{};
   int32_t clock{}, death_countdown{-1};
   uint64_t ticks{};
   std::optional<uint64_t> prepared_tick;

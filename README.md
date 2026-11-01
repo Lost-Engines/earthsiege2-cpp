@@ -24,7 +24,9 @@ Gun and missile towers and landed transports fire their weapons. Convoys follow
 routes and formations, with surviving vehicles taking over a lost leader.
 Computer warnings use the original scrolling ticker, recorded voice and alert
 tones. Squadmates answer with their recorded speech, animated portraits and
-subtitles. Training missions display the original instructions and play the
+subtitles. Training difficulty, unlimited ammunition and player protection follow the
+original shell settings. Protection still allows shield damage.
+Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the

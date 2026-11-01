@@ -57,14 +57,15 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
       pools[1].push_back(u.id);
   }
   view();
-  settings(1);
+  player_invulnerable = script.header[6] == 1;
+  settings(std::clamp<int>(script.header[7], 0, 3), script.header[5] == 1);
   prepare_draw();
 }
 mission_runtime::~mission_runtime() = default;
 void mission_runtime::settings(int level, bool infinite, bool lever) {
   difficulty = level;
   unlimited = infinite;
-  combat_->settings(level, infinite);
+  combat_->settings(level, infinite, player_invulnerable);
   hercs_->settings(level);
   aircraft_->settings(lever);
 }

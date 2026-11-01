@@ -454,11 +454,12 @@ void mission_combat::refresh() {
   for(size_t i = 0; i < bodies.size(); ++i)
     sync(i);
 }
-void mission_combat::settings(int level, bool infinite) {
+void mission_combat::settings(int level, bool infinite, bool invulnerable) {
   if(level < 0 || level > 3)
     throw std::runtime_error{"mission difficulty outside 0..3"};
   difficulty = level;
   unlimited = infinite;
+  player_invulnerable = invulnerable;
 }
 void mission_combat::select_target(size_t id, int target) {
   auto &u = unit(id);
@@ -477,7 +478,7 @@ void mission_combat::select_target(size_t id, int target) {
 auto mission_combat::damage_context(size_t id, int attacker) const -> herc_damage_context {
   auto c = herc(id)->context();
   c.player = player_id == id;
-  c.invulnerable = unit(id).invulnerable;
+  c.invulnerable = player_invulnerable;
   c.action = unit(id).defeat_action;
   c.attacker_player = attacker >= 0 && player_id == size_t(attacker);
   c.selected = c.attacker_player && unit(attacker).target == int(id);
@@ -640,7 +641,7 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock) -> st
   c.player = player_id == id;
   c.flyer = h->profile().field(78);
   c.active = h->health.radar;
-  c.unlimited = unlimited;
+  c.unlimited = unlimited && c.player;
   auto pod = [&](int type) {
     return std::ranges::any_of(h->weapons, [&](auto const &w) { return w.id == type && !w.destroyed; });
   };

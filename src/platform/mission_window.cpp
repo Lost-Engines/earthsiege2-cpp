@@ -51,7 +51,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                         squad,
                         flags,
                         [&](size_t id) {return renderer.replace_model(scene,id); }};
-  world.settings(std::clamp<int>(script.header[7], 0, 3));
   auto player = world.player();
   auto &h = *world.combat().herc(player);
   bool razor = world.aircraft().flies(player);

@@ -92,6 +92,20 @@ confirm the defect. This deliberate fix is not hidden by ignoring turret fields.
 Further mission outcomes, moving-cockpit pixels, all effect-pool internals,
 presentation RNG and final host audio remain separate comparisons.
 
+## Training settings
+
+The mission constructor reads difficulty and the two practice options from the
+original SCRIPT.DAT header. Both flags require the value 1. Player protection
+blocks component damage but leaves shields and enemy targeting active. Unlimited
+ammunition preserves player rounds and refunds player weapon-charging energy;
+AI machines retain their normal costs. Windowed play and headless tests now use
+the same settings path.
+
+Original instruction checks cover 28 flag/difficulty/player-context cases in
+all four builds. The joined `training_options` test checks 16 combinations
+through real mission health, shield, charging and firing paths. Test opponents
+carry a controlled laser loadout so their energy spending can be checked.
+
 ## Connected
 
 - `mission_motion` drives walking and contacts using the scene's terrain,
