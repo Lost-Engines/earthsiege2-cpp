@@ -1010,3 +1010,27 @@ The lift-start and separate death-flash code identified in the reference are
 unused Earthsiege 1 leftovers whose required artwork does not ship. They are
 not additional retail features to implement. Drop-pod deployment and the real
 death camera already run in the mission.
+
+## Waypoint and data-transfer verification
+
+`player_objectives_test` compares 12,288 persistent original-code observations
+from each retail Windows build. It covers leader-only arrival, the closed-route
+exception, target announcement, strict range and angular boundaries, interrupted
+transfers and completion latches. The native harness supplies resolved route
+and order pointers; distance/bearing math, countdowns and message order execute
+inside the original routine. Its fixture comes from the analysis tree's
+`tools/export_cpp_player_objectives.py`.
+
+`mission_data_link_test` adds complete simulation ticks for all eight authored
+transfer missions, using practice/career launches and explicit prior outcomes.
+The test places the player relative to the live subject, including C2_04's moving
+vehicle, interrupts by aim and range, then completes the link. It also carries
+C1_08's resulting flag 321 into C1_09 and C1_10. The latter retains its four allied
+HERCs whether C1_09 is won or lost.
+
+The original delay table's third entry is signed -25536, so the last two stages
+are decided on consecutive ticks after two 5000-unit waits. An uninterrupted
+link takes 126 calls at delta 81. The displayed TRANSFERRING DATA message has its
+own ten-second minimum; simulation completion does not wait for that text.
+Completed links stay latched. This is subsystem and integration evidence; a
+controlled state-for-state battle comparison remains outstanding.

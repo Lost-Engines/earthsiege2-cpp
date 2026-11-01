@@ -23,4 +23,22 @@ using objective_query = std::function<std::optional<bool>(mission_record const &
 auto evaluate_mission_objectives(std::span<mission_record const> records, std::span<objective_state> state,
                                  std::span<int16_t, 1000> flags, objective_query const &query,
                                  bool player_clear) -> objective_result;
+struct player_objective_state {
+  bool target_announced{}, goal_reached{}, datalink_complete{};
+  int link_step{};
+  int32_t link_countdown{};
+};
+struct player_objective_input {
+  bool leader{true}, closing_route{}, selected_order_target{}, subject_dead{}, subject_waiting{};
+  int kind{};
+  vec3<int32_t> position{}, goal{};
+  std::optional<vec3<int32_t>> waypoint, subject;
+  int16_t heading{}, twist{};
+};
+struct player_objective_result {
+  bool advance_route{};
+  std::vector<int> messages;
+};
+auto tick_player_objectives(player_objective_state &state, player_objective_input const &input, int16_t delta)
+    -> player_objective_result;
 } // namespace earthsiege2

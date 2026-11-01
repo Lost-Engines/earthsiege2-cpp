@@ -1,6 +1,7 @@
 // Mission counter and objective semantics follow the original x86 and Herculan's MIT research.
 #include "mission_logic.h"
 #include "simulation/fixed_math.h"
+#include "simulation/navigation.h"
 #include <algorithm>
 namespace earthsiege2 {
 void update_mission_counters(std::span<int16_t, 1000> flags, std::span<int16_t const> refs,
@@ -82,6 +83,51 @@ auto evaluate_mission_objectives(std::span<mission_record const> records, std::s
     }
   }
   result.status = lost || all_met ? (clear ? (lost ? 6 : 9) : 10) : (clear ? 5 : 4);
+  return result;
+}
+auto tick_player_objectives(player_objective_state &s, player_objective_input const &in, int16_t step)
+    -> player_objective_result {
+  player_objective_result result;
+  if(!in.leader)
+    return result;
+  auto ground_distance = [&](vec3<int32_t> const &p) {
+    return fast_distance_2d(wrap_long(int64_t(p[0]) - in.position[0]),
+                            wrap_long(int64_t(p[1]) - in.position[1]));
+  };
+  if(in.waypoint && !in.closing_route && ground_distance(*in.waypoint) < 10000) {
+    result.messages.push_back(0x1d);
+    result.advance_route = true;
+  }
+  if(in.kind == 0 && !s.target_announced && in.selected_order_target) {
+    s.target_announced = s.goal_reached = true;
+    result.messages.push_back(0x19);
+  } else if(in.kind == 5) {
+    if(ground_distance(in.goal) < 40000)
+      s.goal_reached = true;
+  } else if((in.kind == 3 || in.kind == 7) && s.link_step != 4) {
+    bool linked{};
+    if(in.subject && !in.subject_dead && !in.subject_waiting) {
+      vec3<int32_t> distance;
+      for(size_t i = 0; i < 3; ++i)
+        distance[i] = wrap_long(int64_t((*in.subject)[i]) - in.position[i]);
+      auto bearing = point_bearing(*in.subject, in.position);
+      linked = fast_distance(distance) < 10000 && uint16_t(bearing - in.heading + in.twist + 8192) < 16384;
+    }
+    if(linked) {
+      s.link_countdown = countdown_long(s.link_countdown, step);
+      if(!s.link_countdown) {
+        constexpr std::array<int32_t, 4> delays{5000, 5000, -25536, 0};
+        s.link_countdown = delays.at(s.link_step);
+        result.messages.push_back(0x34 + s.link_step);
+        s.datalink_complete = ++s.link_step == 4;
+      }
+    } else {
+      if(s.link_step)
+        result.messages.push_back(0x38);
+      s.link_step = 0;
+      s.link_countdown = 0;
+    }
+  }
   return result;
 }
 } // namespace earthsiege2

@@ -348,8 +348,11 @@ intentionally deferred while game integration is under development.
 The mission rule interpreter now joins real actor health to group orders,
 reinforcement triggers and objective state. Native fixtures cover the counter and
 objective decisions; a TRAIN8 integration check follows its reinforcement waves
-and base-defense objective. The SDL mission host runs the connected world;
-composed cockpit comparisons and recorded-demo playback are still in progress. Drop pods follow
+and base-defense objective. Player waypoint and transfer rules match 12,288
+persistent native observations. All eight transfer missions have joined tests,
+including C1_08's effect on later allied reinforcements. The SDL mission host
+runs the connected world and recorded demos; complete moving-cockpit and battle
+comparisons remain in progress. Drop pods follow
 their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 

@@ -36,9 +36,8 @@ class mission_rules {
   int16_t poll_interval{}, alert_delay{}, message_lockout{}, announced_status{}, held_status{-1};
   int16_t alert_status{-1}, current_status{-1};
   int first_outstanding{-1};
-  bool alert_armed{}, target_announced{};
-  int link_step{};
-  int32_t link_countdown{};
+  bool alert_armed{};
+  player_objective_state player_objectives;
   auto actor_record(size_t actor) const -> mission_record const *;
   auto action_for(size_t actor, bool defeat) const -> int;
   auto trigger(size_t action, vec3<int32_t> const &position) -> bool;
@@ -50,7 +49,9 @@ class mission_rules {
   void refresh_orders(size_t group);
 
 public:
-  bool datalink_complete{}, goal_reached{};
+  auto player_state() const -> player_objective_state const & {
+    return player_objectives;
+  }
   void tick_player(size_t actor, int16_t delta);
   mission_rules(resource_store const &resources, mission_script const &script, mission_scene &scene,
                 mission_combat &combat, mission_motion &motion, std::span<int16_t, 1000> counters,
