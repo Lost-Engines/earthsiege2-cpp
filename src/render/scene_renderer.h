@@ -1,5 +1,6 @@
 #pragma once
 #include "render/distance_shading.h"
+#include "render/effect_lighting.h"
 #include "render/scene_order.h"
 #include "render/terrain_renderer.h"
 #include "simulation/herc_model.h"
@@ -34,9 +35,11 @@ class scene_renderer {
   model_renderer object_renderer;
   std::array<light, 1> sun{default_world_light()};
   unsigned int fog_bias{};
+  effect_lighting effect_lights;
   auto objects(mission_scene const &scene) -> std::vector<scene_object>;
   auto make_visual(scene_actor const &actor) -> std::unique_ptr<visual>;
-  void draw_actor(framebuffer &target, scene_actor const &actor, size_t id, model_view const &view);
+  void draw_actor(framebuffer &target, scene_actor const &actor, size_t id, model_view const &view,
+                  std::span<light const> lights);
 
 public:
   scene_renderer(resource_store const &resources, mission_scene const &scene);
@@ -50,8 +53,8 @@ public:
   using extra_draw = std::function<void(size_t, model_renderer &, framebuffer &, model_view const &,
                                         model_environment const &)>;
   auto draw(framebuffer &target, mission_scene const &scene, scene_view const &view,
-            std::span<scene_object const> extras = {}, extra_draw const &draw_extra = {})
-      -> scene_render_counts;
+            std::span<scene_object const> extras = {}, extra_draw const &draw_extra = {},
+            std::span<effect_light_source const> lights = {}) -> scene_render_counts;
 };
 
 } // namespace earthsiege2

@@ -10,6 +10,10 @@ add_library(earthsiege2_core
   src/render/cockpit_instruments.cpp
   src/render/ui_primitives.cpp
   src/simulation/fire_chain.cpp
+  src/resources/effects.cpp
+  src/render/effect_lighting.cpp
+  src/simulation/mission_effects.cpp
+  src/simulation/effect_motion.cpp
   src/simulation/mission_results.cpp
   src/simulation/combat_scoring.cpp
   src/simulation/drop_pod.cpp
@@ -134,6 +138,18 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(mission_effects_test tests/mission_effects_test.cpp)
+  target_link_libraries(mission_effects_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_effects COMMAND mission_effects_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin")
+  add_executable(effect_lighting_test tests/effect_lighting_test.cpp)
+  target_link_libraries(effect_lighting_test PRIVATE earthsiege2_core)
+  add_test(NAME effect_lighting COMMAND effect_lighting_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/effect-lights.bin")
+  add_executable(effect_spawns_test tests/effect_spawns_test.cpp)
+  target_link_libraries(effect_spawns_test PRIVATE earthsiege2_core)
+  add_test(NAME effect_spawns COMMAND effect_spawns_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/effect-spawns.bin" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/weapon-debris.bin")
+  add_executable(effect_motion_test tests/effect_motion_test.cpp)
+  target_link_libraries(effect_motion_test PRIVATE earthsiege2_core)
+  add_test(NAME effect_motion COMMAND effect_motion_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/effect-motion.bin")
   add_executable(mount_loss_test tests/mount_loss_test.cpp)
   target_link_libraries(mount_loss_test PRIVATE earthsiege2_core)
   add_test(NAME mount_loss COMMAND mount_loss_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mount-loss.bin")

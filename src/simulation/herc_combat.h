@@ -16,13 +16,9 @@ struct combat_catalog {
 // Per-instance loadout, collision, health, capacitor and trigger state. The
 // shared model pose is the source for both hit geometry and muzzle placement.
 class herc_combat {
-  struct anchor {
-    int16_t node{-1};
-    vec3<int16_t> centre{};
-  };
   combat_catalog const &catalog;
   model_rig rig;
-  std::vector<anchor> anchors;
+  std::vector<component_anchor> anchors;
   std::vector<bool> link_flags;
   std::array<std::vector<bool>, 3> fire_groups;
   void set_selection(int index);
@@ -48,6 +44,10 @@ public:
   auto profile() const -> chassis_profile const & {
     return *rig.profile;
   }
+  auto anchor(size_t index) const -> component_anchor {
+    return anchors.at(index);
+  }
+  auto component_frame(size_t index, model_transform const &world) const -> model_transform;
   auto component_position(size_t index, model_transform const &world) const -> vec3<int32_t>;
   auto hit(projectile_ray const &ray, model_transform const &world) const -> std::optional<component_hit>;
   void squad_condition(std::span<int16_t const, 33> values);

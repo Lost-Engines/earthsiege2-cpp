@@ -44,11 +44,9 @@ Complete-world comparisons still require the remaining systems listed below.
 
 ## Still to connect
 
-- Fixed-capacity effect-pool allocation and cross-class recycled memory, plus
-  effect construction and RNG consumption. The current event sink records requests; it does not construct the
-  explosion, fire and debris effects. Complete combat RNG comparisons must wait
-  for those constructors.
-- Result accounting and the remaining modal-panel lifecycle in the host application.
+- Wider joined combat comparisons, including pool exhaustion alongside actor
+  damage. The underlying effect constructors and RNG now have native fixtures.
+- Remaining modal-panel lifecycle and composed original UI frames.
 - Targeting-pod component selection, player-flown missile integration and the
   remaining cockpit controls.
 - Remaining cockpit/HUD instruments, sounds and recorded demo playback. The SDL
@@ -227,8 +225,8 @@ Direct hits that cross a damage band can knock off a weapon mount. The roll,
 chassis gate, side-dependent odds, recovered condition and final component/RNG
 state match 2,048 original paths. Removed guns disappear from the rendered
 model; all equipped chassis also pass a removal comparison against their bare
-models. Thrown-gun debris and the remaining visual-effect constructors still
-need to be connected.
+models. Lost mounted weapons now become debris at the original destruction
+point, before later condition rolls consume random numbers.
 
 The shell reloads its pre-sortie save, consumes simulator counters and performs
 the existing verified accounting. The report shows the flown mission while the
@@ -246,3 +244,44 @@ shell's actual controls. UI captures are kept in the companion analysis under
 `analysis/cpp/mission-return`. The layout uses original screen coordinates and
 the independently verified widget paints. Full debrief-screen native framebuffer
 comparison and button flash timing are still separate work.
+
+## Destruction effects and lighting
+
+`mission_effects` owns the original three effect pools. Their entries retain
+stable slots and allocation order. Finished entries stay allocated until the
+draw flush. A debris burst can append new pieces during its own pool pass;
+traversal obtains the next link after the callback, matching the original
+scheduler. The light flush precedes the explosion flush, keeping a final flash
+through the frame after its owning explosion finishes.
+
+Full debris construction draws the timer before bearing, pitch and spin.
+Weighted group selection still consumes its draw when the pool is full; piece
+construction does not. Missing authored orientation leaves the launch yaw.
+The C++ fixtures compare all these paths against original instructions, rather
+than adopting the different ordering in the attributed reference implementation.
+
+Component wreckage uses the component's composed frame; missing `.DMG` debris
+indices select default group 2. Structure debris above index 5 also throws
+BASE_DEB groups 10 and 12. Landskimmer wreckage inherits its flight displacement.
+A gun knocked off by the direct-hit roll falls as a plain piece; a gun destroyed
+by its condition notification bursts into group 2 and explosion 20. Both use
+weapon model index 2 from the template and the hardpoint's stored throw pitch.
+
+Fire construction runs one update immediately. Flames follow the collision
+cluster's centre through its animated model node. The ten-entry pool replaces
+the fire with fewest loops remaining, with the Moon filter applied after that
+selection. Fire sound requests retain the original wrapping distance calculation.
+Audio playback is still pending; sound counter cleanup differs as documented
+in the top-level README.
+
+Dynamic lighting preserves per-object point/directional selection, attenuation,
+ramp overreads into adjacent table fields and the existing model-node light
+restore behaviour. Zero-intensity ramp entries skip selection in the original,
+so a slot can retain the renderer light made for a preceding object. The native
+fixtures include those transitions. Terrain keeps its precomputed lighting.
+
+`mission_effects_test` also checks capacity, settled/secondary debris, attachment
+movement, fire eviction, Moon filtering, deferred light release and rendered
+HERC destruction. Captures are in the analysis's `analysis/cpp/destruction`.
+The full suite currently has 82 passing tests. Isolated native comparisons and
+the joined C++ checks are distinct from a complete original battle replay.

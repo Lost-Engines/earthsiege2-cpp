@@ -4,6 +4,14 @@
 #include "simulation/mission_runtime.h"
 namespace earthsiege2 {
 class mission_visuals {
+  struct bank {
+    texture_atlas atlas;
+    std::vector<bitmap> images;
+    std::vector<texture_descriptor> frames;
+  };
+  resource_store const &resources;
+  std::map<std::string, bank, std::less<>> effect_banks;
+  auto textures(std::string const &name) -> model_textures;
   texture_atlas bullet_atlas;
   std::vector<bitmap> bullet_images;
   std::vector<texture_descriptor> bullet_frames;

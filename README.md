@@ -17,8 +17,9 @@ weapons, collisions, reinforcements and mission rules run together. The cockpit
 displays the original canopy, compass, energy, throttle, shield gauges, weapon
 console and scanner. Returning from a mission settles damage, salvage and kills,
 shows the debrief and prepares the next mission. Death and campaign defeat offer
-a replay from the pre-mission autosave. Other instruments, mission sound and
-effects remain under development.
+a replay from the pre-mission autosave. Explosions cast dynamic lights; destroyed
+components throw their original wreckage and gun models, with attached fires.
+Other instruments, mission sound and wider gameplay coverage remain under development.
 
 ## Build and run
 
@@ -95,6 +96,25 @@ walkers and flying HERCs. The live mission driver now advances ground and aircra
 AI, movement, weapons, reinforcements and mission rules together. Five authored
 missions run with both player chassis classes in integration tests. The SDL host
 uses this same driver. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
+
+## Effects
+
+Live damage uses the original forty-explosion, 150-debris and ten-fire pools.
+Wreckage retains authored orientation, mass, child bursts and texture bindings.
+Lost guns use the separate `MECHWPN2.DTS` library. Fire follows the damaged model
+attachment and respects the Moon's restrictions. Explosions contribute up to
+three dynamic lights, selected and attenuated separately for each drawn object.
+Finished effects release their slots during drawing; an explosion's light stays
+for one additional draw, as in the original.
+
+Native instruction captures check 2,048 full debris group constructions, 1,024
+weapon losses, 2,048 velocity launches, 2,048 debris updates, 2,048 attached-fire
+updates, 176 explosion lifecycles and 8,192 light selections. They retain RNG
+state where the original uses the simulation generator. Pool/model allocation,
+terrain queries and audio output are explicit fixture boundaries. The joined
+check fills the pools, follows lifecycles, moves fire attachments and renders a
+real mission HERC's destruction. Full original battle-frame comparisons remain
+separate work.
 
 ## Validation
 
@@ -269,6 +289,12 @@ their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 
 ## Deliberate fixes
+
+Replacing a fire in a full pool keeps the shared fire-sound count tied to the
+actual live entries. The original overwrites the least-lived fire and increments
+its sound counter without decrementing the old instance. After the last fire
+ends, that excess count can keep the shared loop alive. The replacement uses
+owned slots and stops the loop when the last live entry is released.
 
 Shell captions are repainted once per frame. The original can repaint a button's
 child label separately at a different baseline, leaving both impressions visible

@@ -1,6 +1,7 @@
 #pragma once
 #include "simulation/mission_aircraft.h"
 #include "simulation/mission_drop_pods.h"
+#include "simulation/mission_effects.h"
 #include "simulation/mission_herc_ai.h"
 #include "simulation/mission_pilot.h"
 #include "simulation/mission_results.h"
@@ -10,6 +11,7 @@ namespace earthsiege2 {
 class mission_runtime : private mission_tick_driver, private combat_events, private mission_rule_events {
   mission_scene &scene;
   std::unique_ptr<mission_combat> combat_;
+  std::unique_ptr<mission_effects> effects_;
   std::unique_ptr<mission_motion> motion_;
   std::unique_ptr<mission_rules> rules_;
   std::unique_ptr<mission_ordnance> ordnance_;
@@ -50,6 +52,7 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   auto death_camera() -> bool override;
   auto alert(int status) -> int override;
   void emit(combat_event const &e) override;
+  auto effect_available() const -> bool override;
   void mission_message(int id, bool command) override;
   void order_changed(size_t group) override;
   void launch_drop_pod(size_t group, vec3<int32_t> const &point) override;
@@ -89,6 +92,9 @@ public:
   }
   auto ordnance() -> mission_ordnance & {
     return *ordnance_;
+  }
+  auto effects() -> mission_effects & {
+    return *effects_;
   }
   auto pods() -> mission_drop_pods & {
     return *pods_;

@@ -33,12 +33,16 @@ enum class combat_event_kind {
   sound_pitch,
   sound_position,
   squad_message,
-  squadmate_downed
+  squadmate_downed,
+  mount_debris
 };
 struct combat_event {
   combat_event_kind kind{};
   int actor{-1}, other{-1}, value{};
   vec3<int32_t> position{};
+  std::optional<model_transform> frame{};
+  std::optional<vec3<int16_t>> local{};
+  bool play_sound{true};
 };
 class combat_events {
 public:
@@ -91,7 +95,7 @@ public:
   std::vector<std::array<int16_t, 2>> recovered_weapons;
   mission_combat(resource_store const &resources, mission_scene &scene, std::span<model_rig const> rigs,
                  std::span<squad_member const> squad, combat_events &events,
-                 std::function<model_rig(size_t)> rebuild_model);
+                 std::function<model_rig(size_t)> rebuild_model, bool initialize = true);
   ~mission_combat();
   mission_combat(mission_combat const &) = delete;
   auto operator=(mission_combat const &) -> mission_combat & = delete;
@@ -108,6 +112,9 @@ public:
   }
   auto world(size_t id) const -> model_transform;
   auto target_point(size_t id) const -> vec3<int32_t>;
+  void initialize_conditions(std::span<squad_member const> squad);
+  auto anchor(size_t id, size_t component) const -> component_anchor;
+  auto component_frame(size_t id, size_t component) const -> model_transform;
   auto component_point(size_t id, size_t component) -> vec3<int32_t>;
   auto rocket_components(size_t id) -> std::vector<rocket_component>;
   auto overall_damage(size_t id) const -> int;

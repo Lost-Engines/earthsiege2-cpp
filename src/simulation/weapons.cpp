@@ -150,13 +150,15 @@ auto choose_weapon(std::span<weapon_state const> weapons, std::span<weapon_templ
   return result;
 }
 auto weapon_condition(weapon_state &s, projectile_type const *p, int16_t before, int16_t after,
-                      random_state &random) -> bool {
+                      random_state &random, std::function<void()> const &on_destroy) -> bool {
   bool changed{};
   auto destroy = [&] {
     if(!s.destroyed) {
       s.destroyed = true;
       s.model_present = false;
       changed = true;
+      if(on_destroy)
+        on_destroy();
     }
   };
   if(after == 256)

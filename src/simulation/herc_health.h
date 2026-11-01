@@ -25,6 +25,7 @@ public:
   virtual void message(int id) = 0;
   virtual void weapon(size_t mount, int16_t before, int16_t after) = 0;
   virtual void remove_shadow(size_t index) = 0;
+  virtual void lost_mount(size_t) {}
   virtual void credit(int attacker, bool was_immobile, bool destroyed) = 0;
   virtual void report(bool destroyed) = 0;
   virtual void action() = 0;

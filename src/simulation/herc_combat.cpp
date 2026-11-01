@@ -108,15 +108,19 @@ auto herc_combat::context() const -> herc_damage_context {
   }
   return result;
 }
-auto herc_combat::component_position(size_t index, model_transform const &world) const -> vec3<int32_t> {
+auto herc_combat::component_frame(size_t index, model_transform const &world) const -> model_transform {
   auto const &a = anchors.at(index);
   auto frame = world;
-  if(a.node > 0) {
-    auto node = model_part_node(*rig.root, a.node);
+  if(a.part > 0) {
+    auto node = model_part_node(*rig.root, a.part);
     if(node >= 0)
       frame = compose_transforms(rig.pose->transforms().at(node), world);
   }
-  return transform_point(vector_cast<int32_t>(a.centre), frame);
+  frame.translation = transform_point(vector_cast<int32_t>(a.centre), frame);
+  return frame;
+}
+auto herc_combat::component_position(size_t index, model_transform const &world) const -> vec3<int32_t> {
+  return component_frame(index, world).translation;
 }
 auto herc_combat::hit(projectile_ray const &ray, model_transform const &world) const
     -> std::optional<component_hit> {
@@ -160,7 +164,7 @@ void herc_combat::damage(size_t component, int16_t amount, int attacker, herc_da
     void weapon(size_t i, int16_t before, int16_t after) override {
       auto &w = a.weapons.at(i);
       weapon_condition(w, w.projectile < 0 ? nullptr : &a.catalog.projectiles.at(w.projectile), before, after,
-                       random);
+                       random, [&] { out.lost_mount(i); });
       out.weapon(i, before, after);
     }
     void remove_shadow(size_t i) override {

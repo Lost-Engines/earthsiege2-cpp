@@ -2,6 +2,7 @@
 #include "resources/herc.h"
 #include "resources/projectiles.h"
 #include "simulation/random_state.h"
+#include <functional>
 namespace earthsiege2 {
 auto ammunition_weapon(int16_t id) -> bool;
 auto equipment_pod(int16_t id) -> bool;
@@ -39,7 +40,7 @@ struct weapon_choice {
 auto choose_weapon(std::span<weapon_state const> weapons, std::span<weapon_template const> types,
                    std::span<projectile_type const> projectiles, weapon_choice_context &context,
                    random_state &random) -> weapon_choice;
-// Returns true only on a new destruction. Effect construction is the caller's job.
+// The callback runs at the original destruction point, before further condition RNG draws.
 auto weapon_condition(weapon_state &weapon, projectile_type const *projectile, int16_t before, int16_t after,
-                      random_state &random) -> bool;
+                      random_state &random, std::function<void()> const &destroy = {}) -> bool;
 } // namespace earthsiege2

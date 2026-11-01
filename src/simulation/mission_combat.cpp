@@ -21,11 +21,7 @@ struct mission_combat::body {
   damage_table table;
   object_impact_state impact;
   std::unique_ptr<collision_geometry> collision;
-  struct anchor {
-    int16_t part;
-    vec3<int16_t> centre;
-  };
-  std::vector<anchor> anchors;
+  std::vector<component_anchor> anchors;
   std::vector<std::unique_ptr<animation_thread>> threads;
 };
 struct mission_combat::callbacks : herc_damage_effects,
@@ -135,18 +131,26 @@ struct mission_combat::callbacks : herc_damage_effects,
       if(effect_available())
         effect(type, p);
     }
-    debris(piece.debris < 0 ? 0 : piece.debris, p);
+    combat_event e{combat_event_kind::debris, int(id), -1, piece.debris < 0 ? 2 : piece.debris, p};
+    e.frame = m.component_frame(id, i);
+    m.events.emit(e);
   }
   void weapon(size_t slot, int16_t, int16_t after) override {
     m.notify(combat_event_kind::weapon_changed, int(id), int(slot), after);
+  }
+  void lost_mount(size_t slot) override {
+    m.notify(combat_event_kind::mount_debris, int(id), int(slot), 0);
   }
   void destroy_mount(size_t component) override {
     auto &h = *m.bodies.at(id)->herc;
     for(size_t i = 0; i < h.mounts.size(); ++i)
       if(size_t(19 + h.mounts[i].slot) == component) {
         auto &w = h.weapons.at(i);
+        if(w.destroyed)
+          return;
         w.destroyed = true;
         w.model_present = false;
+        m.notify(combat_event_kind::mount_debris, int(id), int(i), 1);
         m.notify(combat_event_kind::weapon_changed, int(id), int(i), 256);
         return;
       }
@@ -204,11 +208,18 @@ struct mission_combat::callbacks : herc_damage_effects,
   }
   void debris(size_t i) override {
     auto const &t = m.structures.at(m.scene.actors[id].type).components.at(i);
-    debris(t.debris < 0 ? 0 : t.debris, transform_point(vector_cast<int32_t>(t.position), m.world(id)));
+    auto p = transform_point(vector_cast<int32_t>(t.position), m.world(id));
+    debris(t.debris, p);
+    if(t.debris > 5) {
+      debris(10, p);
+      debris(12, p);
+    }
   }
   void fire(int shape, vec3<int16_t> const &p) override {
-    m.notify(combat_event_kind::fire, int(id), -1, shape,
-             transform_point(vector_cast<int32_t>(p), m.world(id)));
+    combat_event e{combat_event_kind::fire, int(id), -1, shape,
+                   transform_point(vector_cast<int32_t>(p), m.world(id))};
+    e.local = p;
+    m.events.emit(e);
   }
   void pose(int delta) override {
     auto &b = *m.bodies[id];
@@ -221,7 +232,7 @@ struct mission_combat::callbacks : herc_damage_effects,
 };
 mission_combat::mission_combat(resource_store const &resources, mission_scene &s,
                                std::span<model_rig const> r, std::span<squad_member const> squad,
-                               combat_events &e, std::function<model_rig(size_t)> rebuild)
+                               combat_events &e, std::function<model_rig(size_t)> rebuild, bool initialize)
     : scene{s}, rigs{r.begin(), r.end()}, structures{read_structure_types(resources.read("dat/bases.dat"))},
       events{e}, rebuild_model{std::move(rebuild)}, catalog{resources} {
   if(rigs.size() != scene.actors.size())
@@ -325,8 +336,12 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
     units.push_back(std::move(u));
   }
   refresh();
-  for(auto id : order)
-    if(auto h = herc(id)) {
+  if(initialize)
+    initialize_conditions(squad);
+}
+void mission_combat::initialize_conditions(std::span<squad_member const> squad) {
+  for(auto const &u : units)
+    if(auto id = size_t(u.id); auto h = herc(id)) {
       auto const &a = scene.actors[id];
       callbacks cb{*this, id};
       if(a.group == 0 && a.roster >= 0 && size_t(a.roster) < squad.size())
@@ -337,6 +352,26 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
     }
 }
 mission_combat::~mission_combat() = default;
+auto mission_combat::anchor(size_t id, size_t component) const -> component_anchor {
+  if(auto h = herc(id))
+    return h->anchor(component);
+  auto const &a = bodies.at(id)->anchors;
+  return component < a.size() ? a[component] : component_anchor{};
+}
+auto mission_combat::component_frame(size_t id, size_t component) const -> model_transform {
+  if(auto h = herc(id))
+    return h->component_frame(component, world(id));
+  auto a = anchor(id, component);
+  auto frame = world(id);
+  if(a.part >= 0) {
+    auto const &rig = rigs.at(id);
+    auto node = model_part_node(*rig.root, a.part);
+    if(node >= 0)
+      frame = compose_transforms(rig.pose->transforms()[node], frame);
+  }
+  frame.translation = transform_point(vector_cast<int32_t>(a.centre), frame);
+  return frame;
+}
 auto mission_combat::herc(size_t id) -> herc_combat * {
   return bodies.at(id)->herc.get();
 }
@@ -586,7 +621,9 @@ auto mission_combat::effect_available() -> bool {
   return events.effect_available();
 }
 void mission_combat::effect(int16_t type, vec3<int32_t> const &p, int owner) {
-  notify(combat_event_kind::impact, owner, -1, type, p);
+  combat_event e{combat_event_kind::impact, owner, -1, type, p};
+  e.play_sound = false; // hit_world callback is the terrain-only impact.
+  events.emit(e);
 }
 void mission_combat::blocked(int owner, int obstacle) {
   notify(combat_event_kind::blocked, owner, obstacle);

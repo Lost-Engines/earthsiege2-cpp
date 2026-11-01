@@ -12,15 +12,20 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
   // DBSim_LoadScriptDat clears the per-sortie counters after reading mission.var.
   flags[10] = flags[20] = 0;
   std::fill(flags.begin() + 21, flags.begin() + 43, int16_t{});
-  combat_ = std::make_unique<mission_combat>(r, s, rigs, squad, static_cast<combat_events &>(*this),
-                                             [this, replace](size_t id) {
-                                               auto rig = replace(id);
-                                               if(motion_)
-                                                 motion_->replace_rig(id, rig);
-                                               return rig;
-                                             });
+  combat_ = std::make_unique<mission_combat>(
+      r, s, rigs, squad, static_cast<combat_events &>(*this),
+      [this, replace](size_t id) {
+        auto rig = replace(id);
+        if(motion_)
+          motion_->replace_rig(id, rig);
+        return rig;
+      },
+      false);
   if(!combat_->player())
     throw std::runtime_error{"a live mission requires a player squad"};
+  effects_ = std::make_unique<mission_effects>(r, s, *combat_, static_cast<combat_events &>(*this),
+                                               script.header[0] == 4);
+  combat_->initialize_conditions(squad);
   motion_ = std::make_unique<mission_motion>(r, s, rigs, *combat_);
   rules_ = std::make_unique<mission_rules>(r, script, s, *combat_, *motion_, flags,
                                            static_cast<mission_rule_events &>(*this));
@@ -30,6 +35,10 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
                                              static_cast<combat_events &>(*this));
   aircraft_ = std::make_unique<mission_aircraft>(r, s, *combat_, *rules_, *ordnance_,
                                                  static_cast<combat_events &>(*this), hercs_->state_jitter());
+  effects_->carrier_velocity = [this](size_t id) {
+    auto &v = aircraft_->state(id);
+    return v.flight ? v.flight->state().world : vec3<int32_t>{};
+  };
   hercs_->flying_move = [this](size_t id, int16_t dt) { aircraft_->move(id, dt); };
   pilot_ = std::make_unique<mission_pilot>(s, *motion_, player(), rigs[player()], *combat_->herc(player()));
   for(auto const &u : combat_->ordered_units()) {
@@ -55,6 +64,7 @@ auto mission_runtime::step(pilot_controls const &c, int16_t delta) -> bool {
     return true;
   controls = c;
   timing.delta = delta;
+  effects_->context(delta, camera_.translation);
   finished = run_mission_tick(timing, *this);
   if(!timing.frozen)
     clock = wrap_long(int64_t(clock) + timing.delta);
@@ -83,6 +93,7 @@ auto mission_runtime::results() -> mission_results {
                                  combat_->recovered_weapons);
 }
 void mission_runtime::prepare_draw() {
+  effects_->flush();
   ordnance_->flush();
   pods_->flush();
 }
@@ -98,7 +109,7 @@ auto mission_runtime::oldest(actor_pool pool) -> std::optional<size_t> {
   if(pool == actor_pool::meteors)
     return pods_->oldest();
   if(pool != actor_pool::structures && pool != actor_pool::hercs)
-    return {};
+    return effects_->oldest(pool);
   auto const &p = pools[pool == actor_pool::hercs];
   return p.empty() ? std::nullopt : std::optional<size_t>{p.front()};
 }
@@ -108,7 +119,7 @@ auto mission_runtime::newer(actor_pool pool, size_t id) -> std::optional<size_t>
   if(pool == actor_pool::meteors)
     return pods_->newer(id);
   if(pool != actor_pool::structures && pool != actor_pool::hercs)
-    return {};
+    return effects_->newer(pool, id);
   auto const &p = pools[pool == actor_pool::hercs];
   auto at = std::ranges::find(p, id);
   return at == p.end() || ++at == p.end() ? std::nullopt : std::optional<size_t>{*at};
@@ -118,9 +129,10 @@ auto mission_runtime::effect(actor_pool pool, size_t id) -> bool {
     return ordnance_->tick(id, timing.delta, difficulty, missile_input, camera_.translation);
   if(pool == actor_pool::meteors)
     return pods_->tick(id, timing.delta, camera_.translation);
-  return false;
+  return effects_->tick(pool, id);
 }
 void mission_runtime::defer_remove(actor_pool pool, size_t id) {
+  effects_->defer_remove(pool, id);
   if(pool == actor_pool::projectiles)
     ordnance_->defer_remove(id);
   if(pool == actor_pool::meteors)
@@ -240,7 +252,12 @@ auto mission_runtime::alert(int status) -> int {
   final_status = status;
   return show_alert ? show_alert(status) : -1;
 }
+auto mission_runtime::effect_available() const -> bool {
+  return !effects_ || effects_->available();
+}
 void mission_runtime::emit(combat_event const &e) {
+  if(effects_)
+    effects_->handle(e);
   if(e.kind == combat_event_kind::squadmate_downed)
     flags[10] = wrap_word(int(flags[10]) + 1);
   if(rules_)

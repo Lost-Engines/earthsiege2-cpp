@@ -148,11 +148,11 @@ auto scene_renderer::objects(mission_scene const &scene) -> std::vector<scene_ob
 }
 
 void scene_renderer::draw_actor(framebuffer &target, scene_actor const &actor, size_t id,
-                                model_view const &view) {
+                                model_view const &view, std::span<light const> lights) {
   auto &v{*visuals.at(id)};
   auto placement{rotation_transform({actor.pitch, actor.roll, actor.heading})};
   placement.translation = actor.position;
-  model_environment const environment{palette_data, remap.subspan(fog_bias), sun};
+  model_environment const environment{palette_data, remap.subspan(fog_bias), lights};
   try {
     if(v.herc)
       v.herc->draw(object_renderer, target, placement, view, environment);
@@ -165,8 +165,8 @@ void scene_renderer::draw_actor(framebuffer &target, scene_actor const &actor, s
 }
 
 auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene_view const &view,
-                          std::span<scene_object const> extras, extra_draw const &draw_extra)
-    -> scene_render_counts {
+                          std::span<scene_object const> extras, extra_draw const &draw_extra,
+                          std::span<effect_light_source const> light_sources) -> scene_render_counts {
   scene_render_counts counts;
   auto const surface{surface_of(scene.ground)};
   region.update(surface.columns, surface.rows, surface.cell_shift, surface.highest, view.position,
@@ -205,10 +205,13 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
   object_view.projection = view.projection;
   object_view.bounds = view.bounds;
   auto draw_object = [&](size_t id) {
+    auto object = std::ranges::find(entries, id, &scene_object::id);
+    auto lights = effect_lights.select(light_sources, object->position, object->radius);
+    lights.insert(lights.begin(), sun[0]);
     if(id < scene.actors.size())
-      draw_actor(target, scene.actors.at(id), id, object_view);
+      draw_actor(target, scene.actors.at(id), id, object_view, lights);
     else if(draw_extra)
-      draw_extra(id, object_renderer, target, object_view, {palette_data, remap.subspan(fog_bias), sun});
+      draw_extra(id, object_renderer, target, object_view, {palette_data, remap.subspan(fog_bias), lights});
   };
   auto const draw_bucket{[&](vec2<int32_t> const &cell) {
     auto const it{buckets.find(cell)};
