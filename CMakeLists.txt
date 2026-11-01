@@ -5,17 +5,25 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/render/bitmap_raster.cpp
   src/render/framebuffer.cpp
+  src/render/model_renderer.cpp
+  src/render/model_lighting.cpp
+  src/render/model_traversal.cpp
+  src/render/projection.cpp
   src/render/gouraud_raster.cpp
   src/render/line_raster.cpp
   src/render/polygon_raster.cpp
   src/render/texture_raster.cpp
+  src/render/texture_atlas.cpp
   src/resources/archive.cpp
   src/resources/artwork.cpp
   src/resources/binary_reader.cpp
   src/resources/mission.cpp
   src/resources/mission_compiler.cpp
   src/resources/model.cpp
+  src/simulation/animation_thread.cpp
+  src/simulation/model_instance.cpp
   src/simulation/fixed_math.cpp
   src/simulation/model_math.cpp
   src/simulation/random_state.cpp
@@ -29,6 +37,15 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(model_test tests/model_test.cpp)
+  target_link_libraries(model_test PRIVATE earthsiege2_core)
+  add_test(NAME model_frames COMMAND model_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/models.bin")
+  add_executable(atlas_test tests/atlas_test.cpp)
+  target_link_libraries(atlas_test PRIVATE earthsiege2_core)
+  add_test(NAME texture_atlas COMMAND atlas_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/atlas.bin")
+  add_executable(animation_test tests/animation_test.cpp)
+  target_link_libraries(animation_test PRIVATE earthsiege2_core)
+  add_test(NAME animation COMMAND animation_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/animation.bin")
   add_executable(raster_test tests/raster_test.cpp)
   target_link_libraries(raster_test PRIVATE earthsiege2_core)
   add_test(NAME indexed_raster COMMAND raster_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/raster.bin")

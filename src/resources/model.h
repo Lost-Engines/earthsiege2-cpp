@@ -14,6 +14,14 @@ using vec2 = std::array<T, 2>;
 template<typename T>
 using vec3 = std::array<T, 3>;
 
+template<typename To, typename From, size_t N>
+auto vector_cast(std::array<From, N> const &source)->std::array<To, N> {
+  std::array<To, N> result;
+  for(size_t i{}; i < N; ++i) result[i] = static_cast<To>(source[i]);
+  return result;
+}
+
+
 inline int16_t constexpr model_matrix_one{1 << 14};
 inline int16_t constexpr model_normal_one{1 << 11};
 
@@ -132,7 +140,7 @@ struct model_transform {
   std::array<int16_t, 9> basis{model_matrix_one, 0, 0, model_matrix_one, 0, 0, 0, 0, model_matrix_one};
   uint8_t type{};
   uint8_t flags{};
-  vec3<int32_t> translation;
+  vec3<int32_t> translation{};
 };
 
 struct collision_heightfield {

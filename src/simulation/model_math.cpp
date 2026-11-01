@@ -14,6 +14,27 @@ auto rounded(int64_t value)->int32_t {
 
 } // anonymous namespace
 
+auto inverse_plane_distance(vec3<int32_t> const &eye, model_transform const &transform, vec3<int16_t> const &normal)->int32_t {
+  vec3<int32_t> relative;
+  for(size_t i{}; i < 3; ++i) relative[i] = wrap_long(static_cast<int64_t>(eye[i]) - transform.translation[i]);
+  auto matrix{transform};
+  matrix.type = 2;
+  matrix.translation = {};
+  auto const local{rotate_vector(relative, inverse_transform(matrix))};
+  int64_t result{};
+  for(size_t i{}; i < 3; ++i) result += static_cast<int64_t>(local[i]) * normal[i];
+  return wrap_long(result);
+}
+
+auto interpolate_pose(animation_pose const &from, animation_pose const &to, int16_t fraction)->animation_pose {
+  animation_pose result;
+  for(size_t i{}; i < 3; ++i) {
+    result.rotation[i] = static_cast<uint16_t>(wrap_word(from.rotation[i] + (wrap_word(static_cast<int>(to.rotation[i]) - from.rotation[i]) * fraction >> 10)));
+    result.translation[i] = wrap_word(from.translation[i] + (wrap_word(static_cast<int>(to.translation[i]) - from.translation[i]) * fraction >> 10));
+  }
+  return result;
+}
+
 auto model_cosine(int32_t angle)->int16_t {
   auto const value{wrap_word(angle)};
   auto const index{std::abs((value >> 4) + ((value >> 3) & 1))};

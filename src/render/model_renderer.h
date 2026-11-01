@@ -1,0 +1,44 @@
+#pragma once
+#include "render/model_lighting.h"
+#include "render/model_traversal.h"
+#include "render/projection.h"
+#include "render/texture_atlas.h"
+#include "render/texture_raster.h"
+#include "simulation/model_instance.h"
+
+namespace earthsiege2 {
+
+struct model_view {
+  model_transform camera;
+  camera_projection projection;
+  rectangle bounds{0, 0, 319, 239};
+  model_detail detail;
+  int texture_mode{1};
+  bool perspective_textures{};
+  bool fullbright_textures{};
+};
+
+struct model_textures {
+  texture_atlas const *atlas{};
+  std::span<texture_descriptor const> descriptors;
+  std::span<bitmap const> bitmaps;
+};
+
+struct model_environment {
+  palette const &colours;
+  bytes remap;
+  std::span<light const> lights;
+};
+
+class model_renderer {
+private:
+  texture_workspace workspace;
+  std::array<vec3<int32_t>, 4> texture_points{};
+
+public:
+  void draw(framebuffer &target, model_part const &model, model_instance const &instance,
+            model_transform const &placement, model_view const &view, model_environment const &environment,
+            model_textures const &textures = {});
+};
+
+} // namespace earthsiege2

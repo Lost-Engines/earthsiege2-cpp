@@ -3,9 +3,9 @@
 A C++26 reconstruction of Dynamix's Earthsiege 2, using the original English
 Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
 
-The first increment supplies bounded resource readers, the original archive
-priority rules, bitmap/font decoding, complete model hierarchies, verified integer
-transforms, the mission compiler and a visible SDL window. The application
+The implementation includes bounded resource readers, original archive priority
+rules, bitmap/font decoding, complete model hierarchies and animation, the
+indexed software renderer, the mission compiler and a visible SDL window. The application
 currently displays the original shell backdrops; game integration is in
 progress. Left/right change the preview and Escape exits.
 
@@ -44,7 +44,11 @@ executables, 4,096 transform compositions, 4,096 arithmetic boundary sets and
 compilations, including 34 campaign continuity cases, and 400 debrief selections
 with their exact text, flags and final random-generator states. Another 1,536
 frame comparisons cover solid polygons, lines, palette contours, affine textures
-and perspective textures, including the high-resolution path.
+and perspective textures, including the high-resolution path. Complete model
+rendering matches 483 polygon frames and 599 billboard frames. Animation matches
+27,487 original snapshots across all 29 animation lists, including transitions,
+reverse playback and root movement. Texture packing matches 20 original layouts
+covering 872 frames and 47 pages.
 They are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
 `scripts/export_resource_fixtures.py` with the analysis environment.
