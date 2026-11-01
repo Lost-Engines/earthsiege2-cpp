@@ -36,8 +36,11 @@ auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> t
   if(id < 0 || size_t(id) >= types.size())
     throw std::runtime_error{"weapon id outside templates"};
   auto const &t = types[id];
-  if(equipment_pod(id))
+  if(equipment_pod(id)) {
+    if(id == 31)
+      s.charge = 2000;
     return s;
+  }
   s.projectile = t.projectile;
   if(s.projectile == 34) {
     auto at = std::ranges::find_if(
@@ -53,6 +56,24 @@ auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> t
     s.remaining_ammo = int32_t(t.magazine) * 256;
   }
   return s;
+}
+auto charge_turbo(weapon_state &w, int16_t budget) -> int16_t {
+  if(w.turbo_engaged) {
+    w.charge = wrap_word(w.charge - 35);
+    if(w.charge < 1) {
+      w.charge = 0;
+      w.turbo_engaged = false;
+    }
+  }
+  int16_t used{};
+  if(!w.destroyed) {
+    auto deficit = wrap_word(2000 - w.charge);
+    if(deficit > 0) {
+      used = std::min({int16_t(20), budget, deficit});
+      w.charge = wrap_word(w.charge + used);
+    }
+  }
+  return wrap_word(budget - used);
 }
 auto weapon_spent(weapon_state const &s) -> bool {
   return !s.id || s.id == 27 || equipment_pod(s.id) || s.destroyed || (ammunition_weapon(s.id) && !s.rounds);

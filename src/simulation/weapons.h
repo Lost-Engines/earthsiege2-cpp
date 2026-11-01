@@ -11,10 +11,11 @@ struct weapon_state {
   int16_t refire{}, rounds{}, target{960}, charge{960};
   int32_t rate{20}, remaining_ammo{};
   int16_t refire_scale{1024}, cached_damage{};
-  bool model_present{true};
+  bool model_present{true}, turbo_engaged{};
 };
 auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> types,
                  std::span<projectile_type const> projectiles) -> weapon_state;
+auto charge_turbo(weapon_state &weapon, int16_t budget) -> int16_t;
 auto weapon_spent(weapon_state const &weapon) -> bool;
 auto weapon_ready(weapon_state const &weapon, weapon_template const &type) -> bool;
 auto weapon_in_range(weapon_template const &type, int32_t distance) -> bool;

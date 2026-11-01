@@ -1,4 +1,5 @@
 #include "herc_combat.h"
+#include "simulation/fire_chain.h"
 #include "simulation/fixed_math.h"
 #include "simulation/footsteps.h"
 #include <algorithm>
@@ -68,6 +69,10 @@ herc_combat::herc_combat(resource_store const &resources, combat_catalog const &
     firing.push_back(state);
   }
   link_flags.resize(weapons.size());
+  for(auto &g : fire_groups)
+    g.resize(weapons.size());
+  for(size_t i = 0; i < weapons.size(); ++i)
+    fire_groups[0][i] = firing[i].selectable;
   health = herc_health_state{table};
   health.position = actor.position;
   size_t shadows{};
@@ -250,19 +255,124 @@ auto herc_combat::toggle_link() -> bool {
   link_flags[target] = !link_flags[target];
   return true;
 }
-void herc_combat::select_next(int direction) {
-  if(weapons.empty())
+auto herc_combat::in_group(size_t index) const -> bool {
+  return fire_groups.at(fire_group).at(index);
+}
+void herc_combat::set_selection(int at) {
+  if(at == power.selected)
     return;
-  int at = power.selected;
-  for(size_t i = 0; i < weapons.size(); ++i) {
-    at = (at + (direction < 0 ? int(weapons.size()) - 1 : 1)) % int(weapons.size());
-    if(firing[at].selectable && !weapons[at].destroyed) {
-      power.selected = at;
+  if(at >= 0 && link_flags.at(at) && mounts.at(at).link < 0)
+    at += mounts[at].link;
+  power.selected = at;
+  trigger.eo[0] = 0;
+}
+auto herc_combat::select_row(int row, bool chain) -> bool {
+  for(size_t i = 0; i < mounts.size(); ++i) {
+    auto &w = weapons[i];
+    if(mounts[i].chain != row || !w.id || w.id == 27)
+      continue;
+    if(equipment_pod(w.id)) {
+      if(w.destroyed)
+        return false;
+      if(w.id == 18) {
+        ecm_enabled = !ecm_enabled;
+        return true;
+      }
+      if(w.id == 31) {
+        turbo_enabled = !turbo_enabled;
+        return true;
+      }
+      return false;
+    }
+    if(chain) {
+      return toggle_chain(row);
+    } else {
+      if(!firing[i].selectable)
+        return false;
+      set_selection(int(i));
       trigger.single = true;
-      return;
+    }
+    return true;
+  }
+  return false;
+}
+auto herc_combat::toggle_chain(int row) -> bool {
+  for(size_t i = 0; i < mounts.size(); ++i) {
+    auto &w = weapons[i];
+    if(mounts[i].chain != row || !w.id || catalog.weapons.at(w.id).range <= 0)
+      continue;
+    fire_groups[fire_group][i] = !fire_groups[fire_group][i];
+    if(!ammunition_weapon(w.id) && !w.target && !w.destroyed)
+      w.target = 820;
+    return true;
+  }
+  return false;
+}
+void herc_combat::set_group(int group) {
+  if(group < 0 || group > 2 || group == fire_group)
+    return;
+  fire_group = group;
+  if(power.selected >= 0 && !in_group(power.selected)) {
+    bool single = trigger.single;
+    select_next();
+    trigger.single = single;
+  }
+}
+void herc_combat::select_next(int direction) {
+  std::vector<chain_mount> entries;
+  for(size_t i = 0; i < mounts.size(); ++i)
+    entries.push_back({firing[i].selectable, link_flags[i], in_group(i), mounts[i].link});
+  set_selection(step_fire_chain(entries, power.selected, direction));
+  trigger.single = false;
+}
+auto herc_combat::can_fire(size_t i, int range, bool follow_link) const -> bool {
+  auto const &w = weapons.at(i);
+  auto const &t = catalog.weapons.at(w.id);
+  if(!weapon_ready(w, t) || (range && !weapon_in_range(t, range)))
+    return false;
+  auto kind = ammunition_kind(w, catalog.projectiles);
+  if(kind != 5 && kind != 3 && (kind < 0 || kind >= 5 || !power.locks[kind]))
+    return false;
+  if(!follow_link && link_flags[i]) {
+    int partner = int(i) + mounts[i].link;
+    if(partner >= 0 && size_t(partner) < weapons.size() && partner != int(i))
+      return can_fire(partner, range, true);
+  }
+  return true;
+}
+void herc_combat::update_selection(int range, bool missile_flown) {
+  for(auto &w : weapons)
+    if(w.id == 31) {
+      if(!turbo_enabled)
+        w.turbo_engaged = false;
+      else if(!w.turbo_engaged && w.charge > 600)
+        w.turbo_engaged = true;
+      else if(w.turbo_engaged && w.charge < 1) {
+        w.turbo_engaged = false;
+        w.charge = 0;
+      }
+      turbo_enabled = w.turbo_engaged;
+    }
+  for(size_t i = 0; i < weapons.size(); ++i) {
+    if(!link_flags[i] || (!weapons[i].destroyed && firing[i].selectable))
+      continue;
+    int partner = int(i) + mounts[i].link;
+    if(partner >= 0 && size_t(partner) < weapons.size() && partner != int(i)) {
+      link_flags[i] = link_flags[partner] = false;
+      set_selection(partner);
     }
   }
-  power.selected = -1;
+  if(power.selected < 0 || trigger.single || missile_flown || can_fire(power.selected, range))
+    return;
+  int original = power.selected;
+  for(size_t step = 0; step <= weapons.size(); ++step) {
+    select_next();
+    if(can_fire(power.selected, range))
+      return;
+    if(power.selected == original)
+      break;
+  }
+  power.selected = original;
 }
 auto herc_combat::combat_rating() const -> int16_t {
   auto const &c = health.components;

@@ -14,8 +14,8 @@ music, click sounds, AVI presentations and illustrated manual are included.
 
 Launching a mission opens a live cockpit. Walking and flying movement, AI,
 weapons, collisions, reinforcements and mission rules run together. The cockpit
-currently displays its original canopy, compass, energy, throttle and shield
-gauges. Other instruments, sound, effects and the return of mission results to
+displays the original canopy, compass, energy, throttle, shield gauges, weapon
+console and scanner. Other instruments, sound, effects and the return of mission results to
 the campaign remain under development.
 
 ## Build and run
@@ -61,6 +61,16 @@ Backspace centres it, keypad 5 stops, and Space fires. W selects the next weapon
 apostrophe selects the nearest and semicolon clears selection. R toggles radar.
 P pauses, Q opens mission status and Ctrl+Q asks to exit. In the Razor, the
 movement pair controls roll and pitch; J/K control rudder and keypad +/- throttle.
+
+The live forward cockpit now includes weapon rows, ammo and capacitor gauges,
+shield allocation labels and the scanner. Number keys select weapon rows;
+Alt plus a number toggles membership of the current fire group. The backtick key
+cycles the three groups, W and Alt+W cycle their weapons, and L links matching
+paired weapons. T toggles automatic turret tracking. Brackets adjust shield
+allocation, and plus/minus adjust weapon power. Alt+R cycles scanner range;
+R changes passive/active radar. The corresponding console and scanner buttons
+also accept clicks. Other MFD screens, heads-down controls and external views
+remain in progress.
 
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
 Shift speeds up movement and right drag turns the camera. Escape exits inspection.

@@ -17,6 +17,9 @@ class mission_pilot {
   torso_controller torso;
   herc_combat &combat;
   bool centring{};
+  std::optional<vec3<int32_t>> target_point;
+  int target_range{};
+  int16_t track_idle{};
 
 public:
   mission_pilot(mission_scene &scene, mission_motion &motion, size_t actor, model_rig const &rig,
@@ -29,5 +32,6 @@ public:
     return torso.state;
   }
   void converge(int32_t range);
+  void target(std::optional<vec3<int32_t>> point, int range);
 };
 } // namespace earthsiege2

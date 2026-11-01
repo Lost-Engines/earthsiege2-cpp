@@ -48,9 +48,9 @@ Complete-world comparisons still require the remaining systems listed below.
   effect construction and RNG consumption. The current event sink records requests; it does not construct the
   explosion, fire and debris effects. Complete combat RNG comparisons must wait
   for those constructors.
-- Result accounting and modal alerts in the host application.
-- Player target-point selection, weapon-chain management, equipment pods and
-  the complete cockpit controls.
+- Result accounting and the remaining modal-panel lifecycle in the host application.
+- Targeting-pod component selection, player-flown missile integration and the
+  remaining cockpit controls.
 - Remaining cockpit/HUD instruments, sounds and recorded demo playback. The SDL
   loop now drives the live mission; the static camera is available with `--preview`.
 
@@ -164,8 +164,8 @@ The canopy and viewport use HB0, HD0 and VUE. The high resolution canvas remains
 shield palette entries follow actual charge divided by the base shield capacity.
 The energy meter receives the reactor pool as a Q10 fraction of 10,000. The
 original compass, throttle sprites and torso rotation indicator are drawn at
-their device-pixel positions. The remaining MFD and weapon-console widgets,
-startup animations and damage dropouts are still to be connected.
+their device-pixel positions. The weapon console and scanner are now connected as described below. Other MFD
+modes, startup animations and damage dropouts remain to be connected.
 
 `cockpit_test` compares 324 complete LED framebuffer CRCs, 234 throttle positions,
 2,049 shield palettes and 2,048 compass positions with v1.1 original instructions.
@@ -178,3 +178,31 @@ Pause and mission-status panels use GNL_ALRT, ALERT, the original fonts and
 STR text. Keyboard and pointer input can dismiss them. Button flash timing and
 full panel lifecycle still need comparison; campaign result handoff is not
 yet attached to the live mission exit.
+
+## Weapon console and scanner
+
+The console uses the GL record's fire-chain row, independently of its loadout
+slot. Its labels and sprites use the original device positions and font advance
+trim. Selected and linked weapons, fire-group membership, readiness, ammunition,
+energy charge, pod toggles and shield allocation come from the live machine.
+
+The scanner uses the original actor order, visibility filters, ground-plane
+range approximation, Q14 rotation and integer plot scale. Its target distance
+persists when the target stops plotting. The dish, rotating turret wedge and
+range ring use indexed sprites and raster walks. `instruments_test` compares
+384 native scanner states, 160 complete ellipse rasters and 128 complete rotated
+wedge rasters. The captures own the object records and framebuffer, and omit UI
+button latch notifications.
+
+Weapon cycling respects three fire groups and linked pairs. Clicking or pressing
+a number selects single-weapon fire; W returns to chain cycling. `fire_chain_test`
+compares 4,096 original decisions, including empty groups and unavailable mounts.
+The player now uses the existing verified torso tracking and convergence routines
+for ATT. Manual torso movement overrides tracking for that tick; centring clears
+ATT, and losing the target starts its original idle timer. Full cockpit timing,
+EO missile handover and widget repaint order need further comparisons.
+
+Turbo pods now start with 2,000 charge, require more than 600 to engage, consume
+35 per systems tick and request up to 20 from the reactor during the same tick.
+The existing damage-scaled gait bonus reads that state. `turbo_test` checks 2,048
+native charge updates, including depleted reactor budgets and disabled pods.

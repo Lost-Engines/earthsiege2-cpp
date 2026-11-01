@@ -23,6 +23,8 @@ class herc_combat {
   model_rig rig;
   std::vector<anchor> anchors;
   std::vector<bool> link_flags;
+  std::array<std::vector<bool>, 3> fire_groups;
+  void set_selection(int index);
   std::unique_ptr<collision_geometry> collision;
   auto bones() const -> std::vector<model_transform>;
 
@@ -35,7 +37,8 @@ public:
   std::vector<weapon_state> weapons;
   std::vector<firing_state> firing;
   trigger_state trigger;
-  bool collapsed{}, no_salvage{}, ecm_enabled{};
+  bool collapsed{}, no_salvage{}, ecm_enabled{}, turbo_enabled{}, auto_track{};
+  int fire_group{};
   int16_t travel_speed{};
   herc_combat(resource_store const &resources, combat_catalog const &catalog, scene_actor const &actor,
               model_rig const &rig);
@@ -54,7 +57,13 @@ public:
                           herc_damage_effects &effects);
   auto toggle_link() -> bool;
   auto linked() const -> std::optional<size_t>;
+  auto in_group(size_t index) const -> bool;
+  auto select_row(int row, bool chain = false) -> bool;
+  auto toggle_chain(int row) -> bool;
+  void set_group(int group);
   void select_next(int direction = 1);
+  auto can_fire(size_t index, int range = 0, bool follow_link = false) const -> bool;
+  void update_selection(int range, bool missile_flown);
   void converge(int32_t range);
   auto combat_rating() const -> int16_t;
   auto fire(size_t slot, int owner, model_transform const &world) -> std::vector<shot_request>;

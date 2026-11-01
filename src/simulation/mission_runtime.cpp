@@ -136,6 +136,11 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
       aircraft_->control(id, {controls.turn, controls.throttle, controls.twist, controls.pitch}, state.delta);
     ordnance_->fire(h->shoot(controls.fire, unlimited, int(id), combat_->world(id)).shots);
   } else {
+    auto const &self = combat_->unit(id);
+    int target = self.target;
+    bool live = target >= 0 && !combat_->unit(target).destroyed;
+    pilot_->target(live ? std::optional{combat_->target_point(target)} : std::nullopt,
+                   target >= 0 ? combat_distance(self, combat_->unit(target)) : 0);
     ordnance_->fire(pilot_->input(controls, state.delta, unlimited).shots);
     combat_->unit(id).twist = pilot_->turret().twist;
   }
@@ -148,6 +153,9 @@ void mission_runtime::actions() {
   rules_->tick_actions();
 }
 void mission_runtime::view() {
+  auto const &self = combat_->unit(player());
+  combat_->herc(player())->update_selection(
+      self.target >= 0 ? combat_distance(self, combat_->unit(self.target)) : 0, false);
   camera_ = pilot_->eye();
   aircraft_->camera(camera_.translation);
 }

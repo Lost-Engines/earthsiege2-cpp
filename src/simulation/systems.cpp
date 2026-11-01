@@ -27,9 +27,13 @@ auto arbitrate_power(std::span<weapon_state> mounts, int16_t budget, int16_t sel
       budget = charge_weapon(m, budget, drain, delta);
       if(!m.destroyed && diff <= 0)
         m.charging = false;
-    } else if(!m.destroyed) {
-      m.refire = countdown(m.refire, delta);
-      m.recent = m.recent && m.next_recent;
+    } else {
+      if(m.id == 31)
+        budget = charge_turbo(m, budget);
+      if(!m.destroyed) {
+        m.refire = countdown(m.refire, delta);
+        m.recent = m.recent && m.next_recent;
+      }
     }
     if(!m.destroyed)
       m.next_recent = false;

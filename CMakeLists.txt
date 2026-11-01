@@ -7,6 +7,9 @@ find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/resources/cockpit.cpp
   src/render/cockpit_renderer.cpp
+  src/render/cockpit_instruments.cpp
+  src/render/ui_primitives.cpp
+  src/simulation/fire_chain.cpp
   src/simulation/drop_pod.cpp
   src/simulation/mission_drop_pods.cpp
   src/simulation/mission_logic.cpp
@@ -128,6 +131,15 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(turbo_test tests/turbo_test.cpp)
+  target_link_libraries(turbo_test PRIVATE earthsiege2_core)
+  add_test(NAME turbo COMMAND turbo_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/turbo.bin")
+  add_executable(fire_chain_test tests/fire_chain_test.cpp)
+  target_link_libraries(fire_chain_test PRIVATE earthsiege2_core)
+  add_test(NAME fire_chain COMMAND fire_chain_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/fire-chain.bin")
+  add_executable(instruments_test tests/instruments_test.cpp)
+  target_link_libraries(instruments_test PRIVATE earthsiege2_core)
+  add_test(NAME instruments COMMAND instruments_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/instruments.bin")
   add_executable(keyboard_axes_test tests/keyboard_axes_test.cpp)
   target_link_libraries(keyboard_axes_test PRIVATE earthsiege2_core)
   add_test(NAME keyboard_axes COMMAND keyboard_axes_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/keyboard-axes.bin")

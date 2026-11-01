@@ -1,4 +1,5 @@
 #include "mission_window.h"
+#include "render/cockpit_instruments.h"
 #include "render/cockpit_renderer.h"
 #include "render/mission_visuals.h"
 #include "resources/strings.h"
@@ -155,6 +156,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   bool razor = world.aircraft().flies(player);
   cockpit_renderer cockpit{resources, h.profile().field(80)};
   mission_visuals visuals{resources};
+  cockpit_instruments instruments{resources};
   status_panel panel{resources};
   framebuffer frame;
   palette colours = renderer.colours();
@@ -172,10 +174,15 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     auto shield = [&](int charge) {
       return h.health.shields.original > 0 ? charge * 1024 / h.health.shields.original : 0;
     };
+    auto const &self = world.combat().unit(player);
     colours =
         cockpit.draw(frame, renderer.colours(),
                      {int(h.power.pool) * 1024 / 10000, shield(h.health.shields.front),
-                      shield(h.health.shields.rear), throttle, view.angles[2], world.pilot().turret().twist});
+                      shield(h.health.shields.rear), throttle, self.heading, world.pilot().turret().twist});
+    update_scanner(instruments.scanner, self, world.combat().ordered_units());
+    int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
+    instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor);
+    instruments.draw_scanner(frame, cockpit.layout(), world.pilot().turret().twist);
   };
   uint64_t previous = SDL_GetTicks64();
   double accumulator{};
@@ -193,6 +200,22 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   unsigned rendered{};
   bool stop{}, centre{};
   int shortlist_head = -1;
+  auto choose_target = [&](bool nearest = false) {
+    std::vector<combatant> objects;
+    for(auto const &u : world.combat().ordered_units())
+      if(!u.waiting)
+        objects.push_back(u);
+    auto const &self = world.combat().unit(player);
+    int target;
+    if(nearest)
+      target = nearest_player_target(objects, self);
+    else {
+      auto list = player_shortlist(objects, self);
+      target = cycle_target(list, shortlist_head, self.target);
+      shortlist_head = list.empty() ? -1 : list[0];
+    }
+    world.combat().select_target(player, target);
+  };
   constexpr std::array<int, 20> ending_button{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
   while(!result.closed && !result.ended) {
     SDL_Event event;
@@ -202,6 +225,33 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       if(event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
         modal(0);
         continue;
+      }
+      if(event.type == SDL_MOUSEBUTTONDOWN) {
+        auto p = display.pointer_position();
+        for(int row = 0; row < cockpit.layout().words[4]; ++row)
+          if(cockpit.layout().rect(20 + 16 * row).contains(p[0], p[1]))
+            h.select_row(row, event.button.button == SDL_BUTTON_RIGHT);
+        for(int i = 0; i < 3; ++i)
+          if(cockpit.layout().rect(484 + 16 * i).contains(p[0], p[1])) {
+            if(i == 0)
+              h.set_group((h.fire_group + 1) % 3);
+            if(i == 1)
+              h.toggle_link();
+            if(i == 2 && !razor) {
+              h.auto_track = !h.auto_track;
+              if(!h.auto_track)
+                centre = true;
+            }
+          }
+        int button = instruments.scanner_button(cockpit.layout(), p[0], p[1]);
+        if(button == 8)
+          instruments.scanner.range_index = (instruments.scanner.range_index + 1) % 3;
+        if(button == 9)
+          choose_target();
+        if(button == 11 || button == 12) {
+          h.health.radar = button == 12;
+          world.combat().refresh();
+        }
       }
       if(event.type != SDL_KEYDOWN)
         continue;
@@ -221,7 +271,19 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         }
         continue;
       }
+      if(key >= SDLK_0 && key <= SDLK_9 && !ctrl) {
+        int row = key == SDLK_0 ? 9 : int(key - SDLK_1);
+        if(alt)
+          h.toggle_chain(row);
+        else
+          h.select_row(row);
+        continue;
+      }
       if(alt || ctrl) {
+        if(alt && key == SDLK_r)
+          instruments.scanner.range_index = (instruments.scanner.range_index + 1) % 3;
+        if(alt && key == SDLK_t)
+          choose_target();
         if(alt && key == SDLK_w)
           h.select_next(-1);
         continue;
@@ -232,30 +294,33 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         centre = true;
       if(key == SDLK_w)
         h.select_next();
+      if(key == SDLK_BACKQUOTE)
+        h.set_group((h.fire_group + 1) % 3);
       if(key == SDLK_l)
         h.toggle_link();
+      if(key == SDLK_t && !razor) {
+        h.auto_track = !h.auto_track;
+        if(!h.auto_track)
+          centre = true;
+      }
+      if(h.power.selected >= 0 && (key == SDLK_EQUALS || key == SDLK_MINUS ||
+                                   (!razor && (key == SDLK_KP_PLUS || key == SDLK_KP_MINUS)))) {
+        auto &w = h.weapons.at(h.power.selected);
+        if(!ammunition_weapon(w.id) && !equipment_pod(w.id))
+          w.target =
+              std::clamp<int>(w.target + ((key == SDLK_EQUALS || key == SDLK_KP_PLUS) ? 80 : -80), 0, 1200);
+      }
+      if(key == SDLK_LEFTBRACKET || key == SDLK_RIGHTBRACKET)
+        h.health.shields.balance =
+            std::clamp<int>(h.health.shields.balance + (key == SDLK_RIGHTBRACKET ? 102 : -102), 0, 1024);
       if(key == SDLK_r) {
         h.health.radar = !h.health.radar;
         world.combat().refresh();
       }
       if(key == SDLK_SEMICOLON)
         world.combat().select_target(player, -1);
-      if(key == SDLK_RETURN || key == SDLK_QUOTE) {
-        std::vector<combatant> objects;
-        for(auto const &u : world.combat().ordered_units())
-          if(!u.waiting)
-            objects.push_back(u);
-        auto const &self = world.combat().unit(player);
-        int target;
-        if(key == SDLK_QUOTE)
-          target = nearest_player_target(objects, self);
-        else {
-          auto list = player_shortlist(objects, self);
-          target = cycle_target(list, shortlist_head, self.target);
-          shortlist_head = list.empty() ? -1 : list[0];
-        }
-        world.combat().select_target(player, target);
-      }
+      if(key == SDLK_RETURN || key == SDLK_QUOTE)
+        choose_target(key == SDLK_QUOTE);
     }
     auto now = SDL_GetTicks64();
     accumulator = std::min(accumulator + double(now - previous), 250.0);
