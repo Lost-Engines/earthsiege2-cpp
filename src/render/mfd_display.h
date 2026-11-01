@@ -42,6 +42,7 @@ class mfd_display {
   auto diagram(std::string const &stem) -> diagram_asset const &;
 
 public:
+  std::optional<int> target_component;
   flash_comm comm;
   missile_camera_input missile;
   std::function<void(framebuffer &, missile_camera_picture const &)> render_missile;

@@ -7,6 +7,7 @@
 #include "simulation/mission_results.h"
 #include "simulation/mission_structures.h"
 #include "simulation/mission_tick.h"
+#include "simulation/targeting_pod.h"
 namespace earthsiege2 {
 // Owns the live state. A window and a deterministic replay use the same driver.
 class mission_runtime : private mission_tick_driver, private combat_events, private mission_rule_events {
@@ -25,6 +26,11 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   std::vector<structure_type> structures;
   pilot_controls controls;
   rocket_input missile_input;
+  targeting_pod component_lock;
+  int component_target{-1};
+  std::optional<int> selected_component;
+  vec3<int32_t> target_aim{};
+  void synchronize_component_target();
   int difficulty{1};
   bool unlimited{}, finished{};
   int32_t clock{}, death_countdown{-1};
@@ -71,6 +77,9 @@ public:
   void settings(int level, bool infinite_ammunition = false, bool throttle_lever = false);
   auto step(pilot_controls const &input, int16_t delta = 81) -> bool;
   void prepare_draw();
+  void cycle_target_component();
+  auto target_component() const -> std::optional<int>;
+  auto target_point() const -> vec3<int32_t>;
   auto results() -> mission_results;
   auto player() const -> size_t override;
   auto camera() const -> model_transform const & {

@@ -70,6 +70,7 @@ auto mfd_display::read_subject(int id, mission_scene const &scene, mission_comba
   if(id < 0)
     return s;
   s.present = true;
+  s.target_component = target_component;
   s.own = size_t(id) == player;
   auto const &actor = scene.actors.at(id);
   auto const &u = combat.unit(id);
@@ -242,6 +243,12 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
     if(c.kind == 1) {
       auto const &bank = c.bank ? silhouettes.at(c.bank) : diagram(painted_stems[index]).images;
       frame.image(bank.at(c.image), r.left, r.top, true);
+    }
+    if(c.kind == 3) {
+      frame.fill({r.left, r.top, r.right, r.top}, c.colour);
+      frame.fill({r.left, r.bottom, r.right, r.bottom}, c.colour);
+      frame.fill({r.left, r.top, r.left, r.bottom}, c.colour);
+      frame.fill({r.right, r.top, r.right, r.bottom}, c.colour);
     }
     if(c.kind == 2)
       recolour_diagram(frame, r, c.key, c.colour, c.mode, logical[19]);

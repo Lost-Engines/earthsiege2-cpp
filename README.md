@@ -323,7 +323,17 @@ remaining cockpit controls and mission audio are still in progress. Drop pods fo
 their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 
+The Targeting Pod now drives Tab component selection, the HUD aiming pip and
+F5 body-region outlines. Its original range, damage decay, retained selection
+and missing-part rules are covered by 8,192 cross-build state observations and
+7,560 native display plans. Automatic turret tracking keeps its separate aim
+point. Details and test boundaries are in [MISSION_RUNTIME.md](docs/MISSION_RUNTIME.md).
+
 ## Deliberate fixes
+
+An exhausted Targeting Pod component list uses the target's origin for its
+one-frame invalid component request. The original HERC position getter indexes
+before its component array. The lock's timing and subsequent loss are retained.
 
 Empty weapon slots stay blank in the heads-down damage list. The original reuses
 name pointers from a previous subject, allowing an empty slot to inherit a

@@ -582,9 +582,8 @@ Regeneration tools are `export_cpp_hdd_state.py`, `export_cpp_hdd_paint.py` and
 `export_cpp_hdd_markers.py` in the analysis repository. The three repairs to empty
 weapon names and hidden click regions are recorded in the top-level README.
 
-Targeting-pod component selection, preferences, external views and complete
-original cockpit frames remain to be connected or
-compared. A complete battle comparison remains a separate integration check.
+Preferences, external views and complete original cockpit frames remain to be
+connected or compared. A complete battle comparison remains a separate integration check.
 
 
 ## Cockpit power-up and damaged sensors
@@ -620,3 +619,37 @@ including sound variation and cockpit shake, remains necessary before a full
 battle's presentation history can be compared. The original accepts a sprite
 sequence index equal to its count and reads outside its array; the C++ helper
 rejects that invalid index. No shipped valid sequence is removed.
+
+
+## Targeting Pod
+
+Tab cycles the selected target's surviving components while the forward cockpit
+is open. The HUD uses the component point and its small aiming pip; F5 outlines
+the matching region in the compact damage diagram. Heads-down Tab retains its
+map function. Automatic turret tracking continues to use the ordinary aim node.
+The pod is consulted only inside 30,000 world units (180 metres), with an
+exclusive upper boundary. Beyond that distance the whole-target box returns.
+
+A target change resets the rotation cursor but retains the last component id.
+Damage above 104 starts the lock-decay counter; at 155 it disables component
+targeting. Decay advances only when the close-range resolver runs, and the
+expiring frame still reports its component. Missing parts advance the rotation.
+The original skip-before-test walk can lose a lock when only its current slot
+remains. Selecting a structure initially disables the lock, but Tab calls that
+structure's own sequential component walk and can re-enable it. This path is
+present in both retail builds, despite the reference notes calling it unreachable.
+Flyers without a HERC chassis have no targetable components.
+
+Native fixtures cover 8,192 histories through the reset, cycling, occupancy and
+resolver functions in both retail builds. The geometry getters are explicit
+boundaries. Another 7,560 status-painter cases cover every component id, side and
+scramble state across all 21 compact diagrams. Highlighting is absent while the
+status page scrambles its name, even though damage tints continue. The live
+mission test checks the range boundary, part loss, decay, reselection and F5
+resource composition. These are separate from a complete original battle replay.
+
+When the last eligible part disappears, the original resolver requests component
+-1 for one frame. Its HERC position getter indexes before the component array.
+The C++ getter returns the object's origin for an invalid index, while retaining
+the original one-frame component flag and subsequent loss of lock. This prevents
+an out-of-bounds read without inventing another target component.

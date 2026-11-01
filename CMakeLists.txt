@@ -70,6 +70,7 @@ add_library(earthsiege2_core
   src/simulation/herc_policy.cpp
   src/simulation/behaviour.cpp
   src/simulation/sensors.cpp
+  src/simulation/targeting_pod.cpp
   src/simulation/targeting.cpp
   src/simulation/tactics.cpp
   src/simulation/navigation.cpp
@@ -160,6 +161,15 @@ target_sources(earthsiege2 PRIVATE src/platform/audio_output.cpp src/platform/sh
 target_link_libraries(earthsiege2 PRIVATE earthsiege2_media)
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(pod_highlight_test tests/pod_highlight_test.cpp)
+  target_link_libraries(pod_highlight_test PRIVATE earthsiege2_core)
+  add_test(NAME pod_highlight COMMAND pod_highlight_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/pod-highlight.bin")
+  add_executable(mission_targeting_pod_test tests/mission_targeting_pod_test.cpp)
+  target_link_libraries(mission_targeting_pod_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_targeting_pod COMMAND mission_targeting_pod_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/pod-captures")
+  add_executable(targeting_pod_test tests/targeting_pod_test.cpp)
+  target_link_libraries(targeting_pod_test PRIVATE earthsiege2_core)
+  add_test(NAME targeting_pod COMMAND targeting_pod_test ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/targeting-pod.bin)
   add_executable(panel_lifecycle_test tests/panel_lifecycle_test.cpp)
   target_link_libraries(panel_lifecycle_test PRIVATE earthsiege2_core)
   add_test(NAME panel_lifecycle COMMAND panel_lifecycle_test ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/panel-lifecycle.bin)

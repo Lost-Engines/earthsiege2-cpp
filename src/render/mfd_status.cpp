@@ -98,6 +98,40 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
                               diagram_tint(damage, r.mode, key, colours),
                               r.mode});
     }
+    if(!scrambled && s.side == 1 && s.target_component) {
+      int component = *s.target_component;
+      switch(component) {
+      case 1:
+        component = 0;
+        break;
+      case 9:
+      case 11:
+        component = 7;
+        break;
+      case 10:
+      case 12:
+        component = 8;
+        break;
+      case 15:
+      case 16:
+      case 17:
+      case 18:
+        component = 13;
+        break;
+      }
+      for(auto const &r : v.regions)
+        if(r.index == component) {
+          page.drawing.push_back(
+              {3,
+               {x + r.left * 2 - 1, y + r.top * 2 - 1, x + r.right * 2 + 2, y + r.bottom * 2 + 2},
+               0,
+               0,
+               0,
+               colours[16],
+               4});
+          break;
+        }
+    }
     label(0, text(20, s.own || s.squadmate ? 0 : 1));
     page.labels[1].face = s.side == 0 ? status_font::green : status_font::red;
     label(1, scrambled ? "XXXXXXXXX" : s.own ? text(17) : s.name);

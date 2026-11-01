@@ -3,6 +3,7 @@
 #include "resources/model.h"
 #include "resources/paper_doll.h"
 #include "resources/strings.h"
+#include <optional>
 namespace earthsiege2 {
 enum class status_font { white = 1, red, green, blue };
 struct status_label {
@@ -15,13 +16,14 @@ struct status_subject {
   vec3<int32_t> position{};
   std::string name;
   std::array<int16_t, 42> readouts{};
+  std::optional<int> target_component;
 };
 struct status_art {
   diagram_view const *diagram{};
   vec2<int> silhouette_size{};
 };
 struct status_drawing {
-  // Native painter calls, in order: fill, sprite, recolour. Sprite bank 0 is the
+  // Native painter calls, in order: fill, sprite, recolour, outline. Sprite bank 0 is the
   // selected chassis; 1/2/3 are BASES/VEHICLES/FLYERS.
   int kind{};
   rectangle area{};

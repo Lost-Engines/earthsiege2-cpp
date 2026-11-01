@@ -210,10 +210,58 @@ void mission_runtime::action_timers() {
 void mission_runtime::actions() {
   rules_->tick_actions();
 }
+void mission_runtime::synchronize_component_target() {
+  int target = combat_->unit(player()).target;
+  if(target != component_target) {
+    component_target = target;
+    selected_component.reset();
+    // Clearing selection does not reset the pod's own cursor or decay timer.
+    if(target >= 0)
+      component_lock.reset(combat_->herc(target) != nullptr);
+  }
+}
+void mission_runtime::cycle_target_component() {
+  synchronize_component_target();
+  auto const &weapons = combat_->herc(player())->weapons;
+  if(component_target < 0 ||
+     !std::ranges::any_of(weapons, [](auto const &w) { return w.id == 29 && !w.destroyed; }))
+    return;
+  if(auto h = combat_->herc(component_target))
+    component_lock.cycle(h->health.components.active);
+  else if(auto s = combat_->structure(component_target))
+    component_lock.cycle(s->active, false);
+  else
+    component_lock.cycle({}, false);
+}
+auto mission_runtime::target_component() const -> std::optional<int> {
+  return component_target == combat_->unit(player()).target ? selected_component : std::nullopt;
+}
+auto mission_runtime::target_point() const -> vec3<int32_t> {
+  int target = combat_->unit(player()).target;
+  if(target < 0)
+    return combat_->unit(player()).position;
+  return target == component_target ? target_aim : combat_->target_point(target);
+}
 void mission_runtime::view() {
+  synchronize_component_target();
+  selected_component.reset();
   auto const &self = combat_->unit(player());
   combat_->herc(player())->update_selection(
       self.target >= 0 ? combat_distance(self, combat_->unit(self.target)) : 0, missile_input.driving);
+  if(self.target >= 0) {
+    auto const &weapons = combat_->herc(player())->weapons;
+    auto pod = std::ranges::find_if(weapons, [](auto const &w) { return w.id == 29 && !w.destroyed; });
+    target_aim = combat_->target_point(self.target);
+    if(pod != weapons.end() && combat_distance(self, combat_->unit(self.target)) < 30000) {
+      if(auto h = combat_->herc(self.target))
+        selected_component =
+            component_lock.resolve(h->health.components.active, pod->cached_damage, timing.delta);
+      else if(auto s = combat_->structure(self.target))
+        selected_component = component_lock.resolve(s->active, pod->cached_damage, timing.delta, false);
+      if(selected_component)
+        target_aim = combat_->component_point(self.target, size_t(*selected_component));
+    }
+  }
   camera_ = pilot_->eye();
   aircraft_->camera(camera_.translation);
 }

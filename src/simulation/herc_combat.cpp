@@ -109,6 +109,8 @@ auto herc_combat::context() const -> herc_damage_context {
   return result;
 }
 auto herc_combat::component_frame(size_t index, model_transform const &world) const -> model_transform {
+  if(index >= anchors.size())
+    return world;
   auto const &a = anchors.at(index);
   auto frame = world;
   if(a.part > 0) {

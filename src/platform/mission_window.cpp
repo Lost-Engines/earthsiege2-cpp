@@ -305,6 +305,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       mfd.missile.position = round.position;
       mfd.missile.angles = round.angles;
     }
+    mfd.target_component = world.target_component();
     auto mfd_area = cockpit.layout().rect(952);
     auto copy_panel = [&](framebuffer const &source, framebuffer &dest) {
       for(int y = mfd_area.top; y <= mfd_area.bottom; ++y)
@@ -334,8 +335,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     target.selected = self.target >= 0;
     target.armed = target.selected;
     target.locked = h.power.lamp;
+    target.component = world.target_component().has_value();
     if(target.selected) {
-      auto point = world.combat().target_point(self.target);
+      auto point = world.target_point();
       for(size_t i = 0; i < 3; ++i)
         target.world_delta[i] = wrap_long(int64_t(point[i]) - view.position[i]);
       for(size_t i = 0; i < 2; ++i)
@@ -706,6 +708,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
           h.select_next(-1);
         continue;
       }
+      if(key == SDLK_TAB && cockpit_view != 1)
+        world.cycle_target_component();
       if(key == SDLK_KP_5)
         stop = true;
       if(key == SDLK_BACKSPACE)
