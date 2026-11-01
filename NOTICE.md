@@ -11,6 +11,9 @@ and Herculan research. The pinned Herculan revision is
 Herculan's `MissionGenerator.cs`; its MIT notice is retained in
 [licenses/HERCULAN-LICENSE.txt](licenses/HERCULAN-LICENSE.txt). Its output is
 compared independently with captures from the original VSHELL executable.
+Terrain height queries, frustum clipping and the polygon cell walk also adapt
+Herculan's `HeightGrid`, `TerrainVisibleRegion` and documented cell-walk rules.
+Original DBSIM instruction traces and full-frame fixtures verify these paths.
 
 Original Earthsiege 2 artwork, sound, recordings and game data belong to their
 respective rights holders.

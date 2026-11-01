@@ -5,7 +5,8 @@ Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
 
 The implementation includes bounded resource readers, original archive priority
 rules, bitmap/font decoding, complete model hierarchies and animation, the
-indexed software renderer, the mission compiler and a visible SDL window. The application
+indexed software renderer, terrain generation and drawing, the mission compiler
+and a visible SDL window. The application
 currently displays the original shell backdrops; game integration is in
 progress. Left/right change the preview and Escape exits.
 
@@ -51,7 +52,12 @@ reverse playback and root movement. Texture packing matches 20 original layouts
 covering 872 frames and 47 pages. Another 420 complete frames check bare and
 equipped HERCs across all chassis, joint remapping and ten distance/detail
 combinations. Empty hardpoints remove the original placeholder geometry.
-They are retained in `tests/fixtures`; normal builds do not require Python or the
+Terrain checks cover all 39 grids, 10,296 original height queries and 22 pad/flattening
+cases. Environment checks include 120 original sky frames, all ten palette-range
+tables and 1,024 fog selections. All 60 visibility regions and 8,674 cell visits
+match, as do 60 complete ground frames and their 11,622 draw commands.
+
+The fixtures are retained in `tests/fixtures`; normal builds do not require Python or the
 analysis repository. Fixture regeneration uses
 `scripts/export_resource_fixtures.py` with the analysis environment.
 

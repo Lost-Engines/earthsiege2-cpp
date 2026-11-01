@@ -6,6 +6,9 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/render/bitmap_raster.cpp
+  src/render/terrain_renderer.cpp
+  src/render/terrain_region.cpp
+  src/render/environment.cpp
   src/render/framebuffer.cpp
   src/render/model_renderer.cpp
   src/render/model_lighting.cpp
@@ -21,9 +24,11 @@ add_library(earthsiege2_core
   src/resources/binary_reader.cpp
   src/resources/mission.cpp
   src/resources/mission_compiler.cpp
+  src/resources/world.cpp
   src/resources/herc.cpp
   src/resources/model.cpp
   src/simulation/animation_thread.cpp
+  src/simulation/terrain.cpp
   src/simulation/herc_model.cpp
   src/simulation/model_instance.cpp
   src/simulation/fixed_math.cpp
@@ -39,6 +44,18 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
 include(CTest)
 if(BUILD_TESTING)
+  add_executable(ground_test tests/ground_test.cpp)
+  target_link_libraries(ground_test PRIVATE earthsiege2_core)
+  add_test(NAME ground_frames COMMAND ground_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/ground.bin")
+  add_executable(region_test tests/region_test.cpp)
+  target_link_libraries(region_test PRIVATE earthsiege2_core)
+  add_test(NAME terrain_regions COMMAND region_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/regions.bin")
+  add_executable(environment_test tests/environment_test.cpp)
+  target_link_libraries(environment_test PRIVATE earthsiege2_core)
+  add_test(NAME environment COMMAND environment_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/environment.bin")
+  add_executable(terrain_test tests/terrain_test.cpp)
+  target_link_libraries(terrain_test PRIVATE earthsiege2_core)
+  add_test(NAME terrain_generation COMMAND terrain_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/terrain.bin")
   add_executable(actor_test tests/actor_test.cpp)
   target_link_libraries(actor_test PRIVATE earthsiege2_core)
   add_test(NAME equipped_actor_frames COMMAND actor_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/actors.bin")
