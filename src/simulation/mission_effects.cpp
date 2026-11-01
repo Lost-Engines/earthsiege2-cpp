@@ -73,8 +73,10 @@ void mission_effects::impact(int type, vec3<int32_t> const &p, int owner, bool p
         e.light = int(i);
         break;
       }
-  if(row.sound >= 0 && play_sound)
+  if(row.sound >= 0 && play_sound) {
+    events.emit({combat_event_kind::presentation_random, -1, -1, 50});
     sound(combat_event_kind::sound, row.sound, p);
+  }
   if(row.ground_shape)
     events.emit({combat_event_kind::ground_shape, -1, -1, row.ground_shape, p});
 }
@@ -138,7 +140,7 @@ void mission_effects::create_fire(combat_event const &event) {
   } else
     e.local = event.local;
   if(fire_pool.size() == 1)
-    sound(combat_event_kind::sound, 51);
+    sound(combat_event_kind::sound_local, 51);
   update_fire(e); // The original constructor immediately steps and places the fire.
 }
 auto mission_effects::update_fire(fire_entry &e) -> bool {

@@ -25,8 +25,10 @@ routes and formations, with surviving vehicles taking over a lost leader.
 Computer warnings use the original scrolling ticker, recorded voice and alert
 tones. Squadmates answer with their recorded speech, animated portraits and
 subtitles. Training missions display the original instructions and play the
-instructor recordings. Remaining cockpit controls, battle sounds and wider
-gameplay coverage remain under development.
+instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
+use the original sound catalogue. CD music streams from the included lossless
+tracks. Complete moving-cockpit comparisons and wider gameplay coverage remain
+under development.
 
 ## Build and run
 
@@ -54,6 +56,15 @@ menu; `--no-movies` disables all AVI presentations and `--no-audio` leaves the
 audio device closed. Saves and preferences use SDL's per-user data directory
 (on Linux, normally `~/.local/share/lost-engines/earthsiege2`). `--save-dir PATH`
 selects another directory. Original game resources are never used for saves.
+
+Mission music follows the original launch order: tracks 2, 3, 4, 5, 6, then 2
+again. Training missions have no music. `assets/game/CD` contains all six
+reference CD tracks as verified FLAC files; track 7 is retained for listening but
+is not selected by the simulator. Alternate installations can provide a `CD`
+folder containing `track02.flac` through `track06.flac`; WAV, Ogg and MP3 are also
+accepted. Music mutes and resumes from the same position. Ordinary pause panels
+leave audio playing; focus loss suspends it. No ROMs or external synthesizer are
+needed for Earthsiege 2's recorded soundtrack and voices.
 
 Esc, Space or a mouse click skips a playing movie. Skipping either introduction
 part also skips the remaining part. The Online Manual button opens the bundled
@@ -337,7 +348,7 @@ The mission rule interpreter now joins real actor health to group orders,
 reinforcement triggers and objective state. Native fixtures cover the counter and
 objective decisions; a TRAIN8 integration check follows its reinforcement waves
 and base-defense objective. The SDL mission host runs the connected world;
-remaining cockpit controls and mission audio are still in progress. Drop pods follow
+composed cockpit comparisons and recorded-demo playback are still in progress. Drop pods follow
 their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 
@@ -489,3 +500,24 @@ changing simulation rolls.
 The sprite sequencer rejects an index equal to its sequence count. The original
 accepts it and reads beyond its array. Valid sequence timing and the shipped
 MFD wipe-selection quirk are preserved.
+
+## Mission audio evidence
+
+Sound placement and variation match 8,192 original-code requests in both retail
+executables. Speech eviction matches 4,096 requests through the original
+five-slot cache. Another 360 native captures establish CD selection and its
+training, preference and audio-device gates. CD decoding is compared against all
+167,507,088 bytes of original INDEX 01 PCM, including the otherwise unused track.
+
+Repeated effects overlap. Changing a catalogue sound's pan, volume or pitch
+updates its most recent copy, while earlier copies finish independently. The
+normal HMI sample bank is used rather than the low-memory HMX bank. Warning
+samples retain their five-play repeat count, and the engine loop belongs to the
+Razor. Explosions advance the presentation random generator before choosing a
+sound variation; simulation randomness is separate.
+
+The host PCM mixer does not emulate HMI's audio device. Its sample-rate
+conversion, balance law, pitch stepping and 128-voice limit are implementation
+choices; final mixed output has not been shown to match the original driver
+sample for sample. The complete camera/audio scheduling order also needs a
+joined trace. [Mission runtime](docs/MISSION_RUNTIME.md) records these boundaries.

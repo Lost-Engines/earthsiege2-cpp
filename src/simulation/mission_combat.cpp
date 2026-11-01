@@ -638,7 +638,7 @@ auto mission_combat::line_of_sight(int from, int to) -> bool {
   return sensor_line_of_sight(unit(from), unit(to), scene.random, *this);
 }
 void mission_combat::tone(int type) {
-  notify(combat_event_kind::sound, source, -1, type);
+  notify(combat_event_kind::sound_local, source, -1, type);
 }
 void mission_combat::share(size_t observer, size_t target) {
   share_contact(units, unit(observer), unit(target), *this);

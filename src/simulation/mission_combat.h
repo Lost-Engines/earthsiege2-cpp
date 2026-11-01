@@ -34,7 +34,9 @@ enum class combat_event_kind {
   sound_position,
   squad_message,
   squadmate_downed,
-  mount_debris
+  mount_debris,
+  sound_local,
+  presentation_random
 };
 struct combat_event {
   combat_event_kind kind{};

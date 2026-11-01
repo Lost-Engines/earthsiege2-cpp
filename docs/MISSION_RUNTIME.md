@@ -271,7 +271,7 @@ Fire construction runs one update immediately. Flames follow the collision
 cluster's centre through its animated model node. The ten-entry pool replaces
 the fire with fewest loops remaining, with the Moon filter applied after that
 selection. Fire sound requests retain the original wrapping distance calculation.
-Audio playback is still pending; sound counter cleanup differs as documented
+Audio playback now consumes these events; sound counter cleanup differs as documented
 in the top-level README.
 
 Dynamic lighting preserves per-object point/directional selection, attenuation,
@@ -447,7 +447,7 @@ README. Separate checks exercise those repaired paths. The sample test decodes
 all English archive speech and the four message/static tones. The SDL input
 check exercises the ticker in the live cockpit; its ACTIVE RADAR MODE capture
 was inspected. The squad and training channel is now connected as described
-below. Full positional battle audio is separate.
+below. Positional battle audio is connected as described below.
 
 
 ## Squad radio and training instructions
@@ -841,4 +841,80 @@ objects, locked cameras, developer mode disabled and repeated pool reuse. See
 Twelve SDL checks exercise the full cycle, selecting another object's eye,
 returning to the player and retaining the caption. Captures are under
 `analysis/cpp/live-developer-camera`. Other developer commands, complete moving
-cockpit comparisons, battle audio and recorded playback remain separate work.
+cockpit comparisons and recorded playback remain separate work.
+
+
+## Battle audio and CD soundtrack
+
+The live driver now passes weapon, hit, footstep, flyby, fire and engine events
+to the sound catalogue. Local control tones, fire-loop starts and flybys have
+separate non-positional events. Positional sounds use the current attached or
+external camera transform. Fire updates move the shared loop; the Razor updates
+its engine loop's pitch and position. Walking HERCs play START3 at power-up;
+the Razor instead starts HERCENG1 at pitch 42000/65536.
+
+Catalogue calls retain original variation draws, FastMagnitude distance,
+angle-table panning, category gates and integer truncation. At the exact camera
+position the native pan is zero, hard left. Rolloff divides by the authored
+maximum distance, not the difference between maximum and minimum. Setting the
+category scale to zero still permits the native positional play decision;
+muting the category suppresses that play. Local muted sounds still start.
+8,192 request traces agree with both retail executables, including the complete
+presentation RNG state after each history. The raster transform and SFX
+operations are supplied boundaries in this comparison.
+
+A repeated play starts another copy. Each catalogue record retains only the
+latest handle, so its subsequent volume/pan/pitch/stop changes reach that copy.
+Earlier copies finish independently. Warning ids 23-25 repeat five times. Fire
+and Razor engine samples loop continuously. Native explosion construction first
+discards a bounded-50 presentation RNG result when its sound is enabled; the
+new event retains that draw before playing the impact sound.
+
+Speech has five filename-keyed slots. A miss closes the least recently used
+resource, with equal timestamps choosing the lowest slot. Replaying a cached
+clip layers another copy; later eviction stops only the most recent one. Native
+execution confirms that slot offsets +0 and +0x3e both receive the opened SFX
+resource handle. The original SNC constructor copies the latter into the former.
+4,096 persistent acquisitions and playback starts agree in both builds. SNC
+file reads and SFX open/cache/close/start are boundaries; lookup, eviction,
+clock comparisons and handle copies execute as original instructions. Portrait
+scheduling remains covered by the earlier speech tests.
+
+Ordinary modal panels leave audio playing. Focus loss stops current catalogue
+and speech handles; returning restarts only the continuous effects, retaining
+their last volume, pan and pitch. Mission exit releases every host voice owned
+by the session, including older overlapping copies. This last cleanup prevents
+sounds leaking into the shell.
+
+CD tracks stream through FFmpeg on a separate decode thread, with approximately
+one second of buffered PCM. The SDL callback mixes already decoded samples.
+All six bundled tracks decode exactly to the reference disc's INDEX 01 sectors:
+167,507,088 bytes. EOF loops the selected track. The launch counter belongs to
+the running shell, starts at zero and advances on every mission launch, including
+training. The track is launch_count % 5 + 2; a nonzero training number disables
+CD music. Both original simulators match across 360 selection cases. Native
+mute/unmute and focus suspend/resume captures also verify saved-position use.
+The C++ stream retains exact sample position instead of quantising it through
+MCI's CD-frame time format.
+
+The default data includes CD/track02.flac through track07.flac. Their file hashes
+and provenance are in CD/manifest.json. Track 7 is not selected by DBSIM. Custom
+data can supply the same names as WAV, Ogg or MP3. No matching music file leaves
+the mission silent. --no-audio skips opening both the device and music decoder.
+
+### Remaining audio boundaries
+
+The catalogue and CD PCM are verified at the boundaries above. Host mixing is
+signed 16-bit stereo at 44100 Hz, with SDL conversion for effects, linear balance,
+Q16 nearest-frame pitch stepping and 128 concurrent playback slots. HMI SOS's
+channel allocation, conversion and final mixing have not been reproduced bit
+for bit. The host caches decoded samples without the original memory budget.
+It plays complete WAV payloads; the reference's reported 44-byte tail truncation
+still needs a local native loader check. The currently selected world camera is
+the listener; whether a prior MFD raster projection can reach a sound call in a
+complete original frame remains an open ordering question. This integration
+does not establish sample-perfect final battle audio or a joined presentation
+RNG trace for an entire mission.
+
+All 124 CTests pass after this integration. The real SDL preferences regression
+also passes, including music/effects changes and returning to the live mission.

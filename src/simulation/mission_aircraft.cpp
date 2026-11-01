@@ -31,7 +31,7 @@ struct mission_aircraft::callbacks : aircraft_world {
     owner.events.emit({combat_event_kind::debris, int(id), -1, group, p});
   }
   void sound_start(int code) override {
-    owner.combat.sound(id, code, owner.scene.actors[id].position);
+    owner.events.emit({combat_event_kind::sound_local, int(id), -1, code});
   }
   void sound_stop(int code) override {
     owner.events.emit({combat_event_kind::sound_stop, int(id), -1, code});

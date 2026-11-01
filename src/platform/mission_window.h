@@ -19,5 +19,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   unsigned int frames = 0, std::filesystem::path const &screenshot = {},
                   audio_output *audio = nullptr, game_options options = default_options(),
                   std::filesystem::path const &preferences_file = {},
-                  std::span<std::string const> mission_text = {}, bool developer = false) -> mission_window_result;
+                  std::span<std::string const> mission_text = {}, bool developer = false,
+                  int music_launch = 0) -> mission_window_result;
 } // namespace earthsiege2

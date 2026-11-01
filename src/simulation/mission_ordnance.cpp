@@ -24,7 +24,7 @@ struct mission_ordnance::callbacks : projectile_world {
     m.sound(type, p);
   }
   void beep(int type) override {
-    m.events.emit({combat_event_kind::sound, m.source, -1, type, {}});
+    m.events.emit({combat_event_kind::sound_local, m.source, -1, type, {}});
   }
 };
 mission_ordnance::mission_ordnance(resource_store const &r, mission_scene &s, mission_combat &c,

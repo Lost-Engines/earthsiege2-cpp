@@ -1,0 +1,42 @@
+{
+  "source": "cd_v1_1_1997_09",
+  "format": "44100 Hz signed 16-bit stereo, extracted from cue INDEX 01, FLAC compression level 8",
+  "tracks": [
+    {
+      "track": 2,
+      "file": "track02.flac",
+      "sha256": "4f22119dc4164a42d10c5bf752c99beb0a87f971805394e1aaca4771ffd2fc03",
+      "selected_by_simulator": true
+    },
+    {
+      "track": 3,
+      "file": "track03.flac",
+      "sha256": "33c53e08c7acc37e70d07c4c5f9d715c7b24ee46445ebe6d4c73820bfce5dac3",
+      "selected_by_simulator": true
+    },
+    {
+      "track": 4,
+      "file": "track04.flac",
+      "sha256": "f40ad0848fc1cb2afd91f5bbeda1393e3de2da4ce137627588d54d6dbe7563c6",
+      "selected_by_simulator": true
+    },
+    {
+      "track": 5,
+      "file": "track05.flac",
+      "sha256": "c8998c591449677176d31992cda7184b6b43ef281d978a60b2f2cc63f08e766b",
+      "selected_by_simulator": true
+    },
+    {
+      "track": 6,
+      "file": "track06.flac",
+      "sha256": "15b35aa28872c849ea132dd22f9a8fd42c348f69275f88cd56c8d9a151c4a681",
+      "selected_by_simulator": true
+    },
+    {
+      "track": 7,
+      "file": "track07.flac",
+      "sha256": "eb6a5dbe91962854dbbd6aaa16c7f6883a12450cc0d30d7b682e5b922efec7fd",
+      "selected_by_simulator": false
+    }
+  ]
+}

@@ -71,6 +71,7 @@ void run_shell(resource_store const &resources, shell_run_options options) {
   std::vector<uint64_t> effects;
   bool focused = true, running = true, skipped_intro{}, movie_finished{};
   int music_gain{};
+  int simulator_launches{};
   auto fade_tick = SDL_GetTicks64();
   framebuffer frame;
   std::vector<uint32_t> canvas(640 * 480, 0xff000000u);
@@ -307,9 +308,10 @@ void run_shell(resource_store const &resources, shell_run_options options) {
           audio.stop(music_voice);
           music_voice = 0;
           auto squad = export_squad(ui.current_game());
-          auto outcome = play_mission(display, resources, ui.current_mission().script, squad.members,
-                                      ui.mission_flags(), 0, {}, &audio, ui.options(), options.saves / "prefs.cfg",
-                                      ui.current_mission().text, options.developer);
+          auto outcome =
+              play_mission(display, resources, ui.current_mission().script, squad.members, ui.mission_flags(),
+                           0, {}, &audio, ui.options(), options.saves / "prefs.cfg",
+                           ui.current_mission().text, options.developer, simulator_launches++);
           ui.reload_options();
           running = !outcome.closed;
           if(outcome.results)

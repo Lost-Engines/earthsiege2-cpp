@@ -1,6 +1,8 @@
 #include "mission_window.h"
 #include "audio_output.h"
 #include "joystick.h"
+#include "media/mission_audio.h"
+#include "media/music.h"
 #include "mission_alert.h"
 #include "mission_preferences.h"
 #include "render/cockpit_instruments.h"
@@ -25,7 +27,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
                   unsigned int frames, std::filesystem::path const &screenshot, audio_output *audio,
                   game_options options, std::filesystem::path const &preferences_file,
-                  std::span<std::string const> mission_text, bool developer) -> mission_window_result {
+                  std::span<std::string const> mission_text, bool developer, int music_launch)
+    -> mission_window_result {
   scene_loader loader{resources};
   auto scene = loader.load(script, squad);
   scene_renderer renderer{resources, scene};
@@ -104,41 +107,45 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   auto queue_view = [&](int command) {
     view_command = queue_cockpit_view(cockpit_view, view_command, command);
   };
-  std::map<std::string, audio_clip> samples;
-  std::map<int, uint64_t> tone_voices;
-  std::vector<uint64_t> speech_voices;
-  std::vector<attributed_string> sound_catalog;
+  std::vector<attributed_string> catalog_rows;
   for(auto const &group : read_string_groups(resources.read("str/sounds.str")))
-    sound_catalog.insert(sound_catalog.end(), group.begin(), group.end());
-  auto sample = [&](std::string const &name) -> audio_clip {
-    auto at = samples.find(name);
-    if(at != samples.end())
-      return at->second;
-    audio_clip clip;
-    if(resources.find(name))
-      clip = load_game_sample(resources.read(name));
-    else if(auto loose = resources.loose_file(name); !loose.empty())
-      clip = load_game_sample(read_file(loose));
-    return samples.emplace(name, std::move(clip)).first->second;
-  };
+    catalog_rows.insert(catalog_rows.end(), group.begin(), group.end());
+  mission_audio sounds{catalog_rows, presentation_random, audio, [&](std::string const &name) -> audio_clip {
+                         if(resources.find(name))
+                           return load_game_sample(resources.read(name));
+                         if(auto loose = resources.loose_file(name); !loose.empty())
+                           return load_game_sample(read_file(loose));
+                         return {};
+                       }};
   messages.computer.speak = [&](int clip) {
-    if(audio && options[2])
-      speech_voices.push_back(audio->play(sample(std::format("simvoice/cvm_{:04}.wav", clip))));
+    if(options[2])
+      sounds.speak(std::format("simvoice/cvm_{:04}.wav", clip), 1 + (uint32_t(world.elapsed()) >> 5));
   };
-  messages.computer.tone = [&](int id) {
-    if(!audio || id < 0 || size_t(id) >= sound_catalog.size())
-      return;
-    auto const &entry = sound_catalog[id];
-    audio->stop(tone_voices[id]);
-    tone_voices[id] = audio->play(sample("hmx/" + normalise_path(entry.text)), false,
-                                  options[id < 10 ? 0 : 1] ? int(entry.attributes.at(1)) * 65000 / 65536 : 0);
-  };
+  messages.computer.tone = [&](int id) { sounds.play(id); };
   radio.speak = [&](std::string const &name) {
-    if(audio && options[2])
-      speech_voices.push_back(audio->play(sample(name)));
+    if(options[2])
+      sounds.speak(name, 1 + (uint32_t(world.elapsed()) >> 5));
   };
   radio.tone = messages.computer.tone;
-  radio.hiss_playing = [&] { return audio && audio->playing(tone_voices[28]); };
+  radio.hiss_playing = [&] { return sounds.playing(28); };
+  std::shared_ptr<music_stream> soundtrack;
+  int track = mission_music_track(script.header[4], music_launch);
+  if(track && audio && audio->enabled()) {
+    for(auto extension : {"flac", "wav", "ogg", "mp3"}) {
+      auto path = resources.loose_file(std::format("cd/track{:02}.{}", track, extension));
+      if(path.empty())
+        continue;
+      try {
+        soundtrack = std::make_shared<music_stream>(path);
+        soundtrack->enabled(options[0] != 0);
+        audio->music(soundtrack);
+      } catch(std::exception const &e) {
+        std::cerr << "CD music: " << e.what() << '\n';
+      }
+      break;
+    }
+  }
+  bool music_error_reported{};
   bool power_announced = razor;
   int mfd_pressed = -1;
   gunsight_renderer gunsight{resources};
@@ -167,12 +174,14 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     view.terrain_textures = options[8] != 0;
     view.herc_detail = std::min<unsigned>(options[9], 4);
     view.structure_detail = std::min<unsigned>(options[10], 2);
-    if(audio)
-      for(auto const &[id, voice] : tone_voices)
-        audio->volume(
-            voice, options[id < 10 ? 0 : 1] ? int(sound_catalog.at(id).attributes.at(1)) * 65000 / 65536 : 0);
+    sounds.settings(options[0] != 0, options[1] != 0);
+    if(soundtrack)
+      soundtrack->enabled(options[0] != 0);
   };
   apply_preferences();
+  sounds.play(razor ? 45 : 19);
+  if(razor)
+    sounds.pitch(45, 42000);
   mfd.render_missile = [&](framebuffer &target, missile_camera_picture const &picture) {
     scene_view camera;
     camera.detail = view.detail;
@@ -239,7 +248,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       auto actor = external_camera.caption_actor();
       if(actor == int(player))
         name = camera_strings.at(17).at(0).text;
-      else if(actor >= 0 && scene.actors[actor].roster >= 0 && size_t(scene.actors[actor].roster) < squad.size())
+      else if(actor >= 0 && scene.actors[actor].roster >= 0 &&
+              size_t(scene.actors[actor].roster) < squad.size())
         name = pilot_names.at(squad[scene.actors[actor].roster].pilot);
       int top = std::min(389 + (479 - 389) / 2 - int(camera_font.height) / 2, 478 - int(camera_font.height));
       int bottom = top + int(camera_font.height);
@@ -442,6 +452,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       if(right && widget >= 215)
         return;
       hdd.click(display.pointer_position(), twice);
+      if(widget < 215)
+        sounds.play(17);
       return;
     }
     if(widget >= 100) {
@@ -449,10 +461,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       if(twice && row == mfd.comm.selected) {
         mfd.comm.row = row;
         transmit();
+        sounds.play(17);
       } else
         mfd.comm.selected = row;
       return;
     }
+    sounds.play(17);
     if(widget < 32) {
       h.select_row(widget, right);
       return;
@@ -568,6 +582,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   constexpr std::array<int, 20> ending_button{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
   while(!result.closed && !result.ended) {
+    if(soundtrack && !music_error_reported) {
+      auto error = soundtrack->error();
+      if(!error.empty()) {
+        std::cerr << "CD music: " << error << '\n';
+        music_error_reported = true;
+      }
+    }
     SDL_Event event;
     while(display.poll(event)) {
       if(event.type == SDL_QUIT)
@@ -576,7 +597,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         pressed_widget = -1;
         mfd_pressed = -1;
         hdd.press(-1);
+        sounds.suspend();
+        if(soundtrack)
+          soundtrack->paused(true);
         modal(0);
+        sounds.resume();
+        if(soundtrack)
+          soundtrack->paused(false);
         continue;
       }
       if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
@@ -869,6 +896,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
             std::clamp<int>(h.health.shields.balance + (key == SDLK_RIGHTBRACKET ? 102 : -102), 0, 1024);
       if(key == SDLK_r) {
         h.health.radar = !h.health.radar;
+        sounds.play(h.health.radar ? 26 : 27);
         messages.replace(44, 45, h.health.radar ? 44 : 45, uint32_t(world.elapsed()) >> 5);
         world.combat().refresh();
       }
@@ -907,7 +935,14 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       external_camera.tick(81);
       auto coarse = uint32_t(world.elapsed()) >> 5;
+      auto listener = external_camera.attached_view();
+      if(cockpit_view == 4) {
+        listener = rotation_transform(external_camera.current().angles);
+        listener.translation = external_camera.current().position;
+      }
+      sounds.camera(listener);
       for(auto const &event : world.take_events()) {
+        sounds.handle(event);
         messages.handle(event, coarse);
         radio.handle(event, coarse);
       }
@@ -980,12 +1015,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       break;
     SDL_Delay(4);
   }
-  if(audio) {
-    for(auto voice : speech_voices)
-      audio->stop(voice);
-    for(auto const &[id, voice] : tone_voices)
-      audio->stop(voice);
-  }
+  if(audio)
+    audio->music({});
   if(result.closed || result.ended) {
     result.results = world.results();
     result.flags = world.flags;

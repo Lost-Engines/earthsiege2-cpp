@@ -1,4 +1,5 @@
 #pragma once
+#include "media/audio_mixer.h"
 #include "resources/binary_reader.h"
 #include <SDL.h>
 #include <array>
@@ -7,33 +8,30 @@
 #include <mutex>
 #include <vector>
 namespace earthsiege2 {
-using audio_clip = std::shared_ptr<std::vector<int16_t> const>;
 auto load_wave(bytes source) -> audio_clip;
 auto load_game_sample(bytes source) -> audio_clip;
-class audio_output {
+class audio_output : public sample_output {
   SDL_AudioDeviceID device{};
   std::mutex mutex;
-  struct voice {
-    audio_clip clip;
-    size_t position{};
-    int gain{};
-    bool loop{};
-    uint64_t id{};
-  };
-  std::array<voice, 32> voices;
-  uint64_t serial{};
-  std::deque<int16_t> movie;
+  audio_mixer mixer;
   void mix(std::span<int16_t> output);
 
 public:
   explicit audio_output(bool enabled = true);
   ~audio_output();
-  auto enabled() const -> bool { return device != 0; }
+  auto enabled() const -> bool {
+    return device != 0;
+  }
   auto play(audio_clip clip, bool loop = false, int gain = 100) -> uint64_t;
+  auto start(audio_clip clip, int loops = 1, int gain = 100, int pan = 32768, uint32_t pitch = 65536)
+      -> uint64_t;
   void volume(uint64_t id, int gain);
+  void pan(uint64_t id, int value);
+  void pitch(uint64_t id, uint32_t value);
   void stop(uint64_t id);
   auto playing(uint64_t id) -> bool;
   void append_movie(std::span<int16_t const> samples);
   void clear_movie();
+  void music(std::shared_ptr<audio_stream> stream);
 };
 } // namespace earthsiege2

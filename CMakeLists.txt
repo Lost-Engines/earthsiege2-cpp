@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
+  src/media/mission_audio.cpp
+  src/media/audio_mixer.cpp
   src/simulation/preferences.cpp
   src/render/alert_panel.cpp
   src/simulation/alert_panel.cpp
@@ -75,6 +77,7 @@ add_library(earthsiege2_core
   src/simulation/herc_policy.cpp
   src/simulation/behaviour.cpp
   src/simulation/sensors.cpp
+  src/simulation/sound_catalog.cpp
   src/simulation/view_chain.cpp
   src/simulation/view_camera.cpp
   src/simulation/targeting_pod.cpp
@@ -161,7 +164,9 @@ target_link_libraries(earthsiege2 PRIVATE earthsiege2_core SDL2::SDL2)
 target_compile_definitions(earthsiege2 PRIVATE ES2_DEFAULT_DATA="${CMAKE_CURRENT_SOURCE_DIR}/assets/game" ES2_DEFAULT_MANUAL="${CMAKE_CURRENT_SOURCE_DIR}/assets/manual/index.html")
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavformat libavcodec libavutil libswscale libswresample)
-add_library(earthsiege2_media src/media/movie.cpp)
+add_library(earthsiege2_media src/media/movie.cpp src/media/music.cpp)
+find_package(Threads REQUIRED)
+target_link_libraries(earthsiege2_media PRIVATE Threads::Threads)
 target_include_directories(earthsiege2_media PUBLIC src)
 target_link_libraries(earthsiege2_media PRIVATE PkgConfig::FFMPEG)
 target_compile_options(earthsiege2_media PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang>:-Wall;-Wextra;-Wpedantic>)
@@ -189,6 +194,18 @@ if(BUILD_TESTING)
   add_executable(preferences_test tests/preferences_test.cpp)
   target_link_libraries(preferences_test PRIVATE earthsiege2_core)
   add_test(NAME original_preferences COMMAND preferences_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/preferences.bin")
+  add_executable(music_test tests/music_test.cpp)
+  target_link_libraries(music_test PRIVATE earthsiege2_core earthsiege2_media)
+  add_test(NAME music COMMAND music_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game/CD" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/music.txt" "${CMAKE_CURRENT_BINARY_DIR}/music-test")
+  add_executable(mission_audio_test tests/mission_audio_test.cpp)
+  target_link_libraries(mission_audio_test PRIVATE earthsiege2_core)
+  add_test(NAME mission_audio COMMAND mission_audio_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/speech-slots.bin")
+  add_executable(audio_mixer_test tests/audio_mixer_test.cpp)
+  target_link_libraries(audio_mixer_test PRIVATE earthsiege2_core)
+  add_test(NAME audio_mixer COMMAND audio_mixer_test)
+  add_executable(sound_catalog_test tests/sound_catalog_test.cpp)
+  target_link_libraries(sound_catalog_test PRIVATE earthsiege2_core)
+  add_test(NAME sound_catalog COMMAND sound_catalog_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/sound.bin")
   add_executable(view_chain_test tests/view_chain_test.cpp)
   target_link_libraries(view_chain_test PRIVATE earthsiege2_core)
   add_test(NAME view_chain COMMAND view_chain_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/view-chain.bin")

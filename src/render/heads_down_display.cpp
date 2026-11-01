@@ -233,10 +233,14 @@ void heads_down_display::pick_at(vec2<int32_t> p) {
      world.combat().unit(id).side == (selected_order == 11 ? 1 : 0)) {
     pick.unit = chosen_unit = id;
     pick.held = ready = true;
+    if(radio.tone)
+      radio.tone(20);
   } else if(selected_order != 11) {
     auto v = map.unproject(p, {map_area.left, map_area.top});
     pick = {.point = {v[0], v[1], 0}, .unit = -1, .held = true};
     ready = true;
+    if(radio.tone)
+      radio.tone(20);
   }
 }
 void heads_down_display::click(vec2<int32_t> p, bool twice) {
@@ -256,8 +260,11 @@ void heads_down_display::click(vec2<int32_t> p, bool twice) {
     if(strict(r, p)) {
       if(selected_order != row + 10)
         select_order(row + 10);
-      else if(twice)
+      else if(twice) {
         transmit();
+        if(radio.tone)
+          radio.tone(17);
+      }
       return;
     }
   }
@@ -325,6 +332,8 @@ auto heads_down_display::key(int code, vec2<int32_t> pointer) -> bool {
   }
   if(code == 0x0f) {
     cycle_unit();
+    if(radio.tone)
+      radio.tone(chosen_unit >= 0 ? 26 : 27);
     return true;
   }
   if(code == 0x1c) {

@@ -65,60 +65,50 @@ audio_output::~audio_output() {
     SDL_CloseAudioDevice(device);
 }
 auto audio_output::play(audio_clip clip, bool loop, int gain) -> uint64_t {
-  if(!device || !clip || clip->empty())
+  return start(std::move(clip), loop ? 0 : 1, gain);
+}
+auto audio_output::start(audio_clip clip, int loops, int gain, int pan, uint32_t pitch) -> uint64_t {
+  if(!device)
     return 0;
   std::scoped_lock lock{mutex};
-  auto v = std::find_if(voices.begin(), voices.end(), [](auto const &v) { return !v.clip; });
-  if(v == voices.end())
-    return 0;
-  *v = {std::move(clip), 0, std::clamp(gain, 0, 100), loop, ++serial};
-  return serial;
+  return mixer.start(std::move(clip), loops, gain, pan, pitch);
 }
 void audio_output::volume(uint64_t id, int gain) {
   std::scoped_lock lock{mutex};
-  for(auto &v : voices)
-    if(v.id == id)
-      v.gain = std::clamp(gain, 0, 100);
+  mixer.volume(id, gain);
 }
-auto audio_output::playing(uint64_t id) -> bool {
+void audio_output::pan(uint64_t id, int value) {
   std::scoped_lock lock{mutex};
-  return id && std::ranges::any_of(voices, [&](auto const &v) { return v.id == id && bool(v.clip); });
+  mixer.pan(id, value);
+}
+void audio_output::pitch(uint64_t id, uint32_t value) {
+  std::scoped_lock lock{mutex};
+  mixer.pitch(id, value);
 }
 void audio_output::stop(uint64_t id) {
   std::scoped_lock lock{mutex};
-  for(auto &v : voices)
-    if(v.id == id)
-      v = {};
+  mixer.stop(id);
+}
+auto audio_output::playing(uint64_t id) -> bool {
+  std::scoped_lock lock{mutex};
+  return mixer.playing(id);
 }
 void audio_output::append_movie(std::span<int16_t const> samples) {
   if(device) {
     std::scoped_lock lock{mutex};
-    movie.insert(movie.end(), samples.begin(), samples.end());
+    mixer.append_movie(samples);
   }
 }
 void audio_output::clear_movie() {
   std::scoped_lock lock{mutex};
-  movie.clear();
+  mixer.clear_movie();
+}
+void audio_output::music(std::shared_ptr<audio_stream> stream) {
+  std::scoped_lock lock{mutex};
+  mixer.set_music(std::move(stream));
 }
 void audio_output::mix(std::span<int16_t> output) {
   std::scoped_lock lock{mutex};
-  for(auto &sample : output) {
-    int mixed{};
-    if(!movie.empty()) {
-      mixed = movie.front();
-      movie.pop_front();
-    }
-    for(auto &v : voices)
-      if(v.clip) {
-        mixed += int(v.clip->at(v.position++)) * v.gain / 100;
-        if(v.position == v.clip->size()) {
-          if(v.loop)
-            v.position = 0;
-          else
-            v = {};
-        }
-      }
-    sample = int16_t(std::clamp(mixed, -32768, 32767));
-  }
+  mixer.mix(output);
 }
 } // namespace earthsiege2
