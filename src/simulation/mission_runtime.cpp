@@ -192,7 +192,8 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
   if(aircraft_->flies(id)) {
     if(!state.frozen)
       aircraft_->control(id, {controls.turn, controls.throttle, controls.twist, controls.pitch}, state.delta);
-    ordnance_->fire(h->shoot(controls.fire, unlimited, int(id), combat_->world(id)).shots);
+    if(!controls.camera)
+      ordnance_->fire(h->shoot(controls.fire, unlimited, int(id), combat_->world(id)).shots);
   } else {
     auto const &self = combat_->unit(id);
     int target = self.target;

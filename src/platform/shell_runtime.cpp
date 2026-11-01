@@ -309,7 +309,7 @@ void run_shell(resource_store const &resources, shell_run_options options) {
           auto squad = export_squad(ui.current_game());
           auto outcome = play_mission(display, resources, ui.current_mission().script, squad.members,
                                       ui.mission_flags(), 0, {}, &audio, ui.options(), options.saves / "prefs.cfg",
-                                      ui.current_mission().text);
+                                      ui.current_mission().text, options.developer);
           ui.reload_options();
           running = !outcome.closed;
           if(outcome.results)

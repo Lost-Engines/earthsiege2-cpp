@@ -1,37 +1,52 @@
 #pragma once
 #include "simulation/mission_runtime.h"
-#include "simulation/view_camera.h"
-#include <map>
+#include "simulation/view_chain.h"
 namespace earthsiege2 {
-// View-chain state and per-squadmate CAM instances, sharing one chase history.
 class mission_camera {
   mission_scene &scene;
   mission_runtime &world;
-  std::map<size_t, view_camera> cameras;
+  view_chain chain;
   camera_trail trail;
-  size_t chosen, viewed_;
-  int mode_{2};
-  bool preferred{true}, dying{}, flyer{};
+  bool dying{}, flyer{};
   unsigned frames{};
   auto pose(size_t actor) const -> camera_pose;
-  auto select(size_t actor) -> view_camera &;
+  auto subject(size_t actor) const -> camera_subject;
+  auto subjects() const -> std::vector<camera_subject>;
+  void sync_attached();
 
 public:
   mission_camera(mission_scene &scene, mission_runtime &world);
   auto mode() const -> int {
-    return mode_;
+    return chain.mode;
   }
   auto external() const -> bool {
-    return mode_ != 2;
+    return chain.mode != 2;
   }
   auto viewed() const -> size_t {
-    return viewed_;
+    return size_t(chain.viewed);
   }
-  auto camera_control() const -> bool;
+  auto camera_control() const -> bool {
+    return chain.control;
+  }
   auto locked() const -> bool {
-    return dying;
+    return chain.current().locked;
   }
-  auto current() const -> view_camera const &;
+  auto current() const -> view_camera const & {
+    return chain.current();
+  }
+  auto caption_actor() const -> int {
+    return chain.caption_subject;
+  }
+  auto caption_controls_camera() const -> bool {
+    return chain.caption_control;
+  }
+  auto attached_view() const -> model_transform;
+  auto command(int key, bool developer = false) -> int;
+  auto request_chase() -> int;
+  void apply_transition();
+  void frame_presented() {
+    ++frames;
+  }
   void enter();
   void leave();
   void toggle_control();

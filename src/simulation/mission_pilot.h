@@ -5,7 +5,7 @@
 namespace earthsiege2 {
 struct pilot_controls {
   int16_t turn{}, throttle{}, twist{}, pitch{};
-  bool fire{}, centre{}, stop{};
+  bool fire{}, centre{}, stop{}, camera{};
 };
 // The walking pilot's input pass, after the mission's movement pass. World
 // scheduling and hit/effect delivery remain owned by the mission driver.

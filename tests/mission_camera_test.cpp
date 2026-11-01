@@ -104,8 +104,10 @@ int main(int argc, char **argv) try {
   }
   require(camera.current().position != before, "free camera did not translate");
   camera.leave();
-  for(int i = 0; i < 50; ++i)
+  for(int i = 0; i < 50; ++i) {
     camera.tick(81);
+    camera.frame_presented();
+  }
   camera.chase();
   require(camera.mode() == 4 && !camera.camera_control(), "chase did not open after trail filled");
   camera.tick(81);
@@ -113,6 +115,20 @@ int main(int argc, char **argv) try {
           "stationary chase did not follow origin");
   camera.leave();
   camera.enter();
+  // The original camera gate skips absolute lever sampling, and skips the
+  // firing receiver rather than submitting a released trigger to it.
+  world.timing.frozen = true;
+  world.pilot().throttle_mode = 1;
+  world.motion().walker(player)->state().throttle = 400;
+  pilot_controls held; held.fire = true; held.throttle = -256;
+  camera.input(held, true);
+  require(held.camera && !held.fire, "camera input ownership was lost");
+  world.step(held);
+  require(world.motion().walker(player)->state().throttle == 400,
+          "camera sampled the absolute throttle lever");
+  world.timing.frozen = false;
+  world.pilot().throttle_mode = 0;
+  world.motion().walker(player)->state().throttle = 0;
   camera.death(false);
   auto dying = camera.current();
   camera.leave();

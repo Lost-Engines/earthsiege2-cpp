@@ -352,8 +352,10 @@ orbit, Space plus Up/Down zooms, Enter or Tab swaps camera/HERC control, and N
 visits the squad. V or Escape returns inside. Camera angles and distance are
 retained separately for each squadmate. The walker and Razor death cameras
 are connected. Native tests cover 9,216 camera updates in both retail builds.
-Joystick chase selection is connected. The remaining developer spectator
-bindings still need connecting.
+Joystick chase selection is connected. With `--developer` (or `-SPRUNKNOWN`),
+Ctrl+F cycles outside/free/attached views, Ctrl+N/P selects objects and Ctrl+T
+changes camera input ownership. The attached view can ride a squadmate, enemy
+or building while keeping the player's cockpit overlay.
 
 ## Deliberate fixes
 

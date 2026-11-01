@@ -680,9 +680,8 @@ SDL additionally checks eleven keyboard/window interactions, with captures in
 `analysis/cpp/live-external`. These are independent camera and integration
 checks, rather than a complete recorded original battle.
 
-The core also implements free and chase movement. Ctrl+F from outside enters
-free movement; the remaining developer spectator transitions are still integration work. The live camera runs on the same
-fixed simulation steps as the current SDL host.
+Developer camera selection is connected as described below. The live camera
+runs on the same fixed simulation steps as the current SDL host.
 
 
 ## In-mission preferences
@@ -806,3 +805,40 @@ Tab/Insert navigation and exit cancellation. The F11 and Q text pixels in the
 live mission match the original painters using that mission's actual text.
 Captures are in `analysis/cpp/live-alerts`. This establishes these overlays;
 a comparison of the entire moving cockpit remains separate work.
+
+
+## Developer camera selection
+
+`--developer` (also `-SPRUNKNOWN`) enables the original Ctrl+F, Ctrl+N, Ctrl+P
+and Ctrl+T camera commands. Ctrl+F cycles through outside, free and attached
+views. The last step rides the selected object's eye: a HERC's animated camera
+node, a building's aim height, or a flyer's origin. The cockpit overlay still
+belongs to the player. V clears that selection for its next cockpit return;
+Escape retains the original follow-chosen flag.
+
+Ctrl+N/P visit the live-object list in its original order, skipping positions
+below -99000. Ordinary N keeps its different squad and nonnegative-height
+filter. Ctrl+T changes input ownership. In a player orbit, the next view-chain
+pass restores the Enter/Tab preference, so Ctrl+T's change does not persist
+there. Captions follow the original redraw latch; free-camera entry and Ctrl+T
+can leave the displayed control label unchanged.
+
+Camera storage has as many retained slots as the player's group has members,
+plus one reusable spare. A slot can be claimed by the first enemy or building
+visited, too. Re-selecting an object on the spare reattaches and resets its orbit.
+The chase entry gate counts presented frames. Camera motion still updates on
+the SDL host's fixed simulation ticks. While the camera owns input, an absolute
+throttle lever cannot change the HERC's throttle, and its fire receiver is skipped.
+
+`view_chain_test` compares 23,040 state observations across 7,680 commands in
+both retail executables. The dispatcher, object-list iteration, view-chain
+application, camera copying and attachment all execute in the native harness.
+Widget handling, view-command queuing, caption painting and the object-specific
+attachment points are supplied boundaries. The fixture includes unavailable
+objects, locked cameras, developer mode disabled and repeated pool reuse. See
+`analysis/cockpits/cpp-view-chain.json` and `tools/export_cpp_view_chain.py`.
+
+Twelve SDL checks exercise the full cycle, selecting another object's eye,
+returning to the player and retaining the caption. Captures are under
+`analysis/cpp/live-developer-camera`. Other developer commands, complete moving
+cockpit comparisons, battle audio and recorded playback remain separate work.

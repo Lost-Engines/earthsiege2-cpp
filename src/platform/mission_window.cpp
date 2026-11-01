@@ -25,7 +25,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
                   unsigned int frames, std::filesystem::path const &screenshot, audio_output *audio,
                   game_options options, std::filesystem::path const &preferences_file,
-                  std::span<std::string const> mission_text) -> mission_window_result {
+                  std::span<std::string const> mission_text, bool developer) -> mission_window_result {
   scene_loader loader{resources};
   auto scene = loader.load(script, squad);
   scene_renderer renderer{resources, scene};
@@ -150,7 +150,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   scene_view view;
   view.projection = cockpit.projection();
   view.bounds = cockpit.viewport();
-  view.attached = player;
+  view.attached = external_camera.viewed();
   bool have_voice = std::ranges::any_of(resources.entries(program::simulator), [](auto const &entry) {
     return entry.second.archive_name.starts_with("SIMVOICE") ||
            entry.second.archive_name.starts_with("simvoice");
@@ -189,11 +189,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   auto draw = [&] {
     int active_view = view_destination >= 0 ? view_destination : cockpit_view;
-    view.attached = player;
+    view.attached = external_camera.viewed();
     view.projection = cockpit.projection(active_view == 4 ? 0 : active_view);
     view.bounds = cockpit.viewport(active_view == 4 ? 0 : active_view);
-    view.position = world.camera().translation;
-    view.angles = transform_angles(world.camera());
+    auto attached = external_camera.attached_view();
+    view.position = attached.translation;
+    view.angles = transform_angles(attached);
     if(active_view != 4 && view.bounds.bottom > 0)
       visuals.draw(frame, renderer, scene, world, view);
     else
@@ -235,17 +236,17 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       frame.clip({0, 0, 639, 479});
       frame.fill({0, 390, 639, 479}, uint8_t(outside_colour));
       std::string name;
-      auto actor = external_camera.viewed();
-      if(actor == player)
+      auto actor = external_camera.caption_actor();
+      if(actor == int(player))
         name = camera_strings.at(17).at(0).text;
-      else if(scene.actors[actor].roster >= 0 && size_t(scene.actors[actor].roster) < squad.size())
+      else if(actor >= 0 && scene.actors[actor].roster >= 0 && size_t(scene.actors[actor].roster) < squad.size())
         name = pilot_names.at(squad[scene.actors[actor].roster].pilot);
       int top = std::min(389 + (479 - 389) / 2 - int(camera_font.height) / 2, 478 - int(camera_font.height));
       int bottom = top + int(camera_font.height);
       frame.text(camera_font, camera_strings.at(36).at(0).text + name, 100, bottom);
       frame.text(camera_font,
                  camera_strings.at(36).at(1).text +
-                     camera_strings.at(36).at(external_camera.camera_control() ? 2 : 3).text,
+                     camera_strings.at(36).at(external_camera.caption_controls_camera() ? 2 : 3).text,
                  430, bottom);
       return;
     }
@@ -531,8 +532,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         queue_view(1);
       break;
     case 12:
-      if(!external_camera.locked())
-        queue_view(cockpit_view == 4 ? 3 : 2);
+      if(auto command = external_camera.command(0x2f); command >= 0)
+        queue_view(command);
       break;
     case 13:
       h.toggle_link();
@@ -541,11 +542,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       mfd.set_mode((mfd.mode() + 1) % 6);
       break;
     case 15:
-      external_camera.chase();
-      if(external_camera.mode() == 4 || external_camera.mode() == 2) {
-        cockpit_view = external_camera.external() ? 4 : 0;
-        view_destination = view_command = -1;
-      }
+      if(auto command = external_camera.request_chase(); command >= 0)
+        queue_view(command);
       break;
     case 16:
       h.toggle_chain(0);
@@ -604,14 +602,20 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         continue;
       }
       if(!alt && !ctrl && key == SDLK_v) {
-        if(!external_camera.locked())
-          queue_view(cockpit_view == 4 ? 3 : 2);
+        if(auto command = external_camera.command(0x2f); command >= 0)
+          queue_view(command);
+        continue;
+      }
+      if(ctrl && !alt && (key == SDLK_f || key == SDLK_n || key == SDLK_p || key == SDLK_t)) {
+        int code = key == SDLK_f ? 0x421 : key == SDLK_n ? 0x431 : key == SDLK_p ? 0x419 : 0x414;
+        if(auto command = external_camera.command(code, developer); command >= 0)
+          queue_view(command);
         continue;
       }
       if(cockpit_view == 4) {
         if(key == SDLK_ESCAPE && !alt && !ctrl) {
-          if(!external_camera.locked())
-            queue_view(3);
+          if(auto command = external_camera.command(1); command >= 0)
+            queue_view(command);
           continue;
         }
         if(!alt && !ctrl && (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_TAB)) {
@@ -620,10 +624,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         }
         if(key == SDLK_n && !alt && !ctrl) {
           external_camera.next();
-          continue;
-        }
-        if(key == SDLK_f && ctrl && !alt) {
-          external_camera.free();
           continue;
         }
         // The original hides the widget tree outside: these bindings do not
@@ -961,14 +961,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       accumulator = 0;
     }
     display.present(frame, colours);
+    external_camera.frame_presented();
     if(view_cooldown)
       --view_cooldown;
     else if(view_command >= 0) {
       transition_source = frame;
-      if(view_command == 2)
-        external_camera.enter();
-      if(view_command == 3)
-        external_camera.leave();
+      if(view_command == 2 || view_command == 3)
+        external_camera.apply_transition();
       view_destination = view_command == 2   ? 4
                          : view_command == 3 ? 0
                          : view_command == 0 ? 1

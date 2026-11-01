@@ -69,7 +69,7 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
       c.turbo_damage = w.cached_damage;
       break;
     }
-  c = motion.pilot(actor, turn, controls.throttle, delta, c, !throttle_mode, throttle_mode);
+  c = motion.pilot(actor, turn, controls.throttle, delta, c, controls.camera || !throttle_mode, throttle_mode);
   combat.collapsed = c.collapsed;
   combat.travel_speed = world_travel_speed(walker->state().speed, false);
   h.position = scene.actors[actor].position;
@@ -97,6 +97,6 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
   torso.pose(*rig.pose);
   if(!tracked)
     converge(target_range);
-  return combat.shoot(controls.fire, unlimited, int(actor), body());
+  return controls.camera ? trigger_result{} : combat.shoot(controls.fire, unlimited, int(actor), body());
 }
 } // namespace earthsiege2

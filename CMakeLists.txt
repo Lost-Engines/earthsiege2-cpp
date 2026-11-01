@@ -75,6 +75,7 @@ add_library(earthsiege2_core
   src/simulation/herc_policy.cpp
   src/simulation/behaviour.cpp
   src/simulation/sensors.cpp
+  src/simulation/view_chain.cpp
   src/simulation/view_camera.cpp
   src/simulation/targeting_pod.cpp
   src/simulation/targeting.cpp
@@ -188,6 +189,9 @@ if(BUILD_TESTING)
   add_executable(preferences_test tests/preferences_test.cpp)
   target_link_libraries(preferences_test PRIVATE earthsiege2_core)
   add_test(NAME original_preferences COMMAND preferences_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/preferences.bin")
+  add_executable(view_chain_test tests/view_chain_test.cpp)
+  target_link_libraries(view_chain_test PRIVATE earthsiege2_core)
+  add_test(NAME view_chain COMMAND view_chain_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/view-chain.bin")
   add_executable(view_camera_test tests/view_camera_test.cpp)
   target_link_libraries(view_camera_test PRIVATE earthsiege2_core)
   add_test(NAME view_camera COMMAND view_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/external-camera.bin")

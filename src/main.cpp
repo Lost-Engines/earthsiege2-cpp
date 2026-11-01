@@ -57,6 +57,8 @@ auto run(int argc, char **argv) -> int {
       options.skip_intro = true;
     else if(argument == "--no-movies")
       options.no_movies = true;
+    else if(argument == "--developer" || argument == "-SPRUNKNOWN")
+      options.developer = !options.developer;
     else if(argument == "--no-audio")
       options.no_audio = true;
     else if(argument == "--help") {
@@ -68,7 +70,7 @@ auto run(int argc, char **argv) -> int {
              "--preview         Use the free-camera inspection view\n  "
              "--inspect         List the effective archive resources\n  --save-dir PATH   Override the "
              "per-user save directory\n  --skip-intro      Start at the main menu\n  --no-movies       Skip "
-             "all AVI presentations\n  --no-audio        Run without opening an audio device\n";
+             "all AVI presentations\n  --developer       Enable original developer camera keys\n  --no-audio        Run without opening an audio device\n";
       return EXIT_SUCCESS;
     } else
       throw std::runtime_error{"unknown option: " + argument};
@@ -99,7 +101,7 @@ auto run(int argc, char **argv) -> int {
       auto prefs_file=options.saves/"prefs.cfg";
       auto text_path=script_path.parent_path()/"mission.str";
       auto mission_text=std::filesystem::exists(text_path)?read_mission_text(read_file(text_path)):std::vector<std::string>{};
-      play_mission(display, resources, script, squad.members, flags, frames, screenshot, &audio,load_options(prefs_file),prefs_file,mission_text);
+      play_mission(display, resources, script, squad.members, flags, frames, screenshot, &audio,load_options(prefs_file),prefs_file,mission_text,options.developer);
     }
     return EXIT_SUCCESS;
   }
