@@ -1,6 +1,7 @@
 #include "audio_output.h"
 #include <algorithm>
 #include <cstring>
+#include <climits>
 #include <iostream>
 #include <stdexcept>
 namespace earthsiege2 {
