@@ -1,5 +1,6 @@
 #pragma once
 #include "simulation/mission_aircraft.h"
+#include "simulation/developer_controls.h"
 #include "simulation/mission_drop_pods.h"
 #include "simulation/mission_effects.h"
 #include "simulation/mission_herc_ai.h"
@@ -38,6 +39,7 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   std::optional<uint64_t> prepared_tick;
   std::optional<int> cockpit_selection;
   int shortlist_head{-1};
+  developer_state developer_;
   model_transform camera_;
   std::vector<combat_event> notices;
   auto input() -> int16_t override;
@@ -87,6 +89,7 @@ public:
   void prepare_draw();
   void select_player_target(int target);
   void choose_player_target(bool nearest = false);
+  auto developer_command(int key, bool enabled, size_t viewed, bool recording = false) -> bool;
   void cycle_target_component();
   auto target_component() const -> std::optional<int>;
   auto target_point() const -> vec3<int32_t>;

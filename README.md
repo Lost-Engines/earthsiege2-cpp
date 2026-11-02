@@ -420,7 +420,20 @@ Ctrl+F cycles outside/free/attached views, Ctrl+N/P selects objects and Ctrl+T
 changes camera input ownership. The attached view can ride a squadmate, enemy
 or building while keeping the player's cockpit overlay.
 
+The remaining original developer controls are connected too. Alt+S freezes or
+resumes the simulation, and Alt+keypad + advances one step. Alt+arrows move the
+viewed HERC along its own axes; Ctrl+Left/Right changes its yaw. Ctrl+Alt+1 through
+9 selects the movement and turn step. Ctrl+Alt+comma/period selects a component,
+Ctrl+Alt+D damages it, and Ctrl+Alt+N damages the first nearby deployed Cybrid in
+the original object order. These controls require `--developer`, except that
+Alt+S is also available during tape playback. The selected component starts at 0.
+
 ## Deliberate fixes
+
+Developer damage ignores a component outside the viewed object's component
+array. The original selector permits 0-29 even though HERC arrays contain only
+29 entries, and the damage routine indexes the array without checking its size.
+Valid selections keep the original damage and attacker rules.
 
 A rocket allocated from a former bullet or beam slot starts its animation timer
 at zero. The original rocket constructor leaves that word untouched; after a

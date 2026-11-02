@@ -118,6 +118,28 @@ auto mission_runtime::results() -> mission_results {
   return collect_mission_results(success, flags[20], actors, indices.at(player()), squad,
                                  combat_->recovered_weapons);
 }
+auto mission_runtime::developer_command(int key, bool enabled, size_t viewed, bool recording) -> bool {
+  std::vector<developer_subject> subjects;
+  for(auto const &u : combat_->ordered_units()) {
+    auto const &a = scene.actors[u.id];
+    subjects.push_back({int(u.id), bool(combat_->herc(u.id)), u.side, u.waiting, u.destroyed,
+                        a.position, {a.pitch, a.roll, a.heading}});
+  }
+  developer_.frozen = timing.frozen;
+  developer_.step = timing.step;
+  auto action = earthsiege2::developer_command(developer_, key, enabled, timing.playback, recording,
+                                               subjects, int(player()), int(viewed));
+  timing.frozen = developer_.frozen;
+  timing.step = developer_.step;
+  if(action.moved >= 0) {
+    auto const &a = *std::ranges::find(subjects, action.moved, &developer_subject::id);
+    motion_->place(size_t(a.id), a.position, a.angles[2]);
+    combat_->refresh();
+  }
+  if(action.damaged >= 0)
+    combat_->developer_damage(size_t(action.damaged), action.component, action.amount, action.attacker);
+  return action.handled;
+}
 void mission_runtime::select_player_target(int target) {
   cockpit_selection = target;
 }

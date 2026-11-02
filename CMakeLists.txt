@@ -97,6 +97,7 @@ add_library(earthsiege2_core
   src/simulation/locomotion.cpp
   src/simulation/joystick_input.cpp
   src/simulation/demo_playback.cpp
+  src/simulation/developer_controls.cpp
   src/simulation/device_input.cpp
   src/simulation/mission_tick.cpp
   src/shell/presentation.cpp
@@ -216,6 +217,13 @@ if(BUILD_TESTING)
   add_executable(demo_playback_test tests/demo_playback_test.cpp)
   target_link_libraries(demo_playback_test PRIVATE earthsiege2_core)
   add_test(NAME demo_playback COMMAND demo_playback_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game")
+  add_executable(developer_controls_test tests/developer_controls_test.cpp)
+  target_link_libraries(developer_controls_test PRIVATE earthsiege2_core)
+  add_test(NAME developer_controls COMMAND developer_controls_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/developer-controls.bin")
+  add_executable(developer_live_test tests/developer_live_test.cpp src/platform/window.cpp src/platform/mission_window.cpp src/platform/mission_alert.cpp src/platform/mission_preferences.cpp src/platform/joystick.cpp src/platform/audio_output.cpp)
+  target_link_libraries(developer_live_test PRIVATE earthsiege2_core earthsiege2_media SDL2::SDL2)
+  add_test(NAME developer_live COMMAND developer_live_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin")
+  set_tests_properties(developer_live PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000")
   add_executable(mission_camera_test tests/mission_camera_test.cpp)
   target_link_libraries(mission_camera_test PRIVATE earthsiege2_core)
   add_test(NAME mission_camera COMMAND mission_camera_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/mission-motion.bin" "${CMAKE_CURRENT_BINARY_DIR}/camera-captures")

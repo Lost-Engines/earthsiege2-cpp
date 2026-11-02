@@ -744,6 +744,15 @@ void mission_combat::blast(size_t id, int16_t amount, vec3<int32_t> const &p, in
 void mission_combat::damage(size_t id, int16_t index, int16_t amount) {
   component_damage(id, index, amount, -1);
 }
+auto mission_combat::developer_damage(size_t id, int16_t index, int16_t amount, int attacker) -> bool {
+  auto const &b = *bodies.at(id);
+  size_t count = b.herc ? b.herc->health.components.active.size()
+                       : b.structure ? b.structure->parts.size() : b.flyer ? b.flyer->active.size() : 0;
+  if(index < 0 || size_t(index) >= count)
+    return false;
+  component_damage(id, index, amount, attacker);
+  return true;
+}
 void mission_combat::spread_damage(size_t id, int16_t maximum, int16_t odds) {
   if(auto h = herc(id)) {
     callbacks cb{*this, id};

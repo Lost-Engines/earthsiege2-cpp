@@ -167,7 +167,6 @@ carry a controlled laser loadout so their energy spending can be checked.
   detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
   playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
-- Other developer commands beyond the connected camera selection/input keys.
 - Complete camera/audio scheduling traces and original WAV-length behaviour.
   The static scene inspection view remains available with `--preview`.
 
@@ -963,8 +962,8 @@ objects, locked cameras, developer mode disabled and repeated pool reuse. See
 
 Twelve SDL checks exercise the full cycle, selecting another object's eye,
 returning to the player and retaining the caption. Captures are under
-`analysis/cpp/live-developer-camera`. Other developer commands, complete moving
-cockpit comparisons and broader mission traces remain separate work.
+`analysis/cpp/live-developer-camera`. Broader mission and presentation traces
+remain separate work.
 
 
 ## Battle audio and CD soundtrack
@@ -1588,3 +1587,35 @@ snapshots, 63,810,671 field observations and 436,053,156 values. The original
 captured bytes remain the source of every regression expectation. The additional
 fixture is 41,069,756 bytes with SHA-256
 `be0f58d6e9bf93e5ccc626af21c53d3e498c8a2474d359693ec29a6182dbbd5c`.
+
+
+## Developer simulation controls
+
+The live input dispatcher also routes the original freeze, single-step, local
+movement, yaw, step-size and damage commands. `developer_controls` compares
+6,144 command events captured independently from each retail Win95 simulator.
+The original dispatcher, HERC handler, object search, distance test and transform
+execute in that harness; UI handling and the final damage recipient are explicit
+boundaries. The C++ fixture contains only those original results.
+
+`developer_live` then drives three 44-tick sessions through the SDL mission
+window: ordinary input, disabled diagnostic input, and enabled commands. It
+checks frozen-state persistence, one-step timing, actor/walker/combat pose
+synchronization, selected step size and actual component health changes. Disabled
+commands leave the complete simulation snapshots identical to ordinary input.
+An invalid component changes neither health nor RNG. The live test uses the
+existing real mission/squad fixture, with player protection disabled explicitly
+for its damage-delivery check.
+
+Damage remains attributed to the player. Ctrl+Alt+N selects the first deployed,
+live side-1 object within a fast 3D distance of 100000, in original object order;
+it does not select the nearest one. Movement and step-size commands belong to
+HERCs; structures and flyers ignore them. Movement uses the full local rotation,
+including pitch and roll, and updates the walking controller's retained pose.
+
+The original component selector includes index 29, beyond the HERC's 29-element
+array. `Herc_ApplyDamage` at v1.0 `0x417de4` reads that index without a count check
+at `0x417e1d`. The port bounds-checks diagnostic damage, as recorded in the
+README's deliberate fixes. Valid component damage still reaches the ordinary
+combat path. Analysis details are in `docs/EXECUTABLES_AND_CONTROLS.md` in the
+analysis tree.

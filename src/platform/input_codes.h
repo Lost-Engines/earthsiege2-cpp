@@ -54,4 +54,20 @@ inline auto replay_key(uint16_t command) -> SDL_Keycode {
   code &= ~0x400;
   return code < keys.size() ? keys[code] : SDLK_UNKNOWN;
 }
+inline auto input_command(SDL_Keycode key, bool alt, bool ctrl) -> uint16_t {
+  // The extended arrow keys share the original keypad command words.
+  switch(key) {
+  case SDLK_UP: key = SDLK_KP_8; break;
+  case SDLK_DOWN: key = SDLK_KP_2; break;
+  case SDLK_LEFT: key = SDLK_KP_4; break;
+  case SDLK_RIGHT: key = SDLK_KP_6; break;
+  case SDLK_KP_ENTER: key = SDLK_RETURN; break;
+  default: break;
+  }
+  if(key != SDLK_UNKNOWN)
+    for(uint16_t code = 1; code < 89; ++code)
+      if(replay_key(code) == key)
+        return code | (alt ? 0x200 : 0) | (ctrl ? 0x400 : 0);
+  return 0;
+}
 } // namespace earthsiege2

@@ -690,6 +690,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   constexpr std::array<int, 20> ending_button{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
   auto dispatch_key = [&](SDL_Keycode key, bool alt, bool ctrl) {
+    if(world.developer_command(input_command(key, alt, ctrl), developer, external_camera.viewed()))
+      return;
     if((key == SDLK_F12 && !alt && !ctrl) || (key == SDLK_p && alt && !ctrl)) {
       preferences();
       return;
