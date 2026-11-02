@@ -167,7 +167,8 @@ carry a controlled laser loadout so their energy spending can be checked.
   detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
   playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
-- Complete camera/audio scheduling traces and original WAV-length behaviour.
+- Complete camera/audio scheduling traces. The WAV-length difference is verified
+  and deliberately fixed, as described under audio below.
   The static scene inspection view remains available with `--preview`.
 
 ## Checks
@@ -1031,9 +1032,11 @@ signed 16-bit stereo at 44100 Hz, with SDL conversion for effects, linear balanc
 Q16 nearest-frame pitch stepping and 128 concurrent playback slots. HMI SOS's
 channel allocation, conversion and final mixing have not been reproduced bit
 for bit. The host caches decoded samples without the original memory budget.
-It plays complete WAV payloads; the reference's reported 44-byte tail truncation
-still needs a local native loader check. The currently selected world camera is
-the listener; whether a prior MFD raster projection can reach a sound call in a
+It plays complete WAV payloads. Original-instruction checks across four builds
+confirm that the original incorrectly subtracts the 44-byte header from the
+already header-free data length. All 638 retained recordings lose 44 PCM bytes
+in the original, about 1-4 ms; the port deliberately keeps those samples.
+The currently selected world camera is the listener; whether a prior MFD raster projection can reach a sound call in a
 complete original frame remains an open ordering question. This integration
 does not establish sample-perfect final battle audio or a joined presentation
 RNG trace for an entire mission.

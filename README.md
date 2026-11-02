@@ -446,6 +446,12 @@ protected assault uses the game's existing training option and succeeds on tick
 
 ## Deliberate fixes
 
+WAV playback keeps the complete declared PCM payload. The original loader
+subtracts its 44-byte header twice, skipping those bytes at the start and then
+shortening the data length as well. Original-instruction checks confirm the
+lost 44 PCM bytes for all 638 retained recordings across four executable builds.
+The difference is about 1-4 milliseconds; the original audio files are unchanged.
+
 Developer damage ignores a component outside the viewed object's component
 array. The original selector permits 0-29 even though HERC arrays contain only
 29 entries, and the damage routine indexes the array without checking its size.
