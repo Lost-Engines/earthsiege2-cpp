@@ -9,6 +9,7 @@
 #include <functional>
 namespace earthsiege2 {
 class audio_output;
+class sample_output;
 class demo_playback;
 // Diagnostic access to the same device and composed-frame boundaries used live.
 class cockpit_panels;
@@ -16,6 +17,8 @@ struct mission_scene;
 class mission_runtime;
 struct combat_event;
 struct mission_probe {
+  // Optional host-audio boundary for deterministic sound-enabled captures.
+  sample_output *audio{};
   std::function<void(mission_scene const &, mission_runtime &,
                      device_input const &, bool, int)>
       tick;

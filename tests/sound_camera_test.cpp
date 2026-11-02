@@ -1,9 +1,11 @@
 #include "platform/mission_window.h"
+#include "media/audio_mixer.h"
 #include "simulation/mission_combat.h"
 #include "simulation/model_math.h"
 #include <algorithm>
 #include <format>
 #include <iostream>
+#include <map>
 using namespace earthsiege2;
 namespace {
 auto transform(binary_reader &f) -> model_transform {
@@ -22,6 +24,16 @@ auto point(binary_reader &f) -> vec3<int32_t> {
     v = f.integer<int32_t>();
   return result;
 }
+// The fixture observes requests and presentation RNG, not PCM or voice duration.
+// A live logical device is required: the original -s path skips variation RNG.
+struct silent_output : sample_output {
+  auto start(audio_clip, int, int, int, uint32_t) -> uint64_t override { return 0; }
+  void volume(uint64_t, int) override {}
+  void pan(uint64_t, int) override {}
+  void pitch(uint64_t, uint32_t) override {}
+  void stop(uint64_t) override {}
+  auto playing(uint64_t) -> bool override { return false; }
+};
 struct sound {
   uint32_t tick;
   bool position;
@@ -39,7 +51,8 @@ int main(int argc, char **argv) try {
   auto data = read_file(argv[2]);
   binary_reader f{data, "original sound camera"};
   auto magic = f.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2SVC01")
+  auto format = std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()};
+  if(format != "ES2SVC01" && format != "ES2SVC02")
     f.fail("magic");
   auto blob = [&] { return f.take(f.integer<uint32_t>()); };
   auto script = read_mission_script(blob());
@@ -80,10 +93,34 @@ int main(int argc, char **argv) try {
       f.fail("unlabelled departure");
     expected.push_back(row);
   }
+  struct frame {
+    bytes pixels, palette;
+    std::array<uint16_t, 56> random_words;
+    uint8_t first{}, second{};
+    bool pixels_checked{}, random_checked{};
+  };
+  std::map<uint64_t, frame> frames;
+  if(format == "ES2SVC02") {
+    auto count = f.integer<uint32_t>();
+    for(uint32_t i = 0; i < count; ++i) {
+      auto tick = f.integer<uint32_t>();
+      frame row;
+      row.pixels = blob();
+      row.palette = blob();
+      for(auto &word : row.random_words)
+        word = f.integer<uint16_t>();
+      row.first = f.integer<uint8_t>();
+      row.second = f.integer<uint8_t>();
+      if(!frames.emplace(tick, row).second)
+        f.fail("duplicate frame tick");
+    }
+  }
   f.require_end();
   size_t checked{}, departures{};
   binary_reader controls{inputs};
+  silent_output output;
   mission_probe probe;
+  probe.audio = &output;
   probe.input = [&](uint64_t) {
     device_input d;
     d.delta = 81;
@@ -102,8 +139,9 @@ int main(int argc, char **argv) try {
     auto const &row = expected[checked++];
     if(tick != row.tick || (e.kind == combat_event_kind::sound_position) != row.position ||
        e.value != row.id || e.position != row.source)
-      f.fail(std::format("sound event {} at tick {}: expected tick {} / id {}, got id {}",
-                         checked, tick, row.tick, row.id, e.value));
+      f.fail(std::format("sound event {} at tick {}: expected tick {} / id {} / ({},{},{}), got actor {} / id {} / ({},{},{})",
+                         checked, tick, row.tick, row.id, row.source[0], row.source[1], row.source[2],
+                         e.actor, e.value, e.position[0], e.position[1], e.position[2]));
     if(listener.basis != row.world.basis || listener.translation != row.world.translation ||
        listener.type != row.world.type)
       f.fail(std::format("tick {} sound {}: world listener transform differs", tick, e.value));
@@ -113,6 +151,30 @@ int main(int argc, char **argv) try {
                          tick, e.value, row.world_point[0], row.world_point[1], row.world_point[2], p[0], p[1], p[2]));
     departures += row.departure;
   };
+  probe.frame = [&](uint64_t tick, framebuffer const &image, palette const &colours) {
+    auto it = frames.find(tick);
+    if(it == frames.end())
+      return;
+    auto &row = it->second;
+    if(!std::ranges::equal(image.pixels(), row.pixels))
+      f.fail(std::format("tick {}: complete battle frame differs", tick));
+    std::vector<uint8_t> rgb;
+    for(auto colour : colours.dac_colours)
+      rgb.insert(rgb.end(), colour.begin(), colour.end());
+    if(!std::ranges::equal(rgb, row.palette))
+      f.fail(std::format("tick {}: battle palette differs", tick));
+    row.pixels_checked = true;
+  };
+  probe.presentation = [&](uint64_t tick, random_state const &rng, cockpit_panels const &) {
+    auto it = frames.find(tick);
+    if(it == frames.end())
+      return;
+    auto &row = it->second;
+    auto const &state = rng.snapshot();
+    if(state.words != row.random_words || state.first != row.first || state.second != row.second)
+      f.fail(std::format("tick {}: presentation RNG differs", tick));
+    row.random_checked = true;
+  };
   sdl_context sdl;
   window display{1};
   play_mission(display, resources, script, squad.members, flags, ticks, {}, nullptr,
@@ -120,8 +182,11 @@ int main(int argc, char **argv) try {
   controls.require_end();
   if(checked != expected.size())
     f.fail("missing original sound event");
+  for(auto const &[tick, row] : frames)
+    if(!row.pixels_checked || !row.random_checked)
+      f.fail(std::format("tick {}: missing frame or presentation RNG", tick));
   std::cout << checked << " original sound events and world-view placements; " << departures
-            << " documented map-camera repair\n";
+            << " documented map-camera repairs; " << frames.size() << " full frames and RNG states\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
   return 1;

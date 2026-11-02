@@ -86,19 +86,6 @@ void mission_motion::sync(size_t id) {
   a.roll = s.angles[1];
   a.heading = s.angles[2];
 }
-auto mission_motion::player_eye() const -> vec3<int32_t> {
-  if(!player_id)
-    return {};
-  auto const id = *player_id;
-  auto const &a = scene.actors[id];
-  auto const &r = rigs[id];
-  auto frame = rotation_transform({a.pitch, a.roll, a.heading});
-  frame.translation = a.position;
-  auto node = model_part_node(*r.root, r.profile->field(10));
-  if(node < 0)
-    return a.position;
-  return transform_point(r.pose->transforms().at(node).translation, frame);
-}
 auto mission_motion::contacts() const -> std::vector<contact_body> {
   std::vector<contact_body> result;
   for(auto id : order) {
@@ -247,6 +234,9 @@ struct mission_motion::callbacks : walking_contacts,
     m.effects.step_kick(id);
   }
   auto blocked(walking_state &s, model_instance const &) -> bool override {
+    // Retail applies the trial step to the actor before contact damage. The
+    // caller publishes the final position again after any blocked-step rollback.
+    m.sync(id);
     auto objects = m.contacts();
     auto self = std::ranges::find(objects, int(id), &contact_body::id);
     slide_state slide{s.sliding, s.slide_velocity, s.saved_position[2], difficulty};
@@ -261,7 +251,9 @@ struct mission_motion::callbacks : walking_contacts,
   }
   void feet(walking_state &s, model_instance &pose) override {
     auto const &rig = m.rigs[id];
-    auto eye = m.player_eye();
+    // The original reads the camera retained by the preceding view update,
+    // including the chassis eye offset, rather than the moving cockpit joint.
+    auto const &eye = m.camera_position;
     update_footsteps(m.feet(id), *rig.profile, *rig.root, pose.transforms(),
                      m.walker(id)->controller().playback().state(), s.position, s.angles, eye, s.player,
                      s.rate, *this);

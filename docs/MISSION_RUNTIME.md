@@ -162,13 +162,14 @@ carry a controlled laser loadout so their energy spending can be checked.
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
-- Moving battle frames and further tactical-map interactions. One hundred and ninety-five idle,
+- Further battle frames and tactical-map interactions. Two hundred and three idle,
   movement, view-change, assault, campaign and death-camera frames now match every pixel and palette entry, as
   detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
   playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
-- Broader sound-enabled battle and presentation-RNG traces. Positional camera
-  scheduling and the original map-camera leak now have a joined process check.
+- Additional sound-enabled scenarios can extend the 5,612-event campaign patrol
+  and its four full-frame/presentation-RNG comparisons. Positional camera
+  scheduling and the original map-camera leak have separate process checks.
   The WAV-length difference is verified and deliberately fixed.
   The static scene inspection view remains available with `--preview`.
 
@@ -1783,3 +1784,87 @@ records the build and binary hashes. That pass predates the listener correction.
 The sound-camera, catalogue and mission-audio checks pass, as does the existing
 158-frame cockpit regression after this scheduling change. There are now 160
 configured checks; the other checks retain their preceding recorded passes.
+
+
+## Two consecutive campaign battles
+
+`campaign-2-carried` starts C1_02 by returning the actual C1_01 patrol result
+and flags to the original shell, accepting its debrief and launching the next
+mission with the same four-member squad. The saved handoff and preceding result
+hashes are checked. No earlier success, ammunition use or damage is invented.
+The retained squad records happen to start this mission with the same ammunition
+and condition values as the first launch.
+
+The unchanged original reaches the known negative building-component lookup
+on tick 4,174. Its local component coordinates come from bytes before the array,
+so its later aiming and battle outcome cannot be used as an oracle for the
+port's documented bounds repair. The regression retains that unchanged prefix
+through tick 4,173 and a separately labelled guarded original process. The guard
+only substitutes the building origin for that invalid component lookup.
+
+The guarded mission reaches failure alert 6 on tick 11,533. The two fixtures
+compare 15,708 snapshots, 28,072,959 named fields and 227,100,324 integer values.
+The complete guarded capture also writes the same 300 result bytes, SHA-256
+`28c4367dbae1e2efd33a45f4136987499ec7ef7de5567c0cdd7bac5ac297ce28`.
+Frames 1,000, 4,000, 8,000 and 11,000 match in full, including their palettes.
+Returning that result and the final flags to the original shell produces the
+same 4,716-byte save and RNG state as C++, with two recorded player missions.
+The save SHA-256 is
+`ed2690cd17b082a20e89ce13247aa13f1a25553da3ac340c1ad9e14be1196c2b`.
+
+This exposed an integration error in contact damage. The walking controller
+calculated collisions at the attempted step position, but damage still read
+the actor's preceding position. Five shield observations therefore selected
+the wrong front/rear side. The original walking routine writes the trial pose
+before invoking contact response. C++ now publishes that pose at the same
+boundary and refreshes the damage position before applying the blast. The
+walking caller publishes the final pose again after any rejected-step rollback.
+The correction removes all five differences without changing the observations.
+
+The gameplay corpus now contains 38 cases, 129,884 snapshots, 142,784,849 named
+fields and 1,001,018,138 integer values. This includes 33 fixed-input v1.1 cases,
+one v1.0 prefix and four recorded-demo cases. Twelve actual battle debriefs
+compare complete saves and RNG; these remain separate from the broader shell
+journeys that supply synthetic battle outcomes.
+
+
+## Sound-enabled campaign patrol
+
+`original_sound_patrol` replays 10,416 ticks of the same four-member opening
+patrol with sound enabled in the original process. It stops one tick before the
+already verified victory dialog. All 5,612 positional calls match their order,
+IDs, source positions, listener transforms and transformed points. Four complete
+frames and palettes at ticks 1,000, 3,100, 6,000 and 10,400 match exactly, along
+with the full presentation RNG at those boundaries. This adds four independent
+sound-enabled frame observations, bringing the complete-frame total to 203
+and 62,361,600 indexed pixels. The two message-queue departures remain separate.
+
+Three adapter errors emerged from this longer capture and the existing silent
+regressions:
+
+- Explosion table sound indices start after the catalogue's ten music slots.
+  The original constructor adds ten at v1.1 `0x4080c5`, then consumes its existing
+  bounded-50 presentation RNG draw before calling positional playback. The port
+  omitted that offset, requesting an explosion instead of the ricochet at the
+  first observed mismatch.
+- A missing original sound device bypasses sound-variation RNG. Category mute
+  does not. Both retail entrypoints confirm this distinction. The port now
+  skips catalogue playback when no device exists, retaining the explosion
+  constructor's separate RNG draw. This also preserves the original `-s`
+  death-camera frames.
+- Footstep range checks use the camera position retained by the preceding view
+  update, including the chassis eye offset. Recomputing the current animated
+  joint position admitted a neighbouring HERC one tick early at the 15,000-unit
+  threshold. The movement adapter now receives the same saved camera position
+  used by other simulation consumers.
+
+The fixture stores every observed call and both original/world transforms.
+Its test supplies the final sample-output boundary without playing PCM, and
+reports no voices still playing. It checks the game-facing requests and selected
+render/RNG results; it does not compare HMI mixing, voice duration or resampling.
+The separate 68-event view-changing fixture still checks the documented repair
+for the heads-down map leaking its camera into sound placement.
+
+A fresh complete CTest run after these corrections passes all 163 configured
+checks. The analysis tree retains the full log, source-file hashes and fixture
+hashes in `analysis/verification/cpp-campaign-sound-verification.json`.

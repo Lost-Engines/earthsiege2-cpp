@@ -32,6 +32,7 @@ class mission_motion {
   std::vector<vec2<int32_t>> firing_line_;
   motion_effects &effects;
   std::optional<size_t> player_id;
+  vec3<int32_t> camera_position{};
   void sync(size_t id);
   auto contacts() const -> std::vector<contact_body>;
   auto volume(size_t id, bool movement) const -> collision_heightfield const *;
@@ -57,7 +58,9 @@ public:
   void place(size_t actor, vec3<int32_t> const &position, std::optional<int16_t> heading = {});
   void replace_rig(size_t id, model_rig rig);
   auto feet(size_t id) -> footstep_state &;
-  auto player_eye() const -> vec3<int32_t>;
+  void camera(vec3<int32_t> const &position) {
+    camera_position = position;
+  }
   auto blocked_by_structure(vec3<int32_t> const &point, int excluded = -1) const -> bool;
   auto vehicle_blocked(size_t actor) -> bool;
   auto shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &end) const

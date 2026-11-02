@@ -88,7 +88,8 @@ void mission_effects::impact(int type, vec3<int32_t> const &p, int owner, bool p
       }
   if(row.sound >= 0 && play_sound) {
     events.emit({combat_event_kind::presentation_random, -1, -1, 50});
-    sound(combat_event_kind::sound, row.sound, p);
+    // Explosion rows index the effects bank after the ten music slots.
+    sound(combat_event_kind::sound, row.sound + 10, p);
   }
   if(row.ground_shape)
     events.emit({combat_event_kind::ground_shape, -1, -1, row.ground_shape, p});

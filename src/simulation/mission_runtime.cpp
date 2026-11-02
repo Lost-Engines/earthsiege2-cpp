@@ -371,6 +371,7 @@ void mission_runtime::view() {
   }
   camera_ = pilot_->eye();
   aircraft_->camera(camera_.translation);
+  motion_->camera(camera_.translation);
 }
 void mission_runtime::detection() {
   combat_->tick_detection(timing.delta);

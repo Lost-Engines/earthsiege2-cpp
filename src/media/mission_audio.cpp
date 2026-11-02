@@ -56,14 +56,14 @@ void mission_audio::settings(bool music, bool effects) {
     }
 }
 void mission_audio::play(int id, std::optional<vec3<int32_t>> point) {
-  if(id < 0 || size_t(id) >= voices.size())
+  if(!output || id < 0 || size_t(id) >= voices.size())
     return;
   if(point)
     point = transform_point(*point, listener);
   apply(catalog.play(id, point, random));
 }
 void mission_audio::position(int id, vec3<int32_t> const &point) {
-  if(id < 0 || size_t(id) >= voices.size())
+  if(!output || id < 0 || size_t(id) >= voices.size())
     return;
   std::vector<sound_request> changes;
   catalog.place(id, transform_point(point, listener), changes);

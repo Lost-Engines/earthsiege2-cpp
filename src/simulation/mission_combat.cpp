@@ -589,6 +589,9 @@ auto mission_combat::explosion(vec3<int32_t> const &p, int32_t radius, int16_t d
 void mission_combat::blast_damage(int id, int16_t damage, vec3<int32_t> const &p, int16_t radius, int owner) {
   if(!radius)
     return;
+  // Walking contacts can publish a tentative position before movement returns.
+  // Shield facing and component falloff must use that same current position.
+  sync(id);
   auto &b = *bodies.at(id);
   callbacks cb{*this, size_t(id)};
   if(b.herc)

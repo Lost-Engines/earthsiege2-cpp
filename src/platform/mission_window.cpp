@@ -131,7 +131,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   std::vector<attributed_string> catalog_rows;
   for(auto const &group : read_string_groups(resources.read("str/sounds.str")))
     catalog_rows.insert(catalog_rows.end(), group.begin(), group.end());
-  mission_audio sounds{catalog_rows, presentation_random, audio, [&](std::string const &name) -> audio_clip {
+  auto sound_sink = probe && probe->audio ? probe->audio :
+                    audio && audio->enabled() ? audio : nullptr;
+  mission_audio sounds{catalog_rows, presentation_random, sound_sink, [&](std::string const &name) -> audio_clip {
                          if(resources.find(name))
                            return load_game_sample(resources.read(name));
                          if(auto loose = resources.loose_file(name); !loose.empty())
