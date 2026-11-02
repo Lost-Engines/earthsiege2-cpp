@@ -1662,3 +1662,22 @@ separate global command path.
 
 All 153 CTests pass after these corrections, including the existing 174 complete
 cockpit frames.
+
+
+## Later campaign checks
+
+C2_10, C4_10 and C5_10 now have 1,536-tick original-process comparisons. C2_10
+retains an unchanged prefix and a separately labelled negative-component guard.
+The original shell generated the handoffs after supplied prior outcomes; the
+new captures exercise their openings, not complete campaigns. They exposed
+animated structures incorrectly exempted from the shared sight transform and
+the message-status history starting at zero instead of -1. Both adapters now
+follow the original instructions and observed memory.
+
+`original_late_campaign` checks four cases, 5,502 snapshots and 43,247,838 values,
+including unarmed HERCs' empty weapon collections. Thirteen more complete
+images match; two tick-128 images retain the documented native queue-overflow
+departure. The total is 34 process cases, 100,408 snapshots and 575,963,950 values,
+plus 187 exact cockpit frames. All 155 tests pass after fixing the fixture
+encoder's empty-collection representation; the other 154 passed the preceding
+full run. The analysis tree retains before/after reports and raw original data.

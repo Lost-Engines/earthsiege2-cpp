@@ -33,7 +33,10 @@ class mission_rules {
   std::vector<base_formation> base_formations;
   std::array<std::vector<int>, 3> rosters;
   int32_t min_x{INT32_MAX}, min_y{INT32_MAX}, max_x{INT32_MIN}, max_y{INT32_MIN};
-  int16_t poll_interval{}, alert_delay{}, message_lockout{}, announced_status{}, held_status{-1};
+  int16_t poll_interval{}, alert_delay{}, message_lockout{};
+  // The original starts both message-history values at -1, including when
+  // the squad spawns exactly on the strict mission-box boundary.
+  int16_t announced_status{-1}, held_status{-1};
   int16_t alert_status{-1}, current_status{-1};
   int first_outstanding{-1};
   bool alert_armed{};

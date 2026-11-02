@@ -441,7 +441,10 @@ void mission_combat::sync(size_t id) {
     u.invulnerable = t.invulnerable;
     u.active = h.radar;
     u.sight_height = t.aim_height;
-    u.shared_sight_transform = !t.threads;
+    // Every structure vtable uses Base_GetAimNodeTransform (00403548),
+    // including animated radar masts and turrets. The second getter can
+    // overwrite the first endpoint before the LOS routine reads its height.
+    u.shared_sight_transform = true;
     // All structure-class vtables retain Base_BearingInSensorArc_Always,
     // including the mobile vehicles serialized in the base catalogue.
     u.omnidirectional = true;

@@ -209,9 +209,9 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 94,906 tick snapshots and 532,716,112 values, including the full demo runs: actor ordering,
+captures now compare 100,408 tick snapshots and 575,963,950 values, including the full demo runs: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The twenty-five fixed-input v1.1 cases cover driving and turret control, four-member squads,
+The twenty-nine fixed-input v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
@@ -219,7 +219,10 @@ recordings add live battles, escort failure and player death. A second reconnais
 capture checks explosion and fire pools on every tick, including ownership,
 render class, frame timers and delayed removal. Defence training adds a further unmodified prefix and
 separately labelled original runs with the destroyed-building bounds guard,
-including a complete defence outcome on tick 7,917.
+including a complete defence outcome on tick 7,917. Later campaign openings
+C2_10, C4_10 and C5_10 add radar-mast LOS, boundary-status initialization and
+lunar terrain. Their earlier shell progression uses supplied battle outcomes;
+these are not complete played campaigns.
 The long assault adds a death outcome at tick 6,055, identical result bytes and
 its own unchanged-prefix/guarded-run pair.
 The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
@@ -352,11 +355,12 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and the original mission-wide texture packing;
 they use isolated scene state. A separate live-compositor regression compares
-174 complete original cockpit frames: five idle samples, twenty-five
+187 complete original cockpit frames: five idle samples, twenty-five
 samples during movement, forty-two during side/heads-down view changes,
 thirty-three map-control samples, thirty-two squad-command samples and eight
-Razor flight samples, thirteen assault-battle frames and sixteen death-sequence frames.
-All 53,452,800 pixels and every palette entry match, including the scrolling
+Razor flight samples, thirteen assault-battle frames, sixteen death-sequence frames and thirteen later
+campaign frames.
+All 57,446,400 pixels and every palette entry match, including the scrolling
 message, its erasure, the tactical map, radio portraits, moving target brackets,
 weapon changes, ground shadows, lethal damage, cockpit shake and the automatic
 outside camera. Further battle and map interactions remain
@@ -473,7 +477,10 @@ higher-priority message. The original frees the wrong record after a full queue
 has reused slots, and its priority insertion loses the last waiting message.
 The retail message tables all use equal priorities, but the full-queue defect
 can occur with ordinary data. Queue capacity, deadlines and suppression rules
-are preserved; native fixtures cover the defined paths.
+are preserved; native fixtures cover the defined paths. The C4_10 and C5_10
+openings demonstrate this repair with ordinary data: two retained tick-128
+images differ only in the message text, so they are documented separately
+from the 187 exact full-frame comparisons.
 
 The original JOIN ON ME broadcast ranks recipients using an uninitialized stack
 value. Here each eligible recipient starts with a neutral score, so distance
