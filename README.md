@@ -30,12 +30,12 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Twenty-five controlled v1.1 mission runs now
+cockpit and flash the original impact palette. Thirty controlled v1.1 mission runs now
 match the original simulator tick by tick. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
-pointer-derived animation timer. One hundred and seventy-four complete
+pointer-derived animation timer. One hundred and ninety-one complete
 cockpit frames match the original during idle, movement, side glances,
-heads-down view changes, Razor flight, assault combat and the death camera. Wider mission and
+heads-down view changes, Razor flight, assault combat, lunar deployment and the death camera. Wider mission and
 battle coverage remains under development.
 
 ## Build and run
@@ -209,9 +209,9 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 100,408 tick snapshots and 575,963,950 values, including the full demo runs: actor ordering,
+captures now compare 103,758 tick snapshots and 624,188,003 values, including the full demo runs: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The twenty-nine fixed-input v1.1 cases cover driving and turret control, four-member squads,
+The thirty fixed-input v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
@@ -221,7 +221,9 @@ render class, frame timers and delayed removal. Defence training adds a further 
 separately labelled original runs with the destroyed-building bounds guard,
 including a complete defence outcome on tick 7,917. Later campaign openings
 C2_10, C4_10 and C5_10 add radar-mast LOS, boundary-status initialization and
-lunar terrain. Their earlier shell progression uses supplied battle outcomes;
+lunar terrain. C5_04 adds delayed base and enemy deployment through a disabled-player
+ending on tick 3,349, with identical result bytes and a matching campaign debrief.
+Their earlier shell progression uses supplied battle outcomes;
 these are not complete played campaigns.
 The long assault adds a death outcome at tick 6,055, identical result bytes and
 its own unchanged-prefix/guarded-run pair.
@@ -355,12 +357,12 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and the original mission-wide texture packing;
 they use isolated scene state. A separate live-compositor regression compares
-187 complete original cockpit frames: five idle samples, twenty-five
+191 complete original cockpit frames: five idle samples, twenty-five
 samples during movement, forty-two during side/heads-down view changes,
 thirty-three map-control samples, thirty-two squad-command samples and eight
 Razor flight samples, thirteen assault-battle frames, sixteen death-sequence frames and thirteen later
-campaign frames.
-All 57,446,400 pixels and every palette entry match, including the scrolling
+campaign frames and four lunar deployment frames.
+All 58,675,200 pixels and every palette entry match, including the scrolling
 message, its erasure, the tactical map, radio portraits, moving target brackets,
 weapon changes, ground shadows, lethal damage, cockpit shake and the automatic
 outside camera. Further battle and map interactions remain
@@ -391,8 +393,10 @@ purchases and refunds, scrap confirmation, launch refusal and saving an
 unassigned player without changing the last simulator handoff.
 
 The fixtures are retained in `tests/fixtures`; normal builds do not require Python or the
-analysis repository. Fixture regeneration uses
-`scripts/export_resource_fixtures.py` with the analysis environment.
+analysis repository. `scripts/export_resource_fixtures.py` regenerates the reader
+checksums and manifest using the analysis environment. Original-process fixtures
+come from separate capture/export tools described in the analysis repository
+under `docs/ORIGINAL_PROCESS_TRACES.md`.
 
 Original executable comparisons, remaining integration work and evidence
 boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. CI is
@@ -433,9 +437,10 @@ Ctrl+Alt+D damages it, and Ctrl+Alt+N damages the first nearby deployed Cybrid i
 the original object order. These controls require `--developer`, except that
 Alt+S is also available during tape playback. The selected component starts at 0.
 
-Nine completed battle outcomes also pass through the original shell for debrief
+Ten completed battle outcomes also pass through the original shell for debrief
 comparison. The reconstruction produces identical saved state and shell RNG for
-success, escort failure and death, including the longer assault and defence runs. The
+success, escort failure, death and campaign disablement, including the longer
+assault and defence runs and C5_04. The
 protected assault uses the game's existing training option and succeeds on tick
 7,317 with identical result bytes.
 
@@ -480,7 +485,7 @@ can occur with ordinary data. Queue capacity, deadlines and suppression rules
 are preserved; native fixtures cover the defined paths. The C4_10 and C5_10
 openings demonstrate this repair with ordinary data: two retained tick-128
 images differ only in the message text, so they are documented separately
-from the 187 exact full-frame comparisons.
+from the 191 exact full-frame comparisons.
 
 The original JOIN ON ME broadcast ranks recipients using an uninitialized stack
 value. Here each eligible recipient starts with a neutral score, so distance

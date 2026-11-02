@@ -25,7 +25,7 @@ int main(int argc, char **argv) try {
   auto raw = read_file(argv[2]);
   binary_reader f{raw, "original played debriefs"};
   auto magic = f.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2POST1")
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2POST2")
     f.fail("magic");
   auto count = f.integer<uint32_t>();
   for(uint32_t i = 0; i < count; ++i) {
@@ -33,6 +33,7 @@ int main(int argc, char **argv) try {
     std::string name{reinterpret_cast<char const *>(label.data()), label.size()};
     // This is the still-live shell state that launched the battle. No save-load
     // cycle or stock-list reversal occurs between launch and debrief.
+    bool campaign = f.integer<uint8_t>() != 0;
     auto game = read_save(blob(f));
     random_state random{random_capture(f)};
     for(auto &flag : game.flags)
@@ -40,7 +41,7 @@ int main(int argc, char **argv) try {
     auto results = read_results(blob(f), game.strength);
     auto expected = blob(f);
     auto expected_random = random_capture(f);
-    process_debrief(resources, catalog, economy, game, results, false, 0, false, random);
+    process_debrief(resources, catalog, economy, game, results, campaign, 0, false, random);
     game.trailing_data.clear();
     auto actual = write_save(game);
     auto [a, b] = std::ranges::mismatch(actual, expected);
