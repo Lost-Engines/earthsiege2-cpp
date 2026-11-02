@@ -1821,7 +1821,7 @@ boundary and refreshes the damage position before applying the blast. The
 walking caller publishes the final pose again after any rejected-step rollback.
 The correction removes all five differences without changing the observations.
 
-The gameplay corpus now contains 38 cases, 129,884 snapshots, 142,784,849 named
+At that checkpoint the gameplay corpus contained 38 cases, 129,884 snapshots, 142,784,849 named
 fields and 1,001,018,138 integer values. This includes 33 fixed-input v1.1 cases,
 one v1.0 prefix and four recorded-demo cases. Twelve actual battle debriefs
 compare complete saves and RNG; these remain separate from the broader shell
@@ -1877,3 +1877,55 @@ completion with the same binaries. The retained sanitizer report includes both
 the timeout logs and successful reruns. Across the recorded stages, sanitizer
 coverage now spans nine gameplay fixtures and 203 complete frames; earlier
 checks retain their original source revisions.
+
+
+## Recovery from a campaign loss and the Razor loan
+
+The complete-process campaign history now extends through C1_04. Each launch
+comes from the original shell after it consumes the preceding captured battle's
+actual `RESULTS.DAT` and mission flags. Save hashes, squad handoffs and final RNG
+are checked at each transition. No successful battle result is supplied for
+these four missions.
+
+| Mission | Original outcome | Final tick | Starting state |
+|---|---|---|---|
+| C1_01 | Success | 10,417 | Initial career and three assigned squadmates |
+| C1_02 | Failure | 11,533 | Actual patrol result and debrief |
+| C1_03 | Success | 5,209 | Actual failed C1_02 result and surviving inventory |
+| C1_04 | Success | 3,969 | Loaned Razor, armed from the earned inventory |
+
+C1_02 retains its explicitly documented negative building-component guard.
+Neither new battle applies that guard. `original_campaign_recovery` compares
+9,180 snapshots, 8,095,739 named fields and 50,022,515 integer values across
+C1_03 and C1_04. `original_campaign_recovery_frames` compares six complete
+indexed images and RGB6 palettes. Both completed outcomes are also included in
+`played_debriefs`.
+
+The Razor arrives with empty hardpoints. The normal shell refuses to launch an
+unarmed machine, so the fixture prepares it through `Herc_FitMount`, using the
+two plasma cannons already in inventory and the two sockets allowed by
+`ARM_RAZR.DAT`. Original armed/deployable checks then accept it. The separate
+`played_campaign_loadouts` fixture compares the entire saved state before and
+after each fit, including the stock counts dropping from two to one to zero.
+An earlier diagnostic attempt bypassed that launch check and reached a null
+weapon-art pointer before tick zero. It is retained as an excluded setup error
+in the analysis tree and contributes no gameplay observations.
+
+`mission_trace --recon-route` follows authored waypoints, enables radar and
+cycles contacts without pursuing or firing at them. It only produces ordinary
+control packets for a separate original run. Expected states, frames and result
+files all come from that original process.
+
+The combined corpus contains 40 cases: 35 fixed-input v1.1 cases, one v1.0
+prefix and four recorded-demo cases. It contains 139,064 snapshots,
+150,880,588 named fields and 1,051,040,653 integer values. There are 209 exact
+complete cockpit frames, covering 64,204,800 pixels, and fourteen actual battle
+debriefs. The two documented message-queue frame departures remain separate.
+Further campaign histories, equipment choices and tactical interactions can
+extend this coverage.
+
+Linux CI builds the C++26 application and every test with GCC 16 on Ubuntu 24.04,
+then runs the full CTest suite against the retained original fixtures. The first
+clean build exposed a missing direct `<climits>` include in the audio adapter;
+that is fixed. Build caches and test reports are retained, and no release is
+published automatically.

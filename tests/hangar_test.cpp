@@ -4,6 +4,7 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include <string_view>
 using namespace earthsiege2;
 int main(int argc, char **argv) {
   try {
@@ -14,7 +15,10 @@ int main(int argc, char **argv) {
     campaign_economy economy{resources, catalog};
     auto data = read_file(argv[2]);
     binary_reader f{data, "native hangar"};
-    f.take(8);
+    auto magic = f.take(8);
+    std::string_view version{reinterpret_cast<char const *>(magic.data()), magic.size()};
+    if(version != "ES2HNG01" && version != "ES2HNG02")
+      f.fail("magic");
     auto blob = [&] { return f.take(f.integer<uint32_t>()); };
     auto count = f.integer<uint32_t>();
     for(unsigned i = 0; i < count; ++i) {
@@ -55,9 +59,18 @@ int main(int argc, char **argv) {
                                  std::to_string(index) + ": expected cost " + std::to_string(cost) +
                                  ", actual " + std::to_string(actual)};
     }
+    auto fittings = version == "ES2HNG02" ? f.integer<uint32_t>() : 0;
+    for(unsigned i = 0; i < fittings; ++i) {
+      auto bay = f.integer<int16_t>(), slot = f.integer<int16_t>(), weapon = f.integer<int16_t>();
+      auto game = read_save(blob());
+      auto expected = blob();
+      economy.fit_weapon(game, bay, slot, weapon);
+      if(!std::ranges::equal(write_save(game), expected))
+        f.fail("original weapon fit " + std::to_string(i) + " save differs");
+    }
     f.require_end();
     std::cout << count << " original crew edits and " << repairs
-              << " original component repair steps match\n";
+              << " original component repair steps and " << fittings << " original weapon fits match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
     return 1;

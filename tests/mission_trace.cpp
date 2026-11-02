@@ -10,11 +10,13 @@
 using namespace earthsiege2;
 int main(int argc, char **argv) try {
   bool combat_route = argc == 7 && std::string_view{argv[5]} == "--combat-route";
-  bool plan_route = combat_route || (argc == 7 && std::string_view{argv[5]} == "--route");
+  bool recon_route = argc == 7 && std::string_view{argv[5]} == "--recon-route";
+  bool directed_route = combat_route || recon_route;
+  bool plan_route = directed_route || (argc == 7 && std::string_view{argv[5]} == "--route");
   if(argc != 5 && argc != 6 && !plan_route)
     throw std::runtime_error{
         "expected resources, handoff directory, ticks, output and optional "
-        "inputs or --route/--combat-route control-output"};
+        "inputs or --route/--combat-route/--recon-route control-output"};
   resource_store resources{argv[1]};
   std::filesystem::path handoff{argv[2]};
   auto script = read_mission_script(read_file(handoff / "script.dat"));
@@ -276,7 +278,7 @@ int main(int argc, char **argv) try {
       bool attacking = false;
       int range = 0, firing_range = 100000, approach_range = 30000;
       command = 0;
-      if(combat_route) {
+      if(directed_route) {
         // Plan ordinary controls only. Both runtimes subsequently replay the
         // saved stream; no mission state or expected trace is synthesized here.
         auto const &self = world.combat().unit(world.player());
@@ -295,7 +297,7 @@ int main(int argc, char **argv) try {
           command = 0x11;
         else if(tick % 32 == 1)
           command = 0x28;
-        if(self.target >= 0) {
+        if(!recon_route && self.target >= 0) {
           auto const &target = world.combat().unit(self.target);
           if(target.side && !target.destroyed && !target.waiting) {
             goal = target.position;
@@ -308,7 +310,7 @@ int main(int argc, char **argv) try {
       // A completed objective stays at status 10 while enemies remain in
       // contact. Withdraw only after the ordinary mission poll confirms it;
       // reaching the final waypoint alone does not complete an assault.
-      if(combat_route && world.rules().status() == 10 && world.rules().outstanding() < 0 &&
+      if(directed_route && world.rules().status() == 10 && world.rules().outstanding() < 0 &&
          !withdrawing) {
         withdrawing = true;
         detour.reset();
@@ -322,7 +324,7 @@ int main(int argc, char **argv) try {
         goal = world.rules().waypoint(actor.group, 0);
       auto goal_distance = goal ? fast_distance_2d((*goal)[0] - actor.position[0],
                                                   (*goal)[1] - actor.position[1]) : 0;
-      if(combat_route && tick && tick % 400 == 0) {
+      if(directed_route && tick && tick % 400 == 0) {
         auto travelled = fast_distance_2d(actor.position[0] - progress_position[0],
                                           actor.position[1] - progress_position[1]);
         if(goal && (!withdrawing || goal_distance >= 10000) &&
