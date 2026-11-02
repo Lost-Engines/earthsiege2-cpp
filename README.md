@@ -403,8 +403,12 @@ come from separate capture/export tools described in the analysis repository
 under `docs/ORIGINAL_PROCESS_TRACES.md`.
 
 Original executable comparisons, remaining integration work and evidence
-boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. CI is
-intentionally deferred while game integration is under development.
+boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. [Linux CI](https://github.com/Lost-Engines/earthsiege2-cpp/actions/workflows/build.yml)
+builds the C++26 Release configuration with GCC 16 and runs the full CTest suite
+on pushes and pull requests. It uses the checked-in original-game fixtures,
+including complete cockpit frames, continued campaign battles and sound event
+comparisons. Each run retains its test report and failure logs for 14 days.
+It can also be started manually from the Actions page.
 
 The mission rule interpreter now joins real actor health to group orders,
 reinforcement triggers and objective state. Native fixtures cover the counter and

@@ -1,0 +1,78 @@
+name: Build and test
+
+on:
+  push:
+    branches: [master]
+    paths: &build_paths
+      - 'src/**'
+      - 'tests/**'
+      - 'assets/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/build.yml'
+  pull_request:
+    paths: *build_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
+
+jobs:
+  linux:
+    name: Linux / GCC 16 / Release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CC: gcc-16
+      CXX: g++-16
+      CMAKE_BUILD_PARALLEL_LEVEL: 2
+      CTEST_PARALLEL_LEVEL: 2
+      SDL_VIDEODRIVER: dummy
+      SDL_AUDIODRIVER: dummy
+      SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT: '0x0000/0x0000'
+      CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
+      CCACHE_MAXSIZE: 500M
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends g++-16 ninja-build ccache \
+            libsdl2-dev pkg-config libavformat-dev libavcodec-dev libavutil-dev \
+            libswscale-dev libswresample-dev
+      - name: Restore compiler cache
+        uses: actions/cache@v5
+        with:
+          path: .cache/ccache
+          key: linux-gcc16-release-${{ hashFiles('CMakeLists.txt') }}-${{ github.sha }}
+          restore-keys: |
+            linux-gcc16-release-${{ hashFiles('CMakeLists.txt') }}-
+            linux-gcc16-release-
+      - name: Configure
+        run: |
+          cmake --version
+          "$CXX" --version
+          pkg-config --modversion sdl2 libavformat libavcodec libavutil libswscale libswresample
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_TESTING=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+      - name: Build
+        run: cmake --build build
+      - name: Compare against original captures and run integration tests
+        run: ctest --test-dir build --output-on-failure --output-junit test-results.xml
+      - name: Retain test and configure reports
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux-test-reports
+          path: |
+            build/test-results.xml
+            build/Testing/Temporary/*.log
+            build/CMakeFiles/CMakeConfigureLog.yaml
+          if-no-files-found: warn
+          retention-days: 14
