@@ -1868,3 +1868,12 @@ for the heads-down map leaking its camera into sound placement.
 A fresh complete CTest run after these corrections passes all 163 configured
 checks. The analysis tree retains the full log, source-file hashes and fixture
 hashes in `analysis/verification/cpp-campaign-sound-verification.json`.
+
+The new campaign states, campaign frames, both sound-camera fixtures, the
+16-frame death sequence and all twelve actual debriefs also pass AddressSanitizer
+and UndefinedBehaviorSanitizer with leak detection. The two long frame checks
+initially exceeded CTest's release-speed limits and were rerun directly to
+completion with the same binaries. The retained sanitizer report includes both
+the timeout logs and successful reruns. Across the recorded stages, sanitizer
+coverage now spans nine gameplay fixtures and 203 complete frames; earlier
+checks retain their original source revisions.
