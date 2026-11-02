@@ -467,9 +467,9 @@ the world-to-camera result, UI contexts and final raster endpoints are explicit
 boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
 SDL check still passes movement, turret/fire, console controls and pause/exit,
 and its composed cockpit capture was inspected. The complete-frame regression
-below now covers 158 idle, moving, view-change, squad-command, Razor and assault
-samples. Further battle effects and
-further interactive camera controls still need comparison.
+below now covers 174 idle, moving, view-change, squad-command, Razor, assault and
+death-camera samples. Further battles and interactive camera controls still need
+comparison.
 
 
 ## MFD status and target pages
@@ -1416,9 +1416,8 @@ supplied at their boundaries.
 
 The reconnaissance recording reaches its original death result at tick 4,110.
 Sixteen sampled pictures now exercise the live rendering path through lethal
-damage, cockpit shake and the automatic outside camera. This comparison remains
-in progress: the effect lighting matches, while a small sprite fragment and a
-clipped building edge are under investigation.
+damage, cockpit shake and the automatic outside camera. Every indexed pixel and
+palette entry now matches; `original_death_camera` retains the complete frames.
 
 The corrected scene passes its raised render-entry centre to effect-light
 selection. Using the actor's ground position incorrectly turned nearby point
@@ -1437,3 +1436,33 @@ and equipped models under several lights. Both retail executables agree. It
 also exposed writes beyond a textured polygon's returned edge count: later
 polygons can read those rows. The shared texture workspace now retains them.
 Addresses refer to the v1.0 Win95 binary; the capture tool maps them to v1.1.
+
+
+The last two differences came from whole-model visibility and shared texture
+storage. `TSBounds_ScreenVisibility` (`0x47613c`) rejects the shape before its
+billboards are visited. Several explosion roots have zero stored radius, so a
+sprite may overlap the viewport while its shape is rejected. The reconstruction
+now uses the same projected bounding square, near-plane condition and three-pixel
+margin. `model_bounds` checks 990 original answers from both retail builds.
+
+The original packs BASETEX, VEHTEX, BULLETS, BEAMTEX, WPNTEX, all seven HERC
+banks, the world's terrain bank and FLAT2 into shared 256x256 pages in that order.
+A later bank can fill an earlier page's unused spaces. One clipped building
+polygon samples those spaces through a retained edge row; keeping a private
+atlas for each model produced fifteen wrong pixels. `scene_textures` compares
+4,400 descriptors and 290 page checksums across all ten worlds. The snow-world
+placements and affected page also match the untouched original process.
+Standalone model tests keep their explicitly supplied isolated banks.
+
+`EXPLOS.DAT`'s final type word is a flag, mapped by `Explosion_Construct`
+(`0x407f1c`) to render class 2 or 8. It is not itself the class number.
+`original_effect_pools` retains 3,867 complete process snapshots, including
+explosion/fire owners, render classes, radii, animation frames, timers, loop
+counts and pending deletion. All interpreted fields agree. With the earlier
+captures, the process corpus contains 59,122 snapshots, 40,535,703 named fields
+and 279,168,059 values.
+
+The visibility entry point was identified in Herculan's
+`docs/retail/rendering/dts-node-posing.md`; the effect-class and atlas rules were
+checked instruction by instruction and against live process memory. The pinned
+reference revision remains `efaf7b1e25b1dd0536730d789ab6c3f677430603`.

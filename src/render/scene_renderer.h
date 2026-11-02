@@ -2,6 +2,7 @@
 #include "render/distance_shading.h"
 #include "render/effect_lighting.h"
 #include "render/scene_order.h"
+#include "render/scene_textures.h"
 #include "render/terrain_renderer.h"
 #include "simulation/herc_model.h"
 #include "simulation/mission_scene.h"
@@ -26,6 +27,7 @@ class scene_renderer {
   struct visual;
   resource_store const &resources;
   world_settings world;
+  scene_textures texture_banks;
   palette palette_data;
   palette raster_palette;
   distance_shading shading;
@@ -55,6 +57,7 @@ public:
   auto replace_model(mission_scene const &scene, size_t id) -> model_rig;
   void weapon_cell(size_t actor, size_t slot, uint16_t frame, bool visible = true);
   auto colours() const -> palette const &;
+  auto textures(std::string const &name) -> model_textures { return texture_banks.get(name); }
   using extra_draw = std::function<void(size_t, model_renderer &, framebuffer &, model_view const &,
                                         model_environment const &)>;
   auto draw(framebuffer &target, mission_scene const &scene, scene_view const &view,

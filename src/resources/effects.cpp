@@ -17,7 +17,7 @@ auto read_explosion_catalog(bytes source) -> explosion_catalog {
       v = f.integer<int16_t>();
     t.radius = f.integer<int32_t>();
     t.sound = f.integer<int16_t>();
-    t.object_class = f.integer<int16_t>();
+    t.render_class_flag = f.integer<int16_t>();
     if(t.shape < 0 || size_t(t.shape) >= result.shapes.size())
       f.fail("invalid explosion shape");
   }
@@ -48,7 +48,7 @@ auto explosion_catalog::ramp_word(size_t type, size_t frame) const -> int16_t {
   case 18:
     return t.sound;
   default:
-    return t.object_class;
+    return t.render_class_flag;
   }
 }
 auto read_debris_groups(bytes source) -> std::vector<debris_group> {

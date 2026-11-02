@@ -1,4 +1,5 @@
 #include "model_renderer.h"
+#include "model_bounds.h"
 #include <algorithm>
 #include <optional>
 #include <stdexcept>
@@ -278,6 +279,9 @@ public:
 
 void model_renderer::draw(framebuffer &target, model_part const &model, model_instance const &instance, model_transform const &placement,
                           model_view const &view, model_environment const &environment, model_textures const &textures, std::span<model_attachment const> attachments) {
+  auto camera = compose_transforms(placement, view.camera);
+  auto centre = transform_point(vector_cast<int32_t>(model.header.centre), camera);
+  if(!model_visibility(centre, model.header.radius, view.projection, view.bounds)) return;
   drawing{target, instance, placement, view, environment, textures, workspace, texture_points, attachments}.part(model);
 }
 

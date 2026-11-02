@@ -8,7 +8,7 @@ struct explosion_type {
   int16_t shape{}, interval{}, ground_shape{}, light_mode{};
   std::array<int16_t, 12> intensity{};
   int32_t radius{};
-  int16_t sound{}, object_class{};
+  int16_t sound{}, render_class_flag{};
 };
 struct explosion_catalog {
   std::vector<explosion_shape> shapes;

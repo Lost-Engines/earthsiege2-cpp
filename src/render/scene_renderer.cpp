@@ -10,13 +10,11 @@ struct scene_renderer::visual {
   std::unique_ptr<herc_model> herc;
   model_resource geometry;
   std::unique_ptr<model_instance> instance;
-  texture_atlas atlas;
-  std::vector<bitmap> images;
-  std::vector<texture_descriptor> descriptors;
 };
 
 scene_renderer::scene_renderer(resource_store const &r, mission_scene const &scene)
     : resources{r}, world{read_world_settings(r.read("wld/world" + std::to_string(scene.world) + ".wld"))},
+      texture_banks{r, world.names[3]},
       palette_data{read_palette(r.read("dpl/world" + std::to_string(scene.world) + ".dpl"))},
       raster_palette{palette_data},
       shading{world, r.read("dat/shades.dat")}, materials{read_material_table(r.read("dat/mat0.dat"))},
@@ -64,9 +62,6 @@ auto scene_renderer::make_visual(scene_actor const &actor) -> std::unique_ptr<vi
         throw std::runtime_error{"actor cell state outside model"};
       v->instance->cell_frames()[cell] = frame;
     }
-    if(!actor.bank.empty())
-      v->images = read_bitmaps(resources.read(actor.bank));
-    v->descriptors = v->atlas.add(v->images);
   }
   return v;
 }
@@ -158,10 +153,11 @@ void scene_renderer::draw_actor(framebuffer &target, scene_actor const &actor, s
   model_environment const environment{palette_data, remap.subspan(fog_bias), lights, raster_palette.shade_ramps};
   try {
     if(v.herc)
-      v.herc->draw(object_renderer, target, placement, view, environment);
+      v.herc->draw(object_renderer, target, placement, view, environment,
+                   textures(actor.bank), textures("dba/wpntex.dba"));
     else
       object_renderer.draw(target, v.geometry.roots.at(actor.root), *v.instance, placement, view, environment,
-                           {&v.atlas, v.descriptors, v.images});
+                           textures(actor.bank));
   } catch(std::exception const &error) {
     throw std::runtime_error{actor.model + " root " + std::to_string(actor.root) + ": " + error.what()};
   }

@@ -95,5 +95,12 @@ public:
     bool pending{};
   };
   auto debris() const -> std::vector<debris_snapshot>;
+  struct effect_snapshot {
+    int pool{}, type{}, owner{-1}, tag{}, frame{}, timer{}, loops{}, radius{};
+    vec3<int32_t> position{};
+    bool pending{};
+  };
+  auto snapshots() const -> std::vector<effect_snapshot>;
+
 };
 } // namespace earthsiege2

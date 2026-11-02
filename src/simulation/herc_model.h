@@ -38,7 +38,8 @@ public:
   auto centre() const -> vec3<int16_t>;
   auto camera_node() const -> std::optional<model_transform>;
   auto draw(model_renderer &renderer, framebuffer &target, model_transform const &placement,
-            model_view const &view, model_environment const &environment) -> unsigned int;
+            model_view const &view, model_environment const &environment,
+            model_textures body = {}, model_textures weapons = {}) -> unsigned int;
 };
 
 } // namespace earthsiege2

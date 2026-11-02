@@ -380,7 +380,9 @@ auto mission_effects::visuals() const -> std::vector<effect_visual> {
     v.sequence = s.sequence;
     v.frame = e.state.frame;
     v.pool = 5;
-    v.tag = t.object_class;
+    // EXPLOS.DAT +0x26 is a flag; Explosion_Construct maps it to
+    // render class 2 or 8, which select different distance limits and ramps.
+    v.tag = t.render_class_flag ? 8 : 2;
     if(e.owner >= 0)
       v.owner = size_t(e.owner);
     v.hidden = e.type != 2 && (e.type < 11 || e.type > 14);
@@ -424,6 +426,23 @@ auto mission_effects::debris() const -> std::vector<debris_snapshot> {
   std::vector<debris_snapshot> result;
   for(auto i = debris_pool.oldest(); i; i = debris_pool.newer(*i))
     result.push_back({debris_pool.get(*i).state, debris_pool.pending(*i)});
+  return result;
+}
+auto mission_effects::snapshots() const -> std::vector<effect_snapshot> {
+  std::vector<effect_snapshot> result;
+  for(auto id = explosion_pool.oldest(); id; id = explosion_pool.newer(*id)) {
+    auto const &e = explosion_pool.get(*id);
+    auto const &t = explosions.types.at(e.type);
+    result.push_back({5, e.type, e.owner, t.render_class_flag ? 8 : 2, e.state.frame,
+                      e.state.timer, 0, explosion_models.roots.at(t.shape).header.radius,
+                      e.position, explosion_pool.pending(*id)});
+  }
+  for(auto id = fire_pool.oldest(); id; id = fire_pool.newer(*id)) {
+    auto const &e = fire_pool.get(*id);
+    result.push_back({8, e.shape, e.owner, 4, e.state.frame, e.state.timer, e.state.loops,
+                      fire_models.roots.at(e.shape).header.radius, e.state.position,
+                      fire_pool.pending(*id)});
+  }
   return result;
 }
 } // namespace earthsiege2

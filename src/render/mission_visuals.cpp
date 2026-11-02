@@ -2,22 +2,7 @@
 #include "simulation/ground_vehicle.h"
 namespace earthsiege2 {
 mission_visuals::mission_visuals(resource_store const &r)
-    : resources{r}, flat_models{read_model(r.read("dts/flat2.dts"))}, bullet_images{read_bitmaps(r.read("dba/bullets.dba"))},
-      bullet_frames{bullet_atlas.add(bullet_images)}, pod_images{read_bitmaps(r.read("dba/impact.dba"))},
-      pod_frames{pod_atlas.add(pod_images)}, beam_images{read_bitmaps(r.read("dba/beamtex.dba"))},
-      beam_frames{beam_atlas.add(beam_images)} {}
-auto mission_visuals::textures(std::string const &name) -> model_textures {
-  if(name.empty())
-    return {};
-  auto at = effect_banks.find(name);
-  if(at == effect_banks.end()) {
-    at = effect_banks.try_emplace(name).first;
-    at->second.images = read_bitmaps(resources.read(name));
-    at->second.frames = at->second.atlas.add(at->second.images);
-  }
-  auto const &b = at->second;
-  return {&b.atlas, b.frames, b.images};
-}
+    : flat_models{read_model(r.read("dts/flat2.dts"))} {}
 auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, mission_scene const &scene,
                            mission_runtime &world, scene_view const &view) -> scene_render_counts {
   world.prepare_draw();
@@ -108,7 +93,7 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
           model_instance pose{std::get<shape_part>(part.content)};
           auto flat_view = camera;
           flat_view.fullbright_textures = true;
-          models.draw(frame, part, pose, placement, flat_view, env, textures("dba/flat2.dba"));
+          models.draw(frame, part, pose, placement, flat_view, env, renderer.textures("dba/flat2.dba"));
         } else if(item.kind == 2) {
           auto const &e = effects.at(item.slot);
           model_instance pose{std::get<shape_part>(e.shape->content)};
@@ -116,7 +101,7 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
             pose.cell_frames()[e.sequence] = uint16_t(e.frame);
           auto detail_view = camera;
           detail_view.detail.bias = e.detail_bias;
-          models.draw(frame, *e.shape, pose, e.placement, detail_view, env, textures(e.bank));
+          models.draw(frame, *e.shape, pose, e.placement, detail_view, env, renderer.textures(e.bank));
         } else if(item.kind == 1) {
           auto const &p = world.pods().entry(item.slot).state;
           auto const &part = world.pods().shape(item.slot);
@@ -125,14 +110,16 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
             pose.cell_frames()[0] = p.frame;
           auto placement = rotation_transform({p.pitch, 0, p.heading});
           placement.translation = p.position;
-          models.draw(frame, part, pose, placement, camera, env, {&pod_atlas, pod_frames, pod_images});
+          models.draw(frame, part, pose, placement, camera, env, renderer.textures("dba/impact.dba"));
         } else {
           auto const &e = world.ordnance().entry(item.slot);
           std::visit(
               [&](auto const &s) {
-                if constexpr(std::is_same_v<std::decay_t<decltype(s)>, beam_tracer>)
-                  draw_beam(frame, s, world.ordnance().beam(s.subtype), camera, beam_atlas, beam_frames,
+                if constexpr(std::is_same_v<std::decay_t<decltype(s)>, beam_tracer>) {
+                  auto bank = renderer.textures("dba/beamtex.dba");
+                  draw_beam(frame, s, world.ordnance().beam(s.subtype), camera, *bank.atlas, bank.descriptors,
                             models.texture_state());
+                }
                 else {
                   auto const &part = world.ordnance().shape(e);
                   model_instance pose{std::get<shape_part>(part.content)};
@@ -142,7 +129,7 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
                   placement.translation = s.position;
                   model_textures textures;
                   if constexpr(std::is_same_v<std::decay_t<decltype(s)>, bullet_state>)
-                    textures = {&bullet_atlas, bullet_frames, bullet_images};
+                    textures = renderer.textures("dba/bullets.dba");
                   models.draw(frame, part, pose, placement, camera, env, textures);
                 }
               },

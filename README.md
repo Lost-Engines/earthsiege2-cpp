@@ -30,10 +30,10 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Nineteen controlled v1.1 mission runs now
-match the original simulator tick by tick. One hundred and fifty-eight complete
+cockpit and flash the original impact palette. Twenty controlled v1.1 mission runs now
+match the original simulator tick by tick. One hundred and seventy-four complete
 cockpit frames match the original during idle, movement, side glances,
-heads-down view changes, Razor flight and assault combat. Wider mission and
+heads-down view changes, Razor flight, assault combat and the death camera. Wider mission and
 battle coverage remains under development.
 
 ## Build and run
@@ -207,13 +207,15 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 55,255 tick snapshots and 263,933,904 values: actor ordering,
+captures now compare 59,122 tick snapshots and 279,168,059 values: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The nineteen v1.1 runs cover driving and turret control, four-member squads,
+The twenty v1.1 runs cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
-recordings add live battles, escort failure and player death. Defence training adds a further unmodified prefix and
+recordings add live battles, escort failure and player death. A second reconnaissance
+capture checks explosion and fire pools on every tick, including ownership,
+render class, frame timers and delayed removal. Defence training adds a further unmodified prefix and
 a separately labelled original run with the destroyed-building bounds guard.
 The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
 check differs because of the documented older terrain-ray bug. The reference
@@ -343,16 +345,23 @@ retain the DPL ramps; Gouraud faces use the separate distance-adjusted raster
 ramps. Eleven assembled
 frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
-mission snapshots, default actor poses and controlled texture-bank packing;
+mission snapshots, default actor poses and the original mission-wide texture packing;
 they use isolated scene state. A separate live-compositor regression compares
-158 complete original cockpit frames: five idle samples, twenty-five
+174 complete original cockpit frames: five idle samples, twenty-five
 samples during movement, forty-two during side/heads-down view changes,
 thirty-three map-control samples, thirty-two squad-command samples and eight
-Razor flight samples, plus thirteen assault-battle frames.
-All 48,537,600 pixels and every palette entry match, including the scrolling
+Razor flight samples, thirteen assault-battle frames and sixteen death-sequence frames.
+All 53,452,800 pixels and every palette entry match, including the scrolling
 message, its erasure, the tactical map, radio portraits, moving target brackets,
-weapon changes and ground shadows. Further battle and map interactions remain
+weapon changes, ground shadows, lethal damage, cockpit shake and the automatic
+outside camera. Further battle and map interactions remain
 under comparison.
+
+Mission-wide texture packing matches 4,400 original frame descriptors and all
+290 page checksums across ten worlds in both retail builds. The loading order
+and the affected live page also match captures from the untouched process.
+Another 990 original checks cover whole-model visibility at the near plane and
+screen edges, including the zero-radius explosion shapes.
 
 Campaign checks compare sixteen generated careers across startup seeds and
 skill settings, including complete saves, pilot rosters, stock, mission scripts,

@@ -218,6 +218,22 @@ int main(int argc, char **argv) try {
       out << ",\"spin\":" << s.spin << ",\"radius\":" << s.radius << ",\"child\":" << s.child
           << ",\"effect\":" << s.death_effect << ",\"timer\":" << s.timer << '}';
     }
+    for(auto pool : {5, 8}) {
+      out << (pool == 5 ? "],\"explosions\":[" : "],\"fires\":[");
+      bool first = true;
+      for(auto const &e : world.effects().snapshots()) {
+        if(e.pool != pool) continue;
+        if(!first) out << ',';
+        first = false;
+        out << "{\"pending\":" << int(e.pending) << ",\"owner\":" << e.owner
+            << ",\"tag\":" << e.tag << ",\"frame\":" << e.frame << ",\"timer\":" << e.timer
+            << ",\"radius\":" << e.radius << ",\"position\":";
+        point(e.position);
+        if(pool == 5) out << ",\"type\":" << e.type;
+        else out << ",\"loops\":" << e.loops;
+        out << '}';
+      }
+    }
     out << "],\"alert\":" << world.final_status << ",\"finished\":" << int(finished) << ",\"groups\":[";
     for(size_t g = 0; g < scene.groups.size(); ++g) {
       if(g)

@@ -128,6 +128,7 @@ add_library(earthsiege2_core
   src/render/terrain_region.cpp
   src/render/environment.cpp
   src/render/framebuffer.cpp
+  src/render/model_bounds.cpp
   src/render/model_renderer.cpp
   src/render/model_lighting.cpp
   src/render/model_traversal.cpp
@@ -136,6 +137,7 @@ add_library(earthsiege2_core
   src/render/line_raster.cpp
   src/render/polygon_raster.cpp
   src/render/texture_raster.cpp
+  src/render/scene_textures.cpp
   src/render/texture_atlas.cpp
   src/resources/archive.cpp
   src/resources/artwork.cpp
@@ -185,6 +187,10 @@ if(BUILD_TESTING)
   add_executable(cockpit_trace tests/cockpit_trace.cpp src/platform/window.cpp src/platform/mission_window.cpp src/platform/mission_alert.cpp src/platform/mission_preferences.cpp src/platform/joystick.cpp src/platform/audio_output.cpp)
   target_link_libraries(cockpit_trace PRIVATE earthsiege2_core earthsiege2_media SDL2::SDL2)
   add_test(NAME original_cockpit COMMAND cockpit_trace "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/cockpit-frames.bin")
+  add_test(NAME original_death_camera COMMAND cockpit_trace "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/death-camera-frames.bin")
+  set_tests_properties(original_death_camera PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy" TIMEOUT 90)
+  add_test(NAME original_effect_pools COMMAND original_mission_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/original-effects.bin")
+  set_tests_properties(original_effect_pools PROPERTIES TIMEOUT 90)
   set_tests_properties(original_cockpit PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy;SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT=0x0000/0x0000" TIMEOUT 90)
   add_executable(player_objectives_test tests/player_objectives_test.cpp)
   target_link_libraries(player_objectives_test PRIVATE earthsiege2_core)
@@ -576,6 +582,12 @@ if(BUILD_TESTING)
   add_executable(model_test tests/model_test.cpp)
   target_link_libraries(model_test PRIVATE earthsiege2_core)
   add_test(NAME model_frames COMMAND model_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/models.bin")
+  add_executable(model_bounds_test tests/model_bounds_test.cpp)
+  target_link_libraries(model_bounds_test PRIVATE earthsiege2_core)
+  add_test(NAME model_bounds COMMAND model_bounds_test "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/model-bounds.bin")
+  add_executable(scene_texture_test tests/scene_texture_test.cpp)
+  target_link_libraries(scene_texture_test PRIVATE earthsiege2_core)
+  add_test(NAME scene_textures COMMAND scene_texture_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/scene-textures.bin")
   add_executable(atlas_test tests/atlas_test.cpp)
   target_link_libraries(atlas_test PRIVATE earthsiege2_core)
   add_test(NAME texture_atlas COMMAND atlas_test "${CMAKE_CURRENT_SOURCE_DIR}/assets/game" "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/atlas.bin")

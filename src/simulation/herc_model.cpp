@@ -171,14 +171,15 @@ auto herc_model::camera_node() const -> std::optional<model_transform> {
 }
 
 auto herc_model::draw(model_renderer &renderer, framebuffer &target, model_transform const &placement,
-                      model_view const &view, model_environment const &environment) -> unsigned int {
+                      model_view const &view, model_environment const &environment,
+                      model_textures body, model_textures weapons) -> unsigned int {
   model_detail detail{view.actor_detail};
   detail.projection_shift = view.projection.perspective_shift;
   auto const eye{inverse_transform(compose_transforms(placement, view.camera)).translation};
   std::array<int32_t, 7> const thresholds{75, 60, 45, 25, 18, 12, 6};
   auto const root{actor_detail_index(geometry.roots.size(), thresholds, radius(), eye, detail)};
-  model_textures const textures{&atlas, body_descriptors, body_images};
-  model_textures const weapon_textures{&atlas, weapon_descriptors, weapon_images};
+  auto const textures = body.atlas ? body : model_textures{&atlas, body_descriptors, body_images};
+  auto const weapon_textures = weapons.atlas ? weapons : model_textures{&atlas, weapon_descriptors, weapon_images};
   std::vector<model_attachment> attachments;
   for(auto const &mount : fitted)
     attachments.push_back(

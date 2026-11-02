@@ -48,6 +48,24 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
     field(key + "spin", s.spin);
     field(key + "timer", s.timer);
   }
+  for(auto pool : {5, 8}) {
+    std::string name = pool == 5 ? "explosions" : "fires";
+    int count{};
+    for(auto const &e : world.effects().snapshots()) {
+      if(e.pool != pool) continue;
+      auto key = name + "/" + std::to_string(count++) + "/";
+      field(key + "pending", e.pending);
+      field(key + "owner", identity(e.owner));
+      field(key + "tag", e.tag);
+      field(key + "frame", e.frame);
+      field(key + "timer", e.timer);
+      field(key + "radius", e.radius);
+      array(key + "position", e.position);
+      if(pool == 5) field(key + "type", e.type);
+      else field(key + "loops", e.loops);
+    }
+    field(name + "/size", count);
+  }
   field("objects/size", int32_t(units.size()));
   for(size_t i = 0; i < units.size(); ++i) {
     auto const &u = units[i];
