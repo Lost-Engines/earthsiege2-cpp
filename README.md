@@ -30,12 +30,12 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Thirty controlled v1.1 mission runs now
+cockpit and flash the original impact palette. Thirty-one controlled v1.1 mission runs now
 match the original simulator tick by tick. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
-pointer-derived animation timer. One hundred and ninety-one complete
+pointer-derived animation timer. One hundred and ninety-five complete
 cockpit frames match the original during idle, movement, side glances,
-heads-down view changes, Razor flight, assault combat, lunar deployment and the death camera. Wider mission and
+heads-down view changes, Razor flight, assault combat, lunar deployment, a complete squad patrol and the death camera. Wider mission and
 battle coverage remains under development.
 
 ## Build and run
@@ -209,9 +209,9 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 103,758 tick snapshots and 624,188,003 values, including the full demo runs: actor ordering,
+captures now compare 114,176 tick snapshots and 773,917,814 values, including the full demo runs: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The thirty fixed-input v1.1 cases cover driving and turret control, four-member squads,
+The thirty-one fixed-input v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
@@ -357,12 +357,12 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and the original mission-wide texture packing;
 they use isolated scene state. A separate live-compositor regression compares
-191 complete original cockpit frames: five idle samples, twenty-five
+195 complete original cockpit frames: five idle samples, twenty-five
 samples during movement, forty-two during side/heads-down view changes,
 thirty-three map-control samples, thirty-two squad-command samples and eight
 Razor flight samples, thirteen assault-battle frames, sixteen death-sequence frames and thirteen later
-campaign frames and four lunar deployment frames.
-All 58,675,200 pixels and every palette entry match, including the scrolling
+campaign frames, four lunar deployment frames and four completed-patrol frames.
+All 59,904,000 pixels and every palette entry match, including the scrolling
 message, its erasure, the tactical map, radio portraits, moving target brackets,
 weapon changes, ground shadows, lethal damage, cockpit shake and the automatic
 outside camera. Further battle and map interactions remain
@@ -491,7 +491,7 @@ can occur with ordinary data. Queue capacity, deadlines and suppression rules
 are preserved; native fixtures cover the defined paths. The C4_10 and C5_10
 openings demonstrate this repair with ordinary data: two retained tick-128
 images differ only in the message text, so they are documented separately
-from the 191 exact full-frame comparisons.
+from the 195 exact full-frame comparisons.
 
 The original JOIN ON ME broadcast ranks recipients using an uninitialized stack
 value. Here each eligible recipient starts with a neutral score, so distance
