@@ -3,6 +3,9 @@ project(earthsiege2_cpp VERSION 0.1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 26)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+# Sources use ordinary headers. Module scanning adds unnecessary compile flags
+# that prevent ccache from caching GCC translation units.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 find_package(SDL2 REQUIRED CONFIG)
 add_library(earthsiege2_core
   src/media/mission_audio.cpp
