@@ -98,6 +98,9 @@ void mission_ordnance::fire(std::span<shot_request const> requests) {
       if(!free.empty()) {
         auto const &entry = *slots[free.back()];
         recycled[2] = entry.rocket_beep;
+        // A bullet stores its target pointer across the rocket timer word.
+        // Do not turn those address bits into a new rocket animation delay.
+        // Retain the timer only when the previous occupant was a rocket.
         if(auto old = std::get_if<rocket_state>(&entry.state)) {
           recycled[0] = old->timer;
           recycled[1] = old->component;

@@ -67,9 +67,10 @@ auto hit_object(object_impact_state &s, impact_kind kind, projectile_ray &ray, r
   if(world.effect_available()) {
     if(kind == impact_kind::building)
       index = 8 + (random.next() & 3);
-    else if(s.dead)
-      index = 10;
-    world.effect(ray.effects[index], position, kind == impact_kind::building);
+    // Flyer_ReceiveDirectHit uses literal explosion type 10 after death,
+    // not entry 10 in the incoming projectile's effect table.
+    auto effect = kind == impact_kind::flyer && s.dead ? 10 : ray.effects[index];
+    world.effect(effect, position, kind == impact_kind::building);
   }
   if(kind == impact_kind::flyer)
     world.debris(s.dead ? 3 : 1, position);

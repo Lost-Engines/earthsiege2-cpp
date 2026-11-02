@@ -46,7 +46,7 @@ int main(int argc, char **argv) {
     auto raw = read_file(argv[1]);
     binary_reader f{raw, "object impacts"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2OIM02")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2OIM03")
       f.fail("magic");
     auto count = f.integer<uint32_t>();
     fixture::native_capture t{f, {}};
@@ -75,6 +75,8 @@ int main(int argc, char **argv) {
       auto random = t.random();
       if(op == 0) {
         projectile_ray ray;
+        for(auto &effect : ray.effects)
+          effect = f.integer<int16_t>();
         ray.frame = t.frame();
         ray.length = f.integer<int32_t>();
         ray.slack = f.integer<int16_t>();
@@ -88,8 +90,6 @@ int main(int argc, char **argv) {
         if(volume >= 0)
           w.volume_hit = volume;
         ray.owner = f.integer<uint8_t>() ? 0 : -1;
-        for(size_t j = 0; j < ray.effects.size(); ++j)
-          ray.effects[j] = int16_t(j);
         auto result = hit_object(s, kind, ray, random, w);
         t.check(result, f.integer<int32_t>(), "distance");
         t.check(ray.length, f.integer<int32_t>(), "ray length");

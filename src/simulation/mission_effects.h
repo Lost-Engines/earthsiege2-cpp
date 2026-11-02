@@ -39,7 +39,7 @@ class mission_effects {
   };
   struct fire_entry {
     fire_state state;
-    int owner{-1}, shape{}, part{-1};
+    int owner{-1}, shape{}, part{-1}, tag{4};
     std::optional<vec3<int16_t>> local;
   };
   struct debris_callbacks;

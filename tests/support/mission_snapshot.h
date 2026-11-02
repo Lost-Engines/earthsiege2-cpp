@@ -78,6 +78,7 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
     field(key + "player", u.player);
     field(key + "target", identity(u.target));
     field(key + "destroyed", u.destroyed);
+    field(key + "immobile", u.immobile);
     field(key + "engaged", u.engaged);
     field(key + "waiting", u.waiting);
     field(key + "radar", u.radar);

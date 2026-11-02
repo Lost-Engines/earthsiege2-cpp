@@ -138,13 +138,17 @@ void mission_effects::create_fire(combat_event const &event) {
     fire_pool.replace(*slot);
   }
   int shape = event.value == -1 ? 0 : event.value == -2 ? 2 : event.value;
+  auto &e = fire_pool.get(*slot);
+  e.shape = shape;
   if(moon && shape != 1 && shape != 3) {
-    remove_fire(*slot);
+    // FireEffect_Ctor constructs the base shape before rejecting these fires.
+    // Their slots remain occupied until the following draw-phase flush.
+    e.tag = 0;
+    e.state.timer = e.state.loops = 0;
+    fire_pool.defer(*slot);
     return;
   }
-  auto &e = fire_pool.get(*slot);
   e.owner = event.actor;
-  e.shape = shape;
   e.state.loops = moon ? 5 : 30;
   if(event.other >= 0) {
     auto a = combat.anchor(event.actor, event.other);
@@ -247,8 +251,9 @@ void mission_effects::handle(combat_event const &e) {
   case combat_event_kind::release_fires:
     for(auto i = fire_pool.oldest(); i;) {
       auto next = fire_pool.newer(*i);
+      // FireEffect_ReleaseForOwner queues destruction.
       if(fire_pool.get(*i).owner == e.actor)
-        remove_fire(*i);
+        fire_pool.defer(*i);
       i = next;
     }
     break;
@@ -409,7 +414,7 @@ auto mission_effects::visuals() const -> std::vector<effect_visual> {
     v.sequence = 0;
     v.frame = e.state.frame;
     v.pool = 8;
-    v.tag = 4;
+    v.tag = e.tag;
     v.owner = size_t(e.owner);
     result.push_back(std::move(v));
   }
@@ -439,7 +444,7 @@ auto mission_effects::snapshots() const -> std::vector<effect_snapshot> {
   }
   for(auto id = fire_pool.oldest(); id; id = fire_pool.newer(*id)) {
     auto const &e = fire_pool.get(*id);
-    result.push_back({8, e.shape, e.owner, 4, e.state.frame, e.state.timer, e.state.loops,
+    result.push_back({8, e.shape, e.owner, e.tag, e.state.frame, e.state.timer, e.state.loops,
                       fire_models.roots.at(e.shape).header.radius, e.state.position,
                       fire_pool.pending(*id)});
   }

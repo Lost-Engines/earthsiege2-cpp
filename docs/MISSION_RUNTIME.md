@@ -1,8 +1,10 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare nineteen controlled
-v1.1 mission runs through the documented comparison limits tick by tick. Remaining coverage is listed below.
+the shipped data. Complete-process comparisons cover twenty controlled v1.1
+mission runs, a v1.0 prefix and the three shipped demos. The demo cases retain
+two explicitly documented departures from pointer-derived original state.
+Remaining coverage is listed below.
 
 ## Complete original-process comparisons
 
@@ -21,8 +23,8 @@ four training missions through success at ticks 4,341, 7,689, 7,317 and 3,969,
 a separate 4,000-tick flight with a boundary warning, and the
 first 328 ticks of the same combat controls in v1.0. Defence training adds an unmodified 1,936-tick prefix and a separately guarded
 6,000-tick run. Assault, escort and reconnaissance add 11,722 snapshots,
-including escort failure at tick 5,209 and player death at tick 4,110. Together
-they check 55,255 snapshots and 263,933,904 values. Actor ordering, position/orientation, AI state and timers,
+including escort failure at tick 5,209 and player death at tick 4,110. With the additional reconnaissance effect-pool capture,
+these fixed-input runs check 59,122 snapshots and 279,168,059 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
 simulation RNG word agree. The extended defence battle covers 237.3 simulated seconds; the four completed training runs match their original success dialogs and
@@ -88,7 +90,7 @@ filtering at that boundary. Native input fixtures separately check the latch.
 The analysis tools are `trace_original_mission.py`, `compare_mission_traces.py`,
 `export_cpp_mission_traces.py` and `check_original_trace_versions.py`. The C++
 `mission_trace` diagnostic emits the corresponding runtime observations. These
-runs establish one complete training outcome alongside the battle excerpts.
+runs establish the first four training successes alongside the battle excerpts.
 Defence training exposed a second flyer's altitude fallback running before its
 formation offset, and its formation tracker using heading alone. Both now
 follow the original ordering and full leader rotation.
@@ -1075,22 +1077,81 @@ preferences/controls, EOF and live abort. Three full demo regression runs reach
 an ending. A real-window check opens and aborts two demos, compares the returned
 menu pixels and hashes the settings/campaign sentinel before and after.
 
-The controlled no-joystick/default-preference runs currently end at these
-points. The time column includes simulation updates only, in the native
-125/256 millisecond units:
+## Complete original demo comparisons
 
-| Tape | Simulation updates | Input records consumed | Time units | Status |
+The three shipped tapes now run through the live C++ mission path against
+complete v1.1 DBSIM captures. The original loads each tape itself; this probe
+supplies neither gameplay inputs nor a fixed simulation delta. The live
+preferences and KEYJOY file are retained, and both sides have no joystick.
+Ending dialogs are acknowledged with Tab/Enter so an earlier death cannot
+leave playback waiting for a recorded click intended for a later screen.
+
+| Tape | Simulation ticks | Records consumed | Time units | Ending |
 |---|---:|---:|---:|---|
-| DEMO1 | 957 | 1499 | 255673 | Player destroyed |
-| DEMO2 | 933 | 953 | 295787 | Player destroyed |
-| DEMO3 | 1711 | 1788 | 357722 | Player destroyed |
+| DEMO1 | 921 | 952 | 240941 | Player death, status 2 |
+| DEMO2, component guard | 857 | 889 | 262068 | Player death, status 2 |
+| DEMO3 | 3350 | 3660 | 786879 | Q mission exit, status 4 |
 
-These are integration results, not native outcome fixtures. Retail playback
-already diverges from its recordings. The campaign process traces above have
-fixed several shared integration errors, but these three demo trajectories
-still need their own controlled original comparisons. In particular, deployment
-camera motion and complete coarse-clock presentation scheduling remain open.
-The recorded-demo regression tests run all three tapes to an ending.
+Time units are 125/256 milliseconds and include simulation updates only.
+These are controlled retail-playback outcomes. The historical panel positions
+in the tape analysis describe the recording, whose first two battles outlast
+these retail playbacks. They are not interchangeable with these measured runs.
+
+DEMO2 reaches the known destroyed-building component-index bug on tick 670.
+Its unmodified regression stops at tick 669. A separate original capture bounds
+that one read and continues to death at tick 857. The guard also fires on ticks
+701, 717, 762 and 857; all other simulation instructions remain unchanged.
+DEMO1 and DEMO3 need no component guard.
+
+`original_demos` retains 5,801 snapshots, 11,030,867 field observations and
+93,992,696 values across the three complete runs and DEMO2's unmodified prefix.
+Actor order, positions, flight state, AI, components, shields, weapon state,
+sensors, projectile/debris/explosion/fire pools, flags, input packets and RNG
+agree except for two explicitly recorded timer departures described below.
+The fixture retains the original values and checks each permitted replacement;
+it does not omit those fields or accept arbitrary differences.
+
+The first-divergence traces established several missing connections:
+
+- Shield allocation buttons latch until the cockpit update, after recharge.
+  Front takes priority when both directions are pending.
+- Releasing an owner's fire marks its entries for the draw-phase deletion
+  pass. Moon-filtered fire also occupies a pending slot until that pass.
+- A direct hit on an already dead flyer creates literal explosion type 10,
+  rather than entry 10 in the projectile's effect table. The impact fixture now
+  uses non-identity effect tables, which expose that distinction.
+- Combat steering reads a gun tower's turret direction through the same
+  virtual getter used for a HERC's torso. The geometry fixture now includes
+  the real building getter.
+- Pending cockpit views affect target validation before drawing. Camera input
+  ownership changes after the current player-input update. Applying Tab or a
+  view transition early diverted one frame of Razor steering.
+- Q can end the mission, but `Sim_PollPlayerInput` still finishes the current
+  control update before returning that decision. The dispatcher stores the
+  decision at `0x460799` and returns it at `0x460f96`.
+
+### Pointer-derived rocket animation timer
+
+At DEMO3 tick 2,959, two new rockets inherit timer 246 from recycled homing
+bullet slots. Rocket timer `+0x5d` overlaps the upper half of the bullet target
+pointer at `+0x5b`. The preceding bullets point to `0x00f6a539`, and the rocket
+constructor never initializes this timer. All four executable families reproduce
+that alias in 120 bullet-to-rocket constructor combinations per build.
+
+The C++ pool initializes a rocket's timer to zero after a non-rocket occupant.
+It retains a previous rocket's timer and the separately established warning
+latch. This avoids an animation delay determined by native heap addresses.
+The regression records both original 246 values and requires zero in C++.
+The next update expires both timers and all later observations agree. This
+particular recording therefore shows no later simulation divergence from the fix.
+
+The capture report is `analysis/replays/cpp-original-demos.json`; raw captures
+are under `analysis/reference/tick-traces/cd_v1_1_1997_09_win95_e/demo*-*playback`.
+`demo_trace`, `compare_demo_traces.py` and `export_cpp_demo_traces.py` reproduce
+the comparison. `demo_trace_departures.py` identifies the permitted alias from
+its actual previous pool occupant and target pointer, rather than allowing a
+particular number at an arbitrary tick. The constructor evidence is retained
+in `analysis/combat/native-projectile-pool.json`.
 
 
 ## Cockpit impact flashes and footstep kicks
@@ -1466,3 +1527,11 @@ The visibility entry point was identified in Herculan's
 `docs/retail/rendering/dts-node-posing.md`; the effect-class and atlas rules were
 checked instruction by instruction and against live process memory. The pinned
 reference revision remains `efaf7b1e25b1dd0536730d789ab6c3f677430603`.
+
+
+## Validation after the full-demo comparison
+
+All 146 CTests pass, including `original_demos`, the fixed-input process fixtures
+and all 174 complete cockpit frames. Impact and tactical fixtures were
+regenerated from original instructions with non-identity effect tables and
+armed-building turret getters. No expected gameplay values come from C++ output.

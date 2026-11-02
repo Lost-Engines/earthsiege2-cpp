@@ -247,8 +247,9 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
   controls.fire = missile_input.held;
   controls.turn = missile_input.axes[0];
   controls.throttle = missile_input.axes[1];
-  if(primary_command && primary_command(controls))
-    return true;
+  // The command can end the mission, but the original finishes this input
+  // update before returning that result to Sim_MainTick.
+  bool ended = primary_command && primary_command(controls);
   auto id = player();
   auto h = combat_->herc(id);
   // The automatic death view takes the device axes on the following tick.
@@ -285,7 +286,7 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
   missile_input.driving = missile_input.driving || h->trigger.eo[0];
   if(player_commands)
     player_commands();
-  return false;
+  return ended;
 }
 void mission_runtime::action_timers() {
   rules_->tick_timers(timing.delta);

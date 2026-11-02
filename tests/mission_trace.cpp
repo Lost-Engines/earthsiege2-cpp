@@ -13,7 +13,8 @@ int main(int argc, char **argv) try {
   bool plan_route = combat_route || (argc == 7 && std::string_view{argv[5]} == "--route");
   if(argc != 5 && argc != 6 && !plan_route)
     throw std::runtime_error{
-        "expected resources, handoff directory, ticks, output and optional inputs or --route/--combat-route control-output"};
+        "expected resources, handoff directory, ticks, output and optional "
+        "inputs or --route/--combat-route control-output"};
   resource_store resources{argv[1]};
   std::filesystem::path handoff{argv[2]};
   auto script = read_mission_script(read_file(handoff / "script.dat"));
@@ -85,7 +86,8 @@ int main(int argc, char **argv) try {
       point(actor.position);
       out << ",\"angles\":[" << actor.pitch << ',' << actor.roll << ',' << actor.heading << ']'
           << ",\"waiting\":" << int(unit.waiting) << ",\"target\":" << unit.target
-          << ",\"destroyed\":" << int(unit.destroyed) << ",\"engaged\":" << int(unit.engaged);
+          << ",\"destroyed\":" << int(unit.destroyed)
+          << ",\"immobile\":" << int(unit.immobile) << ",\"engaged\":" << int(unit.engaged);
       out << ",\"radar\":" << int(unit.radar) << ",\"active\":" << int(unit.active)
           << ",\"action_held\":" << int(unit.action_held) << ",\"los_timer\":" << unit.los_timer
           << ",\"decay_timer\":" << unit.decay_timer << ",\"sight_height\":" << unit.sight_height;

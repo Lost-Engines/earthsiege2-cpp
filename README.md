@@ -31,7 +31,9 @@ instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
 cockpit and flash the original impact palette. Twenty controlled v1.1 mission runs now
-match the original simulator tick by tick. One hundred and seventy-four complete
+match the original simulator tick by tick. The three shipped demos also have
+complete-process comparisons, with two documented departures from an original
+pointer-derived animation timer. One hundred and seventy-four complete
 cockpit frames match the original during idle, movement, side glances,
 heads-down view changes, Razor flight, assault combat and the death camera. Wider mission and
 battle coverage remains under development.
@@ -395,8 +397,8 @@ objective decisions; a TRAIN8 integration check follows its reinforcement waves
 and base-defense objective. Player waypoint and transfer rules match 12,288
 persistent native observations. All eight transfer missions have joined tests,
 including C1_08's effect on later allied reinforcements. The SDL mission host
-runs the connected world and recorded demos. View-transition pixels and
-additional original-process battle scenarios remain in progress. Drop pods follow
+runs the connected world and recorded demos. View-transition pixels now match retained original frames. Additional
+original-process mission outcomes remain in progress. Drop pods follow
 their original trajectories and opening sequence, including obstructed arrivals;
 96 launches and 5,836 updates match original-executable captures.
 
@@ -417,6 +419,13 @@ changes camera input ownership. The attached view can ride a squadmate, enemy
 or building while keeping the player's cockpit overlay.
 
 ## Deliberate fixes
+
+A rocket allocated from a former bullet or beam slot starts its animation timer
+at zero. The original rocket constructor leaves that word untouched; after a
+homing bullet it contains half a target pointer. DEMO3 exposes two such delays.
+The regression keeps the original values and separately checks our safe zero
+values. It does not recreate an animation delay tied to original heap addresses.
+A preceding rocket's timer and the shared missile-warning latch are retained.
 
 The input layer clears an absent joystick instead of retaining the original
 freed-object pointer. Keyboard controls therefore keep their normal meaning
@@ -587,8 +596,12 @@ Controls, commands, recorded mouse events and simulation deltas come from the
 tape. Dialogs share its input cursor without advancing the mission clock.
 The original seven live preference overrides, live KEYJOY switches and
 persistent playback button latches are retained. Playback is unpaced, as in
-the original. Current demos run to the player-death panel; matching those full
-battle trajectories against the original remains open.
+the original. Controlled original-process captures now compare all three demos
+through their ending: death on ticks 921 and 857, then Q exit on tick 3350 in
+the Razor recording. DEMO2's full run uses the documented component-index guard,
+with its unchanged prefix retained separately. The 5,801 snapshots check
+93,992,696 values. Only two pointer-derived rocket timers intentionally differ;
+all other observed state agrees. See [demo evidence](docs/MISSION_RUNTIME.md#complete-original-demo-comparisons).
 
 Running the recordings exposed a crash in our laser renderer: the unshaded
 texture path incorrectly required a palette translation table. Fullbright laser

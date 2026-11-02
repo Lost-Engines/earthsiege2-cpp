@@ -87,6 +87,12 @@ int main(int argc, char **argv) {
     require(std::ranges::find(moved, 8, &effect_visual::pool)->placement.translation[0] == current[0] + 1200,
             "fire detached from moving owner");
     effects.handle({combat_event_kind::release_fires, int(player)});
+    require(count(effects, actor_pool::fire) == 10,
+            "owner fires must survive until deferred removal");
+    for(auto const &e : effects.snapshots())
+      if(e.pool == 8)
+        require(e.pending, "owner fire was not queued for removal");
+    effects.flush();
     require(count(effects, actor_pool::fire) == 0, "owner fire release");
     require(std::ranges::any_of(
                 events.entries,
@@ -95,7 +101,11 @@ int main(int argc, char **argv) {
     mission_effects moon{r, scene, world.combat(), events, true};
     moon.context(81, p);
     moon.handle(fire);
-    require(!moon.oldest(actor_pool::fire), "HERC fire on Moon");
+    auto filtered = moon.snapshots();
+    require(filtered.size() == 1 && filtered[0].pending && filtered[0].tag == 0,
+            "Moon fire must occupy its slot until deferred removal");
+    moon.flush();
+    require(!moon.oldest(actor_pool::fire), "HERC fire on Moon after flush");
     fire.value = 1;
     moon.handle(fire);
     require(count(moon, actor_pool::fire) == 1, "Moon allowed fire absent");
@@ -151,7 +161,8 @@ int main(int argc, char **argv) {
         image.save(std::filesystem::path{argv[3]} / ("destruction-" + std::to_string(tick) + ".ppm"),
                    renderer.colours());
     }
-    std::cout << "Effect pool caps, delayed lights, debris settling, attached fires, Moon rules, thrown "
+    std::cout << "Effect pool caps, delayed lights, debris settling, attached "
+                 "fires, Moon rules, thrown "
                  "weapons and live destruction rendering pass\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';

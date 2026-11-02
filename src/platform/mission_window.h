@@ -4,15 +4,20 @@
 #include "resources/resource_store.h"
 #include "resources/save_game.h"
 #include "resources/squad.h"
-#include "simulation/preferences.h"
 #include "simulation/device_input.h"
+#include "simulation/preferences.h"
 #include <functional>
 namespace earthsiege2 {
 class audio_output;
 class demo_playback;
 // Diagnostic access to the same device and composed-frame boundaries used live.
 class cockpit_panels;
+struct mission_scene;
+class mission_runtime;
 struct mission_probe {
+  std::function<void(mission_scene const &, mission_runtime &,
+                     device_input const &, bool, int)>
+      tick;
   std::function<device_input(uint64_t)> input;
   std::function<void(uint64_t, framebuffer const &, palette const &)> frame;
   std::function<void(uint64_t, random_state const &, cockpit_panels const &)> presentation;

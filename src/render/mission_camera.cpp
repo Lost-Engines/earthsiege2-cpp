@@ -50,10 +50,9 @@ void mission_camera::sync_attached() {
 auto mission_camera::command(int key, bool developer) -> int {
   sync_attached();
   auto list = subjects();
-  int q = chain.command(key, developer, list);
-  if(q < 0)
-    chain.apply(false, list);
-  return q;
+  // Tab/Enter changes the preferred owner now; ViewChain_Apply publishes it
+  // after this tick's player input. Applying here redirects the current axes.
+  return chain.command(key, developer, list);
 }
 void mission_camera::apply_transition() {
   auto list = subjects();

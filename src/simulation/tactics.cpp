@@ -62,7 +62,8 @@ auto abandon(tactical_unit const &a, tactical_unit const &b) -> bool {
 } // namespace
 auto combat_geometry(tactical_unit const &a, tactical_unit const &b) -> tactical_geometry {
   auto direction = point_bearing(b.position, a.position), error = wrap_word(direction - a.heading);
-  auto aspect = wrap_word((b.kind == combat_kind::herc ? b.twist : 0) + direction - 32768 - b.heading);
+  // Armed buildings expose their turret angle through the same virtual getter.
+  auto aspect = wrap_word(b.twist + direction - 32768 - b.heading);
   return {direction,
           error,
           wrap_word(angle_magnitude(error)),

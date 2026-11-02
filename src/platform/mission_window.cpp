@@ -224,9 +224,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     camera.sky = camera.terrain_textures = false;
     visuals.draw(target, renderer, scene, world, camera);
   };
+  std::array<bool, 2> shield_presses{};
   auto draw_content = [&] {
-    world.cockpit_visible = cockpit_view != 4;
     int active_view = view_destination >= 0 ? view_destination : cockpit_view;
+    // Applying a pending view changes the widget gate before this frame's
+    // target validation, even while the transition retains the previous view.
+    world.cockpit_visible = active_view != 4;
     bool outside_entry = active_view == 4 && painted_view != 4;
     painted_view = active_view;
     // The original services weapon widgets before Player_PerFrameCockpitUpdate
@@ -291,6 +294,17 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     panels.update(coarse, active_view, view_destination >= 0, mfd.mode(), sensor, row_values,
                   {shield(h.health.shields.front), shield(h.health.shields.rear)}, uint16_t(self.heading),
                   presentation_random);
+    // Shield_BalanceInputRead runs in Player_PerFrameCockpitUpdate, after
+    // simulation recharge. The gauge latches one press per facing; front wins
+    // this frame if both are waiting, leaving rear for the following frame.
+    for(int side = 0; side < 2; ++side) {
+      if(!shield_presses[side])
+        continue;
+      shield_presses[side] = false;
+      h.health.shields.balance = std::clamp<int>(
+          h.health.shields.balance + (side ? -102 : 102), 0, 1024);
+      break;
+    }
     hdd.sensor_state(panels.hdd_dark);
     if(active_view == 4) {
       auto const &camera = external_camera.current();
@@ -466,7 +480,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   uint64_t previous = SDL_GetTicks64();
   double accumulator{};
+  int last_alert{-1};
   auto modal = [&](int status) {
+    last_alert = status;
     if(frames && !demo)
       return -1;
     draw();
@@ -634,8 +650,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       break;
     case 9:
     case 10:
-      h.health.shields.balance =
-          std::clamp<int>(h.health.shields.balance + (action == 10 ? 102 : -102), 0, 1024);
+      shield_presses[action == 10 ? 0 : 1] = true;
       break;
     case 11:
     case 17:
@@ -940,9 +955,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       auto &w = h.weapons.at(h.power.selected);
       adjust_weapon_power(w, (key == SDLK_EQUALS || key == SDLK_KP_PLUS) ? 80 : -80);
     }
-    if(key == SDLK_LEFTBRACKET || key == SDLK_RIGHTBRACKET)
-      h.health.shields.balance =
-          std::clamp<int>(h.health.shields.balance + (key == SDLK_RIGHTBRACKET ? 102 : -102), 0, 1024);
+    if(!razor && (key == SDLK_LEFTBRACKET || key == SDLK_RIGHTBRACKET)) {
+      shield_presses[key == SDLK_RIGHTBRACKET ? 0 : 1] = true;
+      sounds.play(17);
+    }
     if(key == SDLK_r) {
       h.health.radar = !h.health.radar;
       sounds.play(h.health.radar ? 26 : 27);
@@ -994,6 +1010,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                                   hdd.press(-1);
                                 }
                               }};
+  if(probe && probe->tick)
+    probe->tick(scene, world, {}, false, last_alert);
   while(!result.closed && !result.ended && !(demo && demo->stopped())) {
     if(soundtrack && !music_error_reported) {
       auto error = soundtrack->error();
@@ -1078,8 +1096,15 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         world.ordnance().trigger_latched = false;
       if(world.step(controls, delta)) {
         result.ended = true;
-        result.status = world.final_status;
+        if(world.final_status >= 0)
+          result.status = world.final_status;
       }
+      // ViewChain_Apply follows player input in Sim_MainTick. Applying it
+      // when the prior frame queues the transition redirects axes a tick early.
+      if(view_destination >= 0 && (view_destination == 4 || cockpit_view == 4))
+        external_camera.apply_transition();
+      if(probe && probe->tick)
+        probe->tick(scene, world, device, result.ended, last_alert);
       if(world.ordnance().trigger_latched)
         live_input.latch(0);
       if(h.health.destroyed && !world.timing.frozen && !external_camera.locked()) {
@@ -1174,8 +1199,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       --view_cooldown;
     else if(view_command >= 0) {
       transition_source = frame_without_caption;
-      if(view_command == 2 || view_command == 3)
-        external_camera.apply_transition();
       view_destination = view_command == 2   ? 4
                          : view_command == 3 ? 0
                          : view_command == 0 ? 1
