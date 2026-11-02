@@ -274,17 +274,25 @@ int main(int argc, char **argv) try {
       auto const &actor = scene.actors[world.player()];
       auto goal = world.rules().waypoint(actor.group, world.rules().group(actor.group).cursor + 1);
       bool attacking = false;
-      int range = 0;
+      int range = 0, firing_range = 100000, approach_range = 30000;
       command = 0;
       if(combat_route) {
         // Plan ordinary controls only. Both runtimes subsequently replay the
         // saved stream; no mission state or expected trace is synthesized here.
         auto const &self = world.combat().unit(world.player());
         auto const &herc = *world.combat().herc(world.player());
-        if(world.aircraft().flies(world.player()) && !herc.health.radar)
+        if(herc.power.selected >= 0) {
+          auto const &weapon = herc.weapons.at(herc.power.selected);
+          auto const &type = world.combat().catalog.weapons.at(weapon.id);
+          firing_range = type.range;
+          approach_range = std::clamp(type.range / 2, 5000, 30000);
+        }
+        if(!herc.health.radar)
           command = 0x13;
         else if(!world.aircraft().flies(world.player()) && !herc.auto_track)
           command = 0x14;
+        else if(herc.power.selected >= 0 && weapon_spent(herc.weapons.at(herc.power.selected)))
+          command = 0x11;
         else if(tick % 32 == 1)
           command = 0x28;
         if(self.target >= 0) {
@@ -318,7 +326,7 @@ int main(int argc, char **argv) try {
         auto travelled = fast_distance_2d(actor.position[0] - progress_position[0],
                                           actor.position[1] - progress_position[1]);
         if(goal && (!withdrawing || goal_distance >= 10000) &&
-           (!attacking || range > 30000) && travelled < 5000) {
+           (!attacking || range > approach_range) && travelled < 5000) {
           auto dx = (*goal)[0] - actor.position[0], dy = (*goal)[1] - actor.position[1];
           auto extent = std::max({std::abs(dx), std::abs(dy), 1});
           detour = actor.position;
@@ -341,8 +349,8 @@ int main(int argc, char **argv) try {
       bool arrived = withdrawing && goal && !detour && goal_distance < 5000;
       auto error = goal && !arrived ? wrap_word(point_bearing(*goal, actor.position) - actor.heading) : 0;
       int wanted = goal && !arrived && std::abs(int(error)) < 4000 &&
-                   (!attacking || range > 30000) ? 1024 : 0;
-      controls.fire = attacking && range < 100000 && std::abs(int(error)) < 4000;
+                   (!attacking || range > approach_range) ? 1024 : 0;
+      controls.fire = attacking && range < firing_range && std::abs(int(error)) < 4000;
       if(auto walker = world.motion().walker(world.player())) {
         int throttle = walker->state().throttle;
         controls.throttle = throttle < wanted ? -256 : throttle > wanted ? 256 : 0;

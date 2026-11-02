@@ -20,6 +20,9 @@ inline void mission_command(mission_runtime &world, int code, pilot_controls &in
   case 0x28:
     world.choose_player_target(true);
     break;
+  case 0x11:
+    h.select_next();
+    break;
   case 0x13:
     h.health.radar = !h.health.radar;
     world.combat().refresh();
