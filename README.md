@@ -188,6 +188,12 @@ separate work.
 
 ## Validation
 
+A further 108 original model frames check Outlaw and Samson with standing,
+walking and death poses, bare and fitted weapons, multiple headings and up to
+three lights. Both retail Win95 executables produce the same expected images.
+The test preserves the original saved-node lighting behaviour and texture-edge
+history between polygons.
+
 All 93 bundled AVIs decode to 15,323 source RGB frames and 178,935,528 bytes of
 44,100 Hz stereo PCM matching independent FFmpeg captures. Decoding is streamed;
 AVI timestamp gaps hold the preceding picture. These comparisons establish

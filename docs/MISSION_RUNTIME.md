@@ -160,8 +160,8 @@ carry a controlled laser loadout so their energy spending can be checked.
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
-- Moving battle frames and further tactical-map interactions. One hundred and forty-five idle,
-  movement and view-change frames now match every pixel and palette entry, as
+- Moving battle frames and further tactical-map interactions. One hundred and fifty-eight idle,
+  movement, view-change and assault frames now match every pixel and palette entry, as
   detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
   playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
@@ -1410,3 +1410,30 @@ Entry-point leads came from Herculan's `docs/retail/simulation/ground-shapes.md`
 at commit `efaf7b1e25b1dd0536730d789ab6c3f677430603`. The native fixture executes
 the original terrain fit and raster code, with host storage and height samples
 supplied at their boundaries.
+
+
+## Death-sequence rendering checks
+
+The reconnaissance recording reaches its original death result at tick 4,110.
+Sixteen sampled pictures now exercise the live rendering path through lethal
+damage, cockpit shake and the automatic outside camera. This comparison remains
+in progress: the effect lighting matches, while a small sprite fragment and a
+clipped building edge are under investigation.
+
+The corrected scene passes its raised render-entry centre to effect-light
+selection. Using the actor's ground position incorrectly turned nearby point
+lights into directional approximations. Ground shapes and objects outside the
+terrain grid bypass that selection, retaining the active lights. These paths
+follow `ObjList_DrawEntryRender` (`0x42876c`) and `FlatObj_Draw` (`0x40991c`).
+
+The compositor keeps its backing surface before translating it for cockpit
+shake. The exposed strips retain their original source pixels. On first entering
+the outside view, the original clears the caption band after its initial paint;
+the caption appears on the next update. Subsequent outside frames retain the
+backing surface.
+
+The separate `model_lights` test checks 108 complete frames, including posed
+and equipped models under several lights. Both retail executables agree. It
+also exposed writes beyond a textured polygon's returned edge count: later
+polygons can read those rows. The shared texture workspace now retains them.
+Addresses refer to the v1.0 Win95 binary; the capture tool maps them to v1.1.

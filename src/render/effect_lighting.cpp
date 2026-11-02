@@ -4,9 +4,6 @@
 namespace earthsiege2 {
 auto effect_lighting::select(std::span<effect_light_source const> sources, vec3<int32_t> const &position,
                              int32_t radius) -> std::vector<light> {
-  std::erase_if(cached, [&](auto const &p) {
-    return std::ranges::none_of(sources, [&](auto const &s) { return s.serial == p.first; });
-  });
   for(auto const &s : sources) {
     // A zero ramp skips selection, leaving this slot's previous renderer light.
     if(!s.intensity)
@@ -36,6 +33,12 @@ auto effect_lighting::select(std::span<effect_light_source const> sources, vec3<
     }
     cached[s.serial] = value;
   }
+  return retained(sources);
+}
+auto effect_lighting::retained(std::span<effect_light_source const> sources) -> std::vector<light> {
+  std::erase_if(cached, [&](auto const &p) {
+    return std::ranges::none_of(sources, [&](auto const &s) { return s.serial == p.first; });
+  });
   std::vector<light> result;
   for(auto const &s : sources)
     if(auto at = cached.find(s.serial); at != cached.end())

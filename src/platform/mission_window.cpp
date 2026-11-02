@@ -175,6 +175,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   // The original cockpit buffer has 640 visible columns in a 1280-byte row.
   // Writes just beyond the view land in padding, not the next visible row.
   framebuffer frame{640, 480, 1280}, mfd_saved, frame_without_caption;
+  framebuffer backing_frame;
+  bool backing_valid{};
+  int painted_view{-1};
   cockpit.backdrop(frame);
   int mfd_saved_mode = -1;
   palette colours = renderer.colours();
@@ -224,6 +227,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   auto draw_content = [&] {
     world.cockpit_visible = cockpit_view != 4;
     int active_view = view_destination >= 0 ? view_destination : cockpit_view;
+    bool outside_entry = active_view == 4 && painted_view != 4;
+    painted_view = active_view;
     // The original services weapon widgets before Player_PerFrameCockpitUpdate
     // exchanges their values. Keep that saved state across the world draw.
     auto painted_weapons = weapon_gauges;
@@ -257,7 +262,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       frame.mask(view.regions->polygons);
       visuals.draw(frame, renderer, scene, world, view);
       frame.mask({});
-    } else
+    } else if(active_view != 4)
       frame.clear();
     int throttle = razor ? world.aircraft().state(player).flight->state().throttle
                          : world.motion().walker(player)->state().throttle;
@@ -294,11 +299,16 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       view.projection = {9, 256, 256, {320, 180}};
       view.bounds = {0, 0, 639, 389};
       view.attached.reset();
-      frame.clear(uint8_t(outside_colour));
+      if(outside_entry)
+        frame.clear(uint8_t(outside_colour));
       visuals.draw(frame, renderer, scene, world, view);
       colours = cockpit_colours.colours(motion.impact);
       frame.clip({0, 0, 639, 479});
       frame.fill({0, 390, 639, 479}, uint8_t(outside_colour));
+      // The first outside repaint clears the caption band after the view
+      // chain has painted it. Its second scheduled caption survives.
+      if(outside_entry)
+        return;
       std::string name;
       auto actor = external_camera.caption_actor();
       if(actor == int(player))
@@ -440,7 +450,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     messages.draw(frame, cockpit.layout(), presentation_time(), motion.transitioning);
   };
   auto draw = [&] {
+    // The original changes the display origin while retaining an unscrolled
+    // backing surface. Clipped edge strips must retain those source pixels.
+    if(backing_valid)
+      frame = backing_frame;
     draw_content();
+    backing_frame = frame;
+    backing_valid = true;
     frame_without_caption = frame;
     radio.draw_caption(frame, cockpit.layout());
     if(motion.mode != 4) {

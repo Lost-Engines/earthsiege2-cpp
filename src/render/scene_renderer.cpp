@@ -212,9 +212,13 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
   object_view.projection = view.projection;
   object_view.bounds = view.bounds;
   object_view.actor_detail.bias = 4-std::min(view.herc_detail,4u);
-  auto draw_object = [&](size_t id) {
-    auto object = std::ranges::find(entries, id, &scene_object::id);
-    auto lights = effect_lights.select(light_sources, object->position, object->radius);
+  auto draw_object = [&](size_t id, scene_entry const *entry = nullptr) {
+    // Render entries raise buildings and HERCs to their aim point. The
+    // original uses that same centre for effect-light selection. Ground
+    // shapes and no-cell objects bypass selection and retain the active list.
+    auto lights = entry && !entry->ground
+      ? effect_lights.select(light_sources, entry->position, entry->radius)
+      : effect_lights.retained(light_sources);
     lights.insert(lights.begin(), sun[0]);
     object_view.detail.bias = id<scene.actors.size() && scene.actors[id].kind==actor_kind::herc
       ? std::array{2u,2u,1u,1u,0u}[std::min(view.herc_detail,4u)]
@@ -236,7 +240,7 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
         shading.apply(raster_palette, tag, entry.distance, entry.radius);
         fog_bias = fog_slice(entry.distance, order_view.visibility, fog_slices) * shade_levels * 256;
       }
-      draw_object(entry.id);
+      draw_object(entry.id, &entry);
       ++counts.objects;
     }
     buckets.erase(it);

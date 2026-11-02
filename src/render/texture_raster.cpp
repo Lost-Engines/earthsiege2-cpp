@@ -110,9 +110,11 @@ auto build_edges(std::span<texture_vertex const> input, rectangle bounds, textur
     }
   }
   if(!perspective) count = std::ranges::count_if(pending, [](auto const &row) { return row[0].has_value(); });
-  pending.resize(count);
-  if(workspace.rows.size() < count) workspace.rows.resize(count);
-  for(size_t i{}; i < count; ++i) {
+  if(pending.size() < count) pending.resize(count);
+  // Both edge chains write the shared table, even beyond the span count
+  // returned by the left chain. A later clipped polygon can read those rows.
+  if(workspace.rows.size() < pending.size()) workspace.rows.resize(pending.size());
+  for(size_t i{}; i < pending.size(); ++i) {
     for(size_t side{}; side < 2; ++side) {
       if(!pending[i][side]) continue;
       auto const &row{*pending[i][side]};
