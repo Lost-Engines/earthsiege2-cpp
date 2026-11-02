@@ -111,7 +111,7 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
                   {x + 4, y, x + 10, y + 10});
     frame.text(toggle ? dark : face, name, x + 22, y + (toggle ? dark : face).ink_height);
     if(ammo)
-      frame.text(face, std::to_string(w.remaining_ammo >> 8), x + 72, y + face.ink_height);
+      frame.text(face, std::to_string(w.rounds), x + 72, y + face.ink_height);
     else if(!pod || w.id == 31)
       draw_energy_meter(frame, {x + 72, y + 2, x + 106, y + 10},
                         panels.empty() ? int(w.charge) * 1024 / (w.id == 31 ? 2500 : 1200)

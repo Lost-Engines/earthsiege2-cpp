@@ -44,19 +44,27 @@ void framebuffer::clip(rectangle area) {
               std::min(raster_width - 1, area.right), std::min(raster_height - 1, area.bottom)};
 }
 
+void framebuffer::mask(std::span<uint8_t const> value) {
+  if(!value.empty() && value.size() != raster.size())
+    throw std::runtime_error{"raster mask dimensions differ"};
+  write_mask = value;
+}
+
 void framebuffer::clear(uint8_t colour) {
   std::ranges::fill(raster, colour);
 }
 
 void framebuffer::pixel(int x, int y, uint8_t colour) {
-  if(clipping.contains(x, y)) raster[static_cast<size_t>(y) * raster_width + x] = colour;
+  if(clipping.contains(x, y) && (write_mask.empty() || write_mask[size_t(y) * raster_width + x]))
+    raster[size_t(y) * raster_width + x] = colour;
 }
 
 void framebuffer::linear_pixel(int x, int y, uint8_t colour) {
   auto const address{static_cast<int64_t>(y) * linear_pitch + x};
   if(address < 0 || address >= static_cast<int64_t>(linear_pitch) * raster_height) return;
   auto const column{address % linear_pitch}, row{address / linear_pitch};
-  if(column < raster_width) raster[static_cast<size_t>(row) * raster_width + column] = colour;
+  if(column < raster_width && (write_mask.empty() || write_mask[size_t(row) * raster_width + column]))
+    raster[size_t(row) * raster_width + column] = colour;
 }
 
 void framebuffer::fill(rectangle area, uint8_t colour) {
@@ -64,7 +72,12 @@ void framebuffer::fill(rectangle area, uint8_t colour) {
   int const left{std::max(clipping.left, area.left)}, right{std::min(clipping.right, area.right)};
   if(left > right) return;
   for(int y{std::max(clipping.top, area.top)}; y <= std::min(clipping.bottom, area.bottom); ++y) {
-    std::fill_n(raster.begin() + static_cast<size_t>(y) * raster_width + left, right - left + 1, colour);
+    if(write_mask.empty())
+      std::fill_n(raster.begin() + size_t(y) * raster_width + left, right - left + 1, colour);
+    else
+      for(int x = left; x <= right; ++x)
+        if(write_mask[size_t(y) * raster_width + x])
+          raster[size_t(y) * raster_width + x] = colour;
   }
 }
 

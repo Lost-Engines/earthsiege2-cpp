@@ -55,7 +55,7 @@ cockpit_renderer::cockpit_renderer(resource_store const &r, int s)
       throw std::runtime_error{"unexpected high-resolution canopy size"};
   }
   for(int i = 0; i < 4; ++i)
-    masks[i] = read_cockpit_mask(read("hd" + std::to_string(i)), 640, 480);
+    regions_[i] = read_cockpit_regions(read("hd" + std::to_string(i)), 640, 480);
   throttle = read_bitmaps(r.read("hba/throttle.hba"));
   heading = read_bitmaps(r.read("hba/hudhtick.hba"));
   hud = read_bitmaps(r.read("hba/hud.hba"));
@@ -85,22 +85,32 @@ auto cockpit_renderer::draw(framebuffer &frame, palette const &world, cockpit_va
   paint(frame, v, view);
   return colours;
 }
+void cockpit_renderer::backdrop(framebuffer &frame, int view) const {
+  frame.clip({0, 0, 639, 479});
+  // Startup blits HB1 before HB0. The native bitmap blitter skips colour 0,
+  // retaining HB1 under transparent forward pixels in their six-row overlap.
+  if(view == 0)
+    frame.image(canopies[1], 0, layout_.views[1].origin[1] * 2, true);
+  frame.image(canopies.at(std::min(view, 2)), 0, 0, true, view == 3);
+}
 void cockpit_renderer::paint(framebuffer &frame, cockpit_values const &v, int view) const {
   frame.clip({0, 0, 639, 479});
-  auto const &mask = masks.at(view);
+  auto const &mask = regions_.at(view).all;
   auto const &art = canopies.at(std::min(view, 2));
   for(int y = 0; y < 480; ++y)
     for(int x = 0; x < 640; ++x) {
       auto i = size_t(y) * 640 + x;
-      if(!mask[i])
-        frame.pixels()[i] = art.pixels[size_t(y) * 640 + (view == 3 ? 639 - x : x)];
+      auto colour = art.pixels[size_t(y) * 640 + (view == 3 ? 639 - x : x)];
+      if(!mask[i] && colour)
+        frame.pixels()[i] = colour;
     }
   // Startup installs HB1 and then HB0. The forward image owns the overlap.
   if(view == 1) {
     int first = layout_.views[1].origin[1] * 2;
     for(int y = 0; y < 480 - first; ++y)
-      std::copy_n(canopies[0].pixels.begin() + size_t(first + y) * 640, 640,
-                  frame.pixels().begin() + size_t(y) * 640);
+      for(int x = 0; x < 640; ++x)
+        if(auto colour = canopies[0].pixels[size_t(first + y) * 640 + x])
+          frame.pixel(x, y, colour);
   }
   if(view != 0)
     return;
@@ -109,7 +119,8 @@ void cockpit_renderer::paint(framebuffer &frame, cockpit_values const &v, int vi
   auto top = [&](int value) {
     return throttle_bottom(track, int(throttle.at(1).height), value) - int(throttle[1].height);
   };
-  frame.image(throttle[1], track.left, top(v.throttle));
+  // ThrottleSlider_PaintV mirrors the lever when its track is right of centre.
+  frame.image(throttle[1], track.left, top(v.throttle), false, track.left > 320);
   frame.image(throttle.at(0), track.left + layout_.words[1072 / 4] * 2, top(0));
   if(v.hud_dark)
     return;
@@ -131,7 +142,7 @@ void cockpit_renderer::target(framebuffer &frame, hud_target_input input, int vi
   input.projection.centre[1] += projection_y;
   input.reticle = layout_.point(1136);
   input.area = layout_.rect(1148);
-  draw_target_indicator(frame, target_indicator(input, hud), hud, masks.at(view));
+  draw_target_indicator(frame, target_indicator(input, hud), hud, regions_.at(view).all);
 }
 void cockpit_renderer::scroll(framebuffer &frame, int offset, int view) const {
   if(!offset)

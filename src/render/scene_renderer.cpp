@@ -183,6 +183,7 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
     sky.pitch = view.angles[0];
     sky.roll = view.angles[1];
     sky.bounds = view.bounds;
+    sky.regions = view.regions;
     draw_sky(target, world, sky);
   }
   scene_order_view order_view{

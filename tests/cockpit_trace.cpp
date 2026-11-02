@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iostream>
 #include <map>
+#include <set>
 using namespace earthsiege2;
 
 namespace {
@@ -116,10 +117,10 @@ void verify(resource_store const &resources,
 } // namespace
 
 int main(int argc, char **argv) try {
-  if (argc != 3 && argc != 6 && argc != 7)
+  if (argc != 3 && argc < 6)
     throw std::runtime_error{
         "expected resources and fixture, or resources, handoff, preferences, "
-        "output directory, ticks [inputs]"};
+        "output directory, ticks [inputs [capture-tick...]]"};
   resource_store resources{argv[1]};
   sdl_context sdl;
   if (argc == 3) {
@@ -131,12 +132,21 @@ int main(int argc, char **argv) try {
   auto squad = read_squad(read_file(handoff / "player.mec"));
   auto flags = flags_from(read_file(handoff / "mission.var"));
   auto text = read_mission_text(read_file(handoff / "mission.str"));
-  auto controls = argc == 7 ? read_file(argv[6]) : std::vector<uint8_t>{};
+  auto controls = argc >= 7 ? read_file(argv[6]) : std::vector<uint8_t>{};
+  std::set<uint64_t> selected_ticks;
+  for (int i = 7; i < argc; ++i) {
+    auto tick = std::stoull(argv[i]);
+    if (!tick || tick > std::stoull(argv[5]))
+      throw std::runtime_error{"capture tick outside the requested run"};
+    selected_ticks.insert(tick);
+  }
   std::filesystem::create_directories(output);
   auto result =
       run(resources, script, squad, flags, load_options(argv[3]), text,
           std::stoul(argv[5]), controls,
           [&](uint64_t tick, framebuffer const &frame, palette const &colours) {
+            if (!selected_ticks.empty() && !selected_ticks.contains(tick))
+              return;
             auto stem = output / std::format("frame-{:05}", tick);
             std::ofstream indices{stem.string() + ".idx", std::ios::binary};
             auto pixels = frame.pixels();

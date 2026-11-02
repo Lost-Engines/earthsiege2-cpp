@@ -19,7 +19,7 @@ struct cockpit_values {
 class cockpit_renderer {
   cockpit_layout layout_;
   std::array<bitmap, 3> canopies;
-  std::array<std::vector<uint8_t>, 4> masks;
+  std::array<raster_regions, 4> regions_;
   std::vector<bitmap> throttle, heading, hud;
   palette schemes;
   int scheme;
@@ -29,9 +29,11 @@ public:
   auto layout() const -> cockpit_layout const & {
     return layout_;
   }
+  auto regions(int view = 0) const -> raster_regions const & { return regions_.at(view); }
   auto projection(int view = 0) const -> camera_projection;
   auto viewport(int view = 0) const -> rectangle;
   void target(framebuffer &frame, hud_target_input input, int view = 0, int projection_y = 0) const;
+  void backdrop(framebuffer &frame, int view = 0) const;
   void paint(framebuffer &frame, cockpit_values const &values, int view = 0) const;
   void scroll(framebuffer &frame, int offset, int view = 0) const;
   auto draw(framebuffer &frame, palette const &world, cockpit_values const &values, int view = 0) const

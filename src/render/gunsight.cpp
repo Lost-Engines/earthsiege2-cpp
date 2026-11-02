@@ -100,4 +100,25 @@ void gunsight_renderer::draw(framebuffer &frame, cockpit_layout const &layout, g
     cockpit_label(frame, dark, strings.at(37).at(0).text, r);
   }
 }
+void gunsight_renderer::altitude(framebuffer &frame, cockpit_layout const &layout, int32_t height,
+                                  int32_t ground, int32_t highest) const {
+  // Gunsight_PaintAltitudeScale (v1.0 0x43dd70). Binary zones have height base 0.
+  auto anchor = layout.point(1136);
+  anchor[0] += 140;
+  anchor[1] -= 36;
+  auto const &upper = hud.at(15), &lower = hud.at(16), &marker = hud.at(17);
+  int top = anchor[1] + int(upper.height), foot = anchor[1] + 72 - int(lower.height);
+  auto row = [&](int32_t value) {
+    return std::clamp(foot - wrap_long(int64_t(value) * (foot - top)) / (highest + 5000), top, foot);
+  };
+  frame.image(upper, anchor[0], anchor[1], true);
+  frame.image(lower, anchor[0], foot, true);
+  int right = anchor[0] + int(upper.width), left = right - 2, terrain_row = row(ground);
+  frame.fill({left, top, left, terrain_row}, 0x49);
+  frame.fill({right, top, right, terrain_row}, 0x49);
+  frame.fill({left, terrain_row, right, foot}, 0x4b);
+  frame.image(marker, (right - left) / 2 + left - int(marker.width) / 2 + 1,
+              row(height) - int(marker.height) / 2, true);
+  // Retail's frame-18 tape is wholly clipped after a context translation error.
+}
 } // namespace earthsiege2

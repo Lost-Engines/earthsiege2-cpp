@@ -169,6 +169,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   // The original cockpit buffer has 640 visible columns in a 1280-byte row.
   // Writes just beyond the view land in padding, not the next visible row.
   framebuffer frame{640, 480, 1280}, mfd_saved, frame_without_caption;
+  cockpit.backdrop(frame);
   int mfd_saved_mode = -1;
   palette colours = renderer.colours();
   mission_window_result result;
@@ -218,6 +219,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     world.cockpit_visible = cockpit_view != 4;
     int active_view = view_destination >= 0 ? view_destination : cockpit_view;
     bool changed = active_view != motion.mode;
+    if(changed && active_view < 4)
+      cockpit.backdrop(frame, active_view);
     motion.change_view(active_view);
     motion.transitioning = view_destination >= 0;
     // Sim_RenderFrame captures the shake total before the per-frame cockpit
@@ -240,9 +243,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     auto attached = external_camera.attached_view();
     view.position = attached.translation;
     view.angles = transform_angles(attached);
-    if(active_view != 4 && view.bounds.bottom > 0)
+    view.regions = active_view == 4 ? nullptr : &cockpit.regions(active_view);
+    if(active_view != 4 && view.bounds.bottom > 0) {
+      frame.mask(view.regions->polygons);
       visuals.draw(frame, renderer, scene, world, view);
-    else
+      frame.mask({});
+    } else
       frame.clear();
     int throttle = razor ? world.aircraft().state(player).flight->state().throttle
                          : world.motion().walker(player)->state().throttle;
@@ -402,10 +408,15 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     auto cursor = world.rules().group(actor.group).cursor;
     if(gunsight.marker.tick(actor.position))
       world.computer_message(0x1d);
-    if(!panels.hud_dark)
+    if(!panels.hud_dark) {
       gunsight.draw(frame, cockpit.layout(),
                     {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
                      cursor, h.auto_track, presentation_time()});
+      if(razor)
+        gunsight.altitude(frame, cockpit.layout(), actor.position[2],
+                          scene.ground.height_at(actor.position[0], actor.position[1]),
+                          scene.ground.highest_height());
+    }
     messages.draw(frame, cockpit.layout(), presentation_time(), motion.transitioning);
   };
   auto draw = [&] {
@@ -1026,6 +1037,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       // Footstep/hit callbacks execute inside Sim_MainTick, before its elapsed
       // time is committed. Queuing them must retain that earlier timestamp.
       auto event_time = presentation_time();
+      // Probe packets are captured after native device/latch filtering.
+      if(probe && probe->input)
+        world.ordnance().trigger_latched = false;
       if(world.step(controls, delta)) {
         result.ended = true;
         result.status = world.final_status;
@@ -1055,7 +1069,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
             motion.step(event_time);
         }
         sounds.handle(event);
-        messages.handle(event, coarse);
+        messages.handle(event, event_time);
         radio.handle(event, event_time);
       }
       if(!power_announced && coarse > 200) {

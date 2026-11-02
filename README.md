@@ -30,9 +30,10 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Fourteen controlled mission runs now
-match the original simulator tick by tick. One hundred and thirty-seven complete cockpit frames match
-the original during idle, movement, side glances and heads-down view changes.
+cockpit and flash the original impact palette. Sixteen controlled mission runs now
+match the original simulator tick by tick. One hundred and forty-five complete cockpit frames match
+the original during idle, movement, side glances, heads-down view changes and
+Razor flight.
 Battle-frame comparisons and wider gameplay coverage remain under development.
 
 ## Build and run
@@ -200,11 +201,11 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 35,562 tick snapshots and 198,076,896 values: actor ordering,
+captures now compare 43,533 tick snapshots and 211,794,709 values: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The fourteen v1.1 runs cover driving and turret control, four-member squads,
+The sixteen v1.1 runs cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
-flight, plus the first three training missions through their success dialogs
+flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Defence training adds a further unmodified prefix and
 a separately labelled original run with the destroyed-building bounds guard.
 The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
@@ -334,10 +335,11 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and controlled texture-bank packing;
 they use isolated scene state. A separate live-compositor regression compares
-137 complete original cockpit frames: five idle samples, twenty-five
+145 complete original cockpit frames: five idle samples, twenty-five
 samples during movement, forty-two during side/heads-down view changes,
-thirty-three map-control samples and thirty-two squad-command samples.
-All 42,086,400 pixels and every palette entry match, including the scrolling
+thirty-three map-control samples, thirty-two squad-command samples and eight
+Razor flight samples.
+All 44,544,000 pixels and every palette entry match, including the scrolling
 message, its erasure, the tactical map and radio portraits. Battle effects and further map
 interactions remain under comparison.
 

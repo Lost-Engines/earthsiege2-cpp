@@ -14,5 +14,6 @@ struct cockpit_layout {
   auto point(size_t byte_offset, int scale = 2) const -> vec2<int32_t>;
 };
 auto read_cockpit_layout(bytes gauges, bytes views) -> cockpit_layout;
+auto read_cockpit_regions(bytes source, int width, int height) -> raster_regions;
 auto read_cockpit_mask(bytes source, int width, int height) -> std::vector<uint8_t>;
 } // namespace earthsiege2

@@ -9,6 +9,7 @@ struct sky_view {
   unsigned int scale{}, projection_shift{8};
   vec2<int32_t> centre{160, 120}, origin{};
   rectangle bounds{0, 0, 319, 239};
+  raster_regions const *regions{};
 };
 
 void draw_sky(framebuffer &target, world_settings const &world, sky_view const &view);

@@ -15,6 +15,7 @@ struct scene_view : terrain_view {
   vec2<int32_t> canvas_origin{};
   unsigned int herc_detail{4}, structure_detail{2};
   bool sky{true}, terrain_textures{true};
+  raster_regions const *regions{};
 };
 
 struct scene_render_counts {

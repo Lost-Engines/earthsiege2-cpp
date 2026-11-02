@@ -16,6 +16,12 @@ struct rectangle {
   auto contains(int x, int y) const->bool;
 };
 
+// Native mode-2 clipping retains rectangles separately from scanline blocks.
+struct raster_regions {
+  std::vector<rectangle> rectangles;
+  std::vector<uint8_t> spans, polygons, all;
+};
+
 class framebuffer {
 private:
   int raster_width;
@@ -23,6 +29,7 @@ private:
   int linear_pitch;
   std::vector<uint8_t> raster;
   rectangle clipping;
+  std::span<uint8_t const> write_mask;
 
 public:
   explicit framebuffer(int width = 640, int height = 480, int pitch = 0);
@@ -32,6 +39,8 @@ public:
   auto pixels()->std::span<uint8_t>;
   auto clip() const->rectangle;
   void clip(rectangle area);
+  auto mask() const -> std::span<uint8_t const> { return write_mask; }
+  void mask(std::span<uint8_t const> value);
   void clear(uint8_t colour = 0);
   void pixel(int x, int y, uint8_t colour);
   // Native span addressing can reach row padding beyond the visible canvas.

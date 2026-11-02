@@ -24,9 +24,10 @@ auto read_cockpit_layout(bytes gauges, bytes views) -> cockpit_layout {
   v.require_end();
   return out;
 }
-auto read_cockpit_mask(bytes source, int width, int height) -> std::vector<uint8_t> {
+auto read_cockpit_regions(bytes source, int width, int height) -> raster_regions {
   if(width <= 0 || height <= 0)
     throw std::runtime_error{"invalid cockpit canvas"};
+  raster_regions regions;
   std::vector<uint8_t> mask(size_t(width) * height);
   binary_reader r{source, "cockpit clipping regions"};
   auto span = [&](int y, int a, int b) {
@@ -39,8 +40,7 @@ auto read_cockpit_mask(bytes source, int width, int height) -> std::vector<uint8
   for(unsigned i = 0; i < rectangles; ++i) {
     auto y0 = r.integer<int16_t>(), y1 = r.integer<int16_t>(), x = r.integer<int16_t>(),
          length = r.integer<int16_t>();
-    for(int y = y0; y <= y1; ++y)
-      span(y, x, x + length - 1);
+    regions.rectangles.push_back({x, y0, length, y1});
   }
   auto blocks = r.integer<uint16_t>();
   for(unsigned i = 0; i < blocks; ++i) {
@@ -55,6 +55,19 @@ auto read_cockpit_mask(bytes source, int width, int height) -> std::vector<uint8
   if(r.integer<uint16_t>())
     r.fail("nonzero clipping sentinel");
   r.require_end();
-  return mask;
+  regions.spans = mask;
+  for(auto r : regions.rectangles)
+    for(int y = r.top; y <= r.bottom; ++y)
+      span(y, r.left, r.left + r.right - 1);
+  regions.polygons = mask;
+  mask = regions.spans;
+  for(auto r : regions.rectangles)
+    for(int y = r.top; y <= r.bottom; ++y)
+      span(y, r.left, r.right);
+  regions.all = std::move(mask);
+  return regions;
+}
+auto read_cockpit_mask(bytes source, int width, int height) -> std::vector<uint8_t> {
+  return read_cockpit_regions(source, width, height).polygons;
 }
 } // namespace earthsiege2

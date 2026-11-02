@@ -41,5 +41,7 @@ public:
   nav_marker marker;
   explicit gunsight_renderer(resource_store const &resources);
   void draw(framebuffer &frame, cockpit_layout const &layout, gunsight_values const &state);
+  void altitude(framebuffer &frame, cockpit_layout const &layout, int32_t height,
+                int32_t ground, int32_t highest) const;
 };
 } // namespace earthsiege2

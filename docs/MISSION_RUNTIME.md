@@ -1,7 +1,7 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare fourteen controlled
+the shipped data, and complete-process captures now compare sixteen controlled
 v1.1 mission runs through the documented comparison limits tick by tick. Remaining coverage is listed below.
 
 ## Complete original-process comparisons
@@ -17,14 +17,15 @@ exported exclusively from those captures, with no C++-generated expected values.
 The retained runs are the first campaign mission's 1,024-tick drive/fire
 encounter, a 512-tick movement/turret/fire sequence, a 768-tick four-member
 squad/destruction run, five missile runs, a 768-tick Razor flight, the first
-three training missions through success at ticks 4,341, 7,689 and 7,317, and the
+four training missions through success at ticks 4,341, 7,689, 7,317 and 3,969,
+a separate 4,000-tick flight with a boundary warning, and the
 first 328 ticks of the same combat controls in v1.0. Defence training adds an unmodified 1,936-tick prefix and a separately guarded
-6,000-tick run. Together they check 35,562 snapshots and
-198,076,896 values. Actor ordering, position/orientation, AI state and timers,
+6,000-tick run. Together they check 43,533 snapshots and
+211,794,709 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
-simulation RNG word agree. The extended defence battle covers 237.3 simulated seconds; the three completed training runs match their original success dialogs and
-all 80, 92 and 128 result-file bytes. Squad, missile
+simulation RNG word agree. The extended defence battle covers 237.3 simulated seconds; the four completed training runs match their original success dialogs and
+all result-file bytes. Squad, missile
 and flight runs also check firing lines and debris. The Razor capture adds its
 complete flight state, including the initial identity cache.
 
@@ -158,7 +159,7 @@ carry a controlled laser loadout so their energy spending can be checked.
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
-- Moving battle frames and further tactical-map interactions. One hundred and thirty-seven idle,
+- Moving battle frames and further tactical-map interactions. One hundred and forty-five idle,
   movement and view-change frames now match every pixel and palette entry, as
   detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
@@ -465,7 +466,7 @@ the world-to-camera result, UI contexts and final raster endpoints are explicit
 boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
 SDL check still passes movement, turret/fire, console controls and pause/exit,
 and its composed cockpit capture was inspected. The complete-frame regression
-below now covers 137 idle, moving, view-change and squad-command samples. Battle effects and
+below now covers 145 idle, moving, view-change, squad-command and Razor samples. Battle effects and
 further interactive camera controls still need comparison.
 
 
@@ -681,7 +682,7 @@ the pilot's name plate. Empty slots are flooded inside their bezel.
 
 F9/F10 use the original left/right canvas origins, projection centres and clip
 masks. HB2 is mirrored for the left view. HB0 is installed after HB1, preserving
-the forward image's six-row overlap. View commands pass the original queue gates;
+the forward image's nontransparent pixels in the six-row overlap. View commands pass the original queue gates;
 transitions scroll by 10 vertical or 20 horizontal pixels per presentation step.
 Heads-down arrows belong to the map/damage panel, with movement input disabled.
 The Razor's heads-down viewport retains its visible world corners.
@@ -1158,8 +1159,8 @@ have not yet been compared.
 idle, moving and view-command input, with a fixed simulation delta of 81. The
 original process uses the same coarse clock, `1 + floor(elapsed / 32)`. Five idle
 frames, twenty-five movement frames through tick 511 and forty-two view-change
-frames, thirty-three map-control frames and thirty-two squad-command frames
-match all 42,086,400 indexed pixels and all 137 RGB6 palettes. The fixture contains original process bytes, with no
+frames, thirty-three map-control frames, thirty-two squad-command frames and
+eight Razor flight frames match all 44,544,000 indexed pixels and all 145 RGB6 palettes. The fixture contains original process bytes, with no
 masked or ignored regions.
 
 This comparison corrected scaled HUD spacing, capacitor colours, the MFD clip
@@ -1172,7 +1173,7 @@ with separate ramp tables. Building construction also now leaves animation
 threads unapplied until the original update path steps them.
 
 `cockpit_trace resources fixture` performs the regression. Its diagnostic mode
-accepts `resources handoff preferences output-directory ticks [inputs]` and
+accepts `resources handoff preferences output-directory ticks [inputs [capture-tick...]]` and
 writes indexed frames and palettes. The analysis exporter is
 `tools/export_cpp_cockpit_frames.py`; the associated report retains hashes of
 the original executable, probe, preferences, input streams and every image.
@@ -1298,3 +1299,58 @@ The original instructions explain the differences found in this sequence:
 Every captured pixel and palette entry matches. The final image of each slide
 is part of this comparison; intermediate slide presentations are not yet a
 separate pixel fixture.
+
+### Reused mission text files
+
+`FileRWStream_Open` does not truncate existing files. The original shell opens
+`DATA/MISSION.STR` with flags `0x8102`, writes a length-prefixed resource, and
+leaves any older tail in place. For example, the captured flight-training text
+occupies 163 bytes of an 866-byte file. DBSIM reads the declared extent, so the
+remaining 703 bytes do not belong to that mission's text.
+
+The C++ mission-text reader now accepts that original handoff. It still checks
+that the declared resource is present and complete; a shorter physical file is
+rejected. The shared string-bank decoder keeps its strict extent check. A
+regression writes a short mission over a longer one and verifies both this tail
+handling and rejection of a truncated resource.
+
+
+### Razor training and cockpit regions
+
+The unmodified fourth training handoff now succeeds at tick 3,969 with every
+captured simulation field and result byte matching the original process. A
+second input recording flies out of bounds and continues through tick 4,000.
+The boundary dialog has one Continue button; the diagnostic helper previously
+selected a nonexistent second button. The live game window already handled it
+correctly. The two recordings add 7,971 snapshots to the regression fixture.
+
+Eight complete Razor cockpit frames, sampled from tick 1 through tick 3,968,
+match every index and palette component. These extend the fixture to 145 frames
+and 44,544,000 indexed pixels. The checks exposed several rendering details:
+
+- `Gunsight_PaintAltitudeScale` (`0x43dd70`) paints the aircraft and ground
+  markers against the terrain maximum plus 5,000 units. The original clips its
+  separate tick tape entirely after translating the drawing context; the port
+  preserves the visible result.
+- `ThrottleSlider_PaintV` (`0x44819c`) mirrors the lever when its track is right
+  of the centre. The Razor uses that arrangement.
+- Cockpit masks contain both rectangular and per-row span regions. The 2D sky
+  path clips polygons to each rectangle before generating their edges. Span
+  regions instead clip the resulting rows. Flattening both into one mask
+  changed edge rounding and the rightmost visible column. The 3D polygon path
+  retains its separately verified region bounds.
+- Original startup blits HB1, then HB0, skipping colour zero. A direct
+  `Bitmap_Blit` (`0x48159c`) trace in `razor-startup` confirms that sixteen
+  transparent pixels along the bottom retain the preceding canopy artwork.
+- Weapon rows now show the live ammunition count. They previously read the
+  starting magazine field even after firing consumed rounds.
+- Computer messages keep the event's timestamp from inside `Sim_MainTick`,
+  before elapsed time is committed. Using the following clock value delayed
+  the waypoint message's scroll.
+
+Addresses above refer to the v1.0 Win95 reference and are mapped to v1.1 for
+process captures. Fixed timing removes presentation-clock drift from this
+comparison. Input recordings enter after native device and trigger-latch
+filtering; the C++ diagnostic uses the same boundary. Ordinary input retains
+its normal latch handling. These samples cover flight, scenery, messages and
+ammunition readouts; they do not establish all battle-effect ordering.

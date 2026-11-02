@@ -9,10 +9,11 @@
 #include <iostream>
 using namespace earthsiege2;
 int main(int argc, char **argv) try {
-  bool plan_route = argc == 7 && std::string_view{argv[5]} == "--route";
+  bool combat_route = argc == 7 && std::string_view{argv[5]} == "--combat-route";
+  bool plan_route = combat_route || (argc == 7 && std::string_view{argv[5]} == "--route");
   if(argc != 5 && argc != 6 && !plan_route)
     throw std::runtime_error{
-        "expected resources, handoff directory, ticks, output and optional inputs or --route control-output"};
+        "expected resources, handoff directory, ticks, output and optional inputs or --route/--combat-route control-output"};
   resource_store resources{argv[1]};
   std::filesystem::path handoff{argv[2]};
   auto script = read_mission_script(read_file(handoff / "script.dat"));
@@ -235,6 +236,9 @@ int main(int argc, char **argv) try {
     if(!planned)
       throw std::runtime_error{"cannot write control plan"};
   }
+  std::optional<vec3<int32_t>> detour;
+  auto progress_position = scene.actors[world.player()].position;
+  int detour_until{};
   snapshot();
   for(int tick = 0; tick < std::stoi(argv[3]); ++tick) {
     pilot_controls controls;
@@ -250,13 +254,89 @@ int main(int argc, char **argv) try {
     if(plan_route) {
       auto const &actor = scene.actors[world.player()];
       auto goal = world.rules().waypoint(actor.group, world.rules().group(actor.group).cursor + 1);
+      bool attacking = false;
+      int range = 0;
+      command = 0;
+      if(combat_route) {
+        // Plan ordinary controls only. Both runtimes subsequently replay the
+        // saved stream; no mission state or expected trace is synthesized here.
+        auto const &self = world.combat().unit(world.player());
+        auto const &herc = *world.combat().herc(world.player());
+        if(world.aircraft().flies(world.player()) && !herc.health.radar)
+          command = 0x13;
+        else if(!world.aircraft().flies(world.player()) && !herc.auto_track)
+          command = 0x14;
+        else if(tick % 32 == 1)
+          command = 0x28;
+        if(self.target >= 0) {
+          auto const &target = world.combat().unit(self.target);
+          if(target.side && !target.destroyed && !target.waiting) {
+            goal = target.position;
+            attacking = true;
+            range = fast_distance_2d(target.position[0] - actor.position[0],
+                                     target.position[1] - actor.position[1]);
+          }
+        }
+      }
+      if(combat_route && tick && tick % 400 == 0) {
+        auto travelled = fast_distance_2d(actor.position[0] - progress_position[0],
+                                          actor.position[1] - progress_position[1]);
+        if(goal && (!attacking || range > 30000) && travelled < 5000) {
+          auto dx = (*goal)[0] - actor.position[0], dy = (*goal)[1] - actor.position[1];
+          auto extent = std::max({std::abs(dx), std::abs(dy), 1});
+          detour = actor.position;
+          (*detour)[0] -= int32_t(int64_t(dy) * 75000 / extent);
+          (*detour)[1] += int32_t(int64_t(dx) * 75000 / extent);
+          detour_until = tick + 1800;
+          std::cerr << "Steering around obstacle at tick " << tick << '\n';
+        }
+        progress_position = actor.position;
+      }
+      if(detour) {
+        if(tick >= detour_until || fast_distance_2d((*detour)[0] - actor.position[0],
+                                                   (*detour)[1] - actor.position[1]) < 10000)
+          detour.reset();
+        else {
+          goal = detour;
+          attacking = false;
+        }
+      }
+      if(!goal && world.aircraft().flies(world.player()))
+        goal = world.rules().waypoint(actor.group, 0);
       auto error = goal ? wrap_word(point_bearing(*goal, actor.position) - actor.heading) : 0;
-      int wanted = goal && std::abs(int(error)) < 4000 ? 1024 : 0;
-      int throttle = world.motion().walker(world.player())->state().throttle;
-      controls.throttle = throttle < wanted ? -256 : throttle > wanted ? 256 : 0;
-      int turn = std::clamp(int(error) / 32, -256, 256);
-      controls.turn = int16_t(controls.throttle > 60 ? turn : -turn);
-      std::array<int16_t, 6> packet{controls.turn, controls.throttle, 0, 0, 0, 0};
+      int wanted = goal && std::abs(int(error)) < 4000 && (!attacking || range > 30000) ? 1024 : 0;
+      controls.fire = attacking && range < 100000 && std::abs(int(error)) < 4000;
+      if(auto walker = world.motion().walker(world.player())) {
+        int throttle = walker->state().throttle;
+        controls.throttle = throttle < wanted ? -256 : throttle > wanted ? 256 : 0;
+        int turn = std::clamp(int(error) / 32, -256, 256);
+        controls.turn = int16_t(controls.throttle > 60 ? turn : -turn);
+      } else if(world.aircraft().flies(world.player())) {
+        auto const &flight = *world.aircraft().state(world.player()).flight;
+        auto const &pose = flight.state();
+        flyer_controls steering;
+        steering.position = pose.position;
+        steering.angles = pose.angles;
+        steering.rates = pose.rates;
+        steering.bank_rate = pose.bank_rate;
+        steering.ground = scene.ground.height_at(actor.position[0], actor.position[1]);
+        auto altitude = steering.ground + std::min(15000, flight.parameters().max_altitude - 1000);
+        auto elevator = flyer_altitude(steering, altitude);
+        if(attacking && range < 120000) {
+          auto aim = aim_angles(actor.position, *goal);
+          elevator = flyer_pitch(steering, aim[0]);
+          controls.fire = std::abs(int(error)) < 1500 &&
+                          std::abs(int(wrap_word(aim[0] - pose.angles[0]))) < 1500;
+        }
+        auto axes = flyer_steer(steering, error, elevator);
+        controls.turn = wrap_word(axes[0]);
+        controls.throttle = wrap_word(axes[1]);
+        controls.twist = wrap_word(axes[2]);
+        controls.pitch = pose.throttle < 512 ? 256 : pose.throttle > 512 ? -256 : 0;
+      } else
+        throw std::runtime_error{"route recorder requires a walking or flying player"};
+      std::array<int16_t, 6> packet{controls.turn, controls.throttle, controls.twist, controls.pitch,
+                                    int16_t(controls.fire), int16_t(command)};
       for(auto value : packet) {
         planned.put(char(uint16_t(value) & 255));
         planned.put(char(uint16_t(value) >> 8));
