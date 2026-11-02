@@ -65,6 +65,16 @@ void push_energy_gauge(weapon_state &w) {
   else
     w.target = wrap_word(w.gauge_position * 1200 >> 10);
 }
+void push_ammo_gauge(weapon_state &w, int16_t delta) {
+  if(!ammunition_weapon(w.id))
+    return;
+  // WeaponMount_PushAmmoGaugeState (0040f330): the display count follows
+  // the magazine in 256ths, once per player cockpit exchange.
+  int32_t rounds = int32_t(w.rounds) * 256;
+  if(w.remaining_ammo > rounds)
+    w.remaining_ammo -= integrate(250, delta);
+  w.remaining_ammo = std::max(w.remaining_ammo, rounds);
+}
 void adjust_weapon_power(weapon_state &w, int change) {
   if(!w.id || w.id == 27 || ammunition_weapon(w.id) || equipment_pod(w.id))
     return;

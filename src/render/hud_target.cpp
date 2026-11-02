@@ -94,7 +94,7 @@ void draw_target_indicator(framebuffer &frame, std::span<hud_target_draw const> 
   for(auto const &command : commands) {
     if(command.sprite < 0) {
       draw_solid_polygon(frame, command.points, frame.clip(), uint8_t(command.colour),
-                         polygon_winding::preserve);
+                         polygon_winding::detect);
       continue;
     }
     auto const &b = sprites[command.sprite];

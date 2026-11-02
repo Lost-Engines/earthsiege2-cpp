@@ -69,10 +69,30 @@ auto weapon_display_name(weapon_state const &w, combat_catalog const &catalog) -
   int kind = ammunition_kind(w, catalog.projectiles);
   return kind >= 0 && kind < 4 ? missiles[kind] : names.at(w.id);
 }
+auto weapon_gauge_pictures(herc_combat const &h, int range)
+    -> std::array<weapon_gauge_picture, 10> {
+  std::array<weapon_gauge_picture, 10> result{};
+  auto partner = h.linked();
+  for(size_t i = 0; i < h.weapons.size(); ++i) {
+    auto const &w = h.weapons[i];
+    auto row = h.mounts[i].chain;
+    if(!w.id || w.id == 27 || row >= result.size())
+      continue;
+    result[row] = {int(i) == h.power.selected || partner == i, h.can_fire(i, range), h.in_group(i),
+                   w.destroyed, !w.destroyed && ((w.id == 18 && h.ecm_enabled) ||
+                                                (w.id == 31 && h.turbo_enabled)),
+                   w.remaining_ammo >> 8,
+                   w.id == 31 ? int(w.charge) : int(w.charge) * 1024 / 1200};
+  }
+  return result;
+}
 void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layout, herc_combat const &h,
                                   combat_catalog const &catalog, int range, bool track_hidden,
-                                  std::span<weapon_panel_picture const> panels) const {
-  auto partner = h.linked();
+                                  std::span<weapon_panel_picture const> panels,
+                                  std::span<weapon_gauge_picture const> gauges) const {
+  auto current = gauges.empty() ? weapon_gauge_pictures(h, range) : std::array<weapon_gauge_picture, 10>{};
+  if(gauges.empty())
+    gauges = current;
   for(size_t i = 0; i < h.weapons.size(); ++i) {
     auto const &w = h.weapons[i];
     if(!w.id || w.id == 27)
@@ -82,9 +102,9 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
       continue;
     auto r = layout.rect(20 + 16 * slot);
     int x = r.left, y = r.top;
-    bool pod = equipment_pod(w.id), ammo = ammunition_weapon(w.id),
-         selected = int(i) == h.power.selected || partner == i;
-    bool ready = h.can_fire(i, range);
+    auto const &gauge = gauges[slot];
+    bool pod = equipment_pod(w.id), ammo = ammunition_weapon(w.id), selected = gauge.selected;
+    bool ready = gauge.ready;
     auto const &face = selected ? white : grey;
     frame.image(underlay.at(0), x, y, true);
     if(!pod)
@@ -94,16 +114,16 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
         frame.image(underlay.at(panels[slot].wipe), x, y, true);
       continue;
     }
-    if(selected || (!pod && h.in_group(i)))
+    if(selected || (!pod && gauge.grouped))
       frame.image(weapons.at(ready ? 4 : 5), x + 12, y, true);
     std::string name = weapon_display_name(w, catalog);
-    if(w.destroyed)
+    if(gauge.destroyed)
       name = caption(2, 0);
     else if(pod && w.id != 31)
       name = (" " + name + caption(3, 0)).substr(0, 11);
     else
       name = name.substr(0, 12);
-    bool toggle = pod && !w.destroyed && ((w.id == 18 && h.ecm_enabled) || (w.id == 31 && h.turbo_enabled));
+    bool toggle = pod && gauge.toggled;
     if(toggle)
       frame.fill({x + (w.id == 31 ? 12 : 22), y + (w.id == 31 ? 2 : 0), x + (w.id == 31 ? 68 : 106), y + 10},
                  logical[12]);
@@ -111,10 +131,10 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
                   {x + 4, y, x + 10, y + 10});
     frame.text(toggle ? dark : face, name, x + 22, y + (toggle ? dark : face).ink_height);
     if(ammo)
-      frame.text(face, std::to_string(w.rounds), x + 72, y + face.ink_height);
+      frame.text(face, std::to_string(gauge.count), x + 72, y + face.ink_height);
     else if(!pod || w.id == 31)
       draw_energy_meter(frame, {x + 72, y + 2, x + 106, y + 10},
-                        panels.empty() ? int(w.charge) * 1024 / (w.id == 31 ? 2500 : 1200)
+                        panels.empty() ? gauge.charge * 1024 / (w.id == 31 ? 2500 : 1024)
                                        : panels[slot].charge,
                         !panels.empty() && w.id == 31 ? 2500 : 1024, false, {46, 32, 34});
   }
@@ -126,8 +146,9 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
   }
   for(int i = 0; i < (track_hidden ? 2 : 3); ++i) {
     auto r = layout.rect(484 + 16 * i);
-    frame.image(weapons.at(i == 2 && h.auto_track ? 3 : 2), r.left, r.top, true);
-    cockpit_label(frame, white, i ? caption(4, i) : std::string(h.fire_group + 1, 'I'), r);
+    bool lit = i == 2 && h.auto_track;
+    frame.image(weapons.at(lit ? 3 : 2), r.left, r.top, true);
+    cockpit_label(frame, lit ? dark : white, i ? caption(4, i) : std::string(h.fire_group + 1, 'I'), r);
   }
 }
 namespace {

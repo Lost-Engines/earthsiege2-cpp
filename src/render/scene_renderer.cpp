@@ -230,8 +230,12 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
       return;
     for(auto const &entry : order_cell(order_view, entries, it->second)) {
       auto const tag = std::ranges::find(entries, entry.id, &scene_object::id)->tag;
-      shading.apply(raster_palette, tag, entry.distance, entry.radius);
-      fog_bias = fog_slice(entry.distance, order_view.visibility, fog_slices) * shade_levels * 256;
+      // Ground shapes use the fog slice already installed by their terrain
+      // cell. They bypass object shading and precede its sorted objects.
+      if(!entry.ground) {
+        shading.apply(raster_palette, tag, entry.distance, entry.radius);
+        fog_bias = fog_slice(entry.distance, order_view.visibility, fog_slices) * shade_levels * 256;
+      }
       draw_object(entry.id);
       ++counts.objects;
     }

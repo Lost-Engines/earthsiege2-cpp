@@ -13,6 +13,13 @@ struct effect_visual {
   std::optional<size_t> owner;
   bool hidden{};
 };
+struct ground_shape_state {
+  int shape{};
+  vec3<int32_t> position{0, 0, -100000};
+  vec3<int16_t> angles{};
+  std::optional<size_t> actor;
+  size_t shadow{};
+};
 class mission_effects {
   struct database {
     std::vector<debris_group> groups;
@@ -50,6 +57,7 @@ class mission_effects {
   model_resource explosion_models, fire_models, weapon_models;
   std::vector<uint8_t> fire_banks;
   std::map<std::string, database, std::less<>> databases;
+  effect_pool<ground_shape_state, 150> ground_pool;
   effect_pool<explosion_entry, 40> explosion_pool;
   effect_pool<debris_entry, 150> debris_pool;
   effect_pool<fire_entry, 10> fire_pool;
@@ -80,6 +88,7 @@ public:
   void flush();
   void impact(int type, vec3<int32_t> const &point, int owner = -1, bool play_sound = true);
   auto visuals() const -> std::vector<effect_visual>;
+  auto ground_shapes() -> std::vector<ground_shape_state *>;
   auto lights() const -> std::vector<effect_light_source>;
   struct debris_snapshot {
     debris_state state;

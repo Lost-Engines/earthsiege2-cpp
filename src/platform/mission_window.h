@@ -11,9 +11,11 @@ namespace earthsiege2 {
 class audio_output;
 class demo_playback;
 // Diagnostic access to the same device and composed-frame boundaries used live.
+class cockpit_panels;
 struct mission_probe {
   std::function<device_input(uint64_t)> input;
   std::function<void(uint64_t, framebuffer const &, palette const &)> frame;
+  std::function<void(uint64_t, random_state const &, cockpit_panels const &)> presentation;
 };
 struct mission_window_result {
   bool closed{}, ended{};

@@ -15,6 +15,19 @@ mission_effects::mission_effects(resource_store const &r, mission_scene &s, miss
       explosion_models{read_model(r.read("dts/explos.dts"))}, fire_models{read_model(r.read("dts/fire.dts"))},
       weapon_models{read_model(r.read("dts/mechwpn2.dts"))},
       fire_banks{read_fire_banks(r.read("dat/fire.dat"))} {
+  // Flat objects are allocated in HERC construction order, before condition
+  // writes remove any lost legs. Razor shadows stay at their initial depth.
+  for(auto const &unit : combat.ordered_units())
+    if(auto h = combat.herc(unit.id))
+      for(size_t i = 0; i < h->health.shadows.size(); ++i) {
+        auto slot = ground_pool.allocate();
+        if(!slot)
+          throw std::runtime_error{"ground-shape pool is full"};
+        auto &g = ground_pool.get(*slot);
+        g.shape = h->profile().raw[112 + i];
+        g.actor = unit.id;
+        g.shadow = i;
+      }
   load_database("def_deb");
   load_database("base_deb");
   if(auto p = combat.player())
@@ -194,6 +207,24 @@ void mission_effects::throw_weapon(combat_event const &event) {
 }
 void mission_effects::handle(combat_event const &e) {
   switch(e.kind) {
+  case combat_event_kind::shadow_removed:
+    for(auto id = ground_pool.oldest(); id;) {
+      auto next = ground_pool.newer(*id);
+      auto const &g = ground_pool.get(*id);
+      if(g.actor == size_t(e.actor) && g.shadow == size_t(e.other))
+        ground_pool.release(*id);
+      id = next;
+    }
+    break;
+  case combat_event_kind::ground_shape: {
+    auto id = ground_pool.allocate();
+    if(!id)
+      throw std::runtime_error{"ground-shape pool is full"};
+    auto &g = ground_pool.get(*id);
+    g.shape = e.value;
+    g.position = e.position;
+    break;
+  }
   case combat_event_kind::impact:
     impact(e.value, e.position, e.actor, e.play_sound);
     break;
@@ -202,7 +233,7 @@ void mission_effects::handle(combat_event const &e) {
     auto frame = e.frame.value_or(model_transform{});
     frame.translation = e.position;
     debris_launch launch;
-    if(e.actor >= 0 && scene.actors[e.actor].kind == actor_kind::flyer && carrier_velocity)
+    if(e.inherit_velocity && e.actor >= 0 && carrier_velocity)
       launch.carrier = carrier_velocity(e.actor);
     throw_group(e.value, frame, db, bank, launch);
     break;
@@ -329,6 +360,12 @@ void mission_effects::flush() {
     i = next;
   }
   closest_fire = INT32_MAX;
+}
+auto mission_effects::ground_shapes() -> std::vector<ground_shape_state *> {
+  std::vector<ground_shape_state *> result;
+  for(auto id = ground_pool.oldest(); id; id = ground_pool.newer(*id))
+    result.push_back(&ground_pool.get(*id));
+  return result;
 }
 auto mission_effects::visuals() const -> std::vector<effect_visual> {
   std::vector<effect_visual> result;

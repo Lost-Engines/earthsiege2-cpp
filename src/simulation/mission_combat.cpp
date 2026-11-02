@@ -126,6 +126,9 @@ struct mission_combat::callbacks : herc_damage_effects,
     }
     combat_event e{combat_event_kind::debris, int(id), -1, piece.debris < 0 ? 2 : piece.debris, p};
     e.frame = frame;
+    // Flyer_ComponentDamageWrite installs carrier velocity only during the
+    // component cascade. The later projectile-hit debris uses no carrier.
+    e.inherit_velocity = m.scene.actors[id].kind == actor_kind::flyer;
     m.events.emit(e);
   }
   void weapon(size_t slot, int16_t, int16_t after) override {

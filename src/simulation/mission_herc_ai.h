@@ -32,6 +32,8 @@ class mission_herc_ai : private squad_command_world {
   std::vector<size_t> ids;
   std::vector<structure_type> structures;
   uint16_t jitter{};
+  std::vector<bool> reported_contacts;
+  int16_t sighting_delay{};
   int16_t delta{81};
   int difficulty{1};
   auto actors() const -> std::span<size_t const> override {
@@ -81,6 +83,7 @@ class mission_herc_ai : private squad_command_world {
 public:
   // Installed by the world after constructing the shared aircraft adapter.
   std::function<void(size_t, int16_t)> flying_move;
+  std::function<int16_t(size_t)> target_speed;
   auto state_jitter() -> uint16_t & {
     return jitter;
   }

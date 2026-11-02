@@ -54,6 +54,18 @@ void follow_vehicle(ground_vehicle_state &s, ground_vehicle_state const &leader,
     control_vehicle(s, turn, speed, delta);
   }
 }
+void conform_to_terrain(vec3<int32_t> &position, vec3<int16_t> &angles, int16_t radius,
+                         std::function<int32_t(vec3<int32_t> const &)> const &height) {
+  auto frame = rotation_transform(angles);
+  frame.translation = position;
+  std::array<vec3<int32_t>, 4> offsets{{{0, radius, 0}, {0, -radius, 0}, {-radius, 0, 0}, {radius, 0, 0}}};
+  std::array<int32_t, 4> z;
+  for(size_t i = 0; i < 4; ++i)
+    z[i] = height(transform_point(offsets[i], frame));
+  position[2] = wrap_long(int64_t(z[0]) + z[1] + z[2] + z[3]) >> 2;
+  angles[0] = direction_angle(radius * 2, wrap_long(int64_t(z[0]) - z[1]));
+  angles[1] = direction_angle(radius * 2, wrap_long(int64_t(z[2]) - z[3]));
+}
 auto move_vehicle(ground_vehicle_state &s, int16_t radius,
                   std::function<void(ground_vehicle_state &)> const &navigate,
                   std::function<int32_t(vec3<int32_t> const &)> const &height,
@@ -65,13 +77,7 @@ auto move_vehicle(ground_vehicle_state &s, int16_t radius,
   frame.translation = s.position;
   s.position = transform_point({0, s.speed, 0}, frame);
   frame.translation = s.position;
-  std::array<vec3<int32_t>, 4> offsets{{{0, radius, 0}, {0, -radius, 0}, {-radius, 0, 0}, {radius, 0, 0}}};
-  std::array<int32_t, 4> z;
-  for(size_t i = 0; i < 4; ++i)
-    z[i] = height(transform_point(offsets[i], frame));
-  s.position[2] = wrap_long(int64_t(z[0]) + z[1] + z[2] + z[3]) >> 2;
-  s.angles[0] = direction_angle(radius * 2, wrap_long(int64_t(z[0]) - z[1]));
-  s.angles[1] = direction_angle(radius * 2, wrap_long(int64_t(z[2]) - z[3]));
+  conform_to_terrain(s.position, s.angles, radius, height);
   if(!collision(s))
     return false;
   s.position = old_position;

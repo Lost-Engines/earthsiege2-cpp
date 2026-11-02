@@ -162,6 +162,16 @@ cockpit_panels::cockpit_panels(bool flyer)
   for(auto &d : row_faults)
     d.ranges = {120, 360, 180, 1800};
 }
+auto cockpit_panels::diagnostics() const -> std::array<std::array<int32_t, 4>, 13> {
+  std::array<std::array<int32_t, 4>, 13> result{};
+  for(size_t i = 0; i < 10; ++i)
+    result[i] = {row_faults[i].dark, int32_t(row_faults[i].deadline), row_wipes[i].state, row_wipes[i].cursor};
+  auto const &wipe = mfd_wipes[mfd_set];
+  result[10] = {mfd_fault.dark, int32_t(mfd_fault.deadline), wipe.state, wipe.cursor};
+  result[11] = {hdd_fault.dark, int32_t(hdd_fault.deadline), 0, 0};
+  result[12] = {hud_fault.dark, int32_t(hud_fault.deadline), 0, 0};
+  return result;
+}
 void cockpit_panels::update(uint32_t now, int view, bool transition, int mode, int sensor,
                             std::span<weapon_panel_input const, 10> weapons, std::array<int, 2> facings,
                             uint16_t real_heading, random_state &random) {

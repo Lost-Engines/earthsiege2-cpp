@@ -1,7 +1,7 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data, and complete-process captures now compare sixteen controlled
+the shipped data, and complete-process captures now compare nineteen controlled
 v1.1 mission runs through the documented comparison limits tick by tick. Remaining coverage is listed below.
 
 ## Complete original-process comparisons
@@ -20,8 +20,9 @@ squad/destruction run, five missile runs, a 768-tick Razor flight, the first
 four training missions through success at ticks 4,341, 7,689, 7,317 and 3,969,
 a separate 4,000-tick flight with a boundary warning, and the
 first 328 ticks of the same combat controls in v1.0. Defence training adds an unmodified 1,936-tick prefix and a separately guarded
-6,000-tick run. Together they check 43,533 snapshots and
-211,794,709 values. Actor ordering, position/orientation, AI state and timers,
+6,000-tick run. Assault, escort and reconnaissance add 11,722 snapshots,
+including escort failure at tick 5,209 and player death at tick 4,110. Together
+they check 55,255 snapshots and 263,933,904 values. Actor ordering, position/orientation, AI state and timers,
 HERC node matrices and torso state, components, shields, weapon supply/refire,
 locks, selection, radar/contacts/LOS, projectile state, mission flags and every
 simulation RNG word agree. The extended defence battle covers 237.3 simulated seconds; the four completed training runs match their original success dialogs and
@@ -466,7 +467,8 @@ the world-to-camera result, UI contexts and final raster endpoints are explicit
 boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
 SDL check still passes movement, turret/fire, console controls and pause/exit,
 and its composed cockpit capture was inspected. The complete-frame regression
-below now covers 145 idle, moving, view-change, squad-command and Razor samples. Battle effects and
+below now covers 158 idle, moving, view-change, squad-command, Razor and assault
+samples. Further battle effects and
 further interactive camera controls still need comparison.
 
 
@@ -1160,7 +1162,8 @@ idle, moving and view-command input, with a fixed simulation delta of 81. The
 original process uses the same coarse clock, `1 + floor(elapsed / 32)`. Five idle
 frames, twenty-five movement frames through tick 511 and forty-two view-change
 frames, thirty-three map-control frames, thirty-two squad-command frames and
-eight Razor flight frames match all 44,544,000 indexed pixels and all 145 RGB6 palettes. The fixture contains original process bytes, with no
+eight Razor flight frames and thirteen assault frames match all 48,537,600
+indexed pixels and all 158 RGB6 palettes. The fixture contains original process bytes, with no
 masked or ignored regions.
 
 This comparison corrected scaled HUD spacing, capacitor colours, the MFD clip
@@ -1325,8 +1328,8 @@ selected a nonexistent second button. The live game window already handled it
 correctly. The two recordings add 7,971 snapshots to the regression fixture.
 
 Eight complete Razor cockpit frames, sampled from tick 1 through tick 3,968,
-match every index and palette component. These extend the fixture to 145 frames
-and 44,544,000 indexed pixels. The checks exposed several rendering details:
+match every index and palette component. The checks exposed several rendering
+details:
 
 - `Gunsight_PaintAltitudeScale` (`0x43dd70`) paints the aircraft and ground
   markers against the terrain maximum plus 5,000 units. The original clips its
@@ -1342,8 +1345,8 @@ and 44,544,000 indexed pixels. The checks exposed several rendering details:
 - Original startup blits HB1, then HB0, skipping colour zero. A direct
   `Bitmap_Blit` (`0x48159c`) trace in `razor-startup` confirms that sixteen
   transparent pixels along the bottom retain the preceding canopy artwork.
-- Weapon rows now show the live ammunition count. They previously read the
-  starting magazine field even after firing consumed rounds.
+- Ammunition rows use a separate rolling counter in 256ths of a round. The
+  assault comparison below establishes its exact decay and paint timing.
 - Computer messages keep the event's timestamp from inside `Sim_MainTick`,
   before elapsed time is committed. Using the following clock value delayed
   the waypoint message's scroll.
@@ -1354,3 +1357,56 @@ comparison. Input recordings enter after native device and trigger-latch
 filtering; the C++ diagnostic uses the same boundary. Ordinary input retains
 its normal latch handling. These samples cover flight, scenery, messages and
 ammunition readouts; they do not establish all battle-effect ordering.
+
+
+## Assault, escort and reconnaissance comparisons
+
+The additional `original_training` fixture contains 11,722 snapshots from three
+original processes. Assault matches all 2,401 states in the recorded battle;
+escort reaches status 3 at tick 5,209 and reconnaissance reaches the player-death
+ending at tick 4,110. Both completed runs also match every result-file byte.
+These are coverage of those recordings, not successful completion of all three
+training scenarios.
+
+The comparisons corrected the tower muzzle offset (the in-memory type has a
+two-byte prefix), flyer velocity inheritance for destruction debris, radar
+updates during lethal movement damage, and the nominal flyer speed used for
+weapon lead. A disabled player still runs the inert behaviour before the
+separate pilot-input pass. During death the automatic camera takes the device
+axes, while the pilot update continues with zero axes and retained throttle.
+Removing the pilot update altogether stopped the wreck differently.
+
+Thirteen complete assault cockpit frames now match every index and palette
+component, including the presentation RNG. Weapon widgets paint their saved
+values before exchanging the next state. The ammunition display accumulator
+is a 32-bit value at mount `+0x7d`; `WeaponMount_PushAmmoGaugeState` (`0x40f330`)
+subtracts the integrated rate 250 and clamps to `rounds << 8`. The gauge fixture
+adds 3,072 native counter updates to the existing 6,144 energy updates. The lit
+TRACK button uses the DARK font. Target brackets retain the preceding aim
+block, project through the rebuilt view angles and use winding-aware arrow
+fills. The squad sighting handler keeps a per-enemy report latch and advances
+its shared rate limiter on each call-in, even when no report is sent.
+
+### Ground shapes
+
+The remaining two assault-frame differences were missing HERC shadows. Shadow
+anchors and damage removal had been decoded, but the runtime did not submit
+their flat shapes. `FlatObj_Draw` (`0x40991c`) now has a connected counterpart:
+shadows and permanent drop-pod marks enter pool 0, tag 9, and draw after their
+terrain cell, before its sorted actors. They keep the cell's fog slice; their
+textures bypass lighting and fog. The shape's pitch, roll and height are fitted
+to four terrain probes on every draw, retaining that orientation for the next
+view. Removed leg shadows also stop that foot's footfall checks.
+
+`ground_shapes` compares 48 full original frames, all 192 terrain probes and
+persistent transforms. Both retail executables produce identical fixture bytes
+for all four `FLAT2.DTS` roots, three theater palettes, four slopes and multiple
+fog slices. The ring root is retained for inspection; none of the retail
+explosion rows requests it. All shipped world descriptors select `flat2`.
+The original crashes on a full 150-entry ground pool; this implementation
+reports an explicit error instead of dereferencing a failed allocation.
+
+Entry-point leads came from Herculan's `docs/retail/simulation/ground-shapes.md`
+at commit `efaf7b1e25b1dd0536730d789ab6c3f677430603`. The native fixture executes
+the original terrain fit and raster code, with host storage and height samples
+supplied at their boundaries.

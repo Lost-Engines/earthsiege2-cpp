@@ -21,7 +21,9 @@ struct mission_structures::callbacks : structure_weapon_world {
     structure_target result{a.position, {}, 0, a.heading};
     if(a.kind == actor_kind::herc) {
       auto h = m.combat.herc(who);
-      result.aim = {0, h->profile().field(104), h->profile().field(106)};
+      // Mech_GetViewMounts reads the second triple from DAT offsets 102/104.
+      // Its in-memory type record has a two-byte prefix absent from the file.
+      result.aim = {0, h->profile().field(102), h->profile().field(104)};
       result.speed = m.target_speed ? m.target_speed(size_t(who)) : h->travel_speed;
     } else if(a.kind == actor_kind::structure)
       result.aim[2] = m.types.at(a.type).aim_height;

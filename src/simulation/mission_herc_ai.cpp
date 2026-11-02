@@ -22,6 +22,7 @@ mission_herc_ai::mission_herc_ai(resource_store const &resources, mission_script
       structures{read_structure_types(resources.read("dat/bases.dat"))} {
   for(auto const &u : combat.ordered_units())
     ids.push_back(u.id);
+  reported_contacts.resize(s.actors.size());
   for(auto id : ids) {
     auto h = combat.herc(id);
     if(!h)
@@ -216,7 +217,36 @@ void mission_herc_ai::handle(combat_event const &e) {
   size_t id = e.actor;
   auto &v = states[id];
   switch(e.kind) {
+  case combat_event_kind::sighted: {
+    if(e.other < 0 || !combat.player())
+      break;
+    auto target = size_t(e.other);
+    if(unit(id).player) {
+      reported_contacts.at(target) = true;
+      break;
+    }
+    // Mech_AiEnemySighted (00412800) advances this shared timer on each
+    // call-in, including contacts that will not produce a radio message.
+    sighting_delay = countdown(sighting_delay, delta);
+    auto const &enemy = combat.unit(target);
+    auto const &player = combat.unit(*combat.player());
+    auto has = [&](combatant const &observer) {
+      return std::ranges::find(observer.contacts, int(target)) != observer.contacts.end();
+    };
+    if(enemy.kind == combat_kind::structure || unit(id).group != player.group ||
+       reported_contacts[target] || enemy.radar || has(unit(id)) || has(player))
+      break;
+    reported_contacts[target] = true;
+    if(!sighting_delay) {
+      message(id, 1);
+      sighting_delay = 10000;
+    }
+    break;
+  }
   case combat_event_kind::state_changed:
+    // Damage can change shared fields during movement (including the death
+    // branch clearing radar). Do not publish the pre-damage policy copy.
+    pull(id);
     install(id, herc_state(e.value));
     break;
   case combat_event_kind::taking_fire:
@@ -436,7 +466,8 @@ void mission_herc_ai::aim(size_t id, int target, int16_t aspect) {
   }
   auto const &w = h->weapons.at(slot);
   auto const &p = combat.catalog.projectiles.at(w.projectile);
-  auto speed = combat.herc(target) ? combat.herc(target)->travel_speed : 0;
+  auto speed = target_speed ? target_speed(size_t(target))
+                            : combat.herc(target) ? combat.herc(target)->travel_speed : 0;
   if(p.speed > 0 && speed)
     point = offset(point, b.heading,
                    wrap_word(wrap_long(int64_t(wrap_word(distance >> 2)) * speed * 4) / p.speed));
@@ -578,7 +609,7 @@ auto mission_herc_ai::think(size_t id) -> bool {
   auto &v = states[id];
   auto &p = v.policy;
   auto state = herc_state(p.brain.index);
-  if(unit(id).player) {
+  if(state == herc_state::player || state == herc_state::player_fly) {
     rules.tick_player(id, delta);
     return false; // Controls follow separately, after every group.
   }

@@ -28,6 +28,12 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
                                                script.header[0] == 4);
   combat_->initialize_conditions(squad);
   motion_ = std::make_unique<mission_motion>(r, s, rigs, *combat_);
+  for(auto const &unit : combat_->ordered_units())
+    if(auto h = combat_->herc(unit.id)) {
+      auto &shadows = motion_->feet(unit.id).shadows;
+      for(size_t i = 0; i < shadows.size(); ++i)
+        shadows[i].present = h->health.shadows[i];
+    }
   rules_ = std::make_unique<mission_rules>(r, script, s, *combat_, *motion_, flags,
                                            static_cast<mission_rule_events &>(*this));
   ordnance_ = std::make_unique<mission_ordnance>(r, s, *combat_, static_cast<combat_events &>(*this));
@@ -41,8 +47,12 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
     auto &v = aircraft_->state(id);
     return v.flight ? v.flight->state().world : vec3<int32_t>{};
   };
-  buildings_->target_speed = [this](size_t id) {
+  hercs_->target_speed = buildings_->target_speed = [this](size_t id) {
     auto &v = aircraft_->state(id);
+    // Flyer_GetSpeed reads the immutable chassis speed, not its current
+    // flight velocity. HERC and Razor accessors use their live speed fields.
+    if(scene.actors[id].kind == actor_kind::flyer)
+      return wrap_word(fixed_multiply(1000, v.controls.nominal, 10));
     if(v.flight)
       return wrap_word(v.flight->state().body[1]);
     auto w = motion_->walker(id);
@@ -140,8 +150,10 @@ void mission_runtime::prepare_draw() {
     target = -1;
   h.update_selection(self.target >= 0 ? combat_distance(self, combat_->unit(self.target)) : 0,
                      missile_input.driving);
-  for(auto &w : h.weapons)
+  for(auto &w : h.weapons) {
     push_energy_gauge(w);
+    push_ammo_gauge(w, timing.delta);
+  }
   // Cockpit commands change the view selection first. The original publishes
   // it to the HERC here, after weapon-selection and gauge exchange.
   bool target_changed = target != self.target;
@@ -239,8 +251,14 @@ auto mission_runtime::player_input(mission_tick_state &state) -> bool {
     return true;
   auto id = player();
   auto h = combat_->herc(id);
-  if(h->health.destroyed)
-    return false;
+  // The automatic death view takes the device axes on the following tick.
+  // Player input is still called: its zero axes retain the current throttle,
+  // after the inert behaviour has applied its own braking step.
+  if(death_countdown >= 0) {
+    controls.turn = controls.throttle = controls.twist = controls.pitch = 0;
+    controls.fire = false;
+    controls.camera = true;
+  }
   trigger_result fire;
   if(aircraft_->flies(id)) {
     if(!state.frozen)
@@ -389,6 +407,11 @@ auto mission_runtime::effect_available() const -> bool {
   return !effects_ || effects_->available();
 }
 void mission_runtime::emit(combat_event const &e) {
+  if(e.kind == combat_event_kind::shadow_removed && motion_) {
+    auto &shadows = motion_->feet(e.actor).shadows;
+    if(size_t(e.other) < shadows.size())
+      shadows[e.other].present = false;
+  }
   if(effects_)
     effects_->handle(e);
   if(e.kind == combat_event_kind::squadmate_downed)

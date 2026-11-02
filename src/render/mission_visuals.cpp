@@ -1,7 +1,8 @@
 #include "mission_visuals.h"
+#include "simulation/ground_vehicle.h"
 namespace earthsiege2 {
 mission_visuals::mission_visuals(resource_store const &r)
-    : resources{r}, bullet_images{read_bitmaps(r.read("dba/bullets.dba"))},
+    : resources{r}, flat_models{read_model(r.read("dts/flat2.dts"))}, bullet_images{read_bitmaps(r.read("dba/bullets.dba"))},
       bullet_frames{bullet_atlas.add(bullet_images)}, pod_images{read_bitmaps(r.read("dba/impact.dba"))},
       pod_frames{pod_atlas.add(pod_images)}, beam_images{read_bitmaps(r.read("dba/beamtex.dba"))},
       beam_frames{beam_atlas.add(beam_images)} {}
@@ -57,6 +58,27 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
     objects.push_back(o);
     items.push_back({true, *id});
   }
+  auto ground = world.effects().ground_shapes();
+  for(size_t i = 0; i < ground.size(); ++i) {
+    auto &g = *ground[i];
+    if(g.actor) {
+      auto &shadows = world.motion().feet(*g.actor).shadows;
+      if(g.shadow < shadows.size() && !shadows[g.shadow].cached) {
+        auto &anchor = shadows[g.shadow];
+        g.position = anchor.position;
+        g.angles[2] = anchor.heading;
+        anchor.cached = true;
+      }
+    }
+    scene_object o;
+    o.id = scene.actors.size() + items.size();
+    o.pool = 0;
+    o.tag = 9;
+    o.position = g.position;
+    o.radius = flat_models.roots.at(g.shape).header.radius;
+    objects.push_back(o);
+    items.push_back({3, i});
+  }
   auto effects = world.effects().visuals();
   for(size_t i = 0; i < effects.size(); ++i) {
     auto const &e = effects[i];
@@ -76,7 +98,18 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
       [&](size_t id, model_renderer &models, framebuffer &frame, model_view const &camera,
           model_environment const &env) {
         auto const &item = items.at(id - scene.actors.size());
-        if(item.kind == 2) {
+        if(item.kind == 3) {
+          auto &g = *ground.at(item.slot);
+          auto const &part = flat_models.roots.at(g.shape);
+          conform_to_terrain(g.position, g.angles, part.header.radius,
+                             [&](auto const &p) { return scene.ground.height_at(p[0], p[1]); });
+          auto placement = rotation_transform(g.angles);
+          placement.translation = g.position;
+          model_instance pose{std::get<shape_part>(part.content)};
+          auto flat_view = camera;
+          flat_view.fullbright_textures = true;
+          models.draw(frame, part, pose, placement, flat_view, env, textures("dba/flat2.dba"));
+        } else if(item.kind == 2) {
           auto const &e = effects.at(item.slot);
           model_instance pose{std::get<shape_part>(e.shape->content)};
           if(e.sequence >= 0)

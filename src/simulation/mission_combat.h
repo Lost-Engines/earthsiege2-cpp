@@ -46,6 +46,7 @@ struct combat_event {
   std::optional<model_transform> frame{};
   std::optional<vec3<int16_t>> local{};
   bool play_sound{true};
+  bool inherit_velocity{false};
 };
 class combat_events {
 public:

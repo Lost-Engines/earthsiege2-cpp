@@ -1,5 +1,6 @@
 // Capture or check the live compositor at original-process frame boundaries.
 #include "platform/mission_window.h"
+#include "render/panel_lifecycle.h"
 #include <algorithm>
 #include <format>
 #include <fstream>
@@ -21,7 +22,8 @@ auto flags_from(bytes data) {
 auto run(resource_store const &resources, mission_script const &script,
          squad_data const &squad, std::span<int16_t const, 1000> flags,
          game_options options, std::span<std::string const> text,
-         unsigned ticks, bytes controls, decltype(mission_probe::frame) frame)
+         unsigned ticks, bytes controls, decltype(mission_probe::frame) frame,
+         decltype(mission_probe::presentation) presentation = {})
     -> mission_window_result {
   binary_reader input{controls};
   mission_probe probe;
@@ -38,6 +40,7 @@ auto run(resource_store const &resources, mission_script const &script,
     return d;
   };
   probe.frame = std::move(frame);
+  probe.presentation = std::move(presentation);
   window display{1};
   return play_mission(display, resources, script, squad.members, flags, ticks,
                       {}, nullptr, options, {}, text, false, 0, nullptr,
@@ -160,6 +163,21 @@ int main(int argc, char **argv) try {
             }
             if (!indices || !palette)
               throw std::runtime_error{"cannot write frame capture"};
+          },
+          [&](uint64_t tick, random_state const &random, cockpit_panels const &panels) {
+            if (!selected_ticks.empty() && !selected_ticks.contains(tick))
+              return;
+            auto stem = output / std::format("frame-{:05}", tick);
+            std::ofstream state{stem.string() + ".presentation"};
+            auto const &rng = random.snapshot();
+            for (auto word : rng.words)
+              state << word << ' ';
+            state << rng.first << ' ' << rng.second << '\n';
+            for (auto const &row : panels.diagnostics()) {
+              for (auto value : row)
+                state << value << ' ';
+              state << '\n';
+            }
           });
   std::cout << "Captured cockpit frames; status " << result.status << '\n';
 } catch (std::exception const &e) {

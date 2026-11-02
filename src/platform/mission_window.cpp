@@ -117,6 +117,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   squad_communications radio{resources, scene, squad, player, script.header[4], &presentation_random};
   cockpit_panels panels{razor};
   int throttle_gauge{};
+  auto weapon_gauges = weapon_gauge_pictures(h, 0);
+  struct target_picture {
+    vec3<int32_t> point{};
+    int radius{};
+    bool component{};
+  } saved_target;
   heads_down_display hdd{resources, script, scene, world, radio, cockpit.layout()};
   int cockpit_view = 0, view_command = -1, view_cooldown = 0, view_destination = -1;
   auto queue_view = [&](int command) {
@@ -218,6 +224,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   auto draw_content = [&] {
     world.cockpit_visible = cockpit_view != 4;
     int active_view = view_destination >= 0 ? view_destination : cockpit_view;
+    // The original services weapon widgets before Player_PerFrameCockpitUpdate
+    // exchanges their values. Keep that saved state across the world draw.
+    auto painted_weapons = weapon_gauges;
     bool changed = active_view != motion.mode;
     if(changed && active_view < 4)
       cockpit.backdrop(frame, active_view);
@@ -259,6 +268,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return h.health.shields.original > 0 ? charge * 1024 / h.health.shields.original : 0;
     };
     auto const &self = world.combat().unit(player);
+    int weapon_range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
+    weapon_gauges = weapon_gauge_pictures(h, weapon_range);
     std::array<weapon_panel_input, 10> row_values;
     for(size_t i = 0; i < h.weapons.size(); ++i) {
       auto const &w = h.weapons[i];
@@ -269,7 +280,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                          : ammunition_weapon(w.id) ? 2
                          : equipment_pod(w.id)     ? 3
                                                    : 0,
-                         w.id == 31 ? int(w.charge) : int(w.charge) * 1024 / 1200};
+                         painted_weapons[row].charge};
     }
     int sensor = diagram_condition(h.health.components.internal_percent(h.table, 2));
     panels.update(coarse, active_view, view_destination >= 0, mfd.mode(), sensor, row_values,
@@ -327,7 +338,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return;
     update_scanner(instruments.scanner, self, world.combat().ordered_units());
     int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
-    instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor, panels.rows);
+    instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor, panels.rows, painted_weapons);
     if(panels.mfd_ready)
       mfd.synchronize(h.power.selected >= 0 && ammunition_kind(h.weapons.at(h.power.selected),
                                                                world.combat().catalog.projectiles) == 3);
@@ -382,15 +393,24 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     target.selected = self.target >= 0;
     target.armed = target.selected;
     target.locked = h.power.lamp;
-    target.component = world.target_component().has_value();
+    target.component = saved_target.component;
     if(target.selected) {
-      auto point = world.target_point();
+      // Gunsight_SetValues copies the prior aim block to its children before
+      // Gunsight_UpdateAndPaint reads the newly published target block.
+      auto point = saved_target.point;
       for(size_t i = 0; i < 3; ++i)
         target.world_delta[i] = wrap_long(int64_t(point[i]) - view.position[i]);
       for(size_t i = 0; i < 2; ++i)
         target.player_delta[i] = wrap_long(int64_t(point[i]) - scene.actors[player].position[i]);
-      target.view_point = transform_point(point, inverse_transform(world.camera()));
-      target.radius = world.combat().model(self.target).root->header.radius;
+      // Raster_ModelToView uses the view's rebuilt angle matrix, like the
+      // scene renderer, rather than the composed attachment matrix.
+      auto target_camera = rotation_transform(view.angles);
+      target_camera.translation = view.position;
+      target.view_point = transform_point(point, inverse_transform(target_camera));
+      target.radius = saved_target.radius;
+      if(!panels.hud_dark)
+        saved_target = {world.target_point(), world.combat().model(self.target).root->header.radius,
+                        world.target_component().has_value()};
     }
     if(!panels.hud_dark)
       cockpit.target(frame, target, 0, projection_y);
@@ -1131,6 +1151,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     display.present(frame, colours);
     if(probe && probe->frame)
       probe->frame(world.tick_count(), frame, colours);
+    if(probe && probe->presentation)
+      probe->presentation(world.tick_count(), presentation_random, panels);
     external_camera.frame_presented();
     if(view_cooldown)
       --view_cooldown;

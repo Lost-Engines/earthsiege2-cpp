@@ -20,6 +20,7 @@ auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> t
                  std::span<projectile_type const> projectiles) -> weapon_state;
 // The local cockpit's slider feeds the requested charge back into the mount.
 void push_energy_gauge(weapon_state &weapon);
+void push_ammo_gauge(weapon_state &weapon, int16_t delta);
 void adjust_weapon_power(weapon_state &weapon, int change);
 auto charge_turbo(weapon_state &weapon, int16_t budget) -> int16_t;
 auto weapon_spent(weapon_state const &weapon) -> bool;

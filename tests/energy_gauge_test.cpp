@@ -11,7 +11,7 @@ int main(int argc, char **argv) try {
   auto raw = read_file(argv[2]);
   binary_reader f{raw, "energy gauge"};
   auto magic = f.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2GAU01")
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2GAU02")
     f.fail("magic");
   auto histories = f.integer<uint16_t>(), steps = f.integer<uint16_t>();
   for(int history = 0; history < histories; ++history) {
@@ -44,9 +44,26 @@ int main(int argc, char **argv) try {
       check(step);
     }
   }
+  auto ammo_histories = f.integer<uint16_t>(), ammo_steps = f.integer<uint16_t>();
+  for(int history = 0; history < ammo_histories; ++history) {
+    auto id = f.integer<int16_t>(), rounds = f.integer<int16_t>();
+    auto display = f.integer<int32_t>();
+    auto w = make_weapon(id, 0, types, projectiles);
+    if(w.rounds != rounds || w.remaining_ammo != display)
+      f.fail("ammunition constructor");
+    for(int step = 0; step < ammo_steps; ++step) {
+      w.rounds = f.integer<int16_t>();
+      auto delta = f.integer<int16_t>();
+      auto expected = f.integer<int32_t>(), printed = f.integer<int32_t>();
+      push_ammo_gauge(w, delta);
+      if(w.remaining_ammo != expected || (w.remaining_ammo >> 8) != printed)
+        f.fail("ammunition history " + std::to_string(history) + " step " + std::to_string(step));
+    }
+  }
   if(f.remaining())
     f.fail("trailing bytes");
-  std::cout << histories * steps << " native energy gauge updates\n";
+  std::cout << histories * steps << " native energy gauge updates and " << ammo_histories * ammo_steps
+            << " ammunition gauge updates\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
   return 1;
