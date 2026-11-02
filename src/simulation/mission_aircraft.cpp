@@ -121,6 +121,15 @@ void mission_aircraft::install(size_t id, aircraft_state state_) {
   v.brain.install(behaviour_family::aircraft, int16_t(state_), jitter);
   combat.unit(id).committed = descriptor(behaviour_family::aircraft, int16_t(state_)).mask & 2;
 }
+void mission_aircraft::killed(size_t id) {
+  if(!flies(id))
+    return;
+  auto &v = states[id];
+  install(id, aircraft_state::dead);
+  if(v.status.heard)
+    events.emit({combat_event_kind::sound_stop, int(id), -1, 49});
+  v.status.heard = false;
+}
 void mission_aircraft::select(size_t id) {
   auto &u = combat.unit(id);
   if(auto state_ = initial_aircraft_state(u.order_verb, u.unarmed))
@@ -282,12 +291,8 @@ void mission_aircraft::tick(size_t id, int16_t step) {
   delta = step;
   pull(id);
   auto &v = states[id];
-  if(combat.unit(id).destroyed && v.brain.index != int16_t(aircraft_state::dead)) {
-    install(id, aircraft_state::dead);
-    if(v.status.heard)
-      events.emit({combat_event_kind::sound_stop, int(id), -1, 49});
-    v.status.heard = false;
-  }
+  if(combat.unit(id).destroyed && v.brain.index != int16_t(aircraft_state::dead))
+    killed(id);
   struct driver : behaviour_driver {
     mission_aircraft &owner;
     size_t id;

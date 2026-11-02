@@ -446,6 +446,8 @@ void mission_runtime::emit(combat_event const &e) {
     rules_->handle(e);
   if(hercs_)
     hercs_->handle(e);
+  if(aircraft_ && e.kind == combat_event_kind::aircraft_destroyed)
+    aircraft_->killed(size_t(e.actor));
   notices.push_back(e);
 }
 void mission_runtime::mission_message(int id, bool command) {

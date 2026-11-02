@@ -37,7 +37,8 @@ enum class combat_event_kind {
   mount_debris,
   sound_local,
   presentation_random,
-  step_kick
+  step_kick,
+  aircraft_destroyed
 };
 struct combat_event {
   combat_event_kind kind{};

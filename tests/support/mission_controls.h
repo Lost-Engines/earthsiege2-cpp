@@ -24,8 +24,12 @@ inline void mission_command(mission_runtime &world, int code, pilot_controls &in
     h.select_next();
     break;
   case 0x13:
-    h.health.radar = !h.health.radar;
-    world.combat().refresh();
+    // Death opens the outside view and disables the cockpit widget handler.
+    // R belongs to that handler; W and nearest-target remain global commands.
+    if(!h.health.destroyed) {
+      h.health.radar = !h.health.radar;
+      world.combat().refresh();
+    }
     break;
   case 0x14:
     if(world.aircraft().flies(player))

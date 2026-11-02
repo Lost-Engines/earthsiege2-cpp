@@ -506,9 +506,13 @@ void mission_combat::component_damage(size_t id, int16_t index, int16_t amount, 
       cb.message(0x2e);
     cb.credit(attacker, false, true);
     b.impact.dead = true;
+    unit(id).active = false;
     scene.actors[id].position[2] = -100000;
     cb.report(true);
     cb.action();
+    // Flyer_ComponentDamageWrite installs the dead descriptor immediately,
+    // even when damage arrives after this aircraft has already had its tick.
+    notify(combat_event_kind::aircraft_destroyed, int(id));
   }
   sync(id);
 }

@@ -50,6 +50,7 @@ public:
     listener = position;
   }
   void install(size_t id, aircraft_state state);
+  void killed(size_t id);
   void orders_changed(size_t group);
   void move(size_t id, int16_t delta);
   void control(size_t id, std::array<int32_t, 4> const &axes, int16_t delta);

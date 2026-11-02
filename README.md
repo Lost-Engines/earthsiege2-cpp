@@ -30,7 +30,7 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Twenty-four controlled v1.1 mission runs now
+cockpit and flash the original impact palette. Twenty-five controlled v1.1 mission runs now
 match the original simulator tick by tick. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
 pointer-derived animation timer. One hundred and seventy-four complete
@@ -209,16 +209,17 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 86,988 tick snapshots and 489,340,254 values, including the full demo runs: actor ordering,
+captures now compare 94,906 tick snapshots and 532,716,112 values, including the full demo runs: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The twenty-four fixed-input v1.1 cases cover driving and turret control, four-member squads,
+The twenty-five fixed-input v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
 recordings add live battles, escort failure and player death. A second reconnaissance
 capture checks explosion and fire pools on every tick, including ownership,
 render class, frame timers and delayed removal. Defence training adds a further unmodified prefix and
-a separately labelled original run with the destroyed-building bounds guard.
+separately labelled original runs with the destroyed-building bounds guard,
+including a complete defence outcome on tick 7,917.
 The long assault adds a death outcome at tick 6,055, identical result bytes and
 its own unchanged-prefix/guarded-run pair.
 The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
@@ -428,9 +429,9 @@ Ctrl+Alt+D damages it, and Ctrl+Alt+N damages the first nearby deployed Cybrid i
 the original object order. These controls require `--developer`, except that
 Alt+S is also available during tape playback. The selected component starts at 0.
 
-Eight completed battle outcomes also pass through the original shell for debrief
+Nine completed battle outcomes also pass through the original shell for debrief
 comparison. The reconstruction produces identical saved state and shell RNG for
-success, escort failure and death, including the longer assault runs. The
+success, escort failure and death, including the longer assault and defence runs. The
 protected assault uses the game's existing training option and succeeds on tick
 7,317 with identical result bytes.
 
