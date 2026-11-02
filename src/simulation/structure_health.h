@@ -2,6 +2,10 @@
 #include "resources/structures.h"
 #include "simulation/random_state.h"
 namespace earthsiege2 {
+// Collision switches on the live destroyed flag and collapse countdown, not
+// the initial condition or the later visual replacement with a hulk.
+auto structure_uses_collision_sphere(structure_type const &type, bool dead, int16_t stages) -> bool;
+auto structure_uses_collision_volume(structure_type const &type, bool dead, int16_t stages) -> bool;
 struct structure_part_state {
   int16_t damage{}, timer{}, stages{};
   int owner{-1};

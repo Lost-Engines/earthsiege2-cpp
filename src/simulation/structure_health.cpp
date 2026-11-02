@@ -4,6 +4,13 @@
 #include <algorithm>
 #include <stdexcept>
 namespace earthsiege2 {
+auto structure_uses_collision_sphere(structure_type const &t, bool dead, int16_t stages) -> bool {
+  return t.threads && (t.hulk == -1 || stages >= 2 || !dead);
+}
+auto structure_uses_collision_volume(structure_type const &t, bool dead, int16_t stages) -> bool {
+  return !structure_uses_collision_sphere(t, dead, stages) &&
+         !(t.hulk == -1 && dead && t.components.size() <= 1);
+}
 structure_health::structure_health(structure_type const &type)
     : parts(type.components.size()), active(parts.size(), 1) {}
 auto structure_health::fraction(structure_type const &type) const -> int {

@@ -30,7 +30,7 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Twenty controlled v1.1 mission runs now
+cockpit and flash the original impact palette. Twenty-two controlled v1.1 mission runs now
 match the original simulator tick by tick. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
 pointer-derived animation timer. One hundred and seventy-four complete
@@ -209,9 +209,9 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 59,122 tick snapshots and 279,168,059 values: actor ordering,
+captures now compare 76,903 tick snapshots and 436,053,156 values, including the full demo runs: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The twenty v1.1 runs cover driving and turret control, four-member squads,
+The twenty-two fixed-input v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
@@ -219,6 +219,8 @@ recordings add live battles, escort failure and player death. A second reconnais
 capture checks explosion and fire pools on every tick, including ownership,
 render class, frame timers and delayed removal. Defence training adds a further unmodified prefix and
 a separately labelled original run with the destroyed-building bounds guard.
+The long assault adds a death outcome at tick 6,055, identical result bytes and
+its own unchanged-prefix/guarded-run pair.
 The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
 check differs because of the documented older terrain-ray bug. The reference
 remains v1.1. See [process comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons).

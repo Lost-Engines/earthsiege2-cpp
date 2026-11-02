@@ -47,8 +47,15 @@ int main(int argc, char **argv) try {
   // This frozen fixture bypasses detection; seed the contact needed to keep
   // the cockpit selection valid while exercising component-lock behaviour.
   combat.unit(player).contacts.push_back(target);
-  combat.select_target(player, target);
   world.timing.frozen = true;
+  // Select through the cockpit and complete its publication pass. Directly
+  // changing the HERC target bypasses the independently retained UI selection.
+  auto select = [&](int id) {
+    world.select_player_target(id);
+    world.step({});
+    world.prepare_draw();
+  };
+  select(target);
   world.step({});
   require(world.target_component().has_value(), "nearby HERC has no component lock");
   auto selected = *world.target_component();
@@ -93,10 +100,10 @@ int main(int argc, char **argv) try {
   world.step({});
   require(world.target_component().has_value(), "repaired pod did not recover");
   int retained = *world.target_component();
-  combat.select_target(player, -1);
+  select(-1);
   world.step({});
   require(!world.target_component(), "cleared target remains selected");
-  combat.select_target(player, target);
+  select(target);
   world.step({});
   require(world.target_component() == retained, "target reset lost retained component id");
   cockpit_renderer cockpit{r, h.profile().field(80)};

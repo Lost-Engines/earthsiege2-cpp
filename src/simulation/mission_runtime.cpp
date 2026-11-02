@@ -163,7 +163,10 @@ void mission_runtime::prepare_draw() {
     synchronize_component_target();
   }
   pilot_->update_tracking(target_changed, target >= 0, timing.delta);
-  cockpit_selection.reset();
+  // The cockpit retains its selection independently of the HERC. Destruction
+  // can clear the latter during simulation; the following display pass
+  // publishes the retained target again, including during the death view.
+  cockpit_selection = target;
   effects_->flush();
   ordnance_->flush();
   pods_->flush();

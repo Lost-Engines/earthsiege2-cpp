@@ -447,10 +447,12 @@ void mission_combat::sync(size_t id) {
     u.omnidirectional = true;
     b.impact.dead = h.dead;
     b.impact.stages = h.parts.empty() ? 0 : h.parts[0].stages;
+    a.destruction_stages = b.impact.stages;
   } else {
     u.kind = combat_kind::aircraft;
     u.destroyed = b.impact.dead;
   }
+  a.destroyed = u.destroyed;
 }
 void mission_combat::refresh() {
   for(size_t i = 0; i < bodies.size(); ++i)

@@ -4,6 +4,7 @@
 #include "simulation/fixed_math.h"
 #include "simulation/model_math.h"
 #include "simulation/projectile_motion.h"
+#include "simulation/structure_health.h"
 #include <algorithm>
 #include <numeric>
 #include <tuple>
@@ -124,18 +125,22 @@ auto mission_motion::contacts() const -> std::vector<contact_body> {
     } else if(a.kind == actor_kind::structure) {
       auto const &t = structures.at(a.type);
       c.body_radius = t.hit_radius;
-      c.collision_radius = t.threads && (a.condition || t.hulk < 0) ? t.hit_radius : 0;
+      c.collision_radius =
+          structure_uses_collision_sphere(t, a.destroyed, a.destruction_stages) ? t.hit_radius : 0;
     }
     result.push_back(c);
   }
   return result;
 }
-auto mission_motion::volume(size_t id) const -> collision_heightfield const * {
+auto mission_motion::volume(size_t id, bool movement) const -> collision_heightfield const * {
   auto const &a = scene.actors[id];
   if(a.kind != actor_kind::structure)
     return nullptr;
   auto const &t = structures.at(a.type);
-  if((t.threads && (a.condition || t.hulk < 0)) || (!a.condition && t.hulk < 0 && t.components.size() <= 1))
+  // Movement drops single-part structures without a hulk as soon as they die.
+  // AI rays retain that volume until the destruction sequence hides the model.
+  if(movement ? !structure_uses_collision_volume(t, a.destroyed, a.destruction_stages)
+              : structure_uses_collision_sphere(t, a.destroyed, a.destruction_stages))
     return nullptr;
   auto const &shape = std::get<shape_part>(rigs[id].root->content);
   return shape.collision && !shape.collision->cells.empty() ? &*shape.collision : nullptr;
@@ -143,7 +148,7 @@ auto mission_motion::volume(size_t id) const -> collision_heightfield const * {
 auto mission_motion::blocked_by_structure(vec3<int32_t> const &point, int excluded) const -> bool {
   // This pass intentionally includes structures awaiting deployment, as retail does.
   for(auto id : order)
-    if(auto grid = int(id) == excluded ? nullptr : volume(id)) {
+    if(auto grid = int(id) == excluded ? nullptr : volume(id, true)) {
       auto const &a = scene.actors[id];
       vec3<int32_t> relative{wrap_long(int64_t(point[0]) - a.position[0]),
                              wrap_long(int64_t(point[1]) - a.position[1]), 0};
@@ -177,7 +182,7 @@ auto mission_motion::shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &
   // Retail rebuilds the endpoint from the quantised angle and approximate
   // length, then shortens that ray after each structure hit.
   for(auto id : order)
-    if(auto grid = volume(id)) {
+    if(auto grid = volume(id, false)) {
       auto const &a = scene.actors[id];
       auto frame = rotation_transform({a.pitch, a.roll, a.heading});
       frame.translation = a.position;

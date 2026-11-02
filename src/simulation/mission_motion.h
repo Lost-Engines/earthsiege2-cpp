@@ -34,7 +34,7 @@ class mission_motion {
   std::optional<size_t> player_id;
   void sync(size_t id);
   auto contacts() const -> std::vector<contact_body>;
-  auto volume(size_t id) const -> collision_heightfield const *;
+  auto volume(size_t id, bool movement) const -> collision_heightfield const *;
 
 public:
   void firing_line(std::vector<vec2<int32_t>> points) {

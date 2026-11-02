@@ -59,6 +59,7 @@ void scene_loader::identify(scene_actor &actor) {
     actor.bank = "dba/" + (stem == "skimmer" ? std::string{"enemy"} : stem) + ".dba";
   } else {
     auto const &type{structures.at(actor.type)};
+    actor.destroyed = actor.condition == 0;
     actor.model = type.threads ? "dts/bases_an.dts" : "dgs/bases.dgs";
     actor.root = type.shape;
     actor.bank = std::string{"dba/"} + (type.vehicle ? actor.type == 52 ? "razortex" : "vehtex" : "basetex") + ".dba";

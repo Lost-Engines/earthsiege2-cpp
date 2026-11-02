@@ -257,6 +257,7 @@ int main(int argc, char **argv) try {
   std::optional<vec3<int32_t>> detour;
   auto progress_position = scene.actors[world.player()].position;
   int detour_until{};
+  bool withdrawing{};
   snapshot();
   for(int tick = 0; tick < std::stoi(argv[3]); ++tick) {
     pilot_controls controls;
@@ -296,10 +297,28 @@ int main(int argc, char **argv) try {
           }
         }
       }
+      // A completed objective stays at status 10 while enemies remain in
+      // contact. Withdraw only after the ordinary mission poll confirms it;
+      // reaching the final waypoint alone does not complete an assault.
+      if(combat_route && world.rules().status() == 10 && world.rules().outstanding() < 0 &&
+         !withdrawing) {
+        withdrawing = true;
+        detour.reset();
+        std::cerr << "Objectives complete; withdrawing at tick " << tick << '\n';
+      }
+      if(withdrawing) {
+        goal = world.rules().waypoint(actor.group, 0);
+        attacking = false;
+        command = 0;
+      } else if(!goal && world.aircraft().flies(world.player()))
+        goal = world.rules().waypoint(actor.group, 0);
+      auto goal_distance = goal ? fast_distance_2d((*goal)[0] - actor.position[0],
+                                                  (*goal)[1] - actor.position[1]) : 0;
       if(combat_route && tick && tick % 400 == 0) {
         auto travelled = fast_distance_2d(actor.position[0] - progress_position[0],
                                           actor.position[1] - progress_position[1]);
-        if(goal && (!attacking || range > 30000) && travelled < 5000) {
+        if(goal && (!withdrawing || goal_distance >= 10000) &&
+           (!attacking || range > 30000) && travelled < 5000) {
           auto dx = (*goal)[0] - actor.position[0], dy = (*goal)[1] - actor.position[1];
           auto extent = std::max({std::abs(dx), std::abs(dy), 1});
           detour = actor.position;
@@ -319,10 +338,10 @@ int main(int argc, char **argv) try {
           attacking = false;
         }
       }
-      if(!goal && world.aircraft().flies(world.player()))
-        goal = world.rules().waypoint(actor.group, 0);
-      auto error = goal ? wrap_word(point_bearing(*goal, actor.position) - actor.heading) : 0;
-      int wanted = goal && std::abs(int(error)) < 4000 && (!attacking || range > 30000) ? 1024 : 0;
+      bool arrived = withdrawing && goal && !detour && goal_distance < 5000;
+      auto error = goal && !arrived ? wrap_word(point_bearing(*goal, actor.position) - actor.heading) : 0;
+      int wanted = goal && !arrived && std::abs(int(error)) < 4000 &&
+                   (!attacking || range > 30000) ? 1024 : 0;
       controls.fire = attacking && range < 100000 && std::abs(int(error)) < 4000;
       if(auto walker = world.motion().walker(world.player())) {
         int throttle = walker->state().throttle;

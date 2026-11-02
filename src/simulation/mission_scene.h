@@ -14,7 +14,8 @@ struct scene_actor {
   actor_kind kind{};
   int16_t type{}, group{}, slot{}, roster{}, side{}, condition{}, heading{};
   int16_t pitch{}, roll{};
-  bool waiting{};
+  bool waiting{}, destroyed{};
+  int16_t destruction_stages{};
   vec3<int32_t> position{};
   std::vector<int16_t> memberships;
   std::string model, bank;

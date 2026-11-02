@@ -1,7 +1,7 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data. Complete-process comparisons cover twenty controlled v1.1
+the shipped data. Complete-process comparisons cover twenty-two controlled v1.1
 mission runs, a v1.0 prefix and the three shipped demos. The demo cases retain
 two explicitly documented departures from pointer-derived original state.
 Remaining coverage is listed below.
@@ -162,8 +162,8 @@ carry a controlled laser loadout so their energy spending can be checked.
 
 - Wider joined combat comparisons, including pool exhaustion alongside actor
   damage. The underlying effect constructors and RNG now have native fixtures.
-- Moving battle frames and further tactical-map interactions. One hundred and fifty-eight idle,
-  movement, view-change and assault frames now match every pixel and palette entry, as
+- Moving battle frames and further tactical-map interactions. One hundred and seventy-four idle,
+  movement, view-change, assault and death-camera frames now match every pixel and palette entry, as
   detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
   playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
@@ -1550,3 +1550,41 @@ pool and a queued deletion retaining a pointer after its occupant is replaced.
 Our occupancy counter and cancellation of that stale deletion are intentional
 fixes. Filtered Moon slots use clean inactive state until flushing. These
 exceptions are documented in the README and the analysis combat notes.
+
+
+## Assault collision and retained cockpit selection
+
+The longer TRAIN5 assault exposed an invisible CONDUIT footprint. Movement
+was consulting the structure's initial condition instead of its current death
+and collapse state. At tick 5,135 that made an enemy reverse and consume an extra
+RNG value. `scene_actor` now carries the live destroyed flag and the first
+component's destruction counter, updated with combat state.
+
+Movement and AI probes also use different filters. Movement omits a destroyed
+single-component structure with no hulk immediately. The AI ray query retains
+it until its visual destruction sequence moves it out of the ray. An animated
+structure switches from sphere to volume only after its first destruction
+counter falls below 2. The `structure_collision_state` fixture checks 1,560
+cases agreed by all four original builds. Pool traversal and final geometry are
+explicit boundaries in that fixture; the assault exercises both queries live.
+
+The cockpit retains its selected object independently of the player HERC.
+Destruction clears the HERC's target, but the next display pass publishes the
+retained selection again, including during the death view. The targeting-pod
+integration test now selects through that cockpit path and completes the display
+pass instead of directly modifying the HERC target.
+
+
+`original_outcomes` retains an unchanged 5,924-snapshot assault prefix and a
+separately guarded 6,056-snapshot complete run. The guard handles the same
+negative building-component lookup already documented for TRAIN8 and DEMO2.
+The unmodified assault differs in sixteen turret observations on ticks
+5,924-5,939, then converges again. All other captured fields agree. The guarded
+original and reconstruction agree in every field, including death on tick 6,055
+and the exact 184-byte result file.
+
+With the earlier fixed-input and demo fixtures, this is 76,903 complete process
+snapshots, 63,810,671 field observations and 436,053,156 values. The original
+captured bytes remain the source of every regression expectation. The additional
+fixture is 41,069,756 bytes with SHA-256
+`be0f58d6e9bf93e5ccc626af21c53d3e498c8a2474d359693ec29a6182dbbd5c`.
