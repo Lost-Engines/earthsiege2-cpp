@@ -167,8 +167,9 @@ carry a controlled laser loadout so their energy spending can be checked.
   detailed below.
 - Complete frame scheduling, including original coarse-clock interaction with
   playback. Cockpit node bob, hit shake, footstep kicks and palettes are connected.
-- Complete camera/audio scheduling traces. The WAV-length difference is verified
-  and deliberately fixed, as described under audio below.
+- Broader sound-enabled battle and presentation-RNG traces. Positional camera
+  scheduling and the original map-camera leak now have a joined process check.
+  The WAV-length difference is verified and deliberately fixed.
   The static scene inspection view remains available with `--preview`.
 
 ## Checks
@@ -1036,10 +1037,12 @@ It plays complete WAV payloads. Original-instruction checks across four builds
 confirm that the original incorrectly subtracts the 44-byte header from the
 already header-free data length. All 638 retained recordings lose 44 PCM bytes
 in the original, about 1-4 ms; the port deliberately keeps those samples.
-The currently selected world camera is the listener; whether a prior MFD raster projection can reach a sound call in a
-complete original frame remains an open ordering question. This integration
-does not establish sample-perfect final battle audio or a joined presentation
-RNG trace for an entire mission.
+Positional sounds use the preceding world draw's camera, matching their location
+in the original simulation loop. The heads-down map is deliberately prevented
+from replacing that listener: an original sound-enabled process demonstrates
+that it can otherwise suppress a nearby shot. The 68-event comparison below
+checks this scheduling. Host PCM output and presentation RNG over a whole
+sound-enabled battle remain outside that comparison.
 
 All 124 CTests pass after this integration. The real SDL preferences regression
 also passes, including music/effects changes and returning to the live mission.
@@ -1744,3 +1747,39 @@ comparisons cover 59,904,000 pixels, alongside two separately documented
 message-queue departures. Both new patrol checks and the updated eleven-outcome
 debrief check pass. Together with the preceding passes, all 159 configured
 checks have passed. No gameplay changes were needed for the patrol.
+
+
+## Positional audio camera scheduling
+
+A 300-tick original v1.1 process drives, fires and changes cockpit views with
+sound enabled. The debugger records every camera installation, positional sound
+call and original transformed point. `original_sound_camera` reproduces all 68
+sound events through the live mission window. It checks source positions and
+listener-relative coordinates, preserving both original and world-camera data.
+
+The original plays these sounds inside `Sim_MainTick`, using the preceding
+render's transform. C++ previously advanced the listener after that tick. On the
+first shot its coordinates were (-1, 500, 275), against the original
+(-1, 493, 315). The listener now advances when the world view is drawn.
+
+One original call uses the heads-down map's transform instead. The map does not
+restore the prior raster camera. In simulation tick 191, sound 18 receives
+(-158830, 1332031, 1155), outside the audible radius, instead of the world-view
+(-522, 967, -2). Executing the original placement arithmetic yields volume zero
+and no start for the former; the latter yields volume 89, pan 22456 and a start.
+C++ keeps the world listener across map redraws. The fixture retains this as one
+explicit repair alongside 67 exact original placements. No original records
+are overwritten or omitted. Host sample mixing is not part of this check.
+
+The capture, original instruction check and fixture exporter are in
+`tools/trace_original_mission.py --sound-camera`, `tools/export_cpp_sound_camera.py`
+and `analysis/audio/native-sound-camera.json` in the analysis tree.
+
+The completed patrol, its four full frames and all eleven actual debriefs also
+pass address, undefined-behavior and leak checks. This extends the retained
+sanitizer coverage to eight gameplay fixtures and 195 exact frames; the report
+records the build and binary hashes. That pass predates the listener correction.
+
+The sound-camera, catalogue and mission-audio checks pass, as does the existing
+158-frame cockpit regression after this scheduling change. There are now 160
+configured checks; the other checks retain their preceding recorded passes.

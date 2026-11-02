@@ -138,6 +138,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                            return load_game_sample(read_file(loose));
                          return {};
                        }};
+  sounds.camera(external_camera.attached_view());
   auto presentation_time = [&] { return 1 + (uint32_t(world.elapsed()) >> 5); };
   messages.computer.speak = [&](int clip) {
     if(options[2])
@@ -260,6 +261,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     auto attached = external_camera.attached_view();
     view.position = attached.translation;
     view.angles = transform_angles(attached);
+    // Positional requests inside Sim_MainTick use the preceding world draw's
+    // camera. The map must not replace this listener as it does in the original.
+    auto sound_eye = rotation_transform(view.angles);
+    sound_eye.translation = view.position;
+    sounds.camera(sound_eye);
     view.regions = active_view == 4 ? nullptr : &cockpit.regions(active_view);
     if(active_view != 4 && view.bounds.bottom > 0) {
       frame.mask(view.regions->polygons);
@@ -310,6 +316,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       auto const &camera = external_camera.current();
       view.position = camera.position;
       view.angles = camera.angles;
+      sound_eye = rotation_transform(view.angles);
+      sound_eye.translation = view.position;
+      sounds.camera(sound_eye);
       view.projection = {9, 256, 256, {320, 180}};
       view.bounds = {0, 0, 639, 389};
       view.attached.reset();
@@ -1116,12 +1125,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       external_camera.tick(delta);
       auto coarse = presentation_time();
-      auto listener = external_camera.attached_view();
-      if(cockpit_view == 4) {
-        listener = rotation_transform(external_camera.current().angles);
-        listener.translation = external_camera.current().position;
-      }
-      sounds.camera(listener);
       motion.change_view(cockpit_view);
       motion.transitioning = view_destination >= 0;
       for(auto const &event : world.take_events()) {
@@ -1131,6 +1134,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
           if(event.kind == combat_event_kind::step_kick)
             motion.step(event_time);
         }
+        if(probe && probe->sound)
+          probe->sound(world.tick_count(), event, sounds.listener_transform());
         sounds.handle(event);
         messages.handle(event, event_time);
         radio.handle(event, event_time);

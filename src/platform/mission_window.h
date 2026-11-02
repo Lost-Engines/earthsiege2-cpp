@@ -14,12 +14,14 @@ class demo_playback;
 class cockpit_panels;
 struct mission_scene;
 class mission_runtime;
+struct combat_event;
 struct mission_probe {
   std::function<void(mission_scene const &, mission_runtime &,
                      device_input const &, bool, int)>
       tick;
   std::function<device_input(uint64_t)> input;
   std::function<void(uint64_t, framebuffer const &, palette const &)> frame;
+  std::function<void(uint64_t, combat_event const &, model_transform const &)> sound;
   std::function<void(uint64_t, random_state const &, cockpit_panels const &)> presentation;
 };
 struct mission_window_result {

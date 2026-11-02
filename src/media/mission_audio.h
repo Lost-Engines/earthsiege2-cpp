@@ -42,6 +42,7 @@ public:
   void camera(model_transform const &eye) {
     listener = inverse_transform(eye);
   }
+  auto listener_transform() const -> model_transform const & { return listener; }
   void play(int id, std::optional<vec3<int32_t>> point = {});
   void position(int id, vec3<int32_t> const &point);
   void pitch(int id, uint32_t value);

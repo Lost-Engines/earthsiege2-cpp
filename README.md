@@ -493,6 +493,12 @@ openings demonstrate this repair with ordinary data: two retained tick-128
 images differ only in the message text, so they are documented separately
 from the 195 exact full-frame comparisons.
 
+Positional sound keeps the preceding world view as its listener. The original
+heads-down map can overwrite that camera and make a nearby weapon sound seem
+out of range. A sound-enabled original-process capture confirms this; the port
+keeps the world listener across map redraws. The regression checks 68 positional
+calls, with this one map-camera repair recorded separately.
+
 The original JOIN ON ME broadcast ranks recipients using an uninitialized stack
 value. Here each eligible recipient starts with a neutral score, so distance
 determines the order. Other broadcasts keep their original state-based ranking.
