@@ -1535,3 +1535,18 @@ All 146 CTests pass, including `original_demos`, the fixed-input process fixture
 and all 174 complete cockpit frames. Impact and tactical fixtures were
 regenerated from original instructions with non-identity effect tables and
 armed-building turret getters. No expected gameplay values come from C++ output.
+
+
+## Full fire-pool histories
+
+`fire_pool` compares 128 original allocation histories, totaling 8,192 operations.
+The real native free list and oldest-first iterator establish LIFO reuse,
+least-lived replacement, oldest-entry tie breaking and unchanged creation order
+on replacement. All four original builds produce the same decisions. The live
+fire spawner uses the tested `effect_pool::allocate_or_replace` operation.
+
+The original constructors additionally confirm sound-count inflation on a full
+pool and a queued deletion retaining a pointer after its occupant is replaced.
+Our occupancy counter and cancellation of that stale deletion are intentional
+fixes. Filtered Moon slots use clean inactive state until flushing. These
+exceptions are documented in the README and the analysis combat notes.

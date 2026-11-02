@@ -56,8 +56,21 @@ public:
     last = id;
     return id;
   }
+  // Ties retain the oldest entry, as in FireEffect_AcquireSlot.
+  template <class Less> auto allocate_or_replace(Less const &less) -> size_t {
+    static_assert(Capacity > 0);
+    if(auto id = allocate())
+      return *id;
+    auto selected = *first;
+    for(auto id = newer(selected); id; id = newer(*id))
+      if(less(get(*id), get(selected)))
+        selected = *id;
+    replace(selected);
+    return selected;
+  }
   void replace(size_t id) {
     slots.at(id)->value = T{};
+    // A queued deletion belongs to the old occupant, not its replacement.
     slots[id]->pending = false;
   }
   void release(size_t id) {

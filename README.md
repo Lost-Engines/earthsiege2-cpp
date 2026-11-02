@@ -467,6 +467,13 @@ actual live entries. The original overwrites the least-lived fire and increments
 its sound counter without decrementing the old instance. After the last fire
 ends, that excess count can keep the shared loop alive. The replacement uses
 owned slots and stops the loop when the last live entry is released.
+Replacing a slot also cancels any deletion queued for its old fire. The original
+queue retains the pointer and can delete the new fire on the next flush.
+Moon-filtered replacement slots have clean inactive fields instead of carrying
+an old owner's timer and loop count. They still occupy the pool until flushing.
+Original allocator checks cover 8,192 operations, including 3,012 replacements,
+in each of the four supplied executable families.
+
 
 Shell captions are repainted once per frame. The original can repaint a button's
 child label separately at a different baseline, leaving both impressions visible

@@ -129,23 +129,17 @@ void mission_effects::remove_fire(size_t id) {
 void mission_effects::create_fire(combat_event const &event) {
   if(event.actor < 0)
     return;
-  auto slot = fire_pool.allocate();
-  if(!slot) {
-    slot = fire_pool.oldest();
-    for(auto i = fire_pool.newer(*slot); i; i = fire_pool.newer(*i))
-      if(fire_pool.get(*i).state.loops < fire_pool.get(*slot).state.loops)
-        slot = i;
-    fire_pool.replace(*slot);
-  }
+  auto slot = fire_pool.allocate_or_replace(
+      [](auto const &a, auto const &b) { return a.state.loops < b.state.loops; });
   int shape = event.value == -1 ? 0 : event.value == -2 ? 2 : event.value;
-  auto &e = fire_pool.get(*slot);
+  auto &e = fire_pool.get(slot);
   e.shape = shape;
   if(moon && shape != 1 && shape != 3) {
     // FireEffect_Ctor constructs the base shape before rejecting these fires.
     // Their slots remain occupied until the following draw-phase flush.
     e.tag = 0;
     e.state.timer = e.state.loops = 0;
-    fire_pool.defer(*slot);
+    fire_pool.defer(slot);
     return;
   }
   e.owner = event.actor;
