@@ -745,6 +745,15 @@ void mission_combat::tick_building(size_t id, int16_t delta, int detail, bool id
   }
   sync(id);
 }
+void mission_combat::detonate_rammer(size_t id) {
+  // Mech_RamMove (0x41e506) excludes the rammer from its area blast, then
+  // destroys its remaining components with the rammer itself as attacker.
+  explosion(scene.actors.at(id).position, 3000, 2000, -1, int(id));
+  auto h = herc(id);
+  for(size_t i = 0; i < h->health.components.active.size(); ++i)
+    if(h->health.components.active[i])
+      component_damage(id, int16_t(i), 32000, int(id));
+}
 void mission_combat::bump(size_t id) {
   notify(combat_event_kind::bump, int(id));
 }

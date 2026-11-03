@@ -143,6 +143,7 @@ public:
   auto ray(projectile_ray shot, int excluded = -1) -> int32_t;
   auto explosion(vec3<int32_t> const &position, int32_t radius, int16_t damage, int owner, int excluded = -1)
       -> bool;
+  void detonate_rammer(size_t actor);
   void bump(size_t actor) override;
   void blast(size_t actor, int16_t damage, vec3<int32_t> const &centre, int16_t radius, int owner) override;
   void damage(size_t actor, int16_t component, int16_t amount) override;

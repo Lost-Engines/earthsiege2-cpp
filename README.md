@@ -30,12 +30,12 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Thirty-seven controlled v1.1 mission runs now
+cockpit and flash the original impact palette. Forty controlled v1.1 mission runs now
 match the original simulator tick by tick. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
-pointer-derived animation timer. Two hundred and fifteen complete
+pointer-derived animation timer. Two hundred and twenty-three complete
 cockpit frames match the original during idle, movement, side glances,
-heads-down view changes, Razor flight, assault combat, lunar deployment, five consecutive campaign battles, sound-enabled combat and
+heads-down view changes, Razor flight, assault combat, lunar deployment, six consecutive campaign battles, sound-enabled combat and
 the death camera. Further missions can extend the retained comparison coverage.
 
 ## Build and run
@@ -185,8 +185,8 @@ updates, 176 explosion lifecycles and 8,192 light selections. They retain RNG
 state where the original uses the simulation generator. Pool/model allocation,
 terrain queries and audio output are explicit fixture boundaries. The joined
 check fills the pools, follows lifecycles, moves fire attachments and renders a
-real mission HERC's destruction. Full original battle-frame comparisons remain
-separate work.
+real mission HERC's destruction. Full original battle-frame comparisons also
+check these effects in the live compositor, as described below.
 
 ## Validation
 
@@ -209,9 +209,9 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 149,184 tick snapshots and 1,157,811,349 values, including the full demo runs: actor ordering,
+captures now compare 165,525 tick snapshots and 1,357,011,355 values, including the full demo runs: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The thirty-five fixed-input v1.1 cases cover driving and turret control, four-member squads,
+The forty fixed-input v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
@@ -227,14 +227,23 @@ Their earlier shell progression uses supplied battle outcomes;
 these are not complete played campaigns.
 The long assault adds a death outcome at tick 6,055, identical result bytes and
 its own unchanged-prefix/guarded-run pair.
-Five consecutive campaign battles carry their actual outcomes through the original
+Six consecutive campaign battles carry their actual outcomes through the original
 shell. C1_01 succeeds on tick 10,417, C1_02's guarded run fails on tick 11,533,
 C1_03 recovers with success on tick 5,209, and the loaned Razor completes C1_04
-reconnaissance on tick 3,969. All four results and debriefs match. The Razor uses
-two owned plasma cannons fitted through the original hangar code; those stock
-and save changes have their own byte-exact comparisons. The last two battles
-run without a gameplay guard. This covers one real four-mission history, not
-every possible campaign branch.
+reconnaissance on tick 3,969 and C1_05 rescue on tick 6,697. The pilot then switches
+back to the owned Outlaw and returns from C1_06 with the objective unfinished on
+tick 6,000. Every result, debrief save and shell RNG state agrees. Original hangar
+captures check the two plasma-cannon fits and both retained crew reassignments.
+Only C1_02 requires the documented original building-component guard.
+
+Additional runs cover a hard nighttime Ogre escort, a C1_08 data-link attempt
+ending with a disabled player, and C5_10 through player death. The latter two
+start from original shell histories with supplied earlier outcomes. They extend
+battle coverage without establishing those missions' victory paths. Nineteen
+actual battle outputs now pass through byte-exact original debrief comparisons.
+These longer runs exposed and fixed an interrupted pivot-stop animation error,
+Arachnitron blast ownership and self-destruction ordering, and disabled weapon
+rows that incorrectly retained their ammo or charge meters.
 The Landskimmer profile audit found only three active `SKIMMER.DAT` fields:
 nominal speed, bank limit and target name. Mutating its other fifteen numeric
 words in four original builds did not change the checked constructor or control
@@ -247,7 +256,8 @@ check differs because of the documented older terrain-ray bug. The reference
 remains v1.1. See [process comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons).
 
 Walking control matches 11,100 original gait snapshots across all twenty walking
-chassis. A further 23,040 snapshots cover slopes, damage limits, turbo assistance,
+chassis. Another 13,400 steps check pivot stops interrupted by renewed turning or
+walking, including the original exit-rate reset when a stop is already pending. A further 23,040 snapshots cover slopes, damage limits, turbo assistance,
 recovery timers and collapse, including 3,620 ordered effect requests. Another
 11,466 cases check throttle handling and all 21 normalized
 chassis profiles. Complete root motion and blocked-step recovery match 3,200
@@ -372,17 +382,13 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and the original mission-wide texture packing;
 they use isolated scene state. A separate live-compositor regression compares
-215 complete original cockpit frames: five idle samples, twenty-five
-samples during movement, forty-two during side/heads-down view changes,
-thirty-three map-control samples, thirty-two squad-command samples and eight
-Razor flight samples, thirteen assault-battle frames, sixteen death-sequence frames and thirteen later
-campaign frames, four lunar deployment frames, four completed-patrol frames,
-four C1_02 frames, six C1_03/C1_04 frames and four sound-enabled patrol frames.
-All 64,204,800 pixels and every palette entry match, including the scrolling
-message, its erasure, the tactical map, radio portraits, moving target brackets,
-weapon changes, ground shadows, lethal damage, cockpit shake and the automatic
-outside camera. Further battle and map interactions remain
-under comparison.
+223 complete original cockpit frames, spanning idle and moving views, cockpit
+page transitions, tactical-map controls, squad commands, Razor flight, combat,
+deployment, campaign returns and the death camera. All 68,505,600 pixels and every
+palette entry match, including scrolling messages and their erasure, radio
+portraits, moving target brackets, ground shadows, lethal damage, cockpit shake
+and disabled weapon rows. Further battles and map interactions can extend this
+coverage.
 
 Mission-wide texture packing matches 4,400 original frame descriptors and all
 290 page checksums across ten worlds in both retail builds. The loading order
@@ -511,7 +517,7 @@ can occur with ordinary data. Queue capacity, deadlines and suppression rules
 are preserved; native fixtures cover the defined paths. The C4_10 and C5_10
 openings demonstrate this repair with ordinary data: two retained tick-128
 images differ only in the message text, so they are documented separately
-from the 215 exact full-frame comparisons.
+from the 223 exact full-frame comparisons.
 
 Positional sound keeps the preceding world view as its listener. The original
 heads-down map can overwrite that camera and make a nearby weapon sound seem

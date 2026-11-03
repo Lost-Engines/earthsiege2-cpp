@@ -38,7 +38,7 @@ class walking_controller {
   chassis_profile type;
   animation_thread thread;
   gait_state current;
-  auto update_gait(int16_t turn, int16_t previous, gait_context &context, gait_effects &effects) -> bool;
+  auto update_gait(int16_t &turn, int16_t previous, gait_context &context, gait_effects &effects) -> bool;
   auto turn_tent(int speed, bool suppressed) const -> int;
 
 public:

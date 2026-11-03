@@ -1954,3 +1954,72 @@ remain in the same fixture. Only the crew-label refresh is a supplied boundary.
 These additions bring the retained process corpus to 42 cases and 149,184
 snapshots, with 215 exact complete frames and sixteen actual-battle debriefs.
 This includes prefixes and repeated missions under different conditions.
+
+
+## Interrupted turns, Arachnitron detonations and incomplete returns
+
+The next three original-process runs bring the corpus to 45 cases: 40 controlled
+v1.1 cases, one v1.0 prefix and four recorded-demo cases. Every captured field is
+compared on all 165,525 snapshots: 192,104,802 named fields and 1,357,011,355 integer
+values. Complete image checks now cover 223 frames and 68,505,600 pixels, plus
+all their RGB6 palette entries. The two documented message-queue image departures
+remain separate. Nineteen actual battle outputs have exact original-shell debrief
+save and RNG comparisons.
+
+| Capture | Outcome and tick | Snapshots | Integer values | Exact frames |
+|---|---|---:|---:|---:|
+| C1_08 data-link attempt | Player disabled, 3,969 | 3,970 | 16,906,461 | 3 |
+| C1_06 carried Outlaw | Return with objective unfinished, 6,000 | 6,001 | 107,511,489 | 3 |
+| C5_10 lunar finale | Player death, 6,369 | 6,370 | 74,782,056 | 2 |
+
+C1_06 continues the five actual campaign battles above. The original crew screen
+assigns the pilot to the owned Outlaw; the fitted Razor stays in the hangar. The
+last recorded input is the ordinary Q mission-status command, followed by the
+original dialog's exit choice. Player input still completes on that tick. The
+sixth result, debrief save and shell RNG match. The crew fixture now covers two
+assignments and the two earlier weapon fits, using whole saves before and after
+each operation.
+
+C1_08 and C5_10 use supplied earlier shell outcomes to reach those missions. The
+C1_08 player is disabled before completing the data link, and the final-mission
+run ends in death. Their victory paths remain useful further comparisons. None
+of these three captures needs an original gameplay bounds guard. A requested
+finale image at tick 7,000 was never reached; the capture ended at 6,369. The
+exporter records that fact and retains only the two images actually captured.
+
+The comparisons found three implementation errors:
+
+- **Pivot-stop animation.** At C1_06 tick 4,083 an AI HERC briefly stops turning
+  after having resumed a turn with an earlier stop still pending. Original
+  `0x4172a0..0x4172d6` skips a duplicate animation target request but always resets
+  the exit rate to +100 or -100. C++ incorrectly skipped both. It also needed to
+  preserve the original zeroing of the turn input at `0x416d2e`. A new fixture
+  runs 13,400 interrupted-stop steps across all twenty walking chassis; it fails
+  against the earlier implementation and matches after the correction.
+- **Arachnitron self-destruction.** At finale tick 2,243, `Mech_RamMove` at
+  `0x41e488` enters the detonation branch at `0x41e506`. The 3,000-radius,
+  2,000-damage blast excludes the rammer. It then applies 32,000 damage to each
+  remaining active component with the rammer itself as attacker. C++ had included
+  it in the blast and then used an anonymous attacker, changing debris and RNG.
+  The Arachnitron's transition into limbo also needs to publish its hidden
+  Z=-100,000 position to movement before shared state is synchronized again.
+- **Disabled weapon rows.** C1_08 tick 3,800 initially differed by 1,106 pixels.
+  `ChainedWeaponSelectGadget` uses PWEAPONS frame 6, a grey OFFLINE caption centred
+  across the extended label area, and hidden charge/ammunition meters. The
+  native branch begins at `0x442772`; `WeaponSlider` also checks the disabled
+  widget state at `0x442b7b`. The corrected three frames match without masks.
+
+The finale also exposed a test-harness omission. After player death, the headless
+adapter kept validating targets as though the cockpit were visible. The window
+already switched to the locked outside view. The adapter now applies that same
+post-tick gate before `prepare_draw`, preserving the original selected target.
+All 6,370 states and the final result then agree. These addresses refer to the
+reference v1.1 Win95 English DBSIM executable, SHA-256
+`8561aa47e5bb1bf1f837044b08e5d807e8de492784331708a7ddeabf6d44c4ad`.
+
+The added CTest fixtures are `original_campaign_datalink`,
+`original_campaign_return`, `original_campaign_finale`, their three frame
+companions, and `pivot_stops`. Together with the earlier rescue and nighttime
+escort additions, the suite contains 177 checks. Expected fixture contents come
+from the original instructions or original Wine process, independently of the
+C++ control planner.

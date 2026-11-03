@@ -247,6 +247,8 @@ void mission_herc_ai::handle(combat_event const &e) {
     // Damage can change shared fields during movement (including the death
     // branch clearing radar). Do not publish the pre-damage policy copy.
     pull(id);
+    if(herc_state(e.value) == herc_state::in_limbo)
+      motion.place(id, combat.herc(id)->health.position);
     install(id, herc_state(e.value));
     break;
   case combat_event_kind::taking_fire:
@@ -592,13 +594,8 @@ void mission_herc_ai::move(size_t id) {
   auto &v = states[id];
   if(v.policy.brain.index == int16_t(herc_state::ramming)) {
     bool blocked = motion.ram_move(id, delta, difficulty);
-    if(blocked || v.bumped) {
-      combat.explosion(scene.actors[id].position, 3000, 2000, -1);
-      auto h = combat.herc(id);
-      for(size_t i = 0; i < h->health.components.active.size(); ++i)
-        if(h->health.components.active[i])
-          combat.damage(id, int16_t(i), 32000);
-    }
+    if(blocked || v.bumped)
+      combat.detonate_rammer(id);
     v.bumped = false;
   } else
     motion.move(id, delta, difficulty);

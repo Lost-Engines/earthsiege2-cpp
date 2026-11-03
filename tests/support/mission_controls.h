@@ -4,19 +4,34 @@
 #include <algorithm>
 namespace earthsiege2::fixture {
 // Match the original probe's Tab/Enter choice to leave an ending dialog.
+inline constexpr std::array<int, 20> ending_buttons{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
 inline auto accept_mission_ending(int status) -> int {
-  constexpr std::array<int, 20> buttons{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
   // A one-button warning cannot select the non-existent second button.
-  return std::min(buttons.at(size_t(status)), alert_panel_state{status}.count - 1);
+  return std::min(ending_buttons.at(size_t(status)), alert_panel_state{status}.count - 1);
+}
+// Headless captures have no mission_window to switch to the automatic outside
+// view. Apply its widget gate at the same post-tick, pre-draw boundary.
+inline void prepare_mission_frame(mission_runtime &world) {
+  if(world.combat().unit(world.player()).destroyed && !world.timing.frozen)
+    world.cockpit_visible = false;
+  world.prepare_draw();
 }
 // Device command subset used by process captures. These call the same live
 // operations as mission_window's key bindings, during the primary input pass.
-inline void mission_command(mission_runtime &world, int code, pilot_controls &input) {
+inline auto mission_command(mission_runtime &world, int code, pilot_controls &input) -> bool {
   auto player = world.player();
   auto &h = *world.combat().herc(player);
   switch(code) {
   case 0:
     break;
+  case 0x10: {
+    // Q asks for the mission report; the probe selects its ordinary exit button.
+    // Sim_PollPlayerInput still completes this tick's control update.
+    auto status = world.rules().query();
+    world.final_status = status;
+    auto answer = world.show_alert ? world.show_alert(status) : -1;
+    return answer == ending_buttons.at(size_t(status));
+  }
   case 0x28:
     world.choose_player_target(true);
     break;
@@ -41,5 +56,6 @@ inline void mission_command(mission_runtime &world, int code, pilot_controls &in
   default:
     throw std::runtime_error{"unsupported original-process input command " + std::to_string(code)};
   }
+  return false;
 }
 } // namespace earthsiege2::fixture

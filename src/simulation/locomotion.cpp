@@ -138,7 +138,7 @@ void walking_controller::control(int16_t turn, int16_t desired, int16_t delta, g
   current.turn_rate = approach(current.turn_rate, desired_turn, type.field(8)).first;
   current.heading = wrap_word(int(current.heading) + current.turn_rate);
 }
-auto walking_controller::update_gait(int16_t turn, int16_t previous, gait_context &context,
+auto walking_controller::update_gait(int16_t &turn, int16_t previous, gait_context &context,
                                      gait_effects &effects) -> bool {
   auto const &a = thread.state();
   int target = a.request, sequence = a.sequence;
@@ -232,8 +232,11 @@ auto walking_controller::update_gait(int16_t turn, int16_t previous, gait_contex
   } else if(!speed) {
     int deflection = std::abs(int(turn));
     if(deflection < 51 || (!stopping && !turning)) {
-      if(turning && !stopping && target != stop_forward) {
-        thread.target(stop_forward);
+      if(turning && !stopping) {
+        if(target != stop_forward)
+          thread.target(stop_forward);
+        // Retail resets the exit rate even when the stop was already requested.
+        // Resuming a turn briefly must not leave a slower rate on the next stop.
         current.animation_rate = current.animation_rate < 1 ? -100 : 100;
       }
     } else if(turning)

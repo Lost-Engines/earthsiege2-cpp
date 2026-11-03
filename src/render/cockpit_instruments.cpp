@@ -105,7 +105,7 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
     auto const &gauge = gauges[slot];
     bool pod = equipment_pod(w.id), ammo = ammunition_weapon(w.id), selected = gauge.selected;
     bool ready = gauge.ready;
-    auto const &face = selected ? white : grey;
+    auto const &face = selected && !gauge.destroyed ? white : grey;
     frame.image(underlay.at(0), x, y, true);
     if(!pod)
       frame.image(weapons.at(selected ? 0 : 1), x - 2, y - 2, true);
@@ -114,8 +114,10 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
         frame.image(underlay.at(panels[slot].wipe), x, y, true);
       continue;
     }
-    if(selected || (!pod && gauge.grouped))
-      frame.image(weapons.at(ready ? 4 : 5), x + 12, y, true);
+    // ChainedWeaponSelectGadget uses its own OFFLINE lamp, independent of selection
+    // or fire-chain membership (v1.1 0x442772); disabled meters paint nothing.
+    if((!pod && gauge.destroyed) || selected || (!pod && gauge.grouped))
+      frame.image(weapons.at(gauge.destroyed && !pod ? 6 : ready ? 4 : 5), x + 12, y, true);
     std::string name = weapon_display_name(w, catalog);
     if(gauge.destroyed)
       name = caption(2, 0);
@@ -129,10 +131,13 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
                  logical[12]);
     cockpit_label(frame, selected ? green : grey, std::to_string((slot + 1) % 10),
                   {x + 4, y, x + 10, y + 10});
-    frame.text(toggle ? dark : face, name, x + 22, y + (toggle ? dark : face).ink_height);
-    if(ammo)
+    if(gauge.destroyed && !pod)
+      cockpit_label(frame, grey, name, {x + 22, y, r.right, y + 10});
+    else
+      frame.text(toggle ? dark : face, name, x + 22, y + (toggle ? dark : face).ink_height);
+    if(ammo && !gauge.destroyed)
       frame.text(face, std::to_string(gauge.count), x + 72, y + face.ink_height);
-    else if(!pod || w.id == 31)
+    else if(!gauge.destroyed && (!pod || w.id == 31))
       draw_energy_meter(frame, {x + 72, y + 2, x + 106, y + 10},
                         panels.empty() ? gauge.charge * 1024 / (w.id == 31 ? 2500 : 1024)
                                        : panels[slot].charge,

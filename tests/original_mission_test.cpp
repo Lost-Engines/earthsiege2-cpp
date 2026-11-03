@@ -47,8 +47,7 @@ int main(int argc, char **argv) try {
     bool finished{};
     int command{};
     world.primary_command = [&](pilot_controls &input) {
-      fixture::mission_command(world, command, input);
-      return false;
+      return fixture::mission_command(world, command, input);
     };
     fixture::mission_snapshot expected;
     for(uint32_t tick = 0; tick < count; ++tick) {
@@ -98,7 +97,7 @@ int main(int argc, char **argv) try {
         ++fields;
       }
       ++snapshots;
-      world.prepare_draw();
+      fixture::prepare_mission_frame(world);
       world.take_events();
     }
     controls.require_end();

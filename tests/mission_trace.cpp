@@ -11,12 +11,13 @@ using namespace earthsiege2;
 int main(int argc, char **argv) try {
   bool combat_route = argc == 7 && std::string_view{argv[5]} == "--combat-route";
   bool recon_route = argc == 7 && std::string_view{argv[5]} == "--recon-route";
-  bool directed_route = combat_route || recon_route;
+  bool objective_route = argc == 7 && std::string_view{argv[5]} == "--objective-route";
+  bool directed_route = combat_route || recon_route || objective_route;
   bool plan_route = directed_route || (argc == 7 && std::string_view{argv[5]} == "--route");
   if(argc != 5 && argc != 6 && !plan_route)
     throw std::runtime_error{
         "expected resources, handoff directory, ticks, output and optional "
-        "inputs or --route/--combat-route/--recon-route control-output"};
+        "inputs or --route/--combat-route/--recon-route/--objective-route control-output"};
   resource_store resources{argv[1]};
   std::filesystem::path handoff{argv[2]};
   auto script = read_mission_script(read_file(handoff / "script.dat"));
@@ -37,8 +38,7 @@ int main(int argc, char **argv) try {
   int command{};
   bool finished{};
   world.primary_command = [&](pilot_controls &input) {
-    fixture::mission_command(world, command, input);
-    return false;
+    return fixture::mission_command(world, command, input);
   };
   std::ofstream out{argv[4]};
   if(!out)
@@ -140,6 +140,14 @@ int main(int argc, char **argv) try {
           array(values);
         }
         out << ']';
+      }
+      if(auto walker = world.motion().walker(unit.id)) {
+        auto const &s = walker->state();
+        auto const &g = walker->controller().state();
+        auto const &a = walker->controller().playback().state();
+        out << ",\"walking\":";
+        array(std::array<int32_t, 8>{g.turn_rate, s.rate, s.throttle, s.unstick,
+                                     s.bias, s.backing, a.sequence, a.request});
       }
       if(auto h = world.combat().herc(unit.id)) {
         auto const &turret = unit.player ? world.pilot().turret() : world.ai().state(unit.id).torso->state;
@@ -276,6 +284,13 @@ int main(int argc, char **argv) try {
       auto const &actor = scene.actors[world.player()];
       auto goal = world.rules().waypoint(actor.group, world.rules().group(actor.group).cursor + 1);
       bool attacking = false;
+      bool linking = objective_route && (script.header[3] == 3 || script.header[3] == 7) &&
+                     !world.rules().player_state().datalink_complete;
+      if(linking) {
+        auto target = world.rules().order_target(actor.group);
+        if(target >= 0)
+          goal = scene.actors.at(target).position;
+      }
       int range = 0, firing_range = 100000, approach_range = 30000;
       command = 0;
       if(directed_route) {
@@ -291,13 +306,13 @@ int main(int argc, char **argv) try {
         }
         if(!herc.health.radar)
           command = 0x13;
-        else if(!world.aircraft().flies(world.player()) && !herc.auto_track)
+        else if(!world.aircraft().flies(world.player()) && herc.auto_track == linking)
           command = 0x14;
         else if(herc.power.selected >= 0 && weapon_spent(herc.weapons.at(herc.power.selected)))
           command = 0x11;
         else if(tick % 32 == 1)
           command = 0x28;
-        if(!recon_route && self.target >= 0) {
+        if(combat_route && self.target >= 0) {
           auto const &target = world.combat().unit(self.target);
           if(target.side && !target.destroyed && !target.waiting) {
             goal = target.position;
@@ -327,7 +342,7 @@ int main(int argc, char **argv) try {
       if(directed_route && tick && tick % 400 == 0) {
         auto travelled = fast_distance_2d(actor.position[0] - progress_position[0],
                                           actor.position[1] - progress_position[1]);
-        if(goal && (!withdrawing || goal_distance >= 10000) &&
+        if(goal && (!linking || goal_distance >= 7500) && (!withdrawing || goal_distance >= 10000) &&
            (!attacking || range > approach_range) && travelled < 5000) {
           auto dx = (*goal)[0] - actor.position[0], dy = (*goal)[1] - actor.position[1];
           auto extent = std::max({std::abs(dx), std::abs(dy), 1});
@@ -350,7 +365,7 @@ int main(int argc, char **argv) try {
       }
       bool arrived = withdrawing && goal && !detour && goal_distance < 5000;
       auto error = goal && !arrived ? wrap_word(point_bearing(*goal, actor.position) - actor.heading) : 0;
-      int wanted = goal && !arrived && std::abs(int(error)) < 4000 &&
+      int wanted = goal && !arrived && (!linking || goal_distance >= 7500) && std::abs(int(error)) < 4000 &&
                    (!attacking || range > approach_range) ? 1024 : 0;
       controls.fire = attacking && range < firing_range && std::abs(int(error)) < 4000;
       if(auto walker = world.motion().walker(world.player())) {
@@ -393,7 +408,7 @@ int main(int argc, char **argv) try {
     world.ordnance().trigger_latched = false;
     finished = world.step(controls);
     snapshot();
-    world.prepare_draw();
+    fixture::prepare_mission_frame(world);
     world.take_events();
     if(finished) {
       auto results = write_results(world.results());
