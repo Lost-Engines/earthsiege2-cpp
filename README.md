@@ -30,12 +30,12 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Thirty-five controlled v1.1 mission runs now
+cockpit and flash the original impact palette. Thirty-seven controlled v1.1 mission runs now
 match the original simulator tick by tick. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
-pointer-derived animation timer. Two hundred and nine complete
+pointer-derived animation timer. Two hundred and fifteen complete
 cockpit frames match the original during idle, movement, side glances,
-heads-down view changes, Razor flight, assault combat, lunar deployment, four consecutive campaign battles, sound-enabled combat and
+heads-down view changes, Razor flight, assault combat, lunar deployment, five consecutive campaign battles, sound-enabled combat and
 the death camera. Further missions can extend the retained comparison coverage.
 
 ## Build and run
@@ -209,7 +209,7 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 139,064 tick snapshots and 1,051,040,653 values, including the full demo runs: actor ordering,
+captures now compare 149,184 tick snapshots and 1,157,811,349 values, including the full demo runs: actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
 The thirty-five fixed-input v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
@@ -227,7 +227,7 @@ Their earlier shell progression uses supplied battle outcomes;
 these are not complete played campaigns.
 The long assault adds a death outcome at tick 6,055, identical result bytes and
 its own unchanged-prefix/guarded-run pair.
-Four consecutive campaign battles carry their actual outcomes through the original
+Five consecutive campaign battles carry their actual outcomes through the original
 shell. C1_01 succeeds on tick 10,417, C1_02's guarded run fails on tick 11,533,
 C1_03 recovers with success on tick 5,209, and the loaned Razor completes C1_04
 reconnaissance on tick 3,969. All four results and debriefs match. The Razor uses
@@ -372,7 +372,7 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and the original mission-wide texture packing;
 they use isolated scene state. A separate live-compositor regression compares
-209 complete original cockpit frames: five idle samples, twenty-five
+215 complete original cockpit frames: five idle samples, twenty-five
 samples during movement, forty-two during side/heads-down view changes,
 thirty-three map-control samples, thirty-two squad-command samples and eight
 Razor flight samples, thirteen assault-battle frames, sixteen death-sequence frames and thirteen later
@@ -511,7 +511,7 @@ can occur with ordinary data. Queue capacity, deadlines and suppression rules
 are preserved; native fixtures cover the defined paths. The C4_10 and C5_10
 openings demonstrate this repair with ordinary data: two retained tick-128
 images differ only in the message text, so they are documented separately
-from the 209 exact full-frame comparisons.
+from the 215 exact full-frame comparisons.
 
 Positional sound keeps the preceding world view as its listener. The original
 heads-down map can overwrite that camera and make a nearby weapon sound seem

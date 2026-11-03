@@ -1929,3 +1929,28 @@ then runs the full CTest suite against the retained original fixtures. The first
 clean build exposed a missing direct `<climits>` include in the audio adapter;
 that is fixed. Build caches and test reports are retained, and no release is
 published automatically.
+
+
+## Rescue victory and difficult nighttime escort
+
+The actual campaign now reaches C1_05 through five consecutive played battles.
+Its rescue succeeds on tick 6,697 with the original pilot and armed Razor intact.
+All 6,698 snapshots, 11,057,749 fields and 91,626,018 values agree, along with
+the complete 80-byte result and the subsequent 4,766-byte shell save and RNG.
+Frames 1,200, 4,000 and 6,600 match every index and palette entry. The original
+needs no gameplay guard for this capture.
+
+A separate practice escort uses the Ogre, difficulty 3, night conditions and
+the original AI squadmate. It ends in player death on tick 3,421. Its 3,422
+snapshots, 2,795,191 fields, 15,144,678 values, 156 result bytes and complete
+debrief save match. The three frames at ticks 300, 1,600 and 3,300 also match
+without masks or an original-code guard.
+
+The crew fixture now retains a legal switch from the loaned Razor to the
+existing Outlaw using the original crew-screen assignment routine. Both saves
+around the change agree with C++. The earlier two earned plasma-cannon fits
+remain in the same fixture. Only the crew-label refresh is a supplied boundary.
+
+These additions bring the retained process corpus to 42 cases and 149,184
+snapshots, with 215 exact complete frames and sixteen actual-battle debriefs.
+This includes prefixes and repeated missions under different conditions.
