@@ -248,6 +248,9 @@ void window::cursor_moved(double x, double y) {
 }
 void window::mouse_button(int button, int action, int modifiers) {
   if(button < 0 || button > GLFW_MOUSE_BUTTON_LAST) return;
+  // A click belongs to the physical pointer, including after a compositor
+  // declined a keyboard-focus warp or coalesced its motion notification.
+  pointer_override = false;
   auto const position{pointer_position()};
   auto &click{clicks[button]};
   if(action == GLFW_PRESS) {
@@ -283,7 +286,12 @@ void window::move_pointer(int x, int y) {
   glfwGetWindowSize(handle.get(), &width, &height);
   glfwGetFramebufferSize(handle.get(), &bw, &bh);
   auto const position{viewport::fit(bw, bh, pixel_width, pixel_height).cursor(x, y, width, height, bw, bh)};
-  if(glfwGetPlatform() != GLFW_PLATFORM_WAYLAND && active) glfwSetCursorPos(handle.get(), position[0], position[1]);
+  if(glfwGetPlatform() != GLFW_PLATFORM_WAYLAND && active) {
+    glfwSetCursorPos(handle.get(), position[0], position[1]);
+    // X11 can coalesce the warp notification with the next physical move.
+    // Once warped, query the real pointer instead of retaining its old target.
+    pointer_override = false;
+  }
 }
 auto window::native_handle() const->GLFWwindow * {
   return handle.get();

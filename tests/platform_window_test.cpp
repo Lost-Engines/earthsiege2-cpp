@@ -85,6 +85,12 @@ int main() try {
     glfwGetFramebufferSize(handle, &bw, &bh);
     require(es::viewport::fit(bw, bh).logical(px, py, ww, wh, bw, bh) == std::array{137, 219},
             "desktop cursor did not move to the logical pixel");
+    auto callback{glfwSetCursorPosCallback(handle, nullptr)};
+    auto const outside{es::viewport::fit(bw, bh).cursor(22, 33, ww, wh, bw, bh)};
+    glfwSetCursorPos(handle, outside[0], outside[1]);
+    require(display.pointer_position() == std::array{22, 33}, "coalesced motion retained a stale warp target");
+    glfwSetCursorPosCallback(handle, callback);
+    display.move_pointer(137, 219);
   }
   drain(display);
   auto key{glfwSetKeyCallback(handle, nullptr)};
