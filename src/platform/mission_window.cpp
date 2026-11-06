@@ -181,6 +181,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   framebuffer backing_frame;
   bool backing_valid{};
   int painted_view{-1};
+  bool outside_transition_ready{};
   cockpit.backdrop(frame);
   int mfd_saved_mode = -1;
   palette colours = renderer.colours();
@@ -229,7 +230,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   std::array<bool, 2> shield_presses{};
   auto draw_content = [&] {
-    int active_view = view_destination >= 0 ? view_destination : cockpit_view;
+    // Rendering can run between simulation ticks. Keep the current view until
+    // ViewChain_Apply has consumed an external-camera transition.
+    bool const external_transition = view_destination >= 0 && (view_destination == 4 || cockpit_view == 4);
+    int active_view = view_destination >= 0 && (!external_transition || outside_transition_ready)
+                         ? view_destination : cockpit_view;
     // Applying a pending view changes the widget gate before this frame's
     // target validation, even while the transition retains the previous view.
     world.cockpit_visible = active_view != 4;
@@ -1026,6 +1031,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   if(probe && probe->tick)
     probe->tick(scene, world, {}, false, last_alert);
   while(!result.closed && !result.ended && !(demo && demo->stopped())) {
+    outside_transition_ready = false;
     if(soundtrack && !music_error_reported) {
       auto error = soundtrack->error();
       if(!error.empty()) {
@@ -1114,8 +1120,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       // ViewChain_Apply follows player input in Sim_MainTick. Applying it
       // when the prior frame queues the transition redirects axes a tick early.
-      if(view_destination >= 0 && (view_destination == 4 || cockpit_view == 4))
+      if(view_destination >= 0 && (view_destination == 4 || cockpit_view == 4)) {
         external_camera.apply_transition();
+        outside_transition_ready = true;
+      }
       if(probe && probe->tick)
         probe->tick(scene, world, device, result.ended, last_alert);
       if(world.ordnance().trigger_latched)
@@ -1159,12 +1167,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       radio.update(coarse, world.combat());
     }
     draw();
-    if(view_destination >= 0 && (view_destination == 4 || cockpit_view == 4)) {
+    if(outside_transition_ready && view_destination >= 0 && (view_destination == 4 || cockpit_view == 4)) {
       cockpit_view = view_destination;
       view_destination = view_command = -1;
       view_cooldown = 2;
     }
-    if(view_destination >= 0) {
+    if(view_destination >= 0 && view_destination < 4 && cockpit_view < 4) {
       auto origin = cockpit.layout().views[cockpit_view].origin;
       auto dest = cockpit.layout().views[view_destination].origin;
       int dx = (dest[0] - origin[0]) * 2, dy = (dest[1] - origin[1]) * 2;

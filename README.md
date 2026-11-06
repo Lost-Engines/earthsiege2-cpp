@@ -480,7 +480,10 @@ Outside views now use the original fixed-point camera. V opens the view, arrows
 orbit, Space plus Up/Down zooms, Enter or Tab swaps camera/HERC control, and N
 visits the squad. V or Escape returns inside. Camera angles and distance are
 retained separately for each squadmate. The walker and Razor death cameras
-are connected. Native tests cover 9,216 camera updates in both retail builds.
+are connected. Native tests cover 9,216 camera updates in both retail builds. External-view
+requests wait for the next simulation tick before the host displays the new
+view. This also fixes a host-loop bug, present before the GLFW migration, where
+a redraw between ticks could discard a camera change before applying it.
 Joystick chase selection is connected. With `--developer` (or `-SPRUNKNOWN`),
 Ctrl+F cycles outside/free/attached views, Ctrl+N/P selects objects and Ctrl+T
 changes camera input ownership. The attached view can ride a squadmate, enemy
