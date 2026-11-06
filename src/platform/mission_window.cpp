@@ -77,7 +77,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     world.aircraft().settings(cap.present && cap.throttle && options[26] == 2);
   };
   auto read_input = [&](bool camera, bool missile, bool keys_enabled = true) {
-    auto keys = SDL_GetKeyboardState(nullptr);
+    auto keys = display.keyboard().data();
     auto held = held_axis_keys(keys, razor, keys_enabled);
     auto cap = joystick.capabilities();
     if(cap.present && !connected) {
@@ -94,7 +94,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     configure_controller(cap);
     if(demo)
       return demo->poll(keyjoy.backturn, live_input.latches[0]);
-    return live_input.build(held, keys_enabled && keys[SDL_SCANCODE_SPACE] ? 1 : 0, joystick.poll(), cap,
+    return live_input.build(held, keys_enabled && keys[GLFW_KEY_SPACE] ? 1 : 0, joystick.poll(), cap,
                             options, {razor, camera, missile, keyjoy});
   };
   mission_camera external_camera{scene, world};
@@ -489,7 +489,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       cockpit.scroll(frame_without_caption, motion.window_y, motion.mode);
     }
   };
-  uint64_t previous = SDL_GetTicks64();
+  uint64_t previous = ticks();
   double accumulator{};
   int last_alert{-1};
   auto modal = [&](int status) {
@@ -508,7 +508,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     int answer = show_mission_alert(
         display, panel, frame, colours, status, result.closed, text, [&] { return read_input(false, false); },
         [&](int i) { live_input.latch(i); }, demo);
-    previous = SDL_GetTicks64();
+    previous = ticks();
     accumulator = 0;
     return answer;
   };
@@ -533,7 +533,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         },
         apply_preferences, result.closed, joystick.capabilities(), [&] { return read_input(false, false); },
         [&](int i) { live_input.latch(i); }, demo);
-    previous = SDL_GetTicks64();
+    previous = ticks();
     accumulator = 0;
   };
   world.show_alert = modal;
@@ -700,51 +700,51 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
   };
   constexpr std::array<int, 20> ending_button{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
-  auto dispatch_key = [&](SDL_Keycode key, bool alt, bool ctrl) {
+  auto dispatch_key = [&](int key, bool alt, bool ctrl) {
     if(world.developer_command(input_command(key, alt, ctrl), developer, external_camera.viewed()))
       return;
-    if((key == SDLK_F12 && !alt && !ctrl) || (key == SDLK_p && alt && !ctrl)) {
+    if((key == GLFW_KEY_F12 && !alt && !ctrl) || (key == GLFW_KEY_P && alt && !ctrl)) {
       preferences();
       return;
     }
-    if(!alt && !ctrl && key == SDLK_v) {
+    if(!alt && !ctrl && key == GLFW_KEY_V) {
       if(auto command = external_camera.command(0x2f); command >= 0)
         queue_view(command);
       return;
     }
-    if(ctrl && !alt && (key == SDLK_f || key == SDLK_n || key == SDLK_p || key == SDLK_t)) {
-      int code = key == SDLK_f ? 0x421 : key == SDLK_n ? 0x431 : key == SDLK_p ? 0x419 : 0x414;
+    if(ctrl && !alt && (key == GLFW_KEY_F || key == GLFW_KEY_N || key == GLFW_KEY_P || key == GLFW_KEY_T)) {
+      int code = key == GLFW_KEY_F ? 0x421 : key == GLFW_KEY_N ? 0x431 : key == GLFW_KEY_P ? 0x419 : 0x414;
       if(auto command = external_camera.command(code, developer); command >= 0)
         queue_view(command);
       return;
     }
     if(cockpit_view == 4) {
-      if(key == SDLK_ESCAPE && !alt && !ctrl) {
+      if(key == GLFW_KEY_ESCAPE && !alt && !ctrl) {
         if(auto command = external_camera.command(1); command >= 0)
           queue_view(command);
         return;
       }
-      if(!alt && !ctrl && (key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_TAB)) {
+      if(!alt && !ctrl && (key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER || key == GLFW_KEY_TAB)) {
         external_camera.toggle_control();
         return;
       }
-      if(key == SDLK_n && !alt && !ctrl) {
+      if(key == GLFW_KEY_N && !alt && !ctrl) {
         external_camera.next();
         return;
       }
       // The original hides the widget tree outside: these bindings do not
       // reach weapon rows, displays, scan controls or the targeting pod.
-      if((key >= SDLK_F1 && key <= SDLK_F11) || (key >= SDLK_0 && key <= SDLK_9) || key == SDLK_r ||
-         key == SDLK_SEMICOLON || key == SDLK_d || key == SDLK_l || key == SDLK_BACKQUOTE ||
-         (alt && key != SDLK_w))
+      if((key >= GLFW_KEY_F1 && key <= GLFW_KEY_F11) || (key >= GLFW_KEY_0 && key <= GLFW_KEY_9) || key == GLFW_KEY_R ||
+         key == GLFW_KEY_SEMICOLON || key == GLFW_KEY_D || key == GLFW_KEY_L || key == GLFW_KEY_GRAVE_ACCENT ||
+         (alt && key != GLFW_KEY_W))
         return;
     }
-    if(key == SDLK_F11 && !alt && !ctrl) {
+    if(key == GLFW_KEY_F11 && !alt && !ctrl) {
       modal(-1);
       return;
     }
-    if(key >= SDLK_F1 && key <= SDLK_F6 && !alt && !ctrl) {
-      mfd.set_mode(key - SDLK_F1);
+    if(key >= GLFW_KEY_F1 && key <= GLFW_KEY_F6 && !alt && !ctrl) {
+      mfd.set_mode(key - GLFW_KEY_F1);
       if(cockpit_view == 1)
         queue_view(1);
       else if(cockpit_view == 2 || cockpit_view == 3)
@@ -752,108 +752,108 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return;
     }
     if(!alt && !ctrl) {
-      if(key == SDLK_F7 || key == SDLK_F8) {
-        hdd.activate(key - SDLK_F7);
+      if(key == GLFW_KEY_F7 || key == GLFW_KEY_F8) {
+        hdd.activate(key - GLFW_KEY_F7);
         queue_view(0);
         return;
       }
-      if(key == SDLK_F9 || key == SDLK_F10) {
-        queue_view(key == SDLK_F9 ? 5 : 4);
+      if(key == GLFW_KEY_F9 || key == GLFW_KEY_F10) {
+        queue_view(key == GLFW_KEY_F9 ? 5 : 4);
         return;
       }
-      if(key == SDLK_ESCAPE) {
+      if(key == GLFW_KEY_ESCAPE) {
         queue_view(cockpit_view == 0 ? 0 : cockpit_view == 1 ? 1 : 6);
         return;
       }
       if(cockpit_view == 1) {
         int code = 0;
         switch(key) {
-        case SDLK_UP:
-        case SDLK_KP_8:
+        case GLFW_KEY_UP:
+        case GLFW_KEY_KP_8:
           code = 0x48;
           break;
-        case SDLK_DOWN:
-        case SDLK_KP_2:
+        case GLFW_KEY_DOWN:
+        case GLFW_KEY_KP_2:
           code = 0x50;
           break;
-        case SDLK_LEFT:
-        case SDLK_KP_4:
+        case GLFW_KEY_LEFT:
+        case GLFW_KEY_KP_4:
           code = 0x4b;
           break;
-        case SDLK_RIGHT:
-        case SDLK_KP_6:
+        case GLFW_KEY_RIGHT:
+        case GLFW_KEY_KP_6:
           code = 0x4d;
           break;
-        case SDLK_MINUS:
-        case SDLK_KP_MINUS:
+        case GLFW_KEY_MINUS:
+        case GLFW_KEY_KP_SUBTRACT:
           code = 0xc;
           break;
-        case SDLK_EQUALS:
-        case SDLK_KP_PLUS:
+        case GLFW_KEY_EQUAL:
+        case GLFW_KEY_KP_ADD:
           code = 0xd;
           break;
-        case SDLK_1:
+        case GLFW_KEY_1:
           code = 2;
           break;
-        case SDLK_2:
+        case GLFW_KEY_2:
           code = 3;
           break;
-        case SDLK_3:
+        case GLFW_KEY_3:
           code = 4;
           break;
-        case SDLK_s:
+        case GLFW_KEY_S:
           code = 0x1f;
           break;
-        case SDLK_i:
+        case GLFW_KEY_I:
           code = 0x17;
           break;
-        case SDLK_w:
+        case GLFW_KEY_W:
           code = 0x11;
           break;
-        case SDLK_d:
+        case GLFW_KEY_D:
           code = 0x20;
           break;
-        case SDLK_a:
+        case GLFW_KEY_A:
           code = 0x1e;
           break;
-        case SDLK_f:
+        case GLFW_KEY_F:
           code = 0x21;
           break;
-        case SDLK_t:
+        case GLFW_KEY_T:
           code = 0x14;
           break;
-        case SDLK_g:
+        case GLFW_KEY_G:
           code = 0x22;
           break;
-        case SDLK_o:
+        case GLFW_KEY_O:
           code = 0x18;
           break;
-        case SDLK_c:
+        case GLFW_KEY_C:
           code = 0x2e;
           break;
-        case SDLK_e:
+        case GLFW_KEY_E:
           code = 0x12;
           break;
-        case SDLK_COMMA:
+        case GLFW_KEY_COMMA:
           code = 0x33;
           break;
-        case SDLK_PERIOD:
+        case GLFW_KEY_PERIOD:
           code = 0x34;
           break;
-        case SDLK_TAB:
+        case GLFW_KEY_TAB:
           code = 0xf;
           break;
-        case SDLK_RETURN:
-        case SDLK_KP_ENTER:
+        case GLFW_KEY_ENTER:
+        case GLFW_KEY_KP_ENTER:
           code = 0x1c;
           break;
-        case SDLK_x:
+        case GLFW_KEY_X:
           code = 0x2d;
           break;
-        case SDLK_BACKSPACE:
+        case GLFW_KEY_BACKSPACE:
           code = 0xe;
           break;
-        case SDLK_KP_5:
+        case GLFW_KEY_KP_5:
           code = 0x4c;
           break;
         }
@@ -864,23 +864,23 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(!ctrl && cockpit_view != 1 && cockpit_view != 4) {
       int row = -1;
       switch(key) {
-      case SDLK_a:
+      case GLFW_KEY_A:
         row = 0;
         break;
-      case SDLK_g:
+      case GLFW_KEY_G:
         row = 1;
         break;
-      case SDLK_h:
+      case GLFW_KEY_H:
         row = 2;
         break;
-      case SDLK_o:
+      case GLFW_KEY_O:
         row = 3;
         break;
-      case SDLK_c:
-      case SDLK_e:
+      case GLFW_KEY_C:
+      case GLFW_KEY_E:
         row = 4;
         break;
-      case SDLK_f:
+      case GLFW_KEY_F:
         row = 5;
         break;
       }
@@ -888,31 +888,31 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         if(alt) {
           mfd.comm.row = row;
           int verb = mfd.comm.verb(row);
-          if((key != SDLK_c || verb == 4) && (key != SDLK_e || verb == 7))
+          if((key != GLFW_KEY_C || verb == 4) && (key != GLFW_KEY_E || verb == 7))
             transmit();
         }
         if(mfd.mode() == 1)
           mfd.comm.selected = row;
         return;
       }
-      if(!alt && mfd.mode() == 1 && (key == SDLK_COMMA || key == SDLK_PERIOD)) {
-        mfd.comm.step(key == SDLK_COMMA ? -1 : 1);
+      if(!alt && mfd.mode() == 1 && (key == GLFW_KEY_COMMA || key == GLFW_KEY_PERIOD)) {
+        mfd.comm.step(key == GLFW_KEY_COMMA ? -1 : 1);
         return;
       }
-      if(!alt && mfd.mode() == 1 && key == SDLK_x) {
+      if(!alt && mfd.mode() == 1 && key == GLFW_KEY_X) {
         transmit();
         return;
       }
-      if(!alt && (mfd.mode() == 0 || mfd.mode() == 4) && key == SDLK_d) {
+      if(!alt && (mfd.mode() == 0 || mfd.mode() == 4) && key == GLFW_KEY_D) {
         click_control(71, false);
         return;
       }
     }
-    if(key == SDLK_p && !alt && !ctrl) {
+    if(key == GLFW_KEY_P && !alt && !ctrl) {
       modal(0);
       return;
     }
-    if(key == SDLK_q) {
+    if(key == GLFW_KEY_Q) {
       int status = ctrl ? 1 : world.rules().query();
       int answer = modal(status);
       if(status >= 0 && size_t(status) < ending_button.size() && answer == ending_button[status]) {
@@ -922,8 +922,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       return;
     }
-    if(key >= SDLK_0 && key <= SDLK_9 && !ctrl && (cockpit_view != 1 || alt)) {
-      int row = key == SDLK_0 ? 9 : int(key - SDLK_1);
+    if(key >= GLFW_KEY_0 && key <= GLFW_KEY_9 && !ctrl && (cockpit_view != 1 || alt)) {
+      int row = key == GLFW_KEY_0 ? 9 : int(key - GLFW_KEY_1);
       if(alt)
         h.toggle_chain(row);
       else
@@ -931,57 +931,57 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return;
     }
     if(alt || ctrl) {
-      if(alt && key == SDLK_d)
+      if(alt && key == GLFW_KEY_D)
         gunsight.marker.drop(scene.actors[player].position);
-      if(alt && key == SDLK_r)
+      if(alt && key == GLFW_KEY_R)
         instruments.scanner.range_index = (instruments.scanner.range_index + 1) % 3;
-      if(alt && key == SDLK_t)
+      if(alt && key == GLFW_KEY_T)
         choose_target();
-      if(alt && key == SDLK_w)
+      if(alt && key == GLFW_KEY_W)
         h.select_next(-1);
       return;
     }
-    if(key == SDLK_TAB && cockpit_view != 1)
+    if(key == GLFW_KEY_TAB && cockpit_view != 1)
       world.cycle_target_component();
-    if(key == SDLK_KP_5)
+    if(key == GLFW_KEY_KP_5)
       stop = true;
-    if(key == SDLK_BACKSPACE)
+    if(key == GLFW_KEY_BACKSPACE)
       centre = true;
-    if(key == SDLK_BACKSLASH && !razor) {
+    if(key == GLFW_KEY_BACKSLASH && !razor) {
       h.auto_track = false;
       world.pilot().centre_body();
     }
-    if(key == SDLK_w)
+    if(key == GLFW_KEY_W)
       h.select_next();
-    if(key == SDLK_BACKQUOTE)
+    if(key == GLFW_KEY_GRAVE_ACCENT)
       h.set_group((h.fire_group + 1) % 3);
-    if(key == SDLK_l)
+    if(key == GLFW_KEY_L)
       h.toggle_link();
-    if(key == SDLK_t && !razor) {
+    if(key == GLFW_KEY_T && !razor) {
       h.auto_track = !h.auto_track;
       messages.replace(38, 39, h.auto_track ? 38 : 39, presentation_time());
       if(!h.auto_track)
         centre = true;
     }
-    if(h.power.selected >= 0 && (key == SDLK_EQUALS || key == SDLK_MINUS ||
-                                 (!razor && (key == SDLK_KP_PLUS || key == SDLK_KP_MINUS)))) {
+    if(h.power.selected >= 0 && (key == GLFW_KEY_EQUAL || key == GLFW_KEY_MINUS ||
+                                 (!razor && (key == GLFW_KEY_KP_ADD || key == GLFW_KEY_KP_SUBTRACT)))) {
       auto &w = h.weapons.at(h.power.selected);
-      adjust_weapon_power(w, (key == SDLK_EQUALS || key == SDLK_KP_PLUS) ? 80 : -80);
+      adjust_weapon_power(w, (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD) ? 80 : -80);
     }
-    if(!razor && (key == SDLK_LEFTBRACKET || key == SDLK_RIGHTBRACKET)) {
-      shield_presses[key == SDLK_RIGHTBRACKET ? 0 : 1] = true;
+    if(!razor && (key == GLFW_KEY_LEFT_BRACKET || key == GLFW_KEY_RIGHT_BRACKET)) {
+      shield_presses[key == GLFW_KEY_RIGHT_BRACKET ? 0 : 1] = true;
       sounds.play(17);
     }
-    if(key == SDLK_r) {
+    if(key == GLFW_KEY_R) {
       h.health.radar = !h.health.radar;
       sounds.play(h.health.radar ? 26 : 27);
       messages.replace(44, 45, h.health.radar ? 44 : 45, presentation_time());
       world.combat().refresh();
     }
-    if(key == SDLK_SEMICOLON)
+    if(key == GLFW_KEY_SEMICOLON)
       world.select_player_target(-1);
-    if(key == SDLK_RETURN || key == SDLK_QUOTE)
-      choose_target(key == SDLK_QUOTE);
+    if(key == GLFW_KEY_ENTER || key == GLFW_KEY_APOSTROPHE)
+      choose_target(key == GLFW_KEY_APOSTROPHE);
   };
   device_input device;
   world.player_commands = [&] {
@@ -990,7 +990,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   auto dispatch_code = [&](uint16_t code) {
     auto key = replay_key(code);
-    if(key != SDLK_UNKNOWN)
+    if(key != GLFW_KEY_UNKNOWN)
       dispatch_key(key, code & 0x200, code & 0x400);
   };
   if(demo) {
@@ -1033,17 +1033,17 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         music_error_reported = true;
       }
     }
-    SDL_Event event;
+    window_event event;
     while(display.poll(event)) {
       if(demo) {
-        if(event.type == SDL_QUIT || event.type == SDL_KEYDOWN)
+        if(event.type == event_type::close || event.type == event_type::key_down)
           demo->cancel();
         // Live pointer events cannot change the recorded mission.
         continue;
       }
-      if(event.type == SDL_QUIT)
+      if(event.type == event_type::close)
         result.closed = true;
-      if(event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+      if(event.type == event_type::focus && event.focused == false) {
         pressed_widget = -1;
         mfd_pressed = -1;
         hdd.press(-1);
@@ -1056,27 +1056,27 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
           soundtrack->paused(false);
         continue;
       }
-      if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
+      if(event.type == event_type::button_down && event.button == GLFW_MOUSE_BUTTON_LEFT) {
         pressed_widget = hit_control(pointer_position());
         hdd.press(pressed_widget >= 200 ? pressed_widget - 200 : -1);
         mfd_pressed = pressed_widget >= 64 && pressed_widget < 100 ? pressed_widget - 64 : -1;
       }
-      if(event.type == SDL_MOUSEBUTTONUP) {
+      if(event.type == event_type::button_up) {
         int released = hit_control(pointer_position());
-        bool right = event.button.button == SDL_BUTTON_RIGHT;
-        if(released >= 0 && (right || (event.button.button == SDL_BUTTON_LEFT && released == pressed_widget)))
-          click_control(released, right, event.button.clicks >= 2);
+        bool right = event.button == GLFW_MOUSE_BUTTON_RIGHT;
+        if(released >= 0 && (right || (event.button == GLFW_MOUSE_BUTTON_LEFT && released == pressed_widget)))
+          click_control(released, right, event.clicks >= 2);
         pressed_widget = -1;
         mfd_pressed = -1;
         hdd.press(-1);
       }
-      if(event.type != SDL_KEYDOWN)
+      if(event.type != event_type::key_down)
         continue;
-      auto key = event.key.keysym.sym;
-      bool alt = event.key.keysym.mod & KMOD_ALT, ctrl = event.key.keysym.mod & KMOD_CTRL;
+      auto key = event.key;
+      bool alt = event.modifiers & GLFW_MOD_ALT, ctrl = event.modifiers & GLFW_MOD_CONTROL;
       dispatch_key(key, alt, ctrl);
     }
-    auto now = SDL_GetTicks64();
+    auto now = ticks();
     accumulator = std::min(accumulator + double(now - previous), 250.0);
     previous = now;
     if(frames || demo)
@@ -1195,7 +1195,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       motion.finish_slide();
       radio.transition = false;
       radio.draw_caption(frame, cockpit.layout());
-      previous = SDL_GetTicks64();
+      previous = ticks();
       accumulator = 0;
     }
     display.present(frame, colours);
@@ -1219,7 +1219,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(frames && ++rendered >= frames)
       break;
     if(!demo)
-      SDL_Delay(4);
+      sleep_ms(4);
   }
   if(audio)
     audio->music({});

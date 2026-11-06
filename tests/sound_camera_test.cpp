@@ -175,7 +175,6 @@ int main(int argc, char **argv) try {
       f.fail(std::format("tick {}: presentation RNG differs", tick));
     row.random_checked = true;
   };
-  sdl_context sdl;
   window display{1};
   play_mission(display, resources, script, squad.members, flags, ticks, {}, nullptr,
                options, {}, text, false, 0, nullptr, &probe);

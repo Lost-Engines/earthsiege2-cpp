@@ -12,7 +12,6 @@ void require(bool value, std::string const &message) {
 int main(int argc, char **argv) try {
   if(argc != 3)
     throw std::runtime_error{"expected resources and original mission-motion fixture"};
-  SDL_setenv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "0x0000/0x0000", 1);
   resource_store resources{argv[1]};
   auto raw = read_file(argv[2]);
   binary_reader f{raw};

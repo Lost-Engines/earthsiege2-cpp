@@ -2,12 +2,12 @@
 #include "platform/mission_alert.h"
 #include "platform/mission_preferences.h"
 #include <iostream>
-using namespace earthsiege2;
+namespace earthsiege2 {
 void require(bool ok, char const *why) {
   if(!ok)
     throw std::runtime_error{why};
 }
-int main(int argc, char **argv) try {
+int run_test(int argc, char **argv) try {
   require(argc == 2, "expected game directory");
   window display{1};
   resource_store resources{argv[1]};
@@ -78,21 +78,28 @@ int main(int argc, char **argv) try {
               !closed,
           "EOF returns to shell from dialog");
   demo_playback cancelled{tape};
-  SDL_Event key{};
-  key.type = SDL_KEYDOWN;
-  key.key.keysym.sym = SDLK_SPACE;
-  SDL_PushEvent(&key);
+  window_event key{};
+  key.type = event_type::key_down;
+  key.key = GLFW_KEY_SPACE;
+  display.post_event(key);
   require(show_mission_alert(
               display, art, background, colours, 0, closed, {}, [&] { return cancelled.poll(false, {}); }, {},
               &cancelled) == -1 &&
               cancelled.stopped() && !closed,
           "live key leaves demo without quitting shell");
   for(auto code : {0x026, 0x226, 0x426, 0x626})
-    require(replay_key(code) == SDLK_l, "native modifier banks");
-  require(replay_key(0xa6) == SDLK_UNKNOWN && replay_key(0x57) == SDLK_F11 && replay_key(0x4c) == SDLK_KP_5,
+    require(replay_key(code) == GLFW_KEY_L, "native modifier banks");
+  require(replay_key(0xa6) == GLFW_KEY_UNKNOWN && replay_key(0x57) == GLFW_KEY_F11 && replay_key(0x4c) == GLFW_KEY_KP_5,
           "native release and function/keypad codes");
   std::cout << "Recorded clicks, retail closing panel, nested preferences, EOF and live abort pass\n";
+  return 0;
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
   return 1;
+}
+
+} // namespace earthsiege2
+
+int main(int argc, char **argv) {
+  return earthsiege2::run_test(argc, argv);
 }

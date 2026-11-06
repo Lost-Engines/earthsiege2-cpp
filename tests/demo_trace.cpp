@@ -130,8 +130,6 @@ int main(int argc, char **argv) try {
   resource_store resources{argv[1]};
   // The original captures have no live joystick. Keep the exclusion across
   // joystick subsystem restarts between the separate demo cases.
-  SDL_setenv("SDL_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT", "0x0000/0x0000", 1);
-  sdl_context sdl;
   if (argc == 3) {
     verify(resources, argv[2]);
     return 0;

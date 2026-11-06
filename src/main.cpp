@@ -1,3 +1,4 @@
+#include "platform/paths.h"
 #include "platform/audio_output.h"
 #include "platform/mission_preview.h"
 #include "platform/mission_window.h"
@@ -96,11 +97,7 @@ auto run(int argc, char **argv) -> int {
     window display{scale};
     audio_output audio{!options.no_audio};
     if(options.saves.empty()) {
-      char *path = SDL_GetPrefPath("lost-engines", "earthsiege2");
-      if(!path)
-        throw std::runtime_error{SDL_GetError()};
-      options.saves = path;
-      SDL_free(path);
+      options.saves = user_save_directory();
     }
     auto prefs = options.saves / "prefs.cfg";
     auto tape = read_replay(read_file(demo_path));
@@ -120,11 +117,7 @@ auto run(int argc, char **argv) -> int {
       std::array<int16_t, 1000> flags{};
       audio_output audio{!options.no_audio};
       if(options.saves.empty()) {
-        char *path = SDL_GetPrefPath("lost-engines", "earthsiege2");
-        if(!path)
-          throw std::runtime_error{SDL_GetError()};
-        options.saves = path;
-        SDL_free(path);
+        options.saves = user_save_directory();
       }
       auto prefs_file = options.saves / "prefs.cfg";
       auto text_path = script_path.parent_path() / "mission.str";

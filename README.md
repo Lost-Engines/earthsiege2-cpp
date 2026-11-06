@@ -6,7 +6,7 @@ Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
 The implementation includes bounded resource readers, original archive priority
 rules, bitmap/font decoding, complete model hierarchies and animation, the
 indexed software renderer, terrain generation and drawing, the mission compiler
-and an SDL application. Normal startup plays the introduction and opens the
+and a GLFW application. Normal startup plays the introduction and opens the
 original shell. Registration, practice settings, preferences, save slots, campaign
 briefings, the route map, crew assignment, weapon fitting, component repairs,
 chassis construction and the armory are interactive. The original recorded shell
@@ -40,11 +40,22 @@ the death camera. Further missions can extend the retained comparison coverage.
 
 ## Build and run
 
-Requires CMake 3.30 or newer, a compiler with C++26 mode, SDL 2.0.18 or newer,
-pkg-config and FFmpeg development libraries (`libavformat`, `libavcodec`,
-`libavutil`, `libswscale`, `libswresample`). On Debian-based systems the multimedia
-packages are `libsdl2-dev libavformat-dev libavcodec-dev libavutil-dev
-libswscale-dev libswresample-dev`. Then run:
+Requires CMake 3.30 or newer, a compiler with C++26 mode, OpenGL, pkg-config
+and FFmpeg development libraries (`libavformat`, `libavcodec`, `libavutil`,
+`libswscale`, `libswresample`). CMake uses an installed GLFW 3.4 or newer when
+available, otherwise downloads a pinned release. It also downloads miniaudio.
+GLFW handles windows, keyboard, mouse and joysticks; miniaudio handles WAV
+conversion and audio output. FFmpeg still decodes movies and streamed music.
+
+On Debian-based systems, install the development packages with:
+
+```sh
+sudo apt install libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev \
+  libxi-dev libwayland-dev wayland-protocols libxkbcommon-dev pkg-config \
+  libavformat-dev libavcodec-dev libavutil-dev libswscale-dev libswresample-dev
+```
+
+Then run:
 
 ```sh
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
@@ -61,7 +72,7 @@ black borders when a resized window does not match its aspect ratio.
 resources and their source archives. `--frames N --screenshot output.ppm` runs a
 bounded window capture for automation. `--skip-intro` starts directly at the
 menu; `--no-movies` disables all AVI presentations and `--no-audio` leaves the
-audio device closed. Saves and preferences use SDL's per-user data directory
+audio device closed. Saves and preferences use the per-user data directory
 (on Linux, normally `~/.local/share/lost-engines/earthsiege2`). `--save-dir PATH`
 selects another directory. Original game resources are never used for saves.
 
@@ -134,7 +145,7 @@ pauses while the preview orbits the player; CONTROLS freezes that background.
 Closing the panel restores the previous view and saves only its own settings,
 preserving unrelated preferences. The controls panel reproduces the original
 walking and Razor bindings. Joysticks, throttles, rudders and POV hats work
-through SDL, including button actions and chase view. Backslash centres the legs
+through GLFW, including button actions and chase view. Backslash centres the legs
 under the torso; Backspace centres the torso on the legs. Axis reversal settings
 come from the original `DATA/KEYJOY.CFG`, with an optional `keyjoy.cfg` override
 in the user save directory.
@@ -158,7 +169,7 @@ combat ratings and ramming movement. The launch-speed connection matches 24
 original dispatch captures covering
 walkers and flying HERCs. The live mission driver now advances ground and aircraft
 AI, movement, weapons, reinforcements and mission rules together. Five authored
-missions run with both player chassis classes in integration tests. The SDL host
+missions run with both player chassis classes in integration tests. The GLFW host
 uses this same driver. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
 
 Armed structures use their original acquisition, aiming, barrel transforms and
@@ -200,7 +211,7 @@ All 93 bundled AVIs decode to 15,323 source RGB frames and 178,935,528 bytes of
 44,100 Hz stereo PCM matching independent FFmpeg captures. Decoding is streamed;
 AVI timestamp gaps hold the preceding picture. These comparisons establish
 agreement with FFmpeg, not with the original Windows codec implementations.
-Real SDL input checks cover registration, hangar tabs, mission inspection,
+Desktop input checks cover registration, hangar tabs, mission inspection,
 returning to the shell and closing the application. Separate window checks cover
 intro skipping, credits, the campaign location sequence and mission briefing films.
 
@@ -428,12 +439,32 @@ including complete cockpit frames, continued campaign battles and sound event
 comparisons. Each run retains its test report and failure logs for 14 days.
 It can also be started manually from the Actions page.
 
+The deterministic mission and interface tests use `EARTHSIEGE2_HEADLESS=1`,
+which skips host windows, audio devices and physical controllers. This is a test
+setting; normal startup opens the GLFW window. CI also enables
+`-DEARTHSIEGE2_TEST_WINDOW=ON` and runs a real OpenGL window under Xvfb. That
+check compares every presented pixel, including borders, across window resizes
+and canvas changes,
+and checks cursor coordinates, text input, double-clicks and focus loss.
+`EARTHSIEGE2_IGNORE_JOYSTICKS=1` isolates window tests from attached controllers.
+CI enables `-DEARTHSIEGE2_TEST_AUDIO_DEVICE=ON` too, using an ALSA null output
+to exercise miniaudio's real callback thread, voice completion and shutdown
+without needing a sound card. Local runs of that test require an available audio
+output.
+
+The GLFW/miniaudio migration keeps the software renderer, simulation, original
+input command words, mixer and saved-game paths. WAV conversion checks cover
+PCM levels, channel ordering and resampled duration. Joystick tests cover axis
+roles, a second controller supplying throttle/rudder, POV hats and disconnects.
+On Wayland, keyboard navigation still changes the selected control, but cannot
+reposition the desktop pointer because the compositor forbids cursor warping.
+
 The mission rule interpreter now joins real actor health to group orders,
 reinforcement triggers and objective state. Native fixtures cover the counter and
 objective decisions; a TRAIN8 integration check follows its reinforcement waves
 and base-defense objective. Player waypoint and transfer rules match 12,288
 persistent native observations. All eight transfer missions have joined tests,
-including C1_08's effect on later allied reinforcements. The SDL mission host
+including C1_08's effect on later allied reinforcements. The GLFW mission host
 runs the connected world and recorded demos. View-transition pixels now match retained original frames. Additional
 original-process mission outcomes remain in progress. Drop pods follow
 their original trajectories and opening sequence, including obstructed arrivals;

@@ -1,4 +1,5 @@
 #include "shell_runtime.h"
+#include "paths.h"
 #include "audio_output.h"
 #include "media/movie.h"
 #include "mission_window.h"
@@ -28,20 +29,6 @@ auto media_file(std::filesystem::path root, std::string const &name) -> std::fil
         return file;
   return {};
 }
-auto file_uri(std::filesystem::path const &path) -> std::string {
-  std::string result = "file://";
-  for(unsigned char c : std::filesystem::absolute(path).generic_string()) {
-    if((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/' || c == ':' ||
-       c == '-' || c == '_' || c == '.' || c == '~')
-      result += char(c);
-    else {
-      result += '%';
-      result += "0123456789ABCDEF"[c >> 4];
-      result += "0123456789ABCDEF"[c & 15];
-    }
-  }
-  return result;
-}
 void save_rgb(std::filesystem::path const &path, std::span<uint32_t const> pixels) {
   std::ofstream out{path, std::ios::binary};
   out << "P6\n640 480\n255\n";
@@ -57,13 +44,9 @@ void save_rgb(std::filesystem::path const &path, std::span<uint32_t const> pixel
 void run_shell(resource_store const &resources, shell_run_options options) {
   window display{options.scale};
   if(options.saves.empty()) {
-    char *path = SDL_GetPrefPath("lost-engines", "earthsiege2");
-    if(!path)
-      throw std::runtime_error{SDL_GetError()};
-    options.saves = path;
-    SDL_free(path);
+    options.saves = user_save_directory();
   }
-  shell_frontend ui{resources, options.saves, static_cast<int16_t>(SDL_GetTicks64() & 0x7f)};
+  shell_frontend ui{resources, options.saves, static_cast<int16_t>(ticks() & 0x7f)};
   audio_output audio{!options.no_audio};
   auto music =
       load_wave(resources.read("hmi/shell" + std::to_string(ui.start_music()) + ".wav", program::shell));
@@ -75,7 +58,7 @@ void run_shell(resource_store const &resources, shell_run_options options) {
   bool focused = true, running = true, skipped_intro{}, movie_finished{};
   int music_gain{};
   int simulator_launches{};
-  auto fade_tick = SDL_GetTicks64();
+  auto fade_tick = ticks();
   framebuffer frame;
   std::vector<uint32_t> canvas(640 * 480, 0xff000000u);
   std::deque<shell_movie> queue;
@@ -90,7 +73,7 @@ void run_shell(resource_store const &resources, shell_run_options options) {
   double movie_deadline{};
   uint64_t movie_start{};
   auto background = [&] {
-    ui.paint(frame, SDL_GetTicks());
+    ui.paint(frame, static_cast<uint32_t>(ticks()));
     auto pixels = frame.pixels();
     for(size_t i = 0; i < pixels.size(); ++i)
       canvas[i] = ui.colours().colours[pixels[i]];
@@ -125,16 +108,15 @@ void run_shell(resource_store const &resources, shell_run_options options) {
           read_bitmaps(resources.read("dbm/bay2a_8" + std::to_string(i) + ".dbm", program::shell)).at(0);
   auto startup_palette = read_palette(resources.read("dpl/palette.dpl", program::shell));
   unsigned rendered{};
-  SDL_StartTextInput();
   while(running) {
-    auto now = SDL_GetTicks64();
+    auto now = ticks();
     bool stop_movie{};
-    SDL_Event event{};
+    window_event event{};
     while(display.poll(event)) {
-      if(event.type == SDL_QUIT)
+      if(event.type == event_type::close)
         running = false;
-      if(event.type == SDL_WINDOWEVENT) {
-        if(event.window.event == SDL_WINDOWEVENT_FOCUS_LOST) {
+      if(event.type == event_type::focus) {
+        if(event.focused == false) {
           focused = false;
           ui.move(-1, -1);
           audio.stop(music_voice);
@@ -143,32 +125,32 @@ void run_shell(resource_store const &resources, shell_run_options options) {
             audio.stop(id);
           effects.clear();
         }
-        if(event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED)
+        if(event.focused == true)
           focused = true;
       }
       if(movie || playing || !queue.empty()) {
-        if(event.type == SDL_MOUSEBUTTONDOWN ||
-           (event.type == SDL_KEYDOWN &&
-            (event.key.keysym.sym == SDLK_ESCAPE || event.key.keysym.sym == SDLK_SPACE)))
+        if(event.type == event_type::button_down ||
+           (event.type == event_type::key_down &&
+            (event.key == GLFW_KEY_ESCAPE || event.key == GLFW_KEY_SPACE)))
           stop_movie = true;
         continue;
       }
       if(location_until || !started)
         continue;
-      if(event.type == SDL_MOUSEMOTION)
-        ui.move(event.motion.x, event.motion.y);
-      if((event.type == SDL_MOUSEBUTTONDOWN || event.type == SDL_MOUSEBUTTONUP) &&
-         (event.button.button == SDL_BUTTON_LEFT || event.button.button == SDL_BUTTON_RIGHT)) {
-        ui.mouse(event.button.x, event.button.y, event.type == SDL_MOUSEBUTTONDOWN,
-                 event.button.button == SDL_BUTTON_RIGHT);
-        ui.paint(frame, SDL_GetTicks()); // refresh hit rectangles for subsequent queued events
+      if(event.type == event_type::motion)
+        ui.move(event.x, event.y);
+      if((event.type == event_type::button_down || event.type == event_type::button_up) &&
+         (event.button == GLFW_MOUSE_BUTTON_LEFT || event.button == GLFW_MOUSE_BUTTON_RIGHT)) {
+        ui.mouse(event.x, event.y, event.type == event_type::button_down,
+                 event.button == GLFW_MOUSE_BUTTON_RIGHT);
+        ui.paint(frame, static_cast<uint32_t>(ticks())); // refresh hit rectangles for subsequent queued events
       }
-      if(event.type == SDL_TEXTINPUT)
-        ui.type(event.text.text);
-      if(event.type == SDL_KEYDOWN) {
-        if(event.key.keysym.sym == SDLK_BACKSPACE || event.key.keysym.sym == SDLK_LEFT)
+      if(event.type == event_type::text)
+        ui.type(event.text);
+      if(event.type == event_type::key_down) {
+        if(event.key == GLFW_KEY_BACKSPACE || event.key == GLFW_KEY_LEFT)
           ui.erase();
-        if(event.key.keysym.sym == SDLK_RETURN || event.key.keysym.sym == SDLK_KP_ENTER)
+        if(event.key == GLFW_KEY_ENTER || event.key == GLFW_KEY_KP_ENTER)
           ui.enter();
       }
     }
@@ -249,7 +231,7 @@ void run_shell(resource_store const &resources, shell_run_options options) {
             throw std::runtime_error{"file not found"};
           movie = std::make_unique<movie_decoder>(path);
           playing = request;
-          movie_start = SDL_GetTicks64();
+          movie_start = ticks();
           if(request.id == 0x44 || request.id == 0x45)
             std::fill(canvas.begin(), canvas.end(), 0xff000000u);
           else
@@ -300,8 +282,8 @@ void run_shell(resource_store const &resources, shell_run_options options) {
         case shell_action::manual:
           if(!std::filesystem::exists(options.manual))
             std::cerr << "Manual not found: " << options.manual << '\n';
-          else if(SDL_OpenURL(file_uri(options.manual).c_str()) != 0)
-            std::cerr << "Manual: " << SDL_GetError() << '\n';
+          else if(!open_manual(options.manual))
+            std::cerr << "Cannot open manual: " << options.manual << '\n';
           break;
         case shell_action::credits:
           if(!options.no_movies)
@@ -369,9 +351,8 @@ void run_shell(resource_store const &resources, shell_run_options options) {
     display.present_rgba(canvas);
     if(options.frames && ++rendered >= options.frames)
       running = false;
-    SDL_Delay(10);
+    sleep_ms(10);
   }
-  SDL_StopTextInput();
   ui.persist();
   if(!options.screenshot.empty())
     save_rgb(options.screenshot, canvas);

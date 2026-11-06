@@ -1,7 +1,6 @@
 #pragma once
 #include "media/audio_mixer.h"
 #include "resources/binary_reader.h"
-#include <SDL.h>
 #include <array>
 #include <deque>
 #include <memory>
@@ -11,7 +10,9 @@ namespace earthsiege2 {
 auto load_wave(bytes source) -> audio_clip;
 auto load_game_sample(bytes source) -> audio_clip;
 class audio_output : public sample_output {
-  SDL_AudioDeviceID device{};
+private:
+  struct device_state;
+  std::unique_ptr<device_state> device;
   std::mutex mutex;
   audio_mixer mixer;
   void mix(std::span<int16_t> output);
@@ -20,7 +21,7 @@ public:
   explicit audio_output(bool enabled = true);
   ~audio_output();
   auto enabled() const -> bool {
-    return device != 0;
+    return device != nullptr;
   }
   auto play(audio_clip clip, bool loop = false, int gain = 100) -> uint64_t;
   auto start(audio_clip clip, int loops = 1, int gain = 100, int pan = 32768, uint32_t pitch = 65536)

@@ -29,42 +29,42 @@ auto preview_mission(window &display, resource_store const &resources, mission_s
   display.title("Earthsiege 2 C++ - mission inspection: WASD move, Q/E height, drag to look, Esc exits");
   bool running{true}, captured{}, closed{};
   unsigned int rendered{};
-  auto previous{SDL_GetTicks64()};
+  auto previous{ticks()};
   scene_render_counts counts;
   while(running) {
-    SDL_Event event;
+    window_event event;
     while(display.poll(event)) {
-      if(event.type == SDL_QUIT) {
+      if(event.type == event_type::close) {
         running = false;
         closed = true;
       }
-      if(event.type == SDL_KEYDOWN && event.key.keysym.sym == SDLK_ESCAPE)
+      if(event.type == event_type::key_down && event.key == GLFW_KEY_ESCAPE)
         running = false;
-      if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_RIGHT) {
+      if(event.type == event_type::button_down && event.button == GLFW_MOUSE_BUTTON_RIGHT) {
         captured = true;
         display.capture_mouse(true);
       }
-      if(event.type == SDL_MOUSEBUTTONUP && event.button.button == SDL_BUTTON_RIGHT) {
+      if(event.type == event_type::button_up && event.button == GLFW_MOUSE_BUTTON_RIGHT) {
         captured = false;
         display.capture_mouse(false);
       }
-      if(event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_FOCUS_LOST && captured) {
+      if(event.type == event_type::focus && event.focused == false && captured) {
         captured = false;
         display.capture_mouse(false);
       }
-      if(event.type == SDL_MOUSEMOTION && captured) {
-        view.angles[2] = wrap_word(view.angles[2] - event.motion.xrel * 32);
+      if(event.type == event_type::motion && captured) {
+        view.angles[2] = wrap_word(view.angles[2] - event.dx * 32);
         view.angles[0] =
-            static_cast<int16_t>(std::clamp<int>(view.angles[0] - event.motion.yrel * 32, -16000, 16000));
+            static_cast<int16_t>(std::clamp<int>(view.angles[0] - event.dy * 32, -16000, 16000));
       }
     }
-    auto const now{SDL_GetTicks64()}, elapsed{std::min<uint64_t>(now - previous, 100)};
+    auto const now{ticks()}, elapsed{std::min<uint64_t>(now - previous, 100)};
     previous = now;
-    auto const *keys{SDL_GetKeyboardState(nullptr)};
-    int const speed{static_cast<int>(elapsed) * (keys[SDL_SCANCODE_LSHIFT] ? 40 : 8)};
-    vec3<int32_t> movement{(keys[SDL_SCANCODE_D] - keys[SDL_SCANCODE_A]) * speed,
-                           (keys[SDL_SCANCODE_W] - keys[SDL_SCANCODE_S]) * speed,
-                           (keys[SDL_SCANCODE_E] - keys[SDL_SCANCODE_Q]) * speed};
+    auto const *keys{display.keyboard().data()};
+    int const speed{static_cast<int>(elapsed) * (keys[GLFW_KEY_LEFT_SHIFT] ? 40 : 8)};
+    vec3<int32_t> movement{(keys[GLFW_KEY_D] - keys[GLFW_KEY_A]) * speed,
+                           (keys[GLFW_KEY_W] - keys[GLFW_KEY_S]) * speed,
+                           (keys[GLFW_KEY_E] - keys[GLFW_KEY_Q]) * speed};
     movement = rotate_vector(movement, rotation_transform({0, 0, view.angles[2]}));
     for(size_t i{}; i < 3; ++i)
       view.position[i] += movement[i];
@@ -72,7 +72,7 @@ auto preview_mission(window &display, resource_store const &resources, mission_s
     display.present(frame, renderer.colours());
     if(frames && ++rendered >= frames)
       running = false;
-    SDL_Delay(10);
+    sleep_ms(10);
   }
   if(captured)
     display.capture_mouse(false);

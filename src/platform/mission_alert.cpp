@@ -26,53 +26,53 @@ auto show_mission_alert(window &display, alert_art const &art, framebuffer const
                          }};
   while(!closed && !state.close && !(demo && demo->stopped())) {
     uint16_t command{};
-    SDL_Event event;
+    window_event event;
     while(display.poll(event)) {
       if(demo) {
-        if(event.type == SDL_QUIT || event.type == SDL_KEYDOWN)
+        if(event.type == event_type::close || event.type == event_type::key_down)
           demo->cancel();
         continue;
       }
-      if(event.type == SDL_QUIT) {
+      if(event.type == event_type::close) {
         closed = true;
         break;
       }
-      if(event.type == SDL_KEYDOWN) {
-        switch(event.key.keysym.sym) {
-        case SDLK_RETURN:
-        case SDLK_KP_ENTER:
+      if(event.type == event_type::key_down) {
+        switch(event.key) {
+        case GLFW_KEY_ENTER:
+        case GLFW_KEY_KP_ENTER:
           command = 28;
           break;
-        case SDLK_ESCAPE:
+        case GLFW_KEY_ESCAPE:
           command = 1;
           break;
-        case SDLK_TAB:
+        case GLFW_KEY_TAB:
           command = 15;
           break;
-        case SDLK_INSERT:
-        case SDLK_KP_0:
+        case GLFW_KEY_INSERT:
+        case GLFW_KEY_KP_0:
           command = 0x52;
           break;
         default:
           break;
         }
         if(command) {
-          if(event.key.keysym.mod & KMOD_CTRL)
+          if(event.modifiers & GLFW_MOD_CONTROL)
             command |= 0x400;
-          if(event.key.keysym.mod & KMOD_ALT)
+          if(event.modifiers & GLFW_MOD_ALT)
             command |= 0x200;
           break;
         }
       }
-      if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
+      if(event.type == event_type::button_down && event.button == GLFW_MOUSE_BUTTON_LEFT) {
         auto p = display.pointer_position();
         down = art.hit(state, p[0], p[1]);
       }
-      if(event.type == SDL_MOUSEBUTTONUP &&
-         (event.button.button == SDL_BUTTON_LEFT || event.button.button == SDL_BUTTON_RIGHT)) {
+      if(event.type == event_type::button_up &&
+         (event.button == GLFW_MOUSE_BUTTON_LEFT || event.button == GLFW_MOUSE_BUTTON_RIGHT)) {
         auto p = display.pointer_position();
         int up = art.hit(state, p[0], p[1]);
-        if(up >= 0 && (up == down || event.button.button == SDL_BUTTON_RIGHT))
+        if(up >= 0 && (up == down || event.button == GLFW_MOUSE_BUTTON_RIGHT))
           state.click(up);
         down = -1;
       }
@@ -87,19 +87,19 @@ auto show_mission_alert(window &display, alert_art const &art, framebuffer const
         command = device.command;
       }
       auto old_focus = state.focus;
-      int button = state.event(command, device.trigger, device.buttons[1], uint32_t(SDL_GetTicks64() >> 4));
+      int button = state.event(command, device.trigger, device.buttons[1], uint32_t(ticks() >> 4));
       if(button >= 0 && latch)
         latch(button);
       if(old_focus != state.focus || button == 1 || command == 15 || command == 0x52)
         focus();
     }
-    state.present(uint32_t(SDL_GetTicks64() >> 4));
+    state.present(uint32_t(ticks() >> 4));
     auto frame = background;
     auto p = display.pointer_position();
     art.paint(frame, state, text, down >= 0 && art.hit(state, p[0], p[1]) == down ? down : -1);
     display.present(frame, colours);
     if(!state.close && !demo)
-      SDL_Delay(8);
+      sleep_ms(8);
   }
   display.move_pointer(saved_pointer[0], saved_pointer[1]);
   return closed || (demo && demo->stopped()) ? -1 : status < 0 ? 0 : state.close & 1;

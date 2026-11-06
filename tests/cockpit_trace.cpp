@@ -125,7 +125,6 @@ int main(int argc, char **argv) try {
         "expected resources and fixture, or resources, handoff, preferences, "
         "output directory, ticks [inputs [capture-tick...]]"};
   resource_store resources{argv[1]};
-  sdl_context sdl;
   if (argc == 3) {
     verify(resources, argv[2]);
     return 0;

@@ -1,149 +1,163 @@
 #include "joystick.h"
 #include <algorithm>
-#if defined(__linux__) && SDL_VERSION_ATLEAST(2, 24, 0)
+#include <cmath>
+#include <cstdio>
+#include <filesystem>
+#include <string>
+#include <utility>
+#include <GLFW/glfw3.h>
+#if defined(__linux__)
 #include <fcntl.h>
 #include <linux/input.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
 #endif
+#include "host.h"
 namespace earthsiege2 {
 namespace {
-auto device_axes(SDL_Joystick *device) -> std::array<int, 4> {
+auto device_axes(int joystick)->std::array<int, 4> {
   std::array<int, 4> result{0, 1, 2, 3};
-  int count = SDL_JoystickNumAxes(device);
-  for(auto &axis : result)
-    if(axis >= count)
-      axis = -1;
-#if defined(__linux__) && SDL_VERSION_ATLEAST(2, 24, 0)
-  // evdev names flight controls; SDL numbers them in absolute-code order.
-  // All controls used here precede the hat codes, whose conversion is separate.
-  auto path = SDL_JoystickPath(device);
-  int fd = path ? open(path, O_RDONLY | O_NONBLOCK | O_CLOEXEC) : -1;
-  if(fd >= 0) {
-    std::array<uint8_t, (ABS_CNT + 7) / 8> bits{};
-    if(ioctl(fd, EVIOCGBIT(EV_ABS, bits.size()), bits.data()) >= 0) {
-      std::array<int, ABS_HAT0X> mapping;
-      mapping.fill(-1);
-      int index{};
-      for(int code = 0; code < ABS_HAT0X; ++code) {
-        input_absinfo info{};
-        if((bits[code / 8] & (1u << (code % 8))) && ioctl(fd, EVIOCGABS(code), &info) >= 0)
-          mapping[code] = index++;
+#if defined(__linux__)
+  // Match the public GLFW identity to evdev metadata so named flight controls retain their roles.
+  auto const *name{glfwGetJoystickName(joystick)};
+  auto const *guid{glfwGetJoystickGUID(joystick)};
+  if(!name || !guid) return result;
+  std::error_code error;
+  std::filesystem::directory_iterator entries{"/dev/input", error};
+  for(auto end{std::filesystem::directory_iterator{}}; !error && entries != end; entries.increment(error)) {
+    auto const &entry{*entries};
+    if(!entry.path().filename().string().starts_with("event")) continue;
+    int const fd{open(entry.path().c_str(), O_RDONLY | O_NONBLOCK | O_CLOEXEC)};
+    if(fd < 0) continue;
+    std::array<char, 256> device_name{};
+    input_id identity{};
+    std::array<char, 33> device_guid{};
+    bool const named{ioctl(fd, EVIOCGNAME(device_name.size()), device_name.data()) >= 0 && ioctl(fd, EVIOCGID, &identity) >= 0};
+    if(named) {
+      if(identity.vendor && identity.product && identity.version) {
+        std::snprintf(device_guid.data(), device_guid.size(), "%02x%02x0000%02x%02x0000%02x%02x0000%02x%02x0000",
+                      identity.bustype & 255, identity.bustype >> 8, identity.vendor & 255, identity.vendor >> 8,
+                      identity.product & 255, identity.product >> 8, identity.version & 255, identity.version >> 8);
+      } else {
+        std::snprintf(device_guid.data(), device_guid.size(), "%02x%02x0000", identity.bustype & 255, identity.bustype >> 8);
+        for(size_t i{}; i < 11; ++i) std::snprintf(device_guid.data() + 8 + i * 2, 3, "%02x", static_cast<unsigned char>(device_name[i]));
+        device_guid[30] = device_guid[31] = '0';
       }
-      if(mapping[ABS_THROTTLE] >= 0 || mapping[ABS_RUDDER] >= 0 ||
-         (mapping[ABS_RZ] >= 0 && mapping[ABS_Z] < 0 && mapping[ABS_RX] < 0 && mapping[ABS_RY] < 0)) {
-        auto candidate = std::array{mapping[ABS_X], mapping[ABS_Y],
-                                    mapping[ABS_THROTTLE] >= 0 ? mapping[ABS_THROTTLE] : mapping[ABS_Z],
-                                    mapping[ABS_RUDDER] >= 0 ? mapping[ABS_RUDDER] : mapping[ABS_RZ]};
-        if(candidate[0] >= 0 && candidate[1] >= 0 && index <= count)
-          result = candidate;
+    }
+    bool const matches{named && std::string_view{device_name.data()} == name && std::string_view{device_guid.data()} == guid};
+    if(matches) {
+      std::array<uint8_t, (ABS_CNT + 7) / 8> bits{};
+      if(ioctl(fd, EVIOCGBIT(EV_ABS, bits.size()), bits.data()) >= 0) {
+        std::array<int, ABS_HAT0X> mapping;
+        mapping.fill(-1);
+        int index{};
+        for(int code{}; code < ABS_HAT0X; ++code) {
+          input_absinfo info{};
+          if((bits[code / 8] & (1u << (code % 8))) && ioctl(fd, EVIOCGABS(code), &info) >= 0) mapping[code] = index++;
+        }
+        if(mapping[ABS_THROTTLE] >= 0 || mapping[ABS_RUDDER] >= 0 ||
+           (mapping[ABS_RZ] >= 0 && mapping[ABS_Z] < 0 && mapping[ABS_RX] < 0 && mapping[ABS_RY] < 0)) {
+          auto const candidate{std::array{mapping[ABS_X], mapping[ABS_Y],
+              mapping[ABS_THROTTLE] >= 0 ? mapping[ABS_THROTTLE] : mapping[ABS_Z],
+              mapping[ABS_RUDDER] >= 0 ? mapping[ABS_RUDDER] : mapping[ABS_RZ]}};
+          if(candidate[0] >= 0 && candidate[1] >= 0) result = candidate;
+        }
       }
     }
     close(fd);
+    if(matches) break;
   }
+#else
+  (void)joystick;
 #endif
   return result;
 }
-} // namespace
-
-joystick_device::joystick_device() {
-  if(!SDL_WasInit(SDL_INIT_JOYSTICK))
-    owns_subsystem = SDL_InitSubSystem(SDL_INIT_JOYSTICK) == 0;
-  refresh();
-}
-joystick_device::~joystick_device() {
-  for(auto device : devices)
-    if(device)
-      SDL_JoystickClose(device);
-  if(owns_subsystem)
-    SDL_QuitSubSystem(SDL_INIT_JOYSTICK);
-}
-void joystick_device::refresh() {
-  int count = SDL_NumJoysticks();
-  for(int i = 0; i < 2; ++i) {
-    auto wanted = i < count ? SDL_JoystickGetDeviceInstanceID(i) : -1;
-    if(devices[i] && (wanted != SDL_JoystickInstanceID(devices[i]) || !SDL_JoystickGetAttached(devices[i]))) {
-      SDL_JoystickClose(devices[i]);
-      devices[i] = nullptr;
-    }
-    if(!devices[i] && wanted >= 0) {
-      devices[i] = SDL_JoystickOpen(i);
-      if(devices[i])
-        axes[i] = device_axes(devices[i]);
-    }
-  }
-}
-auto joystick_device::capabilities() -> joystick_capabilities {
-  refresh();
-  if(!devices[0])
-    return {};
-
-  int buttons = SDL_JoystickNumButtons(devices[0]);
-  if(devices[1])
-    buttons += SDL_JoystickNumButtons(devices[1]);
-  return {true, std::min(buttons, 8), axes[0][2] >= 0 || devices[1], axes[0][3] >= 0 || devices[1],
-          SDL_JoystickNumHats(devices[0]) > 0};
-}
-auto joystick_device::poll() -> joystick_sample {
-  refresh();
-  SDL_JoystickUpdate();
-  joystick_sample result;
-  if(!devices[0])
-    return result;
-  auto axis = [&](int device, int index) {
-    if(!devices[device] || index < 0 || index >= SDL_JoystickNumAxes(devices[device]))
-      return int16_t{};
-    return joystick_response(uint16_t(int(SDL_JoystickGetAxis(devices[device], index)) + 32768));
-  };
-  result.axes[0] = axis(0, axes[0][0]);
-  result.axes[1] = axis(0, axes[0][1]);
-  result.axes[2] = axes[0][2] >= 0 ? axis(0, axes[0][2]) : axis(1, axes[1][0]);
-  result.axes[3] = axes[0][3] >= 0 ? axis(0, axes[0][3]) : axis(1, axes[1][1]);
-  int base{};
-  for(auto device : devices) {
-    if(!device)
+auto read_devices()->std::vector<host_joystick> {
+  std::vector<host_joystick> result;
+  if(headless_mode() || environment_enabled("EARTHSIEGE2_IGNORE_JOYSTICKS")) return result;
+  static std::array<std::string, GLFW_JOYSTICK_LAST + 1> identities{};
+  static std::array<std::array<int, 4>, GLFW_JOYSTICK_LAST + 1> mapping{};
+  for(int id{GLFW_JOYSTICK_1}; id <= GLFW_JOYSTICK_LAST; ++id) {
+    if(!glfwJoystickPresent(id)) {
+      identities[id].clear();
       continue;
-    int buttons = SDL_JoystickNumButtons(device);
-    for(int i = 0; i < buttons && base + i < 8; ++i)
-      result.buttons[base + i] = SDL_JoystickGetButton(device, i);
-    base += buttons;
-  }
-  if(SDL_JoystickNumHats(devices[0]))
-    switch(SDL_JoystickGetHat(devices[0], 0)) {
-    case SDL_HAT_UP:
-      result.hat[0] = 1;
-      break;
-    case SDL_HAT_DOWN:
-      result.hat[1] = 1;
-      break;
-    case SDL_HAT_LEFT:
-      result.hat[2] = 1;
-      break;
-    case SDL_HAT_RIGHT:
-      result.hat[3] = 1;
-      break;
-    default:
-      break; // Original POV tests accept only exact cardinal directions.
     }
+    auto const *name{glfwGetJoystickName(id)};
+    auto const *guid{glfwGetJoystickGUID(id)};
+    std::string const identity{std::string{guid ? guid : ""} + ":" + (name ? name : "")};
+    if(identities[id] != identity) {
+      mapping[id] = device_axes(id);
+      identities[id] = identity;
+    }
+    host_joystick sample{.id = id, .axis_map = mapping[id]};
+    int count{};
+    if(auto const *data{glfwGetJoystickAxes(id, &count)}) sample.axes.assign(data, data + count);
+    if(auto const *data{glfwGetJoystickButtons(id, &count)}) sample.buttons.assign(data, data + count);
+    if(auto const *data{glfwGetJoystickHats(id, &count)}) sample.hats.assign(data, data + count);
+    result.push_back(std::move(sample));
+    if(result.size() == 2) break;
+  }
   return result;
 }
-auto held_axis_keys(Uint8 const *keys, bool razor, bool enabled) -> std::array<bool, 14> {
-  if(!enabled)
-    return {};
-  auto held = [&](SDL_Scancode a, SDL_Scancode b) { return bool(keys[a] || keys[b]); };
-  return {held(SDL_SCANCODE_KP_7, SDL_SCANCODE_HOME),
-          held(SDL_SCANCODE_KP_8, SDL_SCANCODE_UP),
-          held(SDL_SCANCODE_KP_9, SDL_SCANCODE_PAGEUP),
-          held(SDL_SCANCODE_KP_4, SDL_SCANCODE_LEFT),
-          held(SDL_SCANCODE_KP_6, SDL_SCANCODE_RIGHT),
-          held(SDL_SCANCODE_KP_1, SDL_SCANCODE_END),
-          held(SDL_SCANCODE_KP_2, SDL_SCANCODE_DOWN),
-          held(SDL_SCANCODE_KP_3, SDL_SCANCODE_PAGEDOWN),
-          bool(keys[SDL_SCANCODE_M]),
-          bool(keys[SDL_SCANCODE_J]),
-          bool(keys[SDL_SCANCODE_K]),
-          bool(keys[SDL_SCANCODE_I]),
-          bool(razor && keys[SDL_SCANCODE_KP_MINUS]),
-          bool(razor && keys[SDL_SCANCODE_KP_PLUS])};
+} // anonymous namespace
+joystick_device::joystick_device(joystick_source input) : source{input ? std::move(input) : read_devices} {
+  refresh();
+}
+void joystick_device::refresh() {
+  devices = source();
+  if(devices.size() > 2) devices.resize(2);
+}
+bool joystick_device::has_axis(size_t device, size_t role) const {
+  return device < devices.size() && devices[device].axis_map[role] >= 0 &&
+      static_cast<size_t>(devices[device].axis_map[role]) < devices[device].axes.size();
+}
+auto joystick_device::capabilities()->joystick_capabilities {
+  refresh();
+  if(devices.empty()) return {};
+  size_t buttons{};
+  for(auto const &device : devices) buttons += device.buttons.size();
+  return {true, static_cast<int>(std::min(buttons, size_t{8})), has_axis(0, 2) || has_axis(1, 0),
+          has_axis(0, 3) || has_axis(1, 1), !devices[0].hats.empty()};
+}
+auto joystick_device::poll()->joystick_sample {
+  refresh();
+  joystick_sample result;
+  if(devices.empty()) return result;
+  auto axis{[&](size_t device, size_t role) {
+    if(!has_axis(device, role)) return int16_t{};
+    auto const value{devices[device].axes[devices[device].axis_map[role]]};
+    if(!std::isfinite(value)) return int16_t{};
+    auto const normal{std::clamp(value, -1.0f, 1.0f)};
+    auto const sample{32768 + std::lround(normal * (normal < 0 ? 32768 : 32767))};
+    return joystick_response(static_cast<uint16_t>(sample));
+  }};
+  result.axes[0] = axis(0, 0);
+  result.axes[1] = axis(0, 1);
+  result.axes[2] = has_axis(0, 2) ? axis(0, 2) : axis(1, 0);
+  result.axes[3] = has_axis(0, 3) ? axis(0, 3) : axis(1, 1);
+  size_t base{};
+  for(auto const &device : devices) {
+    for(size_t i{}; i < device.buttons.size() && base + i < 8; ++i) result.buttons[base + i] = device.buttons[i] != 0;
+    base += device.buttons.size();
+  }
+  if(!devices[0].hats.empty()) {
+    switch(devices[0].hats[0]) {
+    case GLFW_HAT_UP: result.hat[0] = 1; break;
+    case GLFW_HAT_DOWN: result.hat[1] = 1; break;
+    case GLFW_HAT_LEFT: result.hat[2] = 1; break;
+    case GLFW_HAT_RIGHT: result.hat[3] = 1; break;
+    default: break; // Original POV tests accept only exact cardinal directions.
+    }
+  }
+  return result;
+}
+auto held_axis_keys(uint8_t const *keys, bool razor, bool enabled)->std::array<bool, 14> {
+  if(!enabled) return {};
+  auto held{[&](int a, int b) { return bool(keys[a] || keys[b]); }};
+  return {held(GLFW_KEY_KP_7, GLFW_KEY_HOME), held(GLFW_KEY_KP_8, GLFW_KEY_UP), held(GLFW_KEY_KP_9, GLFW_KEY_PAGE_UP),
+          held(GLFW_KEY_KP_4, GLFW_KEY_LEFT), held(GLFW_KEY_KP_6, GLFW_KEY_RIGHT), held(GLFW_KEY_KP_1, GLFW_KEY_END),
+          held(GLFW_KEY_KP_2, GLFW_KEY_DOWN), held(GLFW_KEY_KP_3, GLFW_KEY_PAGE_DOWN),
+          bool(keys[GLFW_KEY_M]), bool(keys[GLFW_KEY_J]), bool(keys[GLFW_KEY_K]), bool(keys[GLFW_KEY_I]),
+          bool(razor && keys[GLFW_KEY_KP_SUBTRACT]), bool(razor && keys[GLFW_KEY_KP_ADD])};
 }
 } // namespace earthsiege2

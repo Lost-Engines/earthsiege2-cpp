@@ -1,6 +1,6 @@
 # Acknowledgements and provenance
 
-The resource readers and SDL window code build on Lost Engines' Earthsiege C++
+The resource readers and platform code build on Lost Engines' Earthsiege C++
 project. Earthsiege 2-specific work follows the independent
 analysis and native executable comparisons in `../earthsiege2-reverse`.
 
@@ -46,3 +46,8 @@ AI state mapping and sensor virtual-function roles also use Herculan's
 `BehaviourState`, `MechObject.Ai` and `Detection` research as references. The
 independent analysis and original executable fixtures establish the port's
 integer behavior, including original LOS cache and shared-transform quirks.
+
+Windowing and input use GLFW; PCM output and WAV decoding use miniaudio.
+CMake pins source downloads and verifies their hashes. Their upstream licence
+notices remain in the downloaded dependency sources. The GLFW presentation,
+viewport and user-directory helpers are adapted from Earthsiege C++.

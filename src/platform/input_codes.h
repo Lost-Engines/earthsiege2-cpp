@@ -1,70 +1,51 @@
 #pragma once
-#include <SDL.h>
+#include <GLFW/glfw3.h>
+#include <cstdint>
 #include <array>
 namespace earthsiege2 {
-// Native command words use PC set-1 codes; SDL keycodes are independent of those.
-inline auto replay_key(uint16_t command) -> SDL_Keycode {
-  constexpr std::array<SDL_Keycode, 89> keys{SDLK_UNKNOWN,     SDLK_ESCAPE,
-                                             SDLK_1,           SDLK_2,
-                                             SDLK_3,           SDLK_4,
-                                             SDLK_5,           SDLK_6,
-                                             SDLK_7,           SDLK_8,
-                                             SDLK_9,           SDLK_0,
-                                             SDLK_MINUS,       SDLK_EQUALS,
-                                             SDLK_BACKSPACE,   SDLK_TAB,
-                                             SDLK_q,           SDLK_w,
-                                             SDLK_e,           SDLK_r,
-                                             SDLK_t,           SDLK_y,
-                                             SDLK_u,           SDLK_i,
-                                             SDLK_o,           SDLK_p,
-                                             SDLK_LEFTBRACKET, SDLK_RIGHTBRACKET,
-                                             SDLK_RETURN,      SDLK_LCTRL,
-                                             SDLK_a,           SDLK_s,
-                                             SDLK_d,           SDLK_f,
-                                             SDLK_g,           SDLK_h,
-                                             SDLK_j,           SDLK_k,
-                                             SDLK_l,           SDLK_SEMICOLON,
-                                             SDLK_QUOTE,       SDLK_BACKQUOTE,
-                                             SDLK_LSHIFT,      SDLK_BACKSLASH,
-                                             SDLK_z,           SDLK_x,
-                                             SDLK_c,           SDLK_v,
-                                             SDLK_b,           SDLK_n,
-                                             SDLK_m,           SDLK_COMMA,
-                                             SDLK_PERIOD,      SDLK_SLASH,
-                                             SDLK_RSHIFT,      SDLK_KP_MULTIPLY,
-                                             SDLK_LALT,        SDLK_SPACE,
-                                             SDLK_CAPSLOCK,    SDLK_F1,
-                                             SDLK_F2,          SDLK_F3,
-                                             SDLK_F4,          SDLK_F5,
-                                             SDLK_F6,          SDLK_F7,
-                                             SDLK_F8,          SDLK_F9,
-                                             SDLK_F10,         SDLK_NUMLOCKCLEAR,
-                                             SDLK_SCROLLLOCK,  SDLK_KP_7,
-                                             SDLK_KP_8,        SDLK_KP_9,
-                                             SDLK_KP_MINUS,    SDLK_KP_4,
-                                             SDLK_KP_5,        SDLK_KP_6,
-                                             SDLK_KP_PLUS,     SDLK_KP_1,
-                                             SDLK_KP_2,        SDLK_KP_3,
-                                             SDLK_KP_0,        SDLK_KP_PERIOD,
-                                             SDLK_UNKNOWN,     SDLK_UNKNOWN,
-                                             SDLK_UNKNOWN,     SDLK_F11,
-                                             SDLK_F12};
+// Native command words use PC set-1 codes; GLFW keycodes are independent of those.
+inline auto replay_key(uint16_t command) -> int {
+  constexpr std::array<int, 89> keys{
+      GLFW_KEY_UNKNOWN, GLFW_KEY_ESCAPE, GLFW_KEY_1, GLFW_KEY_2,
+      GLFW_KEY_3, GLFW_KEY_4, GLFW_KEY_5, GLFW_KEY_6,
+      GLFW_KEY_7, GLFW_KEY_8, GLFW_KEY_9, GLFW_KEY_0,
+      GLFW_KEY_MINUS, GLFW_KEY_EQUAL, GLFW_KEY_BACKSPACE, GLFW_KEY_TAB,
+      GLFW_KEY_Q, GLFW_KEY_W, GLFW_KEY_E, GLFW_KEY_R,
+      GLFW_KEY_T, GLFW_KEY_Y, GLFW_KEY_U, GLFW_KEY_I,
+      GLFW_KEY_O, GLFW_KEY_P, GLFW_KEY_LEFT_BRACKET, GLFW_KEY_RIGHT_BRACKET,
+      GLFW_KEY_ENTER, GLFW_KEY_LEFT_CONTROL, GLFW_KEY_A, GLFW_KEY_S,
+      GLFW_KEY_D, GLFW_KEY_F, GLFW_KEY_G, GLFW_KEY_H,
+      GLFW_KEY_J, GLFW_KEY_K, GLFW_KEY_L, GLFW_KEY_SEMICOLON,
+      GLFW_KEY_APOSTROPHE, GLFW_KEY_GRAVE_ACCENT, GLFW_KEY_LEFT_SHIFT, GLFW_KEY_BACKSLASH,
+      GLFW_KEY_Z, GLFW_KEY_X, GLFW_KEY_C, GLFW_KEY_V,
+      GLFW_KEY_B, GLFW_KEY_N, GLFW_KEY_M, GLFW_KEY_COMMA,
+      GLFW_KEY_PERIOD, GLFW_KEY_SLASH, GLFW_KEY_RIGHT_SHIFT, GLFW_KEY_KP_MULTIPLY,
+      GLFW_KEY_LEFT_ALT, GLFW_KEY_SPACE, GLFW_KEY_CAPS_LOCK, GLFW_KEY_F1,
+      GLFW_KEY_F2, GLFW_KEY_F3, GLFW_KEY_F4, GLFW_KEY_F5,
+      GLFW_KEY_F6, GLFW_KEY_F7, GLFW_KEY_F8, GLFW_KEY_F9,
+      GLFW_KEY_F10, GLFW_KEY_NUM_LOCK, GLFW_KEY_SCROLL_LOCK, GLFW_KEY_KP_7,
+      GLFW_KEY_KP_8, GLFW_KEY_KP_9, GLFW_KEY_KP_SUBTRACT, GLFW_KEY_KP_4,
+      GLFW_KEY_KP_5, GLFW_KEY_KP_6, GLFW_KEY_KP_ADD, GLFW_KEY_KP_1,
+      GLFW_KEY_KP_2, GLFW_KEY_KP_3, GLFW_KEY_KP_0, GLFW_KEY_KP_DECIMAL,
+      GLFW_KEY_UNKNOWN, GLFW_KEY_UNKNOWN, GLFW_KEY_UNKNOWN, GLFW_KEY_F11,
+      GLFW_KEY_F12
+  };
   auto code = command & 0x41ff;
   // Modifier banks are handled by the caller. Releases and unknown codes do nothing.
   code &= ~0x400;
-  return code < keys.size() ? keys[code] : SDLK_UNKNOWN;
+  return code < keys.size() ? keys[code] : GLFW_KEY_UNKNOWN;
 }
-inline auto input_command(SDL_Keycode key, bool alt, bool ctrl) -> uint16_t {
+inline auto input_command(int key, bool alt, bool ctrl) -> uint16_t {
   // The extended arrow keys share the original keypad command words.
   switch(key) {
-  case SDLK_UP: key = SDLK_KP_8; break;
-  case SDLK_DOWN: key = SDLK_KP_2; break;
-  case SDLK_LEFT: key = SDLK_KP_4; break;
-  case SDLK_RIGHT: key = SDLK_KP_6; break;
-  case SDLK_KP_ENTER: key = SDLK_RETURN; break;
+  case GLFW_KEY_UP: key = GLFW_KEY_KP_8; break;
+  case GLFW_KEY_DOWN: key = GLFW_KEY_KP_2; break;
+  case GLFW_KEY_LEFT: key = GLFW_KEY_KP_4; break;
+  case GLFW_KEY_RIGHT: key = GLFW_KEY_KP_6; break;
+  case GLFW_KEY_KP_ENTER: key = GLFW_KEY_ENTER; break;
   default: break;
   }
-  if(key != SDLK_UNKNOWN)
+  if(key != GLFW_KEY_UNKNOWN)
     for(uint16_t code = 1; code < 89; ++code)
       if(replay_key(code) == key)
         return code | (alt ? 0x200 : 0) | (ctrl ? 0x400 : 0);

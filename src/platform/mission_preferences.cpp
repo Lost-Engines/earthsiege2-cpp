@@ -42,49 +42,49 @@ void show_mission_preferences(window &display, resource_store const &resources, 
         if(state.states[row] != 2) {
           state.click(row);
           state.states[row] = 1;
-          flashes[row] = SDL_GetTicks64() + 160;
+          flashes[row] = ticks() + 160;
           apply();
         }
       }
     };
-    SDL_Event event;
+    window_event event;
     while(display.poll(event)) {
       if(demo) {
-        if(event.type == SDL_QUIT || event.type == SDL_KEYDOWN)
+        if(event.type == event_type::close || event.type == event_type::key_down)
           demo->cancel();
         continue;
       }
-      if(event.type == SDL_QUIT) {
+      if(event.type == event_type::close) {
         closed = true;
         break;
       }
-      if(event.type == SDL_KEYDOWN) {
-        auto key = event.key.keysym.sym;
-        if(key == SDLK_TAB || key == SDLK_INSERT || key == SDLK_KP_0) {
+      if(event.type == event_type::key_down) {
+        auto key = event.key;
+        if(key == GLFW_KEY_TAB || key == GLFW_KEY_INSERT || key == GLFW_KEY_KP_0) {
           state.focus = (state.focus + 1) % int(state.states.size());
           focus(state.focus, controls);
-        } else if(key == SDLK_RETURN || key == SDLK_KP_ENTER || key == SDLK_ESCAPE) {
-          int row = key == SDLK_ESCAPE ? int(state.states.size()) - 1 : state.focus;
+        } else if(key == GLFW_KEY_ENTER || key == GLFW_KEY_KP_ENTER || key == GLFW_KEY_ESCAPE) {
+          int row = key == GLFW_KEY_ESCAPE ? int(state.states.size()) - 1 : state.focus;
           if(state.states[row] != 2) {
             state.click(row);
             state.states[row] = 1;
-            flashes[row] = SDL_GetTicks64() + 160;
+            flashes[row] = ticks() + 160;
             apply();
           }
         }
       }
-      if(event.type == SDL_MOUSEBUTTONDOWN && event.button.button == SDL_BUTTON_LEFT) {
+      if(event.type == event_type::button_down && event.button == GLFW_MOUSE_BUTTON_LEFT) {
         auto p = display.pointer_position();
         down = art.hit(p[0], p[1], controls);
         if(down >= 0 && state.states[down] == 2)
           down = -1;
       }
-      if(event.type == SDL_MOUSEBUTTONUP &&
-         (event.button.button == SDL_BUTTON_LEFT || event.button.button == SDL_BUTTON_RIGHT)) {
+      if(event.type == event_type::button_up &&
+         (event.button == GLFW_MOUSE_BUTTON_LEFT || event.button == GLFW_MOUSE_BUTTON_RIGHT)) {
         auto p = display.pointer_position();
         int up = art.hit(p[0], p[1], controls);
-        if(up >= 0 && (up == down || event.button.button == SDL_BUTTON_RIGHT)) {
-          state.click(up, event.button.button == SDL_BUTTON_RIGHT);
+        if(up >= 0 && (up == down || event.button == GLFW_MOUSE_BUTTON_RIGHT)) {
+          state.click(up, event.button == GLFW_MOUSE_BUTTON_RIGHT);
           apply();
         }
         down = -1;
@@ -120,12 +120,12 @@ void show_mission_preferences(window &display, resource_store const &resources, 
       if(press >= 0 && state.states[press] != 2) {
         state.click(press);
         state.states[press] = 1;
-        flashes[press] = SDL_GetTicks64() + 160;
+        flashes[press] = ticks() + 160;
         apply();
       }
     }
     for(size_t i = 0; i < state.states.size(); ++i)
-      if(flashes[i] && SDL_GetTicks64() >= flashes[i]) {
+      if(flashes[i] && ticks() >= flashes[i]) {
         // The original timer writes normal state, even if another row now owns the highlight.
         state.states[i] = 0;
         flashes[i] = 0;
@@ -160,7 +160,7 @@ void show_mission_preferences(window &display, resource_store const &resources, 
         art.paint(frame, options, controls, art.hit(p[0], p[1], true) == child_down ? child_down : -1);
         display.present(frame, colours);
         if(!demo)
-          SDL_Delay(8);
+          sleep_ms(8);
       }
       auto indices = controls.saved_indices();
       if(!indices.empty())
@@ -172,7 +172,7 @@ void show_mission_preferences(window &display, resource_store const &resources, 
     } else
       display.present(frame, colours);
     if(!demo)
-      SDL_Delay(8);
+      sleep_ms(8);
   }
   save_selected_options(file, options, preference_indices);
   apply();

@@ -236,7 +236,7 @@ Turbo-pod use is connected, as described below.
 ## Live mission driver and aircraft
 
 `mission_runtime` now drives the connected world through `run_mission_tick`.
-The same object is available to the SDL host and deterministic tests. Actor pools,
+The same object is available to the GLFW host and deterministic tests. Actor pools,
 group deployment, movement, player controls, actions, sensor passes and per-HERC
 systems retain their original order. Expired ordnance and drop pods are flushed
 at drawing, after the simulation passes.
@@ -273,7 +273,7 @@ rasterizer has its own original-output tests.
 
 ## Live window and first cockpit instruments
 
-The SDL host uses a 25 Hz fixed accumulator, with the original normal delta of
+The GLFW host uses a 25 Hz fixed accumulator, with the original normal delta of
 81 for each tick. A stalled window accumulates at most 250 ms; modal panels stop
 the accumulator. Automated `--frames` runs advance one tick per output frame.
 This scheduling choice makes live tests repeatable; recorded demos use
@@ -469,7 +469,7 @@ polygons/captions, 8,192 clock updates, 2,048 speed calculations and 2,048 marke
 updates. Original projection and arrow rotation execute in the target captures;
 the world-to-camera result, UI contexts and final raster endpoints are explicit
 boundaries. Existing raster fixtures cover polygon and bitmap drawing. The live
-SDL check still passes movement, turret/fire, console controls and pause/exit,
+desktop input check still passes movement, turret/fire, console controls and pause/exit,
 and its composed cockpit capture was inspected. The complete-frame regression
 below now covers 174 idle, moving, view-change, squad-command, Razor, assault and
 death-camera samples. Further battles and interactive camera controls still need
@@ -506,7 +506,7 @@ arrays, 1,024 scramble updates and 128 full pixel recolouring walks. The origina
 v1.1 painter executes; object records, damage-query virtuals and final draw/label
 sinks are explicit boundaries. These are not whole original cockpit captures.
 `mfd_live_test` draws the target pages from four compiled missions, exercising
-37 distinct resource bindings and a four-member player squad. The SDL check covers F1, F5 and SELECT hold/cancel.
+37 distinct resource bindings and a four-member player squad. The desktop input check covers F1, F5 and SELECT hold/cancel.
 Component selection and highlighting use the targeting pod described below. Other MFD/HDD pages and startup/dropout sequencing are described below.
 
 ## Navigation map
@@ -546,7 +546,7 @@ request updates its stored destination, matching the original.
 sequences. Acquisition and state-entry callbacks are controlled boundaries in
 these captures. `flash_comm_test` checks 1,024 verb/toggle cases and 256 native
 paint plans. The live test applies radar, fire, movement and join orders to a
-four-member squad. The SDL check selects F2, sends SCAN and EMCON, and verifies
+four-member squad. The desktop input check selects F2, sends SCAN and EMCON, and verifies
 XMIT press/release feedback. JOIN ON ME's undefined ranking value is repaired as
 described in the README.
 
@@ -569,7 +569,7 @@ text position, baseline, blinking and clipping. Complete original cockpit-frame 
 
 The full-queue and priority-insertion defects are repaired as described in the
 README. Separate checks exercise those repaired paths. The sample test decodes
-all English archive speech and the four message/static tones. The SDL input
+all English archive speech and the four message/static tones. The Desktop input
 check exercises the ticker in the live cockpit; its ACTIVE RADAR MODE capture
 was inspected. The squad and training channel is now connected as described
 below. Positional battle audio is connected as described below.
@@ -654,7 +654,7 @@ MFD repaint order.
 
 `mission_missile_test` exercises launch, both steering axes, consumed controls,
 release, camera draws, manual page overrides, older-round impacts and the
-post-impact trigger latch in a real mission. SDL checks additionally use actual
+post-impact trigger latch in a real mission. Desktop input checks additionally use actual
 keyboard events for F6, weapon selection, held-fire guidance and page overrides.
 These checks do not establish full original cockpit repaint scheduling or a
 complete battle's input/RNG history.
@@ -700,7 +700,7 @@ records, allocators, text metrics, glyph output and sprite blits are supplied.
 The marker captures supply projected positions and distances, then record the
 original sprite/box/ellipse calls. Existing map/raster fixtures test their lower
 layers. The nine-layout integration test exercises actual resource bindings and
-orders; SDL tests cover the visible controls and forward/side transitions.
+orders; Desktop input tests cover the visible controls and forward/side transitions.
 Regeneration tools are `export_cpp_hdd_state.py`, `export_cpp_hdd_paint.py` and
 `export_cpp_hdd_markers.py` in the analysis repository. The three repairs to empty
 weapon names and hidden click regions are recorded in the top-level README.
@@ -801,12 +801,12 @@ entry is gated until 50 frames have elapsed.
 Four native caption plans verify the shipped font metrics, viewport band,
 identity labels and control labels. A real-mission test checks input routing,
 squad camera retention, free movement, chase gating and death-camera locking.
-SDL additionally checks eleven keyboard/window interactions, with captures in
+Desktop input testing additionally checks eleven keyboard/window interactions, with captures in
 `analysis/cpp/live-external`. These are independent camera and integration
 checks, rather than a complete recorded original battle.
 
 Developer camera selection is connected as described below. The live camera
-runs on the same fixed simulation steps as the current SDL host.
+runs on the same fixed simulation steps as the current GLFW host.
 
 
 ## In-mission preferences
@@ -842,7 +842,7 @@ recommended binding can name an action absent from that row's list. The
 original then chooses the first available entry, so walking BUTTON 6 receives
 LINK WEAPON rather than NEXT WEAPON. Both details are preserved.
 
-Sixteen SDL checks cover panel entry, pointer/keyboard interaction, frozen
+Sixteen desktop input checks cover panel entry, pointer/keyboard interaction, frozen
 controls background, disk persistence and restoration of a squadmate's camera.
 The mission camera test also verifies that twelve preview updates leave its
 retained pose, orbit and rates unchanged. The preview advances per rendered
@@ -852,14 +852,15 @@ as described below; without a device the controls rows appear disabled.
 
 ## Joysticks and original input bindings
 
-The SDL mission now accepts a joystick, throttle, rudder and cardinal POV hat.
+The GLFW mission now accepts a joystick, throttle, rudder and cardinal POV hat.
 CONTROLS edits the original walking and Razor bindings. First connection seeds
 and saves the original defaults; later changes preserve unrelated preference
 bytes. A second device can supply missing throttle/rudder axes and extra buttons,
 up to eight in total. Unplugging a device immediately restores keyboard control.
 On Linux, named flight controls distinguish a twist grip from a throttle even
-when their SDL axis numbers differ from the old Windows API. The host mapping
-uses the [SDL Linux backend's axis ordering](https://github.com/libsdl-org/SDL/blob/SDL2/src/joystick/linux/SDL_sysjoystick.c).
+when their host axis numbers differ from the old Windows API. The host matches
+GLFW device identities to Linux evdev metadata and maps named throttle/rudder
+axes to their original roles.
 
 The response curve, dead zone, axis priorities, keyboard remapping, direction
 reversal, hat modes and held-button latches follow the original input builder.
@@ -872,7 +873,7 @@ the legs under the torso; Backspace centres the torso on the legs.
 
 The shipped `DATA/KEYJOY.CFG` supplies Tilt, Backturn, Missile and Rudder reversal
 settings. A `keyjoy.cfg` in the user save directory overrides it. Each setting
-accepts the original `Default` or `Reverse` value. The SDL calibration range is
+accepts the original `Default` or `Reverse` value. GLFW's normalised axis range is
 converted to the original unsigned 16-bit response input; Windows device
 calibration and driver enumeration are outside the native comparison.
 
@@ -885,7 +886,7 @@ C runtime memory routines are supplied boundaries. The fixture digest and
 scope are in `analysis/gameplay/cpp-joystick.json`; regeneration uses
 `tools/export_cpp_joystick.py` in the analysis tree.
 
-Virtual SDL devices additionally check two-device merging, hats, latches,
+Injected controller snapshots additionally check two-device merging, hats, latches,
 disconnection, first-time preference writes and an actual CONTROLS interaction
 that changes and saves a button binding. Those tests exclude physical devices
 so a connected controller cannot change their results. Recipient actions are
@@ -925,7 +926,7 @@ writes and the clock are supplied boundaries. The corpus includes all twenty
 status rows, unused canned rows, objective gaps, one-line bodies and held-button
 images. See `analysis/cockpits/cpp-alerts.json` and `tools/export_cpp_alerts.py`.
 
-Twenty live SDL checks exercise the panels, frozen background, pointer returns,
+Twenty live Desktop input checks exercise the panels, frozen background, pointer returns,
 Tab/Insert navigation and exit cancellation. The F11 and Q text pixels in the
 live mission match the original painters using that mission's actual text.
 Captures are in `analysis/cpp/live-alerts`. This establishes these overlays;
@@ -952,7 +953,7 @@ Camera storage has as many retained slots as the player's group has members,
 plus one reusable spare. A slot can be claimed by the first enemy or building
 visited, too. Re-selecting an object on the spare reattaches and resets its orbit.
 The chase entry gate counts presented frames. Camera motion still updates on
-the SDL host's fixed simulation ticks. While the camera owns input, an absolute
+the GLFW host's fixed simulation ticks. While the camera owns input, an absolute
 throttle lever cannot change the HERC's throttle, and its fire receiver is skipped.
 
 `view_chain_test` compares 23,040 state observations across 7,680 commands in
@@ -963,7 +964,7 @@ attachment points are supplied boundaries. The fixture includes unavailable
 objects, locked cameras, developer mode disabled and repeated pool reuse. See
 `analysis/cockpits/cpp-view-chain.json` and `tools/export_cpp_view_chain.py`.
 
-Twelve SDL checks exercise the full cycle, selecting another object's eye,
+Twelve Desktop input checks exercise the full cycle, selecting another object's eye,
 returning to the player and retaining the caption. Captures are under
 `analysis/cpp/live-developer-camera`. Broader mission and presentation traces
 remain separate work.
@@ -1012,7 +1013,7 @@ by the session, including older overlapping copies. This last cleanup prevents
 sounds leaking into the shell.
 
 CD tracks stream through FFmpeg on a separate decode thread, with approximately
-one second of buffered PCM. The SDL callback mixes already decoded samples.
+one second of buffered PCM. The miniaudio callback mixes already decoded samples.
 All six bundled tracks decode exactly to the reference disc's INDEX 01 sectors:
 167,507,088 bytes. EOF loops the selected track. The launch counter belongs to
 the running shell, starts at zero and advances on every mission launch, including
@@ -1030,7 +1031,7 @@ the mission silent. --no-audio skips opening both the device and music decoder.
 ### Remaining audio boundaries
 
 The catalogue and CD PCM are verified at the boundaries above. Host mixing is
-signed 16-bit stereo at 44100 Hz, with SDL conversion for effects, linear balance,
+signed 16-bit stereo at 44100 Hz, with miniaudio WAV conversion for effects, linear balance,
 Q16 nearest-frame pitch stepping and 128 concurrent playback slots. HMI SOS's
 channel allocation, conversion and final mixing have not been reproduced bit
 for bit. The host caches decoded samples without the original memory budget.
@@ -1045,7 +1046,7 @@ that it can otherwise suppress a nearby shot. The 68-event comparison below
 checks this scheduling. Host PCM output and presentation RNG over a whole
 sound-enabled battle remain outside that comparison.
 
-All 124 CTests pass after this integration. The real SDL preferences regression
+All 124 CTests pass after this integration. The desktop preferences regression
 also passes, including music/effects changes and returning to the live mission.
 
 
@@ -1077,7 +1078,7 @@ release timestamps. Live mouse input is ignored during demos; a live key or
 window-close request returns to the shell, including from a dialog.
 
 All 7,060 packets are tested for bundle inheritance and complete queue delivery,
-in addition to the existing 8,084 original device-block comparisons. SDL tests
+in addition to the existing 8,084 original device-block comparisons. Desktop input tests
 exercise recorded clicks, DEMO1's actual closing-panel mouse records, nested
 preferences/controls, EOF and live abort. Three full demo regression runs reach
 an ending. A real-window check opens and aborts two demos, compares the returned
@@ -1187,7 +1188,7 @@ visiting it exactly can retain the last kick. These are native branches, not
 fitted visual effects. Each world/impact palette also retains its own shield
 ring colours, updated only by the gauge's dirty/repaint path.
 
-The ordinary twenty-interaction SDL cockpit test passes. The complete-frame
+The ordinary twenty-interaction desktop cockpit test passes. The complete-frame
 regression below covers forward-view movement, side-view restoration and
 heads-down transitions. Original launch timing and battle frames remain
 separate from the verified motion arithmetic.
@@ -1605,7 +1606,7 @@ The original dispatcher, HERC handler, object search, distance test and transfor
 execute in that harness; UI handling and the final damage recipient are explicit
 boundaries. The C++ fixture contains only those original results.
 
-`developer_live` then drives three 44-tick sessions through the SDL mission
+`developer_live` then drives three 44-tick sessions through the GLFW mission
 window: ordinary input, disabled diagnostic input, and enabled commands. It
 checks frozen-state persistence, one-step timing, actor/walker/combat pose
 synchronization, selected step size and actual component health changes. Disabled

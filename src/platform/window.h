@@ -1,41 +1,86 @@
 #pragma once
-#include "render/framebuffer.h"
-#include <SDL.h>
 #include <array>
+#include <cstdint>
+#include <deque>
 #include <memory>
+#include <span>
+#include <string>
 #include <string_view>
 #include <vector>
-
+#include <GLFW/glfw3.h>
+#include "host.h"
+#include "render/framebuffer.h"
 namespace earthsiege2 {
-
-class sdl_context {
-public:
-  sdl_context();
-  ~sdl_context();
-  sdl_context(sdl_context const &) = delete;
-  auto operator=(sdl_context const &) -> sdl_context & = delete;
+enum class event_type { close, focus, key_down, key_up, text, motion, button_down, button_up };
+struct window_event {
+  event_type type{};
+  int key{GLFW_KEY_UNKNOWN};
+  int modifiers{};
+  int button{};
+  int x{};
+  int y{};
+  int dx{};
+  int dy{};
+  int clicks{};
+  bool repeat{};
+  bool focused{};
+  std::string text;
 };
-
+class glfw_context {
+public:
+  glfw_context();
+  ~glfw_context();
+  glfw_context(glfw_context const &) = delete;
+  auto operator=(glfw_context const &)->glfw_context & = delete;
+};
 class window {
 private:
-  sdl_context context;
-  std::unique_ptr<SDL_Window, decltype(&SDL_DestroyWindow)> handle{nullptr, SDL_DestroyWindow};
-  std::unique_ptr<SDL_Renderer, decltype(&SDL_DestroyRenderer)> renderer{nullptr, SDL_DestroyRenderer};
-  std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> texture{nullptr, SDL_DestroyTexture};
+  std::unique_ptr<glfw_context> context;
+  std::unique_ptr<GLFWwindow, decltype(&glfwDestroyWindow)> handle{nullptr, glfwDestroyWindow};
+  unsigned int texture{};
+  int pixel_width{640};
+  int pixel_height{480};
+  int texture_width{};
+  int texture_height{};
+  int drawable_width{};
+  int drawable_height{};
+  bool captured{};
+  bool active{true};
+  bool motion_valid{};
+  bool pointer_override{};
+  std::array<double, 2> motion_remainder{};
+  std::array<double, 2> previous_motion{};
+  std::array<int, 2> pointer{320, 240};
+  std::array<uint8_t, GLFW_KEY_LAST + 1> keys{};
+  std::deque<window_event> events;
   std::vector<uint32_t> display;
-  int pixel_width{};
-  int pixel_height{};
-  void resize_canvas(int width, int height);
+  std::vector<std::array<uint8_t, 4>> texture_pixels;
+  struct click_state {
+    uint64_t time{};
+    std::array<int, 2> position{};
+    int count{};
+  };
+  std::array<click_state, GLFW_MOUSE_BUTTON_LAST + 1> clicks{};
+  static auto self(GLFWwindow *handle)->window &;
+  auto logical_position(double x, double y) const->std::array<int, 2>;
+  void cursor_moved(double x, double y);
+  void mouse_button(int button, int action, int modifiers);
 
 public:
-  explicit window(unsigned int scale = 0);
+  explicit window(unsigned int scale = 0, bool headless = headless_mode());
+  ~window();
+  window(window const &) = delete;
+  auto operator=(window const &)->window & = delete;
   void present(framebuffer const &frame, palette const &colours);
+  void draw_rgba(std::span<uint32_t const> pixels, int width = 640, int height = 480);
   void present_rgba(std::span<uint32_t const> pixels, int width = 640, int height = 480);
-  auto poll(SDL_Event &event) -> bool;
-  auto pointer_position() const -> std::array<int, 2>;
+  auto poll(window_event &event)->bool;
+  void post_event(window_event event);
+  auto keyboard() const->std::span<uint8_t const, GLFW_KEY_LAST + 1>;
+  auto pointer_position() const->std::array<int, 2>;
   void title(std::string_view value);
   void capture_mouse(bool captured);
-  void move_pointer(int x,int y);
+  void move_pointer(int x, int y);
+  auto native_handle() const->GLFWwindow *;
 };
-
 } // namespace earthsiege2
