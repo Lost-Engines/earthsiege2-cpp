@@ -42,8 +42,7 @@ the death camera. Further missions can extend the retained comparison coverage.
 
 Requires CMake 3.30 or newer, a compiler with C++26 mode, OpenGL, pkg-config
 and FFmpeg development libraries (`libavformat`, `libavcodec`, `libavutil`,
-`libswscale`, `libswresample`). CMake uses an installed GLFW 3.4 or newer when
-available, otherwise downloads a pinned release. It also downloads miniaudio.
+`libswscale`, `libswresample`). CMake builds GLFW from upstream `master`. It also downloads miniaudio.
 GLFW handles windows, keyboard, mouse and joysticks; miniaudio handles WAV
 conversion and audio output. FFmpeg still decodes movies and streamed music.
 
