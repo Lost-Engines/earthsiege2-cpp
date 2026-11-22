@@ -14,10 +14,12 @@ auto deliver_shot(std::span<hit_body> bodies, projectile_ray &ray, int excluded,
   sweep_result result;
   result.inverse = inverse_transform(ray.frame);
   auto ground = world.terrain(ray);
-  bool hit{}, object_hit{};
-  int obstacle = -1;
+  bool hit{false};
+  bool object_hit{false};
+  int obstacle{-1};
   if(owner) {
-    static std::array<int, 4> constexpr friendly{3500, 2800, 2100, 1400}, enemy{300, 600, 800, 1000};
+    static std::array<int, 4> constexpr friendly{3500, 2800, 2100, 1400};
+    static std::array<int, 4> constexpr enemy{300, 600, 800, 1000};
     int scale = owner->side == 0 ? friendly.at(difficulty) : enemy.at(difficulty);
     ray.armour = wrap_word((ray.armour * scale) >> 10);
     ray.shield = wrap_word((ray.shield * scale) >> 10);
@@ -85,13 +87,13 @@ auto deliver_shot(std::span<hit_body> bodies, projectile_ray &ray, int excluded,
 }
 auto deliver_blast(std::span<hit_body const> bodies, vec3<int32_t> const &centre, int32_t radius,
                    int16_t damage, int owner, int excluded, hit_world &world)->bool {
-  bool hit{};
+  bool hit{false};
   for(auto const &b : bodies) {
     if(b.waiting || b.id == excluded) {
       continue;
     }
     vec3<int32_t> delta;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       delta[i] = wrap_long(int64_t(b.position[i]) - centre[i]);
     }
     if(fast_distance(delta) - b.radius < radius) {

@@ -27,10 +27,14 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2PREF1") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  int cases = word(), observations{};
-  for(int c = 0; c < cases; ++c) {
-    bool control = word(), razor = word(), sound = word(), voice = word();
+  auto word{[&]{return f.integer<int32_t>();}};
+  int cases = word();
+  int observations{0};
+  for(int c{0}; c < cases; ++c) {
+    bool control = word();
+    bool razor = word();
+    bool sound = word();
+    bool voice = word();
     joystick_capabilities cap{bool(word()), word(), bool(word()), bool(word()), bool(word())};
     game_options options;
     for(auto &v : options) {
@@ -39,14 +43,14 @@ int main(int argc, char **argv) try {
     preference_panel_state prefs{options, sound, voice};
     controls_panel_state ctl{options, razor, cap};
     int steps = word();
-    auto check = [&](int actual, std::string const &name, int step){
+    auto check{[&](int actual, std::string const &name, int step){
       int expected = word();
       if(actual != expected) {
         throw std::runtime_error{"case " + std::to_string(c) + " step " + std::to_string(step) + " " + name +
                                  ": " + std::to_string(actual) + " != " + std::to_string(expected)};
       }
-    };
-    for(int k = 0; k < steps; ++k) {
+    }};
+    for(int k{0}; k < steps; ++k) {
       int row = word();
       bool right = word();
       if(control) {
@@ -54,12 +58,12 @@ int main(int argc, char **argv) try {
       } else {
         prefs.click(row, right);
       }
-      for(int i = 0; i < 54; ++i) {
+      for(int i{0}; i < 54; ++i) {
         check(options[i], "option " + std::to_string(i), k);
       }
       check(control ? ctl.focus : prefs.focus, "focus", k);
       check(control ? ctl.selected : prefs.selected, "selected", k);
-      for(int i = 0; i < (control ? 14 : 11); ++i) {
+      for(int i{0}; i < (control ? 14 : 11); ++i) {
         check(control ? ctl.states[i] : prefs.states[i], "widget " + std::to_string(i), k);
       }
       ++observations;
@@ -79,14 +83,14 @@ int main(int argc, char **argv) try {
     }
     std::vector<uint8_t> expected;
     int runs = word();
-    for(int i = 0; i < runs; ++i) {
+    for(int i{0}; i < runs; ++i) {
       int length = word();
       auto value = f.integer<uint8_t>();
       expected.insert(expected.end(), length, value);
     }
-    size_t differences{};
-    int first = -1;
-    for(size_t i = 0; i < expected.size(); ++i) {
+    size_t differences{0};
+    int first{-1};
+    for(size_t i{0}; i < expected.size(); ++i) {
       if(expected[i] != frame.pixels()[i]) {
         if(first < 0) {
           first = int(i);

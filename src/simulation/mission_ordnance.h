@@ -6,11 +6,12 @@ namespace earthsiege2 {
 using ordnance_state = std::variant<bullet_state, rocket_state, beam_tracer>;
 struct ordnance_entry {
   ordnance_state state;
-  size_t serial{};
-  std::optional<size_t> previous, next;
-  bool pending{};
+  size_t serial{0};
+  std::optional<size_t> previous;
+  std::optional<size_t> next;
+  bool pending{false};
   // The original shared pool retains this latch through bullet/beam reuse.
-  int16_t rocket_beep{};
+  int16_t rocket_beep{0};
 };
 // Projectiles and beam segments share one creation-order pool. Finished entries
 // remain allocated until the frame flush; newly fired rounds first move next tick.
@@ -21,20 +22,23 @@ class mission_ordnance {
   combat_events &events;
   std::vector<std::unique_ptr<ordnance_entry>> slots;
   std::vector<size_t> free;
-  std::optional<size_t> first, last;
-  size_t sequence{};
+  std::optional<size_t> first;
+  std::optional<size_t> last;
+  size_t sequence{0};
   int source{-1};
   std::vector<bullet_type> bullets;
   std::vector<rocket_type> rockets;
   std::vector<beam_type> beams;
-  model_resource bullet_models, rocket_models;
+  model_resource bullet_models;
+  model_resource rocket_models;
   std::optional<size_t> player_missile;
   auto allocate(ordnance_state state)->size_t;
   auto counts(bool rocket, int16_t subtype) const->std::span<int16_t const>;
   void sound(int id, vec3<int32_t> const &p);
 
 public:
-  bool missile_strike{}, trigger_latched{};
+  bool missile_strike{false};
+  bool trigger_latched{false};
   void release_camera() {
     player_missile.reset();
   }

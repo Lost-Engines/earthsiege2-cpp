@@ -6,19 +6,33 @@
 #include "simulation/torso.h"
 namespace earthsiege2 {
 struct herc_ai_scratch {
-  int32_t decision{}, flee_timer{}, skirt_timer{}, skirt_range{};
-  int watched{-1}, threat{-1};
+  int32_t decision{0};
+  int32_t flee_timer{0};
+  int32_t skirt_timer{0};
+  int32_t skirt_range{0};
+  int watched{-1};
+  int threat{-1};
   tactical_state tactics;
-  bool flee_left{}, skirt_started{}, skirt_left{}, ram_phase{};
-  int16_t skirt_saved{-1}, skirt_los{}, ram_timer{};
+  bool flee_left{false};
+  bool skirt_started{false};
+  bool skirt_left{false};
+  bool ram_phase{false};
+  int16_t skirt_saved{-1};
+  int16_t skirt_los{0};
+  int16_t ram_timer{0};
 };
 struct mission_herc_state : squad_command_state {
   herc_policy_state policy;
   herc_ai_scratch scratch;
   std::unique_ptr<torso_controller> torso;
   vec3<int32_t> skirt_point{};
-  bool radar_order{}, suppress_think{}, selection_suppressed{}, blocked{}, bumped{};
-  int16_t cruise{}, damage_window{};
+  bool radar_order{false};
+  bool suppress_think{false};
+  bool selection_suppressed{false};
+  bool blocked{false};
+  bool bumped{false};
+  int16_t cruise{0};
+  int16_t damage_window{0};
   int latched_weapon{-1};
 };
 class mission_herc_ai : private squad_command_world {
@@ -31,9 +45,9 @@ class mission_herc_ai : private squad_command_world {
   std::vector<mission_herc_state> states;
   std::vector<size_t> ids;
   std::vector<structure_type> structures;
-  uint16_t jitter{};
+  uint16_t jitter{0};
   std::vector<bool> reported_contacts;
-  int16_t sighting_delay{};
+  int16_t sighting_delay{0};
   int16_t delta{81};
   int difficulty{1};
   auto actors() const->std::span<size_t const> override {

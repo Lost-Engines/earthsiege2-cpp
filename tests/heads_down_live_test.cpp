@@ -28,7 +28,7 @@ int main(int argc, char **argv) try {
   auto data = read_file(argv[2]);
   binary_reader fixture{data};
   fixture.take(8);
-  auto blob = [&]{ return fixture.take(fixture.integer<uint32_t>()); };
+  auto blob{[&]{return fixture.take(fixture.integer<uint32_t>());}};
   blob();
   auto squad = read_squad(blob());
   while(squad.members.size() < 4) {
@@ -38,7 +38,7 @@ int main(int argc, char **argv) try {
   }
   std::filesystem::path out{argv[3]};
   std::filesystem::create_directories(out);
-  int pages = 0;
+  int pages{0};
   std::set<std::string> models;
   for(auto name : {"c1_01", "c1_04", "c1_06", "c5_10"}) {
     mission_compile_state state;
@@ -50,20 +50,20 @@ int main(int argc, char **argv) try {
     scene_renderer renderer{resources, scene};
     auto rigs = renderer.rigs(scene);
     mission_runtime world{resources, compiled.script, scene, rigs, squad.members, state.flags, [&](size_t i){
-                            return renderer.replace_model(scene, i);
-                          }};
+      return renderer.replace_model(scene, i);
+    }};
     auto player = world.player();
     squad_communications radio{resources, scene, squad.members, player};
-    for(int scheme = 0; scheme < 9; ++scheme) {
+    for(int scheme{0}; scheme < 9; ++scheme) {
       cockpit_renderer cockpit{resources, scheme};
       heads_down_display hdd{resources, compiled.script, scene, world, radio, cockpit.layout()};
       framebuffer f;
-      auto capture = [&](std::string tag){
+      auto capture{[&](std::string tag){
         auto c = cockpit.draw(f, renderer.colours(), {}, 1);
         hdd.draw(f, 100);
         f.save(out / (std::string(name) + "-" + std::to_string(scheme) + "-" + tag + ".ppm"), c);
         ++pages;
-      };
+      }};
       capture("map");
       hdd.set_page(1);
       capture("structure");
@@ -133,13 +133,13 @@ int main(int argc, char **argv) try {
         throw std::runtime_error{"HDD cancel"};
       }
       hdd.key(0x11, {});
-      for(int i = 0; i < 4; ++i) {
+      for(int i{0}; i < 4; ++i) {
         hdd.activate(5);
       }
       if(hdd.page() != 1) {
         throw std::runtime_error{"damage category page"};
       }
-      for(size_t id = 0; id < scene.actors.size(); ++id) {
+      for(size_t id{0}; id < scene.actors.size(); ++id) {
         if(world.combat().herc(id) && models.insert(scene.actors[id].model).second) {
           world.combat().select_target(player, int(id));
           for(auto [key, tag] :

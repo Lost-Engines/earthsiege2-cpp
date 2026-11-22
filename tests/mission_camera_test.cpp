@@ -33,7 +33,7 @@ int main(int argc, char **argv) try {
   auto raw = read_file(argv[2]);
   binary_reader f{raw};
   f.take(8);
-  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+  auto blob{[&]{return f.take(f.integer<uint32_t>());}};
   blob();
   auto squad = read_squad(blob());
   while(squad.members.size() < 4) {
@@ -49,15 +49,15 @@ int main(int argc, char **argv) try {
   scene_renderer renderer{r, scene};
   auto rigs = renderer.rigs(scene);
   mission_runtime world{r, c.script, scene, rigs, squad.members, compile.flags, [&](size_t id){
-                          return renderer.replace_model(scene, id);
-                        }};
+    return renderer.replace_model(scene, id);
+  }};
   mission_camera camera{scene, world};
   auto player = world.player();
   camera.chase();
   require(!camera.external(), "chase ignored history gate");
   camera.enter();
   require(camera.external() && camera.camera_control() && camera.viewed() == player, "outside entry");
-  for(int i = 0; i < 12; ++i) {
+  for(int i{0}; i < 12; ++i) {
     pilot_controls input;
     input.turn = 128;
     input.throttle = -128;
@@ -77,7 +77,7 @@ int main(int argc, char **argv) try {
   camera.toggle_control();
   require(camera.camera_control(), "another squadmate gained player controls");
   auto mate = camera.viewed();
-  for(int i = 0; i < 4 && camera.viewed() != player; ++i) {
+  for(int i{0}; i < 4 && camera.viewed() != player; ++i) {
     camera.next();
   }
   require(camera.viewed() == player && !camera.camera_control(), "player control preference not retained");
@@ -100,7 +100,7 @@ int main(int argc, char **argv) try {
   auto retained = camera.current();
   auto preview = camera.preferences_camera();
   auto initial_preview = preview;
-  for(int i = 0; i < 12; ++i) {
+  for(int i{0}; i < 12; ++i) {
     camera.preview_tick(preview);
   }
   require(preview.orbit != initial_preview.orbit, "preferences preview did not orbit");
@@ -115,7 +115,7 @@ int main(int argc, char **argv) try {
   camera.free();
   require(camera.mode() == 1 && camera.current().mode == 0, "free view");
   auto before = camera.current().position;
-  for(int i = 0; i < 5; ++i) {
+  for(int i{0}; i < 5; ++i) {
     pilot_controls fly;
     fly.throttle = -128;
     fly.fire = true;
@@ -124,7 +124,7 @@ int main(int argc, char **argv) try {
   }
   require(camera.current().position != before, "free camera did not translate");
   camera.leave();
-  for(int i = 0; i < 50; ++i) {
+  for(int i{0}; i < 50; ++i) {
     camera.tick(81);
     camera.frame_presented();
   }
@@ -140,7 +140,9 @@ int main(int argc, char **argv) try {
   world.timing.frozen = true;
   world.pilot().throttle_mode = 1;
   world.motion().walker(player)->state().throttle = 400;
-  pilot_controls held; held.fire = true; held.throttle = -256;
+  pilot_controls held;
+  held.fire = true;
+  held.throttle = -256;
   camera.input(held, true);
   require(held.camera && !held.fire, "camera input ownership was lost");
   world.step(held);

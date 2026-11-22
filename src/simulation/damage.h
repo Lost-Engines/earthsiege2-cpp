@@ -9,7 +9,9 @@ public:
   virtual void destroyed(size_t component, bool &major_effect) = 0;
 };
 struct component_health {
-  std::vector<int16_t> main, internals, active;
+  std::vector<int16_t> main;
+  std::vector<int16_t> internals;
+  std::vector<int16_t> active;
   explicit component_health(damage_table const &table);
   auto readouts(damage_table const &table) const->std::array<int16_t, 42>;
   auto maximum(damage_table const &table, size_t index) const->int32_t;
@@ -22,7 +24,11 @@ struct component_health {
              damage_effects &effects)->bool;
 };
 struct shield_state {
-  int16_t front{}, rear{}, balance{}, capacity{}, original{};
+  int16_t front{0};
+  int16_t rear{0};
+  int16_t balance{0};
+  int16_t capacity{0};
+  int16_t original{0};
   auto operator==(shield_state const &) const->bool = default;
 };
 auto recharge_shields(shield_state &state, int16_t budget)->int16_t;

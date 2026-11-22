@@ -68,12 +68,15 @@ auto nav_marker::tick(vec3<int32_t> const &player)->bool {
   return false;
 }
 gunsight_renderer::gunsight_renderer(resource_store const &r)
-    : hud{read_bitmaps(r.read("hba/hud.hba"))}, captions{read_font(r.read("hfn/hud2.hfn"))},
-      values{read_font(r.read("hfn/hud3.hfn"))}, dark{read_font(r.read("hfn/dark.hfn"))},
+    : hud{read_bitmaps(r.read("hba/hud.hba"))},
+      captions{read_font(r.read("hfn/hud2.hfn"))},
+      values{read_font(r.read("hfn/hud3.hfn"))},
+      dark{read_font(r.read("hfn/dark.hfn"))},
       strings{read_string_groups(r.read("str/strings0.str"))} {}
 void gunsight_renderer::draw(framebuffer &frame, cockpit_layout const &layout, gunsight_values const &s) {
   clock.tick(s.coarse_time);
-  auto speed = layout.point(1128), time = layout.point(1120);
+  auto speed = layout.point(1128);
+  auto time = layout.point(1120);
   // Labels use the original device-coordinate ink baseline, not font cell height.
   int baseline = speed[1] + values.ink_height;
   frame.text(captions, "SPEED:", speed[0], baseline);
@@ -83,7 +86,7 @@ void gunsight_renderer::draw(framebuffer &frame, cockpit_layout const &layout, g
   frame.text(values, clock.text(), left, time[1] + values.ink_height);
   frame.text(captions, "TIME:", left - 4 - captions.text_width("TIME:"), time[1] + captions.ink_height);
   auto tape = layout.rect(1104);
-  auto draw_waypoint = [&](vec3<int32_t> const &point, bool is_marker){
+  auto draw_waypoint{[&](vec3<int32_t> const &point, bool is_marker){
     auto w = make_waypoint_indicator(s.position, point, s.heading, tape, 1, is_marker, s.route_cursor);
     draw_solid_polygon(frame, w.points, frame.clip(), w.colour, polygon_winding::preserve);
     if(!is_marker) {
@@ -94,7 +97,7 @@ void gunsight_renderer::draw(framebuffer &frame, cockpit_layout const &layout, g
       r.bottom += 6;
       cockpit_label(frame, values, w.caption, r);
     }
-  };
+  }};
   if(marker.present) {
     draw_waypoint(marker.position, true);
   }
@@ -113,14 +116,19 @@ void gunsight_renderer::altitude(framebuffer &frame, cockpit_layout const &layou
   auto anchor = layout.point(1136);
   anchor[0] += 140;
   anchor[1] -= 36;
-  auto const &upper = hud.at(15), &lower = hud.at(16), &marker = hud.at(17);
-  int top = anchor[1] + int(upper.height), foot = anchor[1] + 72 - int(lower.height);
-  auto row = [&](int32_t value){
+  auto const &upper{hud.at(15)};
+  auto const &lower{hud.at(16)};
+  auto const &marker{hud.at(17)};
+  int top = anchor[1] + int(upper.height);
+  int foot = anchor[1] + 72 - int(lower.height);
+  auto row{[&](int32_t value){
     return std::clamp(foot - wrap_long(int64_t(value) * (foot - top)) / (highest + 5000), top, foot);
-  };
+  }};
   frame.image(upper, anchor[0], anchor[1], true);
   frame.image(lower, anchor[0], foot, true);
-  int right = anchor[0] + int(upper.width), left = right - 2, terrain_row = row(ground);
+  int right = anchor[0] + int(upper.width);
+  int left = right - 2;
+  int terrain_row = row(ground);
   frame.fill({left, top, left, terrain_row}, 0x49);
   frame.fill({right, top, right, terrain_row}, 0x49);
   frame.fill({left, terrain_row, right, foot}, 0x4b);

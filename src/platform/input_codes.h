@@ -38,20 +38,31 @@ inline auto replay_key(uint16_t command)->int {
 inline auto input_command(int key, bool alt, bool ctrl)->uint16_t {
   // The extended arrow keys share the original keypad command words.
   switch(key) {
-  case GLFW_KEY_UP: key = GLFW_KEY_KP_8; break;
-  case GLFW_KEY_DOWN: key = GLFW_KEY_KP_2; break;
-  case GLFW_KEY_LEFT: key = GLFW_KEY_KP_4; break;
-  case GLFW_KEY_RIGHT: key = GLFW_KEY_KP_6; break;
-  case GLFW_KEY_KP_ENTER: key = GLFW_KEY_ENTER; break;
-  default: break;
+  case GLFW_KEY_UP:
+    key = GLFW_KEY_KP_8;
+    break;
+  case GLFW_KEY_DOWN:
+    key = GLFW_KEY_KP_2;
+    break;
+  case GLFW_KEY_LEFT:
+    key = GLFW_KEY_KP_4;
+    break;
+  case GLFW_KEY_RIGHT:
+    key = GLFW_KEY_KP_6;
+    break;
+  case GLFW_KEY_KP_ENTER:
+    key = GLFW_KEY_ENTER;
+    break;
+  default:
+    break;
   }
   if(key != GLFW_KEY_UNKNOWN) {
-    for(uint16_t code = 1; code < 89; ++code) {
+    for(uint16_t code{1}; code < 89; ++code) {
       if(replay_key(code) == key) {
         return code | (alt ? 0x200 : 0) | (ctrl ? 0x400 : 0);
-  }
-    }
       }
+    }
+  }
   return 0;
 }
 } // namespace earthsiege2

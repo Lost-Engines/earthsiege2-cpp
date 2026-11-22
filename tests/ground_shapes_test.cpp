@@ -42,17 +42,18 @@ int main(int argc, char **argv) try {
   auto images = read_bitmaps(resources.read("dba/flat2.dba"));
   texture_atlas atlas;
   auto descriptors = atlas.add(images);
-  auto point = [&]<class T, size_t N>(std::array<T, N> &value){
+  auto point{[&]<class T, size_t N>(std::array<T, N> &value){
     for(auto &v : value) {
       v = file.integer<T>();
     }
-  };
+  }};
   framebuffer frame{320, 240};
-  size_t checked{};
+  size_t checked{0};
   auto cases = file.integer<uint16_t>();
-  for(unsigned test = 0; test < cases; ++test) {
-    auto root = file.integer<uint8_t>(), world = file.integer<uint8_t>();
-    auto const &part = models.roots.at(root);
+  for(unsigned test{0}; test < cases; ++test) {
+    auto root = file.integer<uint8_t>();
+    auto world = file.integer<uint8_t>();
+    auto const &part{models.roots.at(root)};
     auto colours = read_palette(resources.read("dpl/world" + std::to_string(world) + ".dpl"));
     auto remap = resources.read("rmp/world" + std::to_string(world) + ".rmp");
     binary_reader header{remap};
@@ -60,8 +61,10 @@ int main(int argc, char **argv) try {
     header.integer<uint32_t>();
     model_renderer renderer;
     model_instance instance{std::get<shape_part>(part.content)};
-    vec3<int32_t> eye, position;
-    vec3<int16_t> view_angles, angles;
+    vec3<int32_t> eye;
+    vec3<int32_t> position;
+    vec3<int16_t> view_angles;
+    vec3<int16_t> angles;
     point(eye);
     point(view_angles);
     point(position);
@@ -72,8 +75,9 @@ int main(int argc, char **argv) try {
     view.camera = inverse_transform(camera);
     view.fullbright_textures = true;
     auto steps = file.integer<uint8_t>();
-    for(unsigned step = 0; step < steps; ++step) {
-      auto cell = file.integer<uint16_t>(), fog = file.integer<uint16_t>();
+    for(unsigned step{0}; step < steps; ++step) {
+      auto cell = file.integer<uint16_t>();
+      auto fog = file.integer<uint16_t>();
       std::array<int32_t, 4> heights;
       for(auto &v : heights) {
         v = file.integer<int32_t>();
@@ -86,7 +90,7 @@ int main(int argc, char **argv) try {
       vec3<int16_t> expected_angles;
       point(expected_position);
       point(expected_angles);
-      size_t probe{};
+      size_t probe{0};
       conform_to_terrain(position, angles, part.header.radius, [&](auto const &p){
         if(probe >= probes.size() || vec2<int32_t>{p[0], p[1]} != probes[probe]) {
           file.fail("terrain probe position");

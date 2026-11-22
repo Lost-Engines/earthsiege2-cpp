@@ -17,7 +17,7 @@ auto keyboard_axes(std::span<bool const, 14> held)->std::array<int16_t, 4> {
                                                       {0, -1},
                                                       {0, 1}}};
   std::array<int16_t, 4> out{};
-  for(size_t i = 0; i < 8; ++i) {
+  for(size_t i{0}; i < 8; ++i) {
     if(held[i]) {
       bool diagonal = steps[i][0] && steps[i][1];
       if(diagonal) {
@@ -30,7 +30,7 @@ auto keyboard_axes(std::span<bool const, 14> held)->std::array<int16_t, 4> {
       }
     }
   }
-  for(size_t i = 8; i < 14; ++i) {
+  for(size_t i{8}; i < 14; ++i) {
     if(held[i]) {
       out[2] = steps[i][0] * 128;
       out[3] = steps[i][1] * 128;
@@ -71,7 +71,7 @@ auto tape_input(replay_frame const &f, bool backturn, input_latch latch)->device
   if(backturn && input.axes[1] > 0) {
     input.axes[0] = wrap_word(-int(input.axes[0]));
   }
-  for(size_t i = 0; i < 4; ++i) {
+  for(size_t i{0}; i < 4; ++i) {
     input.buttons[i] = (f.buttons >> i) & 1;
     input.hat[i] = (f.hat >> i) & 1;
   }

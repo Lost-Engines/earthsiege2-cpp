@@ -25,27 +25,27 @@ int main(int argc, char **argv) {
     auto bytes = read_file(argv[2]);
     binary_reader f{bytes};
     f.take(8);
-    size_t total{};
+    size_t total{0};
     auto profiles = f.integer<uint16_t>();
-    for(unsigned i = 0; i < profiles; ++i) {
+    for(unsigned i{0}; i < profiles; ++i) {
       auto name = f.take(f.integer<uint8_t>());
       std::string key{reinterpret_cast<char const *>(name.data()), name.size()};
       auto stem = key.substr(4, key.size() - 8);
       auto profile = read_chassis_profile(resources.read(key));
       auto model = read_model(resources.read("dts/" + stem + ".dts"));
-      auto const &shape = std::get<shape_part>(model.roots[0].content);
+      auto const &shape{std::get<shape_part>(model.roots[0].content)};
       model_instance pose{shape};
       model_rig rig{&model.roots[0], &pose, &profile};
       auto mounts = read_hardpoints(resources.read("gl/" + stem + ".gl"));
       auto cases = f.integer<uint16_t>();
-      for(unsigned j = 0; j < cases; ++j) {
+      for(unsigned j{0}; j < cases; ++j) {
         earthsiege2::fixture::native_capture check{f, key + " " + std::to_string(j)};
         auto count = f.integer<uint8_t>();
         check.check(count, mounts.size(), "mounts");
         scene_actor actor;
         actor.model = "dts/" + stem + ".dts";
         std::vector<std::pair<bool, int16_t>> values;
-        for(unsigned k = 0; k < count; ++k) {
+        for(unsigned k{0}; k < count; ++k) {
           auto weapon = f.integer<int16_t>();
           bool destroyed = f.integer<uint8_t>();
           auto rounds = f.integer<int16_t>();
@@ -53,7 +53,7 @@ int main(int argc, char **argv) {
           values.emplace_back(destroyed, rounds);
         }
         herc_combat h{resources, catalog, actor, rig};
-        for(size_t k = 0; k < count; ++k) {
+        for(size_t k{0}; k < count; ++k) {
           h.weapons[k].destroyed = values[k].first;
           h.weapons[k].rounds = values[k].second;
         }

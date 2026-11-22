@@ -12,10 +12,15 @@ auto mission_objective_lines(mission_script const &script, std::span<std::string
 auto outstanding_objective_lines(mission_script const &script, std::span<std::string const> text, int index)
 ->std::optional<std::vector<std::string>>;
 class alert_art {
-  std::vector<bitmap> plates, buttons, objectives;
-  font title, body, yellow;
+  std::vector<bitmap> plates;
+  std::vector<bitmap> buttons;
+  std::vector<bitmap> objectives;
+  font title;
+  font body;
+  font yellow;
   std::array<font, 2> faces;
-  std::vector<std::vector<attributed_string>> strings, objective_strings;
+  std::vector<std::vector<attributed_string>> strings;
+  std::vector<std::vector<attributed_string>> objective_strings;
 
 public:
   explicit alert_art(resource_store const &resources);

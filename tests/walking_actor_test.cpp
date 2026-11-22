@@ -48,16 +48,16 @@ auto fields(animation_state const &s)->std::array<int16_t, 23> {
           s.flags};
 }
 struct event {
-  uint8_t kind{};
+  uint8_t kind{0};
   vec3<int32_t> position{};
-  bool blocked{};
-  int16_t sound{};
+  bool blocked{false};
+  int16_t sound{0};
   bool operator==(event const &) const = default;
 };
 struct contacts : walking_contacts {
-  int32_t ground{};
+  int32_t ground{0};
   std::array<bool, 2> blocks{};
-  size_t count{};
+  size_t count{0};
   std::vector<event> events;
   auto height(vec3<int32_t> const &p)->int32_t override {
     events.push_back({0, p});
@@ -105,27 +105,30 @@ int main(int argc, char **argv) {
     }
     earthsiege2::fixture::native_capture t{f, {}};
     auto profiles = f.integer<uint16_t>();
-    size_t steps{}, nodes{};
+    size_t steps{0};
+    size_t nodes{0};
     struct effects final : gait_effects {
       void avoid(int16_t &, int16_t &, bool, gait_context const &) override {}
       void spread_damage(int16_t, int16_t) override {}
       void sound(int) override {}
     } fx;
-    for(size_t p = 0; p < profiles; ++p) {
+    for(size_t p{0}; p < profiles; ++p) {
       auto name = f.take(f.integer<uint8_t>());
       std::string key{reinterpret_cast<char const *>(name.data()), name.size()};
       auto type = read_chassis_profile(resources.read(key));
       auto geometry = read_model(resources.read("dts/" + key.substr(4, key.size() - 8) + ".dts"));
-      auto const &shape = std::get<shape_part>(geometry.roots.at(0).content);
+      auto const &shape{std::get<shape_part>(geometry.roots.at(0).content)};
       model_instance pose{shape};
       auto pos = t.vector<int32_t>();
       auto angles = t.vector<int16_t>();
       walking_actor actor{type, *shape.animation, pos, angles, true};
       random_state random;
       auto count = f.integer<uint16_t>();
-      for(size_t i = 0; i < count; ++i) {
+      for(size_t i{0}; i < count; ++i) {
         t.where = key + " step " + std::to_string(i);
-        auto delta = f.integer<int16_t>(), turn = f.integer<int16_t>(), axis = f.integer<int16_t>();
+        auto delta = f.integer<int16_t>();
+        auto turn = f.integer<int16_t>();
+        auto axis = f.integer<int16_t>();
         contacts world;
         world.ground = f.integer<int32_t>();
         for(auto &v : world.blocks) {
@@ -135,7 +138,7 @@ int main(int argc, char **argv) {
         gait_context context;
         context.normal = vec3<int16_t>{0, 0, 2048};
         actor.pilot(turn, axis, delta, context, fx);
-        auto const &s = actor.state();
+        auto const &s{actor.state()};
         for(auto v : s.position) {
           t.check(v, f.integer<int32_t>(), "position");
         }
@@ -157,7 +160,7 @@ int main(int argc, char **argv) {
         for(auto v : s.saved_position) {
           t.check(v, f.integer<int32_t>(), "saved position");
         }
-        auto const &thread = actor.controller().playback();
+        auto const &thread{actor.controller().playback()};
         for(auto v : fields(thread.state())) {
           t.check(v, f.integer<int16_t>(), "animation state");
         }
@@ -177,8 +180,8 @@ int main(int argc, char **argv) {
           if(e.kind <= 1) {
             for(auto v : e.position) {
               t.check(v, f.integer<int32_t>(), "call position");
-          }
             }
+          }
           if(e.kind == 1) {
             t.check(e.blocked, f.integer<uint8_t>(), "blocked");
           }

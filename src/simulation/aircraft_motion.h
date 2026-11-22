@@ -3,7 +3,11 @@
 namespace earthsiege2 {
 struct aircraft_status {
   std::vector<int16_t> health;
-  bool immobile{}, dead{}, player{}, heard{}, cached{};
+  bool immobile{false};
+  bool dead{false};
+  bool player{false};
+  bool heard{false};
+  bool cached{false};
 };
 class aircraft_world {
 public:

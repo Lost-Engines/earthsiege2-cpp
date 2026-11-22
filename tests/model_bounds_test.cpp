@@ -13,7 +13,7 @@ int main(int argc, char **argv) try {
   auto data = read_file(argv[1]);
   binary_reader f{data};
   auto count = f.integer<uint32_t>();
-  for(unsigned i = 0; i < count; ++i) {
+  for(unsigned i{0}; i < count; ++i) {
     camera_projection p;
     p.perspective_shift = f.integer<int32_t>();
     p.near_distance = f.integer<int32_t>();

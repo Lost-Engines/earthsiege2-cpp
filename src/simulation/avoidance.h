@@ -2,16 +2,19 @@
 #include "simulation/navigation.h"
 namespace earthsiege2 {
 struct avoidance_body {
-  int id{};
+  int id{0};
   vec3<int32_t> position{};
-  int16_t collision_radius{};
-  bool pending{};
+  int16_t collision_radius{0};
+  bool pending{false};
 };
 struct avoidance_state : avoidance_body {
   vec3<int16_t> angles{};
-  int16_t speed{}, bias{}, reverse_speed{};
-  int32_t unstick{};
-  bool backing{}, leader_player{};
+  int16_t speed{0};
+  int16_t bias{0};
+  int16_t reverse_speed{0};
+  int32_t unstick{0};
+  bool backing{false};
+  bool leader_player{false};
 };
 class avoidance_world {
 public:

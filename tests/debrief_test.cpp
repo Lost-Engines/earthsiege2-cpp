@@ -33,10 +33,12 @@ int main(int argc, char **argv) {
     auto data{read_file(argv[2])};
     binary_reader f{data, "native debriefs"};
     auto count{f.integer<uint32_t>()};
-    for(unsigned i{}; i < count; ++i) {
+    for(unsigned i{0}; i < count; ++i) {
       binary_reader label{blob(f)};
       auto name{label.cstring()};
-      auto campaign{f.integer<int16_t>()}, repair{f.integer<int16_t>()}, manual{f.integer<int16_t>()};
+      auto campaign{f.integer<int16_t>()};
+      auto repair{f.integer<int16_t>()};
+      auto manual{f.integer<int16_t>()};
       auto g{read_save(blob(f))};
       restore_stock_order(g);
       for(auto &v : g.flags) {
@@ -66,8 +68,8 @@ int main(int argc, char **argv) {
       for(auto v : state.words) {
         if(v != r.integer<uint16_t>()) {
           throw std::runtime_error{name + " RNG words differ"};
-      }
         }
+      }
       if(state.first != r.integer<uint8_t>() || state.second != r.integer<uint8_t>()) {
         throw std::runtime_error{name + " RNG cursors differ"};
       }

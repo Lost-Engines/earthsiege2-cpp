@@ -36,7 +36,7 @@ int main(int argc, char **argv) {
     auto tag = f.take(8);
     require(std::string_view{reinterpret_cast<char const *>(tag.data()), 8} == "ES2SP001", "fixture tag");
     auto count = f.integer<uint32_t>();
-    for(unsigned i = 0; i < count; ++i) {
+    for(unsigned i{0}; i < count; ++i) {
       std::string label = "case " + std::to_string(i);
       random_state random{int16_t(f.integer<uint16_t>())};
       debris_group group;
@@ -73,7 +73,7 @@ int main(int argc, char **argv) {
       });
       auto size = f.integer<uint16_t>();
       require(size == states.size(), label + " count");
-      for(size_t j = 0; j < size; ++j) {
+      for(size_t j{0}; j < size; ++j) {
         auto shape = f.integer<int16_t>();
         debris_state e;
         read(f, e.angles);
@@ -83,7 +83,7 @@ int main(int argc, char **argv) {
         e.child = f.integer<int16_t>();
         e.death_effect = f.integer<int16_t>();
         e.timer = f.integer<int32_t>();
-        auto const &s = states[j];
+        auto const &s{states[j]};
         require(shape == shapes[j] && s.angles == e.angles && s.velocity == e.velocity &&
                     s.position == e.position && s.spin == e.spin && s.child == e.child &&
                     s.death_effect == e.death_effect && s.timer == e.timer,
@@ -101,7 +101,7 @@ int main(int argc, char **argv) {
     binary_reader w{weapon_bytes};
     w.take(8);
     auto weapon_count = w.integer<uint32_t>();
-    for(unsigned i = 0; i < weapon_count; ++i) {
+    for(unsigned i{0}; i < weapon_count; ++i) {
       auto label = "weapon " + std::to_string(i);
       random_state random{int16_t(w.integer<uint16_t>())};
       model_transform frame;
@@ -112,11 +112,13 @@ int main(int argc, char **argv) {
       vec3<int32_t> aim;
       read(w, aim);
       auto pitch = w.integer<int16_t>();
-      bool burst = w.integer<uint8_t>(), allocated = w.integer<uint8_t>();
+      bool burst = w.integer<uint8_t>();
+      bool allocated = w.integer<uint8_t>();
       auto count = w.integer<uint8_t>();
       require(count == unsigned(allocated), label + " allocation");
       if(allocated) {
-        debris_state s, e;
+        debris_state s;
+        debris_state e;
         throw_weapon_debris(s, frame, aim, pitch, burst, random);
         require(w.integer<int16_t>() == 2, label + " root");
         read(w, e.angles);

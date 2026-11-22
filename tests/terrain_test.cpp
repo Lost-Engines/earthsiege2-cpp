@@ -13,7 +13,8 @@ auto packed(earthsiege2::terrain const &ground)->std::vector<uint8_t> {
     data.integer<uint8_t>(cell.height);
     for(auto v : cell.near_normal) data.integer<int16_t>(v);
     for(auto v : cell.far_normal) data.integer<int16_t>(v);
-    data.integer<uint8_t>(cell.near_shade); data.integer<uint8_t>(cell.far_shade);
+    data.integer<uint8_t>(cell.near_shade);
+    data.integer<uint8_t>(cell.far_shade);
     data.integer<uint8_t>(cell.diagonal | (cell.material << 2));
   }
   return data.take();
@@ -34,13 +35,15 @@ int main(int argc, char **argv) {
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and terrain fixtures"};
     resource_store resources{argv[1]};
-    auto const data{read_file(argv[2])}; binary_reader file{data};
+    auto const data{read_file(argv[2])};
+    binary_reader file{data};
     auto const materials{read_material_table(resources.read("dat/mat0.dat"))};
     auto const formations{read_base_formations(resources.read("dat/bforms.dat"))};
     auto const zones{file.integer<uint32_t>()};
-    size_t queries{};
-    for(unsigned int i{}; i < zones; ++i) {
-      binary_reader name{file.take(file.integer<uint32_t>())}; auto const key{name.cstring()};
+    size_t queries{0};
+    for(unsigned int i{0}; i < zones; ++i) {
+      binary_reader name{file.take(file.integer<uint32_t>())};
+      auto const key{name.cstring()};
       auto const stem{key.substr(4, key.size() - 8)};
       random_state random;
       terrain ground{resources.read(key), read_bitmaps(resources.read("dba/" + stem + ".dba")).at(0), materials.materials, random};
@@ -51,25 +54,35 @@ int main(int argc, char **argv) {
         throw std::runtime_error{key + " terrain array differs"};
       }
       auto const count{file.integer<uint32_t>()};
-      for(unsigned int q{}; q < count; ++q) {
-        auto const x{file.integer<int32_t>()}, y{file.integer<int32_t>()}, height{file.integer<int32_t>()};
+      for(unsigned int q{0}; q < count; ++q) {
+        auto const x{file.integer<int32_t>()};
+        auto const y{file.integer<int32_t>()};
+        auto const height{file.integer<int32_t>()};
         auto const actual{ground.height_at(x, y)};
         if(actual != height) throw std::runtime_error{key + " height differs at " + std::to_string(x) + "," + std::to_string(y) + ": " + std::to_string(actual) + " vs " + std::to_string(height)};
         ++queries;
       }
     }
     auto const pads{file.integer<uint32_t>()};
-    for(unsigned int i{}; i < pads; ++i) {
-      auto const shift{file.integer<uint32_t>()}, formation{file.integer<uint32_t>()};
-      auto const marks{file.integer<uint32_t>()}, expected{file.integer<uint32_t>()};
-      auto const source{resources.read("dat/zone123.dat")}; binary_reader header{source};
+    for(unsigned int i{0}; i < pads; ++i) {
+      auto const shift{file.integer<uint32_t>()};
+      auto const formation{file.integer<uint32_t>()};
+      auto const marks{file.integer<uint32_t>()};
+      auto const expected{file.integer<uint32_t>()};
+      auto const source{resources.read("dat/zone123.dat")};
+      binary_reader header{source};
       binary_writer modified;
-      modified.integer<int32_t>(header.integer<int32_t>()); modified.integer<int32_t>(header.integer<int32_t>());
-      header.integer<int32_t>(); modified.integer<int32_t>(shift); modified.integer<int32_t>(header.integer<int32_t>());
-      auto const bytes{modified.take()}; random_state random;
+      modified.integer<int32_t>(header.integer<int32_t>());
+      modified.integer<int32_t>(header.integer<int32_t>());
+      header.integer<int32_t>();
+      modified.integer<int32_t>(shift);
+      modified.integer<int32_t>(header.integer<int32_t>());
+      auto const bytes{modified.take()};
+      random_state random;
       terrain ground{bytes, read_bitmaps(resources.read("dba/zone123.dba")).at(0), materials.materials, random};
       ground.paint_pad({750000, 750000}, formations.at(formation), materials.materials);
-      ground.mark_footprint({760000, 740000}, 8500); ground.mark_footprint({735001, 757001}, 2600);
+      ground.mark_footprint({760000, 740000}, 8500);
+      ground.mark_footprint({735001, 757001}, 2600);
       if(crc32(ground.footprint_marks()) != marks) throw std::runtime_error{"formation marks differ"};
       ground.flatten();
       if(crc32(packed(ground)) != expected) throw std::runtime_error{"flattened terrain differs"};
@@ -77,5 +90,8 @@ int main(int argc, char **argv) {
     file.require_end();
     std::cout << zones << " terrain grids, " << queries << " native heights, " << pads << " pads and flattened grids match\n";
     return EXIT_SUCCESS;
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
+  } catch(std::exception const &error) {
+    std::cerr << error.what() << '\n';
+    return EXIT_FAILURE;
+  }
 }

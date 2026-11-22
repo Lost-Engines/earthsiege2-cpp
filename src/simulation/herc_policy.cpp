@@ -16,7 +16,7 @@ auto herc_fear(policy_health const &h)->int16_t {
   }
   auto score = h.components->overall_percent(*h.table);
   for(auto [limit, penalty] : std::array{std::pair{60, 5}, std::pair{120, 25}, std::pair{180, 50}}) {
-    int count{};
+    int count{0};
     for(auto i : {0, 1, 4, 5, 6, 7}) {
       count += h.components->internal_percent(*h.table, i) > limit;
     }
@@ -28,8 +28,8 @@ auto herc_fear(policy_health const &h)->int16_t {
   return score;
 }
 auto check_retreat(size_t id, herc_policy_world &world)->bool {
-  auto &a = world.unit(id);
-  auto &s = world.policy(id);
+  auto &a{world.unit(id)};
+  auto &s{world.policy(id)};
   if(out(a)) {
     bool harmless = a.target >= 0 &&
                     (world.unit(a.target).kind == combat_kind::structure ||
@@ -43,14 +43,14 @@ auto check_retreat(size_t id, herc_policy_world &world)->bool {
     return true;
   }
   auto fear = herc_fear(world.health(id));
-  int32_t total{};
+  int32_t total{0};
   for(auto other : world.actors()) {
-    auto const &b = world.unit(other);
+    auto const &b{world.unit(other)};
     if(b.kind == combat_kind::herc && b.target == int(id)) {
       total = wrap_long(int64_t(total) + b.rating);
     }
   }
-  bool flee{};
+  bool flee{false};
   if(fear > 70) {
     s.fear = 1000;
     flee = a.holders != 0;
@@ -67,15 +67,17 @@ auto check_retreat(size_t id, herc_policy_world &world)->bool {
   return flee;
 }
 void select_aim_component(size_t id, random_state &random, herc_policy_world &world) {
-  auto &s = world.policy(id);
-  auto const &a = world.unit(id);
+  auto &s{world.policy(id)};
+  auto const &a{world.unit(id)};
   s.aim_component = -1;
   if(a.target < 0) {
     return;
   }
   auto roll = random.next() & 127;
-  auto h = world.health(id), target = world.health(a.target);
-  int begin{}, end{7};
+  auto h = world.health(id);
+  auto target = world.health(a.target);
+  int begin{0};
+  int end{7};
   if(world.unit(a.target).collapsed) {
     end = 1;
   } else if(roll < 40 || (h.targeting_damage && *h.targeting_damage < 170)) {
@@ -85,7 +87,7 @@ void select_aim_component(size_t id, random_state &random, herc_policy_world &wo
     begin = 19;
     end = 19 + h.weapon_count;
   }
-  int best{};
+  int best{0};
   for(int i = begin; i < end; ++i) {
     if(target.components && !target.components->active.at(i)) {
       continue;
@@ -99,8 +101,8 @@ void select_aim_component(size_t id, random_state &random, herc_policy_world &wo
   }
 }
 void reassess_herc(size_t id, random_state &random, herc_policy_world &world) {
-  auto &s = world.policy(id);
-  auto &a = world.unit(id);
+  auto &s{world.policy(id)};
+  auto &a{world.unit(id)};
   auto members = world.members(id);
   bool player_led = !members.empty() && world.unit(members.front()).player;
   if(player_led && !s.force_radar) {
@@ -133,7 +135,7 @@ void reassess_herc(size_t id, random_state &random, herc_policy_world &world) {
   }
   if(!members.empty() && members.front() == id) {
     for(auto other : members.subspan(1)) {
-      auto const &b = world.unit(other);
+      auto const &b{world.unit(other)};
       if(b.kind == combat_kind::herc && !b.immobile && !b.destroyed && !(mask(world.policy(other)) & 2)) {
         world.reassess(other);
       }
@@ -143,7 +145,7 @@ void reassess_herc(size_t id, random_state &random, herc_policy_world &world) {
   if(check_retreat(id, world) || a.target < 0) {
     return;
   }
-  auto const &b = world.unit(a.target);
+  auto const &b{world.unit(a.target)};
   if(b.kind == combat_kind::structure || b.kind == combat_kind::other) {
     world.install(id, herc_state::attacking_base);
   } else if(b.kind == combat_kind::aircraft) {
@@ -161,12 +163,12 @@ void reassess_herc(size_t id, random_state &random, herc_policy_world &world) {
 }
 void react_to_fire(size_t id, int attacker, int16_t damage, int player, random_state &random,
                    herc_policy_world &world) {
-  auto &s = world.policy(id);
+  auto &s{world.policy(id)};
   if(s.brain.index < 0) {
     return;
   }
-  auto &a = world.unit(id);
-  auto const &b = world.unit(attacker);
+  auto &a{world.unit(id)};
+  auto const &b{world.unit(attacker)};
   auto members = world.members(id);
   bool player_group = player >= 0 && std::ranges::find(members, size_t(player)) != members.end();
   if(attacker == player && player_group && !s.complaint) {
@@ -214,7 +216,8 @@ void react_to_fire(size_t id, int attacker, int16_t damage, int player, random_s
       world.ordered(id, pick);
     }
   } else if(!(flags & 8)) {
-    auto old = a.target, pick = world.acquire(id, 36, 0);
+    auto old = a.target;
+    auto pick = world.acquire(id, 36, 0);
     if((pick < 0 || world.unit(pick).target != int(id)) && s.standing == 4) {
       if(s.standing_target < 0 || world.unit(s.standing_target).immobile ||
          world.unit(s.standing_target).destroyed) {

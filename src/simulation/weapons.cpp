@@ -36,7 +36,7 @@ auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> t
   if(id < 0 || size_t(id) >= types.size()) {
     throw std::runtime_error{"weapon id outside templates"};
   }
-  auto const &t = types[id];
+  auto const &t{types[id]};
   if(equipment_pod(id)) {
     if(id == 31) {
       s.charge = 2000;
@@ -46,7 +46,7 @@ auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> t
   s.projectile = t.projectile;
   if(s.projectile == 34) {
     auto at = std::ranges::find_if(
-        projectiles, [&](auto const &p){ return p.type == 0 && p.subtype == (subtype == 5 ? 0 : subtype); });
+        projectiles, [&](auto const &p){return p.type == 0 && p.subtype == (subtype == 5 ? 0 : subtype);});
     if(at == projectiles.end()) {
       throw std::runtime_error{"missing missile subtype"};
     }
@@ -98,7 +98,7 @@ auto charge_turbo(weapon_state &w, int16_t budget)->int16_t {
       w.turbo_engaged = false;
     }
   }
-  int16_t used{};
+  int16_t used{0};
   if(!w.destroyed) {
     auto deficit = wrap_word(2000 - w.charge);
     if(deficit > 0) {
@@ -135,7 +135,7 @@ auto ammunition_kind(weapon_state const &s, std::span<projectile_type const> typ
   return 5;
 }
 auto charge_weapon(weapon_state &s, int16_t pool, bool drain, int16_t delta)->int16_t {
-  int32_t used{};
+  int32_t used{0};
   if(!s.destroyed) {
     s.refire = countdown(s.refire, delta);
     s.recent = s.recent && s.next_recent;
@@ -153,17 +153,17 @@ auto choose_weapon(std::span<weapon_state const> weapons, std::span<weapon_templ
                    std::span<projectile_type const> projectiles, weapon_choice_context &c,
                    random_state &random)->weapon_choice {
   int floor = 150 - ((int(c.fear) * 250 + 1023) >> 10);
-  bool all_spent = true;
+  bool all_spent{true};
   weapon_choice result;
   auto shield = c.target_kind == 0 ? c.front_shield : 0;
-  for(size_t i = 0; i < weapons.size(); ++i) {
-    auto const &s = weapons[i];
+  for(size_t i{0}; i < weapons.size(); ++i) {
+    auto const &s{weapons[i]};
     if(weapon_spent(s)) {
       continue;
     }
     all_spent = false;
-    auto const &t = types[s.id];
-    auto const &p = projectiles[s.projectile];
+    auto const &t{types[s.id]};
+    auto const &p{projectiles[s.projectile]};
     auto ammo = ammunition_kind(s, projectiles);
     bool range = weapon_in_range(t, c.range);
     if(ammo == 0 && range && !c.radar && !c.silence) {
@@ -172,12 +172,13 @@ auto choose_weapon(std::span<weapon_state const> weapons, std::span<weapon_templ
     if(!range || (ammo != 3 && ammo != 5 && !c.locks.at(ammo)) || !weapon_ready(s, t)) {
       continue;
     }
-    auto damage = shield == 0                ? p.armour_damage
+    auto damage = shield == 0 ? p.armour_damage
                   : shield < p.shield_damage ? p.armour_damage + 10000
                                              : p.shield_damage;
     int score = ((100 * damage) >> 10) - ((1000 * int(t.ai_shot_cost)) >> 10);
     auto jitter = c.target_kind == 0 ? 35 : 30;
-    auto first = (random.next() & 32767) % jitter, second = (random.next() & 32767) % jitter;
+    auto first = (random.next() & 32767) % jitter;
+    auto second = (random.next() & 32767) % jitter;
     score += first * second;
     result.scores.push_back({i, score});
     if(score > floor) {
@@ -193,8 +194,8 @@ auto choose_weapon(std::span<weapon_state const> weapons, std::span<weapon_templ
 }
 auto weapon_condition(weapon_state &s, projectile_type const *p, int16_t before, int16_t after,
                       random_state &random, std::function<void()> const &on_destroy)->bool {
-  bool changed{};
-  auto destroy = [&]{
+  bool changed{false};
+  auto destroy{[&]{
     if(!s.destroyed) {
       s.destroyed = true;
       s.model_present = false;
@@ -203,7 +204,7 @@ auto weapon_condition(weapon_state &s, projectile_type const *p, int16_t before,
         on_destroy();
       }
     }
-  };
+  }};
   if(after == 256) {
     destroy();
   }
@@ -216,8 +217,9 @@ auto weapon_condition(weapon_state &s, projectile_type const *p, int16_t before,
     }
   } else if(ammunition_weapon(s.id) && s.rounds && after > 128 && p) {
     if(p->type == 0) {
-      auto stop = (after - 128) / 25, start = std::max(-1, (before - 128) / 25);
-      for(int i = 0; i < std::max(0, stop - start); ++i) {
+      auto stop = (after - 128) / 25;
+      auto start = std::max(-1, (before - 128) / 25);
+      for(int i{0}; i < std::max(0, stop - start); ++i) {
         if((random.next() & 1023) < 300) {
           destroy();
           break;

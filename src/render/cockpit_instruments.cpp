@@ -14,7 +14,8 @@ void update_scanner(scanner_state &s, sensor_unit const &self, std::span<sensor_
   s.passive = !self.active;
   auto angle = wrap_word(-self.heading);
   // The 2D transform uses Q14 and rounds each rotated component before plotting.
-  int cos = model_cosine(angle), sin = model_cosine(int(angle) - 16384);
+  int cos = model_cosine(angle);
+  int sin = model_cosine(int(angle) - 16384);
   for(auto const &u : units) {
     if(u.id == self.id || u.destroyed || u.immobile || u.waiting ||
        (u.kind == combat_kind::structure && u.invulnerable) || (!u.radar && u.side != 0)) {
@@ -29,8 +30,8 @@ void update_scanner(scanner_state &s, sensor_unit const &self, std::span<sensor_
     int x = wrap_long((int64_t(dx) * cos - int64_t(dy) * sin + 8192) >> 14);
     int y = wrap_long(-((int64_t(dx) * sin + int64_t(dy) * cos + 8192) >> 14));
     bool hostile = u.side != 0;
-    int colour = u.kind == combat_kind::herc                                          ? (hostile ? 9 : 16)
-                 : u.kind == combat_kind::aircraft                                    ? (hostile ? 15 : 17)
+    int colour = u.kind == combat_kind::herc ? (hostile ? 9 : 16)
+                 : u.kind == combat_kind::aircraft ? (hostile ? 15 : 17)
                  : (u.kind == combat_kind::structure || u.kind == combat_kind::other) ? (hostile ? 12 : 6)
                                                                                       : 18;
     if(u.id == self.target) {
@@ -42,18 +43,23 @@ void update_scanner(scanner_state &s, sensor_unit const &self, std::span<sensor_
 }
 void cockpit_label(framebuffer &frame, font const &face, std::string_view text, rectangle r, int align) {
   int width = face.text_width(text) - 2;
-  int x = align == 2   ? r.left + ((r.right - r.left) >> 1) - (width >> 1)
+  int x = align == 2 ? r.left + ((r.right - r.left) >> 1) - (width >> 1)
           : align == 4 ? r.right - width
                        : r.left;
   int baseline = r.top + ((r.bottom - r.top) >> 1) + (face.ink_height >> 1) + 1;
   frame.text(face, text, x, baseline);
 }
 cockpit_instruments::cockpit_instruments(resource_store const &r)
-    : weapons{read_bitmaps(r.read("hba/pweapons.hba"))}, underlay{read_bitmaps(r.read("hba/wpn_dmg.hba"))},
-      mfd{read_bitmaps(r.read("hba/mfd.hba"))}, radar{read_bitmaps(r.read("hba/radar.hba"))},
-      mfd_damage{read_bitmaps(r.read("hba/mfd_dmg.hba"))}, white{read_font(r.read("hfn/white.hfn"))},
-      grey{read_font(r.read("hfn/gray.hfn"))}, green{read_font(r.read("hfn/green.hfn"))},
-      dark{read_font(r.read("hfn/dark.hfn"))}, strings{read_string_groups(r.read("str/strings0.str"))} {
+    : weapons{read_bitmaps(r.read("hba/pweapons.hba"))},
+      underlay{read_bitmaps(r.read("hba/wpn_dmg.hba"))},
+      mfd{read_bitmaps(r.read("hba/mfd.hba"))},
+      radar{read_bitmaps(r.read("hba/radar.hba"))},
+      mfd_damage{read_bitmaps(r.read("hba/mfd_dmg.hba"))},
+      white{read_font(r.read("hfn/white.hfn"))},
+      grey{read_font(r.read("hfn/gray.hfn"))},
+      green{read_font(r.read("hfn/green.hfn"))},
+      dark{read_font(r.read("hfn/dark.hfn"))},
+      strings{read_string_groups(r.read("str/strings0.str"))} {
   auto data = r.read("dat/colors.dat");
   binary_reader reader{data};
   for(auto &value : logical) {
@@ -65,9 +71,9 @@ auto cockpit_instruments::caption(size_t group, size_t entry) const->std::string
 }
 auto weapon_display_name(weapon_state const &w, combat_catalog const &catalog)->std::string {
   static std::array constexpr names{
-      "",       "ATC20",  "ATC35", "ATC50", "ATC75", "ATC100", "ELF",   "EMP",  "LAS100", "LAS200", "LAS300",
-      "LAS400", "LAS500", "6",     "8",     "10",    "24",     "PBEAM", "ECM",  "EMP",    "PBEAM",  "MISSL",
-      "ELF2",   "EMP2",   "PBW2",  "PLAS",  "LAEW",  "MINE",   "MAGN",  "TARG", "SHIELD", "TURBO",  "ENERGY"};
+      "", "ATC20", "ATC35", "ATC50", "ATC75", "ATC100", "ELF", "EMP", "LAS100", "LAS200", "LAS300",
+      "LAS400", "LAS500", "6", "8", "10", "24", "PBEAM", "ECM", "EMP", "PBEAM", "MISSL",
+      "ELF2", "EMP2", "PBW2", "PLAS", "LAEW", "MINE", "MAGN", "TARG", "SHIELD", "TURBO", "ENERGY"};
   static std::array constexpr missiles{"SARH", "ARH", "ARM", "EO"};
   int kind = ammunition_kind(w, catalog.projectiles);
   return kind >= 0 && kind < 4 ? missiles[kind] : names.at(w.id);
@@ -76,8 +82,8 @@ auto weapon_gauge_pictures(herc_combat const &h, int range)
 ->std::array<weapon_gauge_picture, 10> {
   std::array<weapon_gauge_picture, 10> result{};
   auto partner = h.linked();
-  for(size_t i = 0; i < h.weapons.size(); ++i) {
-    auto const &w = h.weapons[i];
+  for(size_t i{0}; i < h.weapons.size(); ++i) {
+    auto const &w{h.weapons[i]};
     auto row = h.mounts[i].chain;
     if(!w.id || w.id == 27 || row >= result.size()) {
       continue;
@@ -98,8 +104,8 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
   if(gauges.empty()) {
     gauges = current;
   }
-  for(size_t i = 0; i < h.weapons.size(); ++i) {
-    auto const &w = h.weapons[i];
+  for(size_t i{0}; i < h.weapons.size(); ++i) {
+    auto const &w{h.weapons[i]};
     if(!w.id || w.id == 27) {
       continue;
     }
@@ -108,11 +114,14 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
       continue;
     }
     auto r = layout.rect(20 + 16 * slot);
-    int x = r.left, y = r.top;
-    auto const &gauge = gauges[slot];
-    bool pod = equipment_pod(w.id), ammo = ammunition_weapon(w.id), selected = gauge.selected;
+    int x = r.left;
+    int y = r.top;
+    auto const &gauge{gauges[slot]};
+    bool pod = equipment_pod(w.id);
+    bool ammo = ammunition_weapon(w.id);
+    bool selected = gauge.selected;
     bool ready = gauge.ready;
-    auto const &face = selected && !gauge.destroyed ? white : grey;
+    auto const &face{selected && !gauge.destroyed ? white : grey};
     frame.image(underlay.at(0), x, y, true);
     if(!pod) {
       frame.image(weapons.at(selected ? 0 : 1), x - 2, y - 2, true);
@@ -158,12 +167,12 @@ void cockpit_instruments::console(framebuffer &frame, cockpit_layout const &layo
     }
   }
   int front = h.health.shields.balance * 200 >> 10;
-  for(int side = 0; side < 2; ++side) {
+  for(int side{0}; side < 2; ++side) {
     auto r = layout.rect(664 + 16 * side);
     frame.fill(r, logical[19]);
     cockpit_label(frame, white, std::to_string(side ? 200 - front : front), r);
   }
-  for(int i = 0; i < (track_hidden ? 2 : 3); ++i) {
+  for(int i{0}; i < (track_hidden ? 2 : 3); ++i) {
     auto r = layout.rect(484 + 16 * i);
     bool lit = i == 2 && h.auto_track;
     frame.image(weapons.at(lit ? 3 : 2), r.left, r.top, true);
@@ -190,17 +199,17 @@ auto cockpit_instruments::scanner_button(cockpit_layout const &layout, int x, in
   for(auto b : scanner_buttons) {
     if(relative(b.rect, inset(layout)).contains(x, y)) {
       return b.index;
-  }
     }
+  }
   return -1;
 }
 auto cockpit_instruments::mfd_button(cockpit_layout const &layout, int x, int y, int mode) const->int {
   auto o = inset(layout);
-  for(int i = 0; i < 6; ++i) {
+  for(int i{0}; i < 6; ++i) {
     if(relative({-16, 1 + i * 10, -2, 8 + i * 10}, o).contains(x, y)) {
       return i;
-  }
     }
+  }
   if((mode == 0 || mode == 4) && relative({50, 2, 95, 11}, o).contains(x, y)) {
     return 7;
   }
@@ -218,7 +227,7 @@ void cockpit_instruments::draw_mfd_chrome(framebuffer &frame, cockpit_layout con
   if(mode == 0 || mode == 1 || mode == 3 || mode == 4) {
     frame.image(mfd.at(mode == 3 ? 2 : 1), o[0], o[1], true);
   }
-  for(int i = 0; i < 6; ++i) {
+  for(int i{0}; i < 6; ++i) {
     auto r = relative({-16, 1 + i * 10, -2, 8 + i * 10}, o);
     frame.image(mfd.at(i == mode ? 4 : 3), r.left, r.top, true);
     cockpit_label(frame, i == mode ? dark : white, "F" + std::to_string(i + 1), r);
@@ -244,10 +253,10 @@ void cockpit_instruments::draw_mfd_interruption(framebuffer &frame, cockpit_layo
 void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const &layout, int16_t twist,
                                        int pressed, int startup_frame) const {
   auto o = inset(layout);
-  auto blit = [&](int image, int x, int y){ frame.image(mfd.at(image), o[0] + x * 2, o[1] + y * 2, true); };
-  auto label = [&](font const &face, std::string_view text, rectangle r, int align = 2){
+  auto blit{[&](int image, int x, int y){frame.image(mfd.at(image), o[0] + x * 2, o[1] + y * 2, true);}};
+  auto label{[&](font const &face, std::string_view text, rectangle r, int align = 2){
     cockpit_label(frame, face, text, relative(r, o), align);
-  };
+  }};
   draw_mfd_chrome(frame, layout, 3);
   for(auto b : scanner_buttons) {
     bool selected =
@@ -259,7 +268,8 @@ void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const 
     frame.image(radar.at(startup_frame), o[0] + 76, o[1] + 2, true);
     return;
   }
-  int cx = o[0] + 130, cy = o[1] + 56;
+  int cx = o[0] + 130;
+  int cy = o[1] + 56;
   frame.fill({o[0] + 76, o[1] + 2, o[0] + 76 + int(mfd[14].width) - 1, o[1] + 2 + int(mfd[14].height) - 1},
              17);
   draw_rotated_bitmap(frame, mfd[15], {cx, cy}, wrap_word(twist - 0x6000));
@@ -275,17 +285,17 @@ void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const 
                logical.at(c.colour));
   }
   if(scanner.target >= 0) {
-    auto const &c = scanner.contacts.at(scanner.target);
+    auto const &c{scanner.contacts.at(scanner.target)};
     frame.image(mfd[16], cx + c.x / scale - 4, cy + c.y / scale - 4, true);
   }
-  auto readout = [&](rectangle r, std::string const &text, int align){
+  auto readout{[&](rectangle r, std::string const &text, int align){
     frame.fill(relative(r, o), 17);
     label(green, text, r, align);
-  };
-  auto number = [](int value){
+  }};
+  auto number{[](int value){
     auto s = std::to_string(value);
     return std::string(s.size() < 4 ? 4 - s.size() : 0, '0') + s;
-  };
+  }};
   readout({38, 51, 50, 56}, caption(30, 0), 1);
   readout({79, 1, 95, 6}, number(scanner_range(scanner.range_index) / 1000 * 6), 4);
   readout({38, 1, 50, 6}, caption(31, 0), 1);

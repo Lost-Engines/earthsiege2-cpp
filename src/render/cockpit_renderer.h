@@ -8,28 +8,36 @@ auto draw_energy_meter(framebuffer &frame, rectangle rect, int value, int range 
 auto throttle_bottom(rectangle track, int knob_height, int value)->int;
 auto shield_colours(int front, int rear)->std::array<std::array<uint8_t, 3>, 6>;
 struct heading_slice {
-  int first, second, x;
+  int first;
+  int second;
+  int x;
 };
 auto heading_position(int16_t heading, int width, int left)->heading_slice;
 struct cockpit_values {
-  int energy{}, front{}, rear{}, throttle{};
-  int16_t heading{}, twist{};
-  bool hud_dark{};
+  int energy{0};
+  int front{0};
+  int rear{0};
+  int throttle{0};
+  int16_t heading{0};
+  int16_t twist{0};
+  bool hud_dark{false};
 };
 class cockpit_renderer {
   cockpit_layout layout_;
   std::array<bitmap, 3> canopies;
   std::array<raster_regions, 4> regions_;
-  std::vector<bitmap> throttle, heading, hud;
+  std::vector<bitmap> throttle;
+  std::vector<bitmap> heading;
+  std::vector<bitmap> hud;
   palette schemes;
   int scheme;
 
 public:
   cockpit_renderer(resource_store const &resources, int scheme);
-  auto layout() const->cockpit_layout const & {
+  auto layout() const->cockpit_layout const& {
     return layout_;
   }
-  auto regions(int view = 0) const->raster_regions const & {
+  auto regions(int view = 0) const->raster_regions const& {
     return regions_.at(view);
   }
   auto projection(int view = 0) const->camera_projection;
@@ -46,12 +54,12 @@ class cockpit_palette {
   std::array<palette, 2> palettes;
   std::array<int, 2> last_shields{};
   int last_balance{512};
-  unsigned dirty{};
+  unsigned dirty{0};
 
 public:
   cockpit_palette(resource_store const &resources, int world, int scheme);
   void update(bool impact, std::array<int, 2> shields, int balance, bool repaint, bool filling = false);
-  auto colours(bool impact) const->palette const & {
+  auto colours(bool impact) const->palette const& {
     return palettes[impact];
   }
 };

@@ -13,17 +13,17 @@ int main(int argc, char **argv) {
     binary_reader r{data};
     r.take(8);
     auto count = r.integer<uint32_t>();
-    for(unsigned mask = 0; mask < count; ++mask) {
+    for(unsigned mask{0}; mask < count; ++mask) {
       std::array<bool, 14> held;
-      for(size_t i = 0; i < held.size(); ++i) {
+      for(size_t i{0}; i < held.size(); ++i) {
         held[i] = (mask >> i) & 1;
       }
       auto actual = keyboard_axes(held);
       for(auto v : actual) {
         if(v != r.integer<int16_t>()) {
           throw std::runtime_error{"keyboard axes differ: " + std::to_string(mask)};
-      }
         }
+      }
     }
     r.require_end();
     std::cout << count << " original keyboard-axis combinations\n";

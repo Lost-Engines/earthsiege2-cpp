@@ -4,15 +4,18 @@
 #include "simulation/projectile_motion.h"
 namespace earthsiege2 {
 struct herc_impact_state {
-  int16_t silence{};
-  bool shields_down{}, rating_valid{};
-  int32_t damage_total{};
+  int16_t silence{0};
+  bool shields_down{false};
+  bool rating_valid{false};
+  int32_t damage_total{0};
 };
 struct herc_impact_context {
   vec3<int16_t> angles{};
-  int16_t height{}, radius{};
-  bool player{}, destructible_mounts{};
-  int side{};
+  int16_t height{0};
+  int16_t radius{0};
+  bool player{false};
+  bool destructible_mounts{false};
+  int side{0};
 };
 class herc_impact_world {
 public:

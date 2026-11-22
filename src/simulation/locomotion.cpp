@@ -7,11 +7,11 @@
 namespace earthsiege2 {
 auto normalise_chassis(chassis_profile const &stored)->chassis_profile {
   auto result = stored;
-  auto put = [&](size_t offset, int64_t value){
+  auto put{[&](size_t offset, int64_t value){
     uint16_t word = uint16_t(value);
     result.raw[offset] = uint8_t(word);
     result.raw[offset + 1] = uint8_t(word >> 8);
-  };
+  }};
   if(!stored.field(78)) {
     if(!stored.field(194)) {
       throw std::runtime_error{"zero chassis stride divisor"};
@@ -30,7 +30,8 @@ auto centre_body_axes(int16_t heading, int16_t twist, int16_t target, int16_t sp
   auto turret_error = wrap_word(int(heading) - twist - target);
   auto a = wrap_word(fixed_multiply(100, body_error, 10));
   auto b = wrap_word(fixed_multiply(70, turret_error, 10));
-  int turn = int(a) * a >> 8, counter = int(b) * b >> 8;
+  int turn = int(a) * a >> 8;
+  int counter = int(b) * b >> 8;
   bool done = turn < 30 && counter < 10;
   if(a < 0) {
     turn = -turn;
@@ -45,7 +46,7 @@ auto centre_body_axes(int16_t heading, int16_t twist, int16_t target, int16_t sp
 }
 auto apply_throttle(int16_t throttle, int16_t steer, int16_t axis, chassis_profile const &p, bool incremental,
                     int16_t direction)->throttle_result {
-  bool dirty{};
+  bool dirty{false};
   if(!incremental && direction) {
     int amount = std::abs(int(axis) - 256) * 2;
     throttle = wrap_word(amount < 100 ? 0 : amount * (direction < 0 ? -1 : 1));
@@ -73,7 +74,8 @@ auto apply_throttle(int16_t throttle, int16_t steer, int16_t axis, chassis_profi
   return {throttle, steer, int(maximum) * throttle >> 10, dirty};
 }
 walking_controller::walking_controller(chassis_profile const &stored, animation_list const &animation)
-    : type{normalise_chassis(stored)}, thread{animation} {
+    : type{normalise_chassis(stored)},
+      thread{animation} {
   thread.set(type.field(16));
 }
 auto walking_controller::turn_tent(int speed, bool suppressed) const->int {
@@ -155,14 +157,16 @@ void walking_controller::control(int16_t turn, int16_t desired, int16_t delta, g
 }
 auto walking_controller::update_gait(int16_t &turn, int16_t previous, gait_context &context,
                                      gait_effects &effects)->bool {
-  auto const &a = thread.state();
-  int target = a.request, sequence = a.sequence;
-  int speed = std::abs(int(current.speed)), old = std::abs(int(previous));
+  auto const &a{thread.state()};
+  int target = a.request;
+  int sequence = a.sequence;
+  int speed = std::abs(int(current.speed));
+  int old = std::abs(int(previous));
   int walk = type.field(12), run = type.field(14), stop_forward = type.field(16),
       stop_reverse = type.field(18), threshold = type.field(44), reverse = type.field(108),
       pivot = type.field(122);
   bool turning = sequence == pivot, stopping = sequence == stop_forward || sequence == stop_reverse,
-       suppress{};
+       suppress{false};
   if(speed && turning && !stopping) {
     speed = 0;
     turn = 0;

@@ -22,8 +22,9 @@ int main(int argc, char **argv) {
       throw std::runtime_error{"wrong fixture"};
     }
     auto count = f.integer<uint32_t>();
-    for(unsigned c = 0; c < count; ++c) {
-      int attacker = f.integer<uint8_t>(), victim = f.integer<uint8_t>();
+    for(unsigned c{0}; c < count; ++c) {
+      int attacker = f.integer<uint8_t>();
+      int victim = f.integer<uint8_t>();
       bool stopped = f.integer<uint8_t>();
       kill_record score;
       score.scored = f.integer<uint8_t>();
@@ -32,8 +33,8 @@ int main(int argc, char **argv) {
         v = f.integer<int16_t>();
       }
       std::array<combatant, 3> actors;
-      for(int i = 0; i < 3; ++i) {
-        auto &a = actors[i];
+      for(int i{0}; i < 3; ++i) {
+        auto &a{actors[i]};
         a.id = i;
         a.group = f.integer<int16_t>();
         a.side = f.integer<int16_t>();
@@ -41,11 +42,11 @@ int main(int argc, char **argv) {
         a.destroyed = f.integer<uint8_t>();
       }
       auto r = credit_neutralisation(score, actors[attacker], actors[victim], &actors[0], stopped);
-      auto require = [&](bool value){
+      auto require{[&](bool value){
         if(!value) {
           throw std::runtime_error{"credit case " + std::to_string(c)};
         }
-      };
+      }};
       for(auto value : score.kills) {
         require(value == f.integer<int16_t>());
       }
@@ -62,8 +63,8 @@ int main(int argc, char **argv) {
       for(auto const &message : messages) {
         for(auto value : message) {
           require(value == f.integer<int16_t>());
-      }
         }
+      }
     }
     f.require_end();
     std::cout << count << " original credit decisions match\n";

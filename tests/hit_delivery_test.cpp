@@ -17,7 +17,7 @@ namespace {
 using event = std::pair<int, std::vector<int32_t>>;
 struct world final : hit_world {
   std::optional<int32_t> ground;
-  bool available{};
+  bool available{false};
   std::vector<int32_t> distances;
   std::vector<bool> kill;
   std::vector<event> events;
@@ -104,14 +104,16 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto n = f.integer<uint32_t>();
-    size_t sweeps{}, blasts{}, calls{};
-    for(size_t i = 0; i < n; ++i) {
+    size_t sweeps{0};
+    size_t blasts{0};
+    size_t calls{0};
+    for(size_t i{0}; i < n; ++i) {
       auto where = "case " + std::to_string(i);
-      auto check = [&](int64_t a, int64_t b, std::string const &what){
+      auto check{[&](int64_t a, int64_t b, std::string const &what){
         if(a != b) {
           f.fail(where + " " + what + ": got " + std::to_string(a) + " expected " + std::to_string(b));
         }
-      };
+      }};
       auto kind = f.integer<uint8_t>();
       world w;
       auto bodies = actors(f, w);
@@ -130,9 +132,10 @@ int main(int argc, char **argv) {
         ray.armour = f.integer<int16_t>();
         ray.shield = f.integer<int16_t>();
         ray.owner = f.integer<int16_t>();
-        auto excluded = f.integer<int16_t>(), level = f.integer<int16_t>();
+        auto excluded = f.integer<int16_t>();
+        auto level = f.integer<int16_t>();
         rng = random(f);
-        for(size_t j = 0; j < ray.effects.size(); ++j) {
+        for(size_t j{0}; j < ray.effects.size(); ++j) {
           ray.effects[j] = int16_t(j);
         }
         auto r = deliver_shot(bodies, ray, excluded, level, wingman, *rng, w);
@@ -153,7 +156,9 @@ int main(int argc, char **argv) {
           v = f.integer<int32_t>();
         }
         auto radius = f.integer<int32_t>();
-        auto damage = f.integer<int16_t>(), owner = f.integer<int16_t>(), excluded = f.integer<int16_t>();
+        auto damage = f.integer<int16_t>();
+        auto owner = f.integer<int16_t>();
+        auto excluded = f.integer<int16_t>();
         auto hit = deliver_blast(bodies, centre, radius, damage, owner, excluded, w);
         check(hit, f.integer<uint8_t>(), "blast hit");
         ++blasts;

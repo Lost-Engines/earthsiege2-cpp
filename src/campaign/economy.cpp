@@ -9,22 +9,23 @@ std::array<std::array<int, 3>, 6> constexpr facets{
     {{0, 1, -1}, {2, 4, -1}, {3, 5, -1}, {6, -1, -1}, {7, 9, 11}, {8, 10, 12}}};
 std::array<int16_t, 6> constexpr targets{100, 89, 79, 59, 29, 0}, floors{90, 80, 60, 30, 1, 0};
 auto repair_level(int condition)->size_t {
-  for(size_t i{}; i < floors.size(); ++i) {
+  for(size_t i{0}; i < floors.size(); ++i) {
     if(condition >= floors[i]) {
       return i;
-  }
     }
+  }
   return floors.size() - 1;
 }
 void apply_repair(hangar_machine &h, int16_t target) {
   std::fill_n(h.condition.begin(), 22, target);
-  for(size_t i{}; i < h.mounts.size(); ++i) {
+  for(size_t i{0}; i < h.mounts.size(); ++i) {
     h.condition[23 + i] = h.mounts[i] && h.mounts[i]->weapon ? target : 100;
   }
 }
 } // anonymous namespace
 auto external_condition(hangar_machine const &h, size_t group)->int16_t {
-  int total{}, count{};
+  int total{0};
+  int count{0};
   for(auto i : facets.at(group)) {
     if(i >= 0) {
       total += h.condition[i];
@@ -34,11 +35,11 @@ auto external_condition(hangar_machine const &h, size_t group)->int16_t {
   return wrap_word(total / count);
 }
 auto overall_condition(hangar_machine const &h)->int16_t {
-  int16_t sum{};
-  for(size_t i{}; i < 22; ++i) {
+  int16_t sum{0};
+  for(size_t i{0}; i < 22; ++i) {
     sum = wrap_word(sum + h.condition[i]);
   }
-  for(size_t i{}; i < h.mounts.size(); ++i) {
+  for(size_t i{0}; i < h.mounts.size(); ++i) {
     sum = wrap_word(sum + h.condition[23 + i]);
   }
   return sum / static_cast<int>(22 + h.mounts.size());
@@ -58,12 +59,12 @@ campaign_economy::campaign_economy(resource_store const &resources, campaign_cat
   for(auto &v : components) {
     v = f.integer<int16_t>();
   }
-  for(size_t t{}; t < 9; ++t) {
+  for(size_t t{0}; t < 9; ++t) {
     auto price{catalog.chassis[t][4] * 1000};
-    for(size_t i{}; i < 6; ++i) {
+    for(size_t i{0}; i < 6; ++i) {
       external[t][i] = wrap_word(fixed_multiply(scale, fixed_multiply(groups[i], price, 10), 10));
     }
-    for(size_t i{}; i < 9; ++i) {
+    for(size_t i{0}; i < 9; ++i) {
       internal[t][i] = wrap_word(fixed_multiply(scale, fixed_multiply(components[i], price, 10), 10));
     }
   }
@@ -80,23 +81,23 @@ auto campaign_economy::weapon_price(int16_t id) const->int32_t {
   return static_cast<uint16_t>(catalog.weapons.at(id).price_tons * 1000);
 }
 auto campaign_economy::repair_cost(hangar_machine const &h, int16_t target) const->int32_t {
-  int cost{};
-  auto item = [&](int value, int condition){
+  int cost{0};
+  auto item{[&](int value, int condition){
     if(condition < target) {
       cost += (target - condition) * value / 100;
     }
-  };
-  for(size_t i{}; i < 6; ++i) {
+  }};
+  for(size_t i{0}; i < 6; ++i) {
     item(external.at(h.index)[i], external_condition(h, i));
   }
-  for(size_t i{}; i < 9; ++i) {
+  for(size_t i{0}; i < 9; ++i) {
     item(internal.at(h.index)[i], h.condition[13 + i]);
   }
-  for(size_t i{}; i < h.mounts.size(); ++i) {
+  for(size_t i{0}; i < h.mounts.size(); ++i) {
     if(h.mounts[i] && h.mounts[i]->weapon && h.condition[23 + i]) {
       item(weapons.at(h.mounts[i]->weapon), h.condition[23 + i]);
-  }
     }
+  }
   return cost;
 }
 auto campaign_economy::item_condition(hangar_machine const &h, int category, int index) const->int16_t {
@@ -106,7 +107,7 @@ auto campaign_economy::item_condition(hangar_machine const &h, int category, int
   return h.condition.at((category == 1 ? 13 : 23) + index);
 }
 auto campaign_economy::item_repair_cost(hangar_machine const &h, int category, int index) const->int32_t {
-  int value = category == 0   ? external.at(h.index).at(index)
+  int value = category == 0 ? external.at(h.index).at(index)
               : category == 1 ? internal.at(h.index).at(index)
                               : weapons.at(h.mounts.at(index) ? h.mounts[index]->weapon : 0);
   auto condition = item_condition(h, category, index);
@@ -122,8 +123,8 @@ auto campaign_economy::repair_item(hangar_machine &h, int category, int index) c
     for(auto i : facets.at(index)) {
       if(i >= 0) {
         h.condition[i] = target;
-    }
       }
+    }
   } else {
     h.condition.at((category == 1 ? 13 : 23) + index) = target;
   }
@@ -144,7 +145,7 @@ auto campaign_economy::scrap_stock(saved_game &g, int weapon) const->int32_t {
   return value;
 }
 auto campaign_economy::auto_repair(hangar_machine &h, int32_t budget) const->int32_t {
-  size_t level{};
+  size_t level{0};
   auto cost{repair_cost(h, targets[level])};
   auto max_level{repair_level(overall_condition(h))};
   while(static_cast<uint32_t>(cost) > static_cast<uint32_t>(budget) && level < max_level) {
@@ -160,22 +161,22 @@ auto campaign_economy::scrap_value(hangar_machine const &h) const->int32_t {
   if(h.progress < 100) {
     return ((100 - h.progress) / 100) * catalog.chassis.at(h.type)[4] * 1000;
   }
-  int value{};
-  for(size_t i{}; i < 6; ++i) {
+  int value{0};
+  for(size_t i{0}; i < 6; ++i) {
     value += external_condition(h, i) * external.at(h.type)[i] / 100;
   }
-  for(size_t i{}; i < 9; ++i) {
+  for(size_t i{0}; i < 9; ++i) {
     value += h.condition[13 + i] * internal.at(h.type)[i] / 100;
   }
-  for(size_t i{}; i < h.mounts.size(); ++i) {
+  for(size_t i{0}; i < h.mounts.size(); ++i) {
     if(h.condition[23 + i] < 80) {
       value += h.condition[23 + i] * weapons.at(h.mounts[i] ? h.mounts[i]->weapon : 0) / 100;
-  }
     }
+  }
   return value;
 }
 void campaign_economy::strip_mounts(saved_game &g, hangar_machine &h) const {
-  for(size_t i{}; i < h.mounts.size(); ++i) {
+  for(size_t i{0}; i < h.mounts.size(); ++i) {
     if(h.mounts[i]) {
       if(h.condition[23 + i] >= 80) {
         add_stock(g, *h.mounts[i]);
@@ -215,12 +216,12 @@ void campaign_economy::fit_weapon(saved_game &g, size_t bay, size_t slot, int16_
   mount->ammunition = id >= 13 && id <= 15 ? 1 : 5;
 }
 auto campaign_economy::queued_total(saved_game const &g) const->int32_t {
-  int total{};
+  int total{0};
   for(auto const &q : g.build_queue) {
     if(q[1]) {
       total += weapon_price(q[1]);
-  }
     }
+  }
   return total;
 }
 auto campaign_economy::enqueue(saved_game &g, int16_t id) const->bool {
@@ -242,7 +243,7 @@ void campaign_economy::dequeue(saved_game &g, int16_t id) const {
   }
 }
 auto campaign_economy::deliver_queue(saved_game &g) const->int32_t {
-  int cost{};
+  int cost{0};
   for(auto const &q : g.build_queue) {
     if(q[1]) {
       auto unit{new_weapon_unit(q[1])};
@@ -274,10 +275,10 @@ void campaign_economy::refresh_queue(saved_game &g, bool manual) const {
   for(auto &q : g.build_queue) {
     q[1] = 0;
   }
-  int total{};
-  for(int rank{}; rank < 33 && g.free_build_slots; ++rank) {
+  int total{0};
+  for(int rank{0}; rank < 33 && g.free_build_slots; ++rank) {
     auto it{std::ranges::find_if(catalog.weapons,
-                                 [rank](auto const &w){ return w.rank == rank && w.rank != 99; })};
+                                 [rank](auto const &w){return w.rank == rank && w.rank != 99;})};
     if(it == catalog.weapons.end()) {
       continue;
     }

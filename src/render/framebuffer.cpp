@@ -64,7 +64,8 @@ void framebuffer::pixel(int x, int y, uint8_t colour) {
 void framebuffer::linear_pixel(int x, int y, uint8_t colour) {
   auto const address{static_cast<int64_t>(y) * linear_pitch + x};
   if(address < 0 || address >= static_cast<int64_t>(linear_pitch) * raster_height) return;
-  auto const column{address % linear_pitch}, row{address / linear_pitch};
+  auto const column{address % linear_pitch};
+  auto const row{address / linear_pitch};
   if(column < raster_width && (write_mask.empty() || write_mask[size_t(row) * raster_width + column])) {
     raster[size_t(row) * raster_width + column] = colour;
   }
@@ -72,7 +73,8 @@ void framebuffer::linear_pixel(int x, int y, uint8_t colour) {
 
 void framebuffer::fill(rectangle area, uint8_t colour) {
   /// Original UI rectangles include their right and bottom edges.
-  int const left{std::max(clipping.left, area.left)}, right{std::min(clipping.right, area.right)};
+  int const left{std::max(clipping.left, area.left)};
+  int const right{std::min(clipping.right, area.right)};
   if(left > right) return;
   for(int y{std::max(clipping.top, area.top)}; y <= std::min(clipping.bottom, area.bottom); ++y) {
     if(write_mask.empty()) {
@@ -81,9 +83,9 @@ void framebuffer::fill(rectangle area, uint8_t colour) {
       for(int x = left; x <= right; ++x) {
         if(write_mask[size_t(y) * raster_width + x]) {
           raster[size_t(y) * raster_width + x] = colour;
-    }
-      }
         }
+      }
+    }
   }
 }
 
@@ -102,8 +104,8 @@ void framebuffer::text(font const &face, std::string_view value, int x, int base
   for(unsigned char const character : value) {
     if(!face.glyphs[character]) continue;
     auto const &glyph{*face.glyphs[character]};
-    for(unsigned int row{}; row < face.height; ++row) {
-      for(unsigned int column{}; column < glyph.width; ++column) {
+    for(unsigned int row{0}; row < face.height; ++row) {
+      for(unsigned int column{0}; column < glyph.width; ++column) {
         auto const ink{glyph.pixels[row * glyph.width + column]};
         if(ink) pixel(x + static_cast<int>(column), top + static_cast<int>(row), colour < 0 ? ink : static_cast<uint8_t>(colour));
       }

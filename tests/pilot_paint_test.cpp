@@ -23,15 +23,20 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2PIL01") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
+  auto word{[&]{return f.integer<int32_t>();}};
   int count = word();
-  for(int i = 0; i < count; ++i) {
-    int slot = word(), top = word(), bottom = word(), mode = word();
-    bool disabled = word(), transition = word();
+  for(int i{0}; i < count; ++i) {
+    int slot = word();
+    int top = word();
+    int bottom = word();
+    int mode = word();
+    bool disabled = word();
+    bool transition = word();
     auto len = word();
     auto b = f.take(len);
     std::string text(b.begin(), b.end());
-    std::vector<std::vector<int32_t>> actual, expected;
+    std::vector<std::vector<int32_t>> actual;
+    std::vector<std::vector<int32_t>> expected;
     if(mode != 1 && !disabled && !transition) {
       actual = pilot_caption_plan(text, slot, {0, top, 640, bottom}, face, colours);
     }

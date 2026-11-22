@@ -13,16 +13,16 @@ auto joystick_response(uint16_t raw)->int16_t {
 }
 auto read_keyjoy(std::string_view text)->keyjoy_settings {
   keyjoy_settings result;
-  auto clean = [](std::string_view s){
+  auto clean{[](std::string_view s){
     std::string value;
     for(unsigned char c : s) {
       if(!std::isspace(c)) {
         value += char(std::tolower(c));
-    }
       }
+    }
     return value;
-  };
-  bool section{};
+  }};
+  bool section{false};
   while(!text.empty()) {
     auto end = text.find_first_of("\n\x1a");
     auto line = text.substr(0, end);
@@ -62,7 +62,7 @@ void joystick_input::latch(int button, bool held) {
   }
 }
 void joystick_input::enter_modal() {
-  for(int i = 0; i < 4; ++i) {
+  for(int i{0}; i < 4; ++i) {
     latch(i);
   }
 }
@@ -74,10 +74,11 @@ auto joystick_input::build(std::span<bool const, 14> keys, uint8_t keyboard_butt
   int stick_mode = cap.present ? options[base] : 0;
   int lever_mode = cap.present && cap.throttle ? options[base + 1] : 0;
   int rudder_mode = cap.present && cap.rudder ? options[base + 2] : 0;
-  std::array<int, 4> first{-1, -1, -1, -1}, second{-1, -1, -1, -1};
-  auto bind = [&](int source, int destination){
+  std::array<int, 4> first{-1, -1, -1, -1};
+  std::array<int, 4> second{-1, -1, -1, -1};
+  auto bind{[&](int source, int destination){
     (first[destination] < 0 ? first[destination] : second[destination]) = source;
-  };
+  }};
   if(stick_mode == 1 || stick_mode == 2) {
     int destination = (stick_mode - 1) * 2;
     bind(0, destination);
@@ -120,7 +121,7 @@ auto joystick_input::build(std::span<bool const, 14> keys, uint8_t keyboard_butt
     if(context.missile && !context.reverse.missile) {
       key[1] = wrap_word(-int(key[1]));
     }
-    for(int i = 0; i < 2; ++i) {
+    for(int i{0}; i < 2; ++i) {
       if(stick.axes[i]) {
         key[i] = wrap_word(stick.axes[i]);
         stick.axes[i] = 0;
@@ -151,7 +152,7 @@ auto joystick_input::build(std::span<bool const, 14> keys, uint8_t keyboard_butt
     stick.axes[3] = -stick.axes[3];
   }
   device_input out;
-  for(int i = 0; i < 4; ++i) {
+  for(int i{0}; i < 4; ++i) {
     int source = second[i] >= 0 && stick.axes[second[i]] ? second[i] : first[i];
     out.axes[i] = source >= 0 && stick.axes[source] ? wrap_word(stick.axes[source]) : key[i];
   }
@@ -172,10 +173,10 @@ auto joystick_input::build(std::span<bool const, 14> keys, uint8_t keyboard_butt
     out.hat = {};
   }
   out.buttons = stick.buttons;
-  for(int i = 0; i < 2; ++i) {
+  for(int i{0}; i < 2; ++i) {
     out.buttons[i] |= (keyboard_buttons >> i) & 1;
   }
-  for(int i = 0; i < 8; ++i) {
+  for(int i{0}; i < 8; ++i) {
     if(latches[i].enabled) {
       if(bool(out.buttons[i]) == latches[i].held) {
         out.buttons[i] = !latches[i].held;
@@ -185,7 +186,7 @@ auto joystick_input::build(std::span<bool const, 14> keys, uint8_t keyboard_butt
     }
   }
   out.trigger = keyboard_buttons & 1;
-  for(int i = 0; i < 8; ++i) {
+  for(int i{0}; i < 8; ++i) {
     if(options[17 + i] == 1) {
       out.trigger = out.buttons[i];
       out.buttons[i] = 0;
@@ -206,7 +207,7 @@ auto joystick_input::action(device_input const &input, game_options const &optio
 ->std::optional<int> {
   // The native de-duplication table indexes the pressed byte, so only the first
   // pressed row is dispatched, even when that row has no action.
-  for(int i = 0; i < 8; ++i) {
+  for(int i{0}; i < 8; ++i) {
     if(input.buttons[i]) {
       latch(i);
       return options[(razor ? 29 : 17) + i];

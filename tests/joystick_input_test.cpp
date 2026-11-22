@@ -22,26 +22,29 @@ int main(int argc, char **argv) try {
   if(std::string_view{reinterpret_cast<char const *>(f.take(8).data()), 8} != "ES2JOY02") {
     throw std::runtime_error{"fixture signature"};
   }
-  auto next = [&]{ return f.integer<int32_t>(); };
-  int values = next(), histories = next(), steps = next(), centres = next();
-  for(int start = 0; start < values; start += 4) {
-    for(int j = 0; j < 4; ++j) {
+  auto next{[&]{return f.integer<int32_t>();}};
+  int values = next();
+  int histories = next();
+  int steps = next();
+  int centres = next();
+  for(int start{0}; start < values; start += 4) {
+    for(int j{0}; j < 4; ++j) {
       if(joystick_response(uint16_t(start + j)) != next()) {
         throw std::runtime_error{"axis response mismatch at " + std::to_string(start + j)};
-    }
       }
-    for(int j = 0; j < 8; ++j) {
+    }
+    for(int j{0}; j < 8; ++j) {
       if(next() != ((start / 4 >> j) & 1)) {
         throw std::runtime_error{"native button response"};
-    }
       }
-    for(int j = 0; j < 4; ++j) {
+    }
+    for(int j{0}; j < 4; ++j) {
       if(next() != ((start / 1024 >> j) & 1)) {
         throw std::runtime_error{"native hat response"};
-    }
       }
+    }
   }
-  for(int history = 0; history < histories; ++history) {
+  for(int history{0}; history < histories; ++history) {
     joystick_input input;
     game_options options;
     for(auto &v : options) {
@@ -57,26 +60,28 @@ int main(int argc, char **argv) try {
     input_context context;
     context.razor = next();
     context.reverse = {bool(next()), bool(next()), bool(next()), bool(next())};
-    for(int step = 0; step < steps; ++step) {
+    for(int step{0}; step < steps; ++step) {
       int mask = next();
       std::array<bool, 14> keys;
-      for(int i = 0; i < 14; ++i) {
+      for(int i{0}; i < 14; ++i) {
         keys[i] = (mask >> i) & 1;
       }
       joystick_sample stick;
       for(auto &v : stick.axes) {
         v = next();
       }
-      int buttons = next(), hat = next();
-      for(int i = 0; i < 8; ++i) {
+      int buttons = next();
+      int hat = next();
+      for(int i{0}; i < 8; ++i) {
         stick.buttons[i] = (buttons >> i) & 1;
       }
-      for(int i = 0; i < 4; ++i) {
+      for(int i{0}; i < 4; ++i) {
         stick.hat[i] = (hat >> i) & 1;
       }
       context.camera = next();
       context.missile = next();
-      int latch = next(), state = next();
+      int latch = next();
+      int state = next();
       if(latch >= 0) {
         input.latch(latch, state);
       }
@@ -100,7 +105,7 @@ int main(int argc, char **argv) try {
         actual.push_back(v.held);
       }
       actual.push_back(input.keyboard_hold);
-      for(size_t i = 0; i < actual.size(); ++i) {
+      for(size_t i{0}; i < actual.size(); ++i) {
         int expected = next();
         if(actual[i] != expected) {
           throw std::runtime_error{"binding history " + std::to_string(history) + " step " +
@@ -117,18 +122,21 @@ int main(int argc, char **argv) try {
         for(auto v : input.latches) {
           if(int(v.enabled) != next()) {
             throw std::runtime_error{"dispatch latch"};
-        }
           }
+        }
         for(auto v : input.latches) {
           if(int(v.held) != next()) {
             throw std::runtime_error{"dispatch held state"};
-        }
           }
+        }
       }
     }
   }
-  for(int i = 0; i < centres; ++i) {
-    int16_t heading = next(), twist = next(), target = next(), speed = next();
+  for(int i{0}; i < centres; ++i) {
+    int16_t heading = next();
+    int16_t twist = next();
+    int16_t target = next();
+    int16_t speed = next();
     auto c = centre_body_axes(heading, twist, target, speed);
     if(c.steering != next() || c.twist != next() || c.finished != bool(next())) {
       throw std::runtime_error{"native body centring mismatch at " + std::to_string(i)};

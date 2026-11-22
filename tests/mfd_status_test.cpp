@@ -32,25 +32,25 @@ int main(int argc, char **argv) try {
   if(std::string(m.begin(), m.end()) != "ES2MFDS1") {
     throw std::runtime_error{"bad MFD fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  auto text = [&]{
+  auto word{[&]{return f.integer<int32_t>();}};
+  auto text{[&]{
     auto b = f.take(word());
     return std::string(b.begin(), b.end());
-  };
-  auto read = [&](auto &v){
+  }};
+  auto read{[&](auto &v){
     for(auto &x : v) {
       x = word();
     }
-  };
+  }};
   int n = word();
   std::vector<paper_doll> dolls;
-  for(int i = 0; i < n; ++i) {
+  for(int i{0}; i < n; ++i) {
     text();
     auto b = f.take(word());
     dolls.push_back(read_paper_doll(b));
   }
   std::array<std::vector<vec2<int>>, 4> sizes;
-  for(int bank = 1; bank <= 3; ++bank) {
+  for(int bank{1}; bank <= 3; ++bank) {
     sizes[bank].resize(word());
     for(auto &v : sizes[bank]) {
       read(v);
@@ -66,8 +66,8 @@ int main(int argc, char **argv) try {
   std::array<uint8_t, 27> colours;
   read(colours);
   int paints = word();
-  for(int i = 0; i < paints; ++i) {
-    auto const &d = dolls.at(word());
+  for(int i{0}; i < paints; ++i) {
+    auto const &d{dolls.at(word())};
     status_subject s;
     s.present = word();
     s.kind = word();
@@ -98,7 +98,8 @@ int main(int argc, char **argv) try {
     }
     p.labels[1].face = status_font(font);
     paint_status(p, s, art, viewer, rect, scrambled, colours, strings);
-    std::vector<std::vector<int32_t>> actual, expected;
+    std::vector<std::vector<int32_t>> actual;
+    std::vector<std::vector<int32_t>> expected;
     for(auto const &c : p.drawing) {
       if(c.kind == 0) {
         actual.push_back({0, c.mode, c.colour, c.area.left, c.area.top, c.area.right, c.area.bottom});
@@ -111,7 +112,7 @@ int main(int argc, char **argv) try {
       }
     }
     int commands = word();
-    for(int j = 0; j < commands; ++j) {
+    for(int j{0}; j < commands; ++j) {
       std::vector<int32_t> row(word());
       read(row);
       expected.push_back(row);
@@ -134,13 +135,14 @@ int main(int argc, char **argv) try {
       throw std::runtime_error{"MFD drawing mismatch"};
     }
     int averages = word();
-    for(int j = 0; j < averages; ++j) {
-      int region = word(), value = word();
+    for(int j{0}; j < averages; ++j) {
+      int region = word();
+      int value = word();
       if(status_region_damage(region, s.flyer, s.readouts) != value) {
         throw std::runtime_error{"region average mismatch"};
       }
     }
-    for(int j = 0; j < 5; ++j) {
+    for(int j{0}; j < 5; ++j) {
       int face = word();
       auto value = text();
       if(int(p.labels[j].face) != face || p.labels[j].text != value) {
@@ -152,10 +154,13 @@ int main(int argc, char **argv) try {
   }
   int steps = word();
   status_latch latch;
-  for(int i = 0; i < steps; ++i) {
-    bool present = word(), destroyed = word(), immobile = word();
+  for(int i{0}; i < steps; ++i) {
+    bool present = word();
+    bool destroyed = word();
+    bool immobile = word();
     uint32_t now = word();
-    bool retained = word(), armed = word();
+    bool retained = word();
+    bool armed = word();
     uint32_t deadline = word();
     latch.retain(present ? 0 : -1, destroyed || immobile, now);
     if((latch.subject >= 0) != retained || latch.hold_armed != armed || latch.hold_deadline != deadline) {
@@ -163,7 +168,7 @@ int main(int argc, char **argv) try {
     }
   }
   int arrays = word();
-  for(int i = 0; i < arrays; ++i) {
+  for(int i{0}; i < arrays; ++i) {
     auto table = read_damage_table(f.take(word()));
     component_health h{table};
     std::vector<int16_t> main(word());
@@ -179,7 +184,7 @@ int main(int argc, char **argv) try {
     }
   }
   int scrambles = word();
-  for(int i = 0; i < scrambles; ++i) {
+  for(int i{0}; i < scrambles; ++i) {
     status_latch state;
     state.scramble_requested = word();
     state.scrambled = word();
@@ -193,11 +198,15 @@ int main(int argc, char **argv) try {
     }
   }
   int walks = word();
-  for(int i = 0; i < walks; ++i) {
-    int width = word(), height = word();
+  for(int i{0}; i < walks; ++i) {
+    int width = word();
+    int height = word();
     rectangle r{word(), word(), word(), word()};
-    int key = word(), tint = word(), mode = word();
-    auto pixels = f.take(width * height), expected = f.take(width * height);
+    int key = word();
+    int tint = word();
+    int mode = word();
+    auto pixels = f.take(width * height);
+    auto expected = f.take(width * height);
     framebuffer frame{width, height};
     std::ranges::copy(pixels, frame.pixels().begin());
     recolour_diagram(frame, r, key, tint, mode, colours[19]);

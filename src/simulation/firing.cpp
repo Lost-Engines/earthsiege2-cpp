@@ -11,10 +11,10 @@ auto player_firing_line(vec3<int32_t> const &position, int16_t heading, int16_t 
   if(!fired) {
     return {};
   }
-  int count = 20;
+  int count{20};
   if(target) {
     vec3<int32_t> delta;
-    for(size_t i = 0; i < delta.size(); ++i) {
+    for(size_t i{0}; i < delta.size(); ++i) {
       delta[i] = wrap_long(int64_t(position[i]) - (*target)[i]);
     }
     count = std::clamp(fast_distance(delta) >> 12, 1, 40);
@@ -23,8 +23,8 @@ auto player_firing_line(vec3<int32_t> const &position, int16_t heading, int16_t 
   vec2<int32_t> point{position[0], position[1]};
   std::vector<vec2<int32_t>> points;
   points.reserve(count);
-  for(int i = 0; i < count; ++i) {
-    for(size_t axis = 0; axis < point.size(); ++axis) {
+  for(int i{0}; i < count; ++i) {
+    for(size_t axis{0}; axis < point.size(); ++axis) {
       point[axis] = wrap_long(int64_t(point[axis]) + step[axis]);
     }
     points.push_back(point);
@@ -50,7 +50,7 @@ auto fire_weapon(weapon_state &w, firing_state &s, weapon_template const &t,
   }
   auto frame =
       compose_transforms(compose_transforms(rotation_transform({s.aim[0], 0, s.aim[1]}), c.bone), c.world);
-  auto const &p = projectiles[w.projectile];
+  auto const &p{projectiles[w.projectile]};
   vec3<int16_t> side{};
   switch(s.mounting) {
   case 0:
@@ -68,22 +68,22 @@ auto fire_weapon(weapon_state &w, firing_state &s, weapon_template const &t,
   default:
     break;
   }
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     side[i] = wrap_word(side[i] + s.offset[i]);
   }
-  auto position = [&](vec3<int16_t> local){
+  auto position{[&](vec3<int16_t> local){
     vec3<int32_t> v;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       v[i] = wrap_word(local[i] + side[i]);
     }
     return transform_point(v, frame);
-  };
+  }};
   auto angles = transform_angles(frame);
   auto origin = position(t.muzzle);
   w.refire = wrap_word((int32_t(w.refire_scale) * t.refire) >> 10);
   w.recent = w.next_recent = true;
   std::vector<shot_request> shots;
-  auto shot = [&](shot_kind kind, vec3<int32_t> at, int16_t power = 0){
+  auto shot{[&](shot_kind kind, vec3<int32_t> at, int16_t power = 0){
     shot_request r;
     r.kind = kind;
     r.projectile = w.projectile;
@@ -98,7 +98,7 @@ auto fire_weapon(weapon_state &w, firing_state &s, weapon_template const &t,
       r.range = t.range;
     }
     shots.push_back(r);
-  };
+  }};
   if(ammunition_weapon(w.id)) {
     if(!c.unlimited) {
       w.rounds = std::max<int16_t>(0, wrap_word(w.rounds - t.shot_cost));
@@ -174,17 +174,17 @@ auto trigger_weapon(std::span<weapon_state> weapons, std::span<firing_state> sta
                     std::optional<size_t> linked, trigger_state &trigger, bool pressed, bool unlimited,
                     int owner, int16_t travel_speed)->trigger_result {
   trigger_result result;
-  auto ready = [&](size_t i){ return weapon_ready(weapons[i], types[weapons[i].id]); };
+  auto ready{[&](size_t i){return weapon_ready(weapons[i], types[weapons[i].id]);}};
   if(!ready(selected) || (linked && !ready(*linked)) ||
      !hold_trigger(weapons[selected], states[selected], pressed) ||
      (linked && !hold_trigger(weapons[*linked], states[*linked], pressed))) {
     return result;
   }
-  auto fire = [&](size_t i){
+  auto fire{[&](size_t i){
     auto shots = fire_weapon(weapons[i], states[i], types[weapons[i].id], projectiles,
                              {world, bones[i], owner, unlimited, travel_speed});
     result.shots.insert(result.shots.end(), shots.begin(), shots.end());
-  };
+  }};
   fire(selected);
   result.fired = true;
   if(!ready(selected)) {

@@ -70,8 +70,10 @@ struct sound {
   int id;
   vec3<int32_t> source;
   bool departure;
-  model_transform original, world;
-  vec3<int32_t> original_point, world_point;
+  model_transform original;
+  model_transform world;
+  vec3<int32_t> original_point;
+  vec3<int32_t> world_point;
 };
 } // anonymous namespace
 int main(int argc, char **argv) try {
@@ -86,7 +88,7 @@ int main(int argc, char **argv) try {
   if(format != "ES2SVC01" && format != "ES2SVC02") {
     f.fail("magic");
   }
-  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+  auto blob{[&]{return f.take(f.integer<uint32_t>());}};
   auto script = read_mission_script(blob());
   auto squad = read_squad(blob());
   auto flag_bytes = blob();
@@ -107,7 +109,7 @@ int main(int argc, char **argv) try {
   auto inputs = blob();
   auto count = f.integer<uint32_t>();
   std::vector<sound> expected;
-  for(uint32_t i = 0; i < count; ++i) {
+  for(uint32_t i{0}; i < count; ++i) {
     sound row;
     row.tick = f.integer<uint32_t>();
     row.position = f.integer<uint8_t>();
@@ -130,15 +132,18 @@ int main(int argc, char **argv) try {
     expected.push_back(row);
   }
   struct frame {
-    bytes pixels, palette;
+    bytes pixels;
+    bytes palette;
     std::array<uint16_t, 56> random_words;
-    uint8_t first{}, second{};
-    bool pixels_checked{}, random_checked{};
+    uint8_t first{0};
+    uint8_t second{0};
+    bool pixels_checked{false};
+    bool random_checked{false};
   };
   std::map<uint64_t, frame> frames;
   if(format == "ES2SVC02") {
     auto count = f.integer<uint32_t>();
-    for(uint32_t i = 0; i < count; ++i) {
+    for(uint32_t i{0}; i < count; ++i) {
       auto tick = f.integer<uint32_t>();
       frame row;
       row.pixels = blob();
@@ -154,7 +159,8 @@ int main(int argc, char **argv) try {
     }
   }
   f.require_end();
-  size_t checked{}, departures{};
+  size_t checked{0};
+  size_t departures{0};
   binary_reader controls{inputs};
   silent_output output;
   mission_probe probe;
@@ -177,7 +183,7 @@ int main(int argc, char **argv) try {
     if(checked == expected.size()) {
       f.fail("extra sound event");
     }
-    auto const &row = expected[checked++];
+    auto const &row{expected[checked++]};
     if(tick != row.tick || (e.kind == combat_event_kind::sound_position) != row.position ||
        e.value != row.id || e.position != row.source) {
       f.fail(std::format("sound event {} at tick {}: expected tick {} / id {} / ({},{},{}), got actor {} / id {} / ({},{},{})",
@@ -200,7 +206,7 @@ int main(int argc, char **argv) try {
     if(it == frames.end()) {
       return;
     }
-    auto &row = it->second;
+    auto &row{it->second};
     if(!std::ranges::equal(image.pixels(), row.pixels)) {
       f.fail(std::format("tick {}: complete battle frame differs", tick));
     }
@@ -218,8 +224,8 @@ int main(int argc, char **argv) try {
     if(it == frames.end()) {
       return;
     }
-    auto &row = it->second;
-    auto const &state = rng.snapshot();
+    auto &row{it->second};
+    auto const &state{rng.snapshot()};
     if(state.words != row.random_words || state.first != row.first || state.second != row.second) {
       f.fail(std::format("tick {}: presentation RNG differs", tick));
     }
@@ -235,8 +241,8 @@ int main(int argc, char **argv) try {
   for(auto const &[tick, row] : frames) {
     if(!row.pixels_checked || !row.random_checked) {
       f.fail(std::format("tick {}: missing frame or presentation RNG", tick));
-  }
     }
+  }
   std::cout << checked << " original sound events and world-view placements; " << departures
             << " documented map-camera repairs; " << frames.size() << " full frames and RNG states\n";
 } catch(std::exception const &e) {

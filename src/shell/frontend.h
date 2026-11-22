@@ -23,7 +23,14 @@ enum class shell_page {
   crew,
   replay
 };
-enum class shell_action { none, quit, mission, demo, credits, manual };
+enum class shell_action {
+  none,
+  quit,
+  mission,
+  demo,
+  credits,
+  manual
+};
 class shell_frontend {
   resource_store const &resources;
   campaign_catalog catalog;
@@ -31,7 +38,8 @@ class shell_frontend {
   hangar_art pictures;
   random_state random;
   std::filesystem::path directory;
-  font face, tab_face;
+  font face;
+  font tab_face;
   std::vector<std::string> strings;
   std::map<std::string, std::vector<bitmap>> images;
   palette current_palette;
@@ -39,20 +47,24 @@ class shell_frontend {
   shell_action pending{};
   std::vector<shell_movie> movies;
   std::vector<bool> sounds;
-  bool briefing_seen{}, mission_inactive{};
+  bool briefing_seen{false};
+  bool mission_inactive{false};
   void queue_briefing();
   struct hit {
     int id;
     rectangle rect;
-    bool press_action{};
+    bool press_action{false};
   };
   std::vector<hit> hits;
   int pressed{-1};
-  bool name_focus{}, name_changed{};
+  bool name_focus{false};
+  bool name_changed{false};
   std::string pilot_name;
-  int16_t skill{}, instant{};
+  int16_t skill{0};
+  int16_t instant{0};
   practice_options practice;
-  std::array<uint8_t, 54> preferences{}, prior_preferences{};
+  std::array<uint8_t, 54> preferences{};
+  std::array<uint8_t, 54> prior_preferences{};
   saved_game game;
   std::optional<mission_compilation> mission;
   std::optional<squad_data> last_handoff;
@@ -60,13 +72,17 @@ class shell_frontend {
   std::array<int16_t, 1000> simulator_flags{};
   std::array<std::string, 10> report_figures;
   std::string debrief_text;
-  bool end_of_game{};
+  bool end_of_game{false};
   void paint_report(shell_painter &ui);
   void paint_replay(shell_painter &ui);
   void paint_end_of_game(shell_painter &ui);
-  bool campaign_mode{true}, have_autosave{};
-  int mission_text_view{1}, mission_text_page{};
-  bool campaign_map{true}, renaming{}, save_focus{};
+  bool campaign_mode{true};
+  bool have_autosave{false};
+  int mission_text_view{1};
+  int mission_text_page{0};
+  bool campaign_map{true};
+  bool renaming{false};
+  bool save_focus{false};
   shell_page save_return{shell_page::main};
   int selected_slot{-1};
   std::string save_name;
@@ -75,14 +91,26 @@ class shell_frontend {
   int launch_refusal{-1};
   void launch();
   void paint_launch_refusal(shell_painter &ui);
-  int selected_bay{-1}, hardpoint{-1}, weapon_row{}, guidance_picture{-1}, guidance_kind{-1};
-  int crew_row{}, crew_portrait{-1}, build_type{}, armory_row{}, scrap_dialog{};
-  int repair_category{}, repair_index{};
-  bool repair_flyer_names{}, repair_internals{};
+  int selected_bay{-1};
+  int hardpoint{-1};
+  int weapon_row{0};
+  int guidance_picture{-1};
+  int guidance_kind{-1};
+  int crew_row{0};
+  int crew_portrait{-1};
+  int build_type{0};
+  int armory_row{0};
+  int scrap_dialog{0};
+  int repair_category{0};
+  int repair_index{0};
+  bool repair_flyer_names{false};
+  bool repair_internals{false};
   int repair_mode_caption{0x41};
-  int32_t repair_snapshot_salvage{};
+  int32_t repair_snapshot_salvage{0};
   std::array<int16_t, 33> repair_snapshot{};
-  std::vector<std::string> weapon_descriptions, weapon_information, weapon_names;
+  std::vector<std::string> weapon_descriptions;
+  std::vector<std::string> weapon_information;
+  std::vector<std::string> weapon_names;
   void paint_tabs(framebuffer &frame, int selected);
   void visit_tab(int selected);
   void select_bay(int bay, bool assign = false);

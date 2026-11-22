@@ -25,7 +25,7 @@ auto steer_to_point(navigation_unit &unit, vec3<int32_t> const &point, bool &arr
   }
   arrived = distance < 10000;
   return {wrap_word(wrap_word(point_bearing(point, unit.position) - unit.heading) >> 6),
-          wrap_word(sprint        ? 256
+          wrap_word(sprint ? 256
                     : unit.cruise ? unit.cruise
                                   : 170),
           0};
@@ -37,7 +37,7 @@ auto steer_formation(navigation_unit const &unit, navigation_unit const &leader,
   auto frame = rotation_transform({leader.pitch, leader.roll, leader.heading});
   auto post = rotate_vector({offset[0], offset[1], 0}, frame);
   post[2] = offset[2];
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     post[i] = wrap_long(int64_t(post[i]) + leader.position[i]);
   }
   auto distance = ground_distance(unit.position, post);
@@ -48,7 +48,7 @@ auto steer_formation(navigation_unit const &unit, navigation_unit const &leader,
   if(distance <= 25000 && !(leader.speed >= -25 && leader.speed < 25)) {
     if(angle_magnitude(error) < 8192) {
       vec3<int32_t> delta{};
-      for(size_t i = 0; i < 3; ++i) {
+      for(size_t i{0}; i < 3; ++i) {
         delta[i] = wrap_long(int64_t(unit.position[i]) - post[i]);
       }
       delta[2] = 0;
@@ -68,7 +68,7 @@ auto follow_route(navigation_unit &unit, std::span<vec3<int32_t> const> points, 
   if(points.empty() || next < 0 || next >= count) {
     return {};
   }
-  bool arrived{};
+  bool arrived{false};
   auto command = steer_to_point(unit, points[size_t(next) == points.size() ? 0 : size_t(next)], arrived);
   if(arrived) {
     cursor = wrap_word(cursor + 1);
@@ -82,7 +82,7 @@ auto navigate(navigation_unit &unit, navigation_unit const &leader, bool is_lead
               vec3<int32_t> const &offset, std::span<vec3<int32_t> const> points, int16_t &cursor,
               bool closed)->steering_command {
   steering_command command;
-  bool arrived{};
+  bool arrived{false};
   if(unit.standing) {
     command = steer_to_point(unit, unit.destination, arrived);
   } else if(is_leader) {

@@ -5,46 +5,60 @@ namespace earthsiege2 {
 struct structure_target {
   vec3<int32_t> position{};
   vec3<int16_t> aim{};
-  int16_t speed{}, heading{};
+  int16_t speed{0};
+  int16_t heading{0};
 };
 struct tower_state {
   int target{-1};
-  int16_t retarget{}, window{}, refire{}, flash_timer{};
-  bool open{};
-  uint16_t cell{};
-  vec2<int16_t> angles{}, rates{};
+  int16_t retarget{0};
+  int16_t window{0};
+  int16_t refire{0};
+  int16_t flash_timer{0};
+  bool open{false};
+  uint16_t cell{0};
+  vec2<int16_t> angles{};
+  vec2<int16_t> rates{};
 };
 struct tower_context {
   model_transform world;
-  int16_t heading{}, armament{}, projectile_speed{}, cells{}, flash_interval{}, delta{};
+  int16_t heading{0};
+  int16_t armament{0};
+  int16_t projectile_speed{0};
+  int16_t cells{0};
+  int16_t flash_interval{0};
+  int16_t delta{0};
 };
 struct transport_weapon {
-  int16_t pitch{}, yaw{};
-  int32_t range{};
+  int16_t pitch{0};
+  int16_t yaw{0};
+  int32_t range{0};
   vec3<int32_t> offset{};
-  int16_t refire{};
+  int16_t refire{0};
 };
 auto read_transport_weapons(bytes data)->std::vector<transport_weapon>;
 struct transport_slot {
-  int16_t refire{}, window{};
-  bool open{};
+  int16_t refire{0};
+  int16_t window{0};
+  bool open{false};
 };
 struct transport_station {
-  int16_t retarget{};
+  int16_t retarget{0};
   int target{-1};
   std::array<transport_slot, 3> slots;
 };
 struct transport_state {
-  bool disarmed{};
+  bool disarmed{false};
   std::array<transport_station, 3> stations;
 };
 struct transport_context {
   vec3<int32_t> position{};
   vec3<int16_t> angles{};
-  std::span<int16_t const> damage, maxima;
+  std::span<int16_t const> damage;
+  std::span<int16_t const> maxima;
   std::span<transport_weapon const, 3> weapons;
-  int32_t beam_range{};
-  int16_t beam_power{}, delta{};
+  int32_t beam_range{0};
+  int16_t beam_power{0};
+  int16_t delta{0};
 };
 class structure_weapon_world {
 public:

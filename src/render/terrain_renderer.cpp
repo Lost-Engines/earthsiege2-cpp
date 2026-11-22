@@ -9,7 +9,7 @@
 namespace earthsiege2 {
 
 auto surface_of(terrain const &ground)->terrain_surface {
-  return {ground.width(),        ground.height(),         ground.cell_shift(),
+  return {ground.width(), ground.height(), ground.cell_shift(),
           ground.height_scale(), ground.highest_height(), ground.surface_data()};
 }
 
@@ -30,14 +30,15 @@ auto terrain_commands(terrain_surface const &ground, terrain_view const &view, t
   auto const camera{inverse_transform(rotation_transform(view.angles))};
   auto const up{rotate_vector({0, 0, 65536}, camera)};
   std::array<vec3<int32_t>, 256> height_offsets;
-  for(size_t i{}; i < height_offsets.size(); ++i) {
-    for(size_t axis{}; axis < 3; ++axis) {
+  for(size_t i{0}; i < height_offsets.size(); ++i) {
+    for(size_t axis{0}; axis < 3; ++axis) {
       height_offsets[i][axis] = fixed_multiply(up[axis], static_cast<int32_t>(i) * ground.height_scale, 16);
-  }
     }
+  }
   static std::array<vec2<int32_t>, 4> constexpr corners{{{0, 0}, {0, 1}, {1, 1}, {1, 0}}};
   for(auto const &cell : cells) {
-    int const x{cell[0]}, y{cell[1]};
+    int const x{cell[0]};
+    int const y{cell[1]};
     if(x < 0 || y < 0 || static_cast<unsigned int>(x + 1) >= ground.columns ||
        static_cast<unsigned int>(y + 1) >= ground.rows) {
       continue;
@@ -48,10 +49,11 @@ auto terrain_commands(terrain_surface const &ground, terrain_view const &view, t
     }
     auto const &material{materials[surface.material]};
     std::array<vec3<int32_t>, 4> points;
-    for(size_t i{}; i < corners.size(); ++i) {
-      auto const px{x + corners[i][0]}, py{y + corners[i][1]};
+    for(size_t i{0}; i < corners.size(); ++i) {
+      auto const px{x + corners[i][0]};
+      auto const py{y + corners[i][1]};
       auto const &height{height_offsets[ground.cells[py * ground.columns + px].height]};
-      for(size_t axis{}; axis < 3; ++axis) {
+      for(size_t axis{0}; axis < 3; ++axis) {
         points[i][axis] = wrap_long(static_cast<int64_t>(region.origin[axis]) +
                                     static_cast<int64_t>(region.step_x[axis]) * px +
                                     static_cast<int64_t>(region.step_y[axis]) * py + height[axis]);
@@ -67,7 +69,9 @@ auto terrain_commands(terrain_surface const &ground, terrain_view const &view, t
       if(step < 0 || step > 20) {
         throw std::runtime_error{"invalid terrain texture scale"};
       }
-      int const u{(x << step) & 255}, v{(y << step) & 255}, span{1 << step};
+      int const u{(x << step) & 255};
+      int const v{(y << step) & 255};
+      int const span{1 << step};
       uv = {{{u, -v}, {u, -v - span}, {u + span, -v - span}, {u + span, -v}}};
     }
     auto const visible{[&](vec3<int16_t> const &normal, int corner){
@@ -120,7 +124,7 @@ auto terrain_commands(terrain_surface const &ground, terrain_view const &view, t
 
 void draw_untextured_terrain(framebuffer &target, terrain_command const &command, terrain_view const &view,
                              palette const &colours, bytes remap, unsigned int shade_levels) {
-  auto const &ramp = colours.shade_ramps.at(2);
+  auto const &ramp{colours.shade_ramps.at(2)};
   auto index = ramp.at((size_t(command.shade) * ramp.size()) >> 8);
   auto colour = remap.at(command.fog_bias + ((75 * (shade_levels - 1)) >> 8) * 256 + index);
   std::vector<camera_vertex> vertices;

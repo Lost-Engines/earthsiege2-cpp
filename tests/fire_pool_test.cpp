@@ -16,13 +16,14 @@ int main(int argc, char **argv) try {
     file.fail("magic");
   }
   auto histories = file.integer<uint32_t>();
-  size_t operations{};
-  auto less = [](int16_t a, int16_t b){ return a < b; };
-  for(uint32_t i = 0; i < histories; ++i) {
+  size_t operations{0};
+  auto less{[](int16_t a, int16_t b){return a < b;}};
+  for(uint32_t i{0}; i < histories; ++i) {
     effect_pool<int16_t, 10> pool;
     auto count = file.integer<uint16_t>();
-    for(unsigned step = 0; step < count; ++step) {
-      auto op = file.integer<uint8_t>(), slot = file.integer<uint8_t>();
+    for(unsigned step{0}; step < count; ++step) {
+      auto op = file.integer<uint8_t>();
+      auto slot = file.integer<uint8_t>();
       auto loops = file.integer<int16_t>();
       if(op == 0) {
         if(pool.allocate_or_replace(less) != slot) {
@@ -38,7 +39,7 @@ int main(int argc, char **argv) try {
       }
       auto length = file.integer<uint8_t>();
       std::vector<size_t> expected;
-      for(unsigned j = 0; j < length; ++j) {
+      for(unsigned j{0}; j < length; ++j) {
         expected.push_back(file.integer<uint8_t>());
       }
       std::vector<size_t> actual;
@@ -55,7 +56,7 @@ int main(int argc, char **argv) try {
   // The original leaves a queued old pointer referring to the new occupant.
   // Our deliberate fix keeps that replacement alive through the next flush.
   effect_pool<int16_t, 10> pool;
-  for(int i = 0; i < 10; ++i) {
+  for(int i{0}; i < 10; ++i) {
     pool.get(pool.allocate_or_replace(less)) = 30;
   }
   pool.get(3) = 1;

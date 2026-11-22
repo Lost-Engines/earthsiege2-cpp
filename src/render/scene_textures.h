@@ -11,7 +11,7 @@ class scene_textures {
     std::vector<bitmap> images;
     std::vector<texture_descriptor> descriptors;
     texture_atlas isolated;
-    bool shared{};
+    bool shared{false};
   };
   resource_store const &resources;
   texture_atlas atlas;

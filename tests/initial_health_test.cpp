@@ -46,9 +46,10 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto models = f.integer<uint16_t>();
-    size_t squad_cases{}, start_cases{};
+    size_t squad_cases{0};
+    size_t start_cases{0};
     std::array<std::string, 7> banks{"light", "medium", "heavy", "enemy", "apocatex", "razortex", "newhercs"};
-    for(size_t i = 0; i < models; ++i) {
+    for(size_t i{0}; i < models; ++i) {
       auto name = f.take(f.integer<uint8_t>());
       std::string stem{reinterpret_cast<char const *>(name.data()), name.size()};
       auto profile = read_chassis_profile(resources.read("dat/" + stem + ".dat"));
@@ -58,10 +59,10 @@ int main(int argc, char **argv) {
       actor.model = "dts/" + stem + ".dts";
       actor.position = {100, 200, 300};
       auto count = f.integer<uint16_t>();
-      for(size_t j = 0; j < count; ++j) {
+      for(size_t j{0}; j < count; ++j) {
         herc_combat a{resources, catalog, actor, rig};
         // The native restoration capture supplies this explicitly fitted table.
-        for(int16_t slot = 0; slot < 10; ++slot) {
+        for(int16_t slot{0}; slot < 10; ++slot) {
           fit_weapon_damage(a.table, slot, catalog.weapons.at(1 + slot));
         }
         a.health.components = component_health{a.table};
@@ -75,24 +76,24 @@ int main(int argc, char **argv) {
             {&a.health.components.main, &a.health.components.internals, &a.health.components.active}) {
           for(auto value : *array) {
             check.check(value, f.integer<int16_t>(), "health");
-        }
           }
+        }
         ++squad_cases;
       }
       count = f.integer<uint16_t>();
-      for(size_t j = 0; j < count; ++j) {
+      for(size_t j{0}; j < count; ++j) {
         herc_combat a{resources, catalog, actor, rig};
         random_state random;
         events events;
         auto condition = f.integer<int16_t>();
         a.starting_condition(condition, {}, random, events);
         fixture::native_capture check{f, stem + " condition " + std::to_string(condition)};
-        auto const &h = a.health;
+        auto const &h{a.health};
         for(auto const *array : {&h.components.main, &h.components.internals, &h.components.active}) {
           for(auto value : *array) {
             check.check(value, f.integer<int16_t>(), "health");
-        }
           }
+        }
         for(auto value : {h.immobile, h.destroyed, h.leg_damage, h.structural, h.engine_damage,
                           h.engine_critical, h.radar, h.changed, h.hidden}) {
           check.check(value, bool(f.integer<uint8_t>()), "health flag");

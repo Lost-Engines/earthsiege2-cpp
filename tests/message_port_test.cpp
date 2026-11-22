@@ -18,27 +18,32 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2MSG01") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
+  auto word{[&]{return f.integer<int32_t>();}};
   int count = word();
   std::unique_ptr<computer_messages> computer;
   std::vector<std::vector<int>> events;
-  for(int step = 0; step < count; ++step) {
-    int op = word(), now = word(), mode = word();
-    bool dead = word(), external = word();
-    int id = word(), subject = word();
+  for(int step{0}; step < count; ++step) {
+    int op = word();
+    int now = word();
+    int mode = word();
+    bool dead = word();
+    bool external = word();
+    int id = word();
+    int subject = word();
     std::array<uint8_t, 8> attrs;
     for(auto &a : attrs) {
       a = word();
     }
-    int expected_return = word(), answer = -1;
+    int expected_return = word();
+    int answer{-1};
     events.clear();
     if(op == 0) {
       computer = std::make_unique<computer_messages>();
       computer->right = 440;
-      computer->tone = [&](int id){ events.push_back({0, id}); };
-      computer->speak = [&](int clip){ events.push_back({1, clip, 100}); };
+      computer->tone = [&](int id){events.push_back({0, id});};
+      computer->speak = [&](int clip){events.push_back({1, clip, 100});};
     }
-    auto &c = *computer;
+    auto &c{*computer};
     c.mode = mode;
     c.disabled = dead;
     c.external = external;
@@ -62,7 +67,7 @@ int main(int argc, char **argv) try {
                                    c.last_id,
                                    int32_t(c.shown_at),
                                    c.scroll_x};
-    for(size_t i = 0; i < actual.size(); ++i) {
+    for(size_t i{0}; i < actual.size(); ++i) {
       int expected = word();
       if(actual[i] != expected) {
         throw std::runtime_error{"state " + std::to_string(step) + " field " + std::to_string(i) + ": " +
@@ -86,12 +91,12 @@ int main(int argc, char **argv) try {
                                    int32_t(m.min_wait),
                                    int32_t(m.max_wait),
                                    m.clip};
-      for(size_t j = 0; j < entry.size(); ++j) {
+      for(size_t j{0}; j < entry.size(); ++j) {
         if(entry[j] != word()) {
           throw std::runtime_error{"queue content mismatch " + std::to_string(step) + " field " +
                                    std::to_string(j)};
-      }
         }
+      }
     }
     auto text = f.take(word());
     if(c.text != std::string(text.begin(), text.end())) {
@@ -99,7 +104,7 @@ int main(int argc, char **argv) try {
     }
     int n = word();
     std::vector<std::vector<int>> expected;
-    for(int j = 0; j < n; ++j) {
+    for(int j{0}; j < n; ++j) {
       int len = word();
       std::vector<int> e;
       while(len--) {
@@ -116,7 +121,7 @@ int main(int argc, char **argv) try {
   // must keep the nine earlier messages and replace only the final waiting one.
   message_port q;
   std::array<uint8_t, 8> a{0, 0, 0, 1, 2, 0, 20, 0};
-  for(int i = 0; i < 10; ++i) {
+  for(int i{0}; i < 10; ++i) {
     a[0] = i;
     q.post(0, "", a, 0);
   }
@@ -133,7 +138,7 @@ int main(int argc, char **argv) try {
     throw std::runtime_error{"overflow repair failed"};
   }
   message_port priority;
-  for(int i = 0; i < 5; ++i) {
+  for(int i{0}; i < 5; ++i) {
     a[0] = i;
     a[2] = 5;
     priority.post(0, "", a, 0);

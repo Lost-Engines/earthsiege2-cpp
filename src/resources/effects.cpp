@@ -32,7 +32,7 @@ auto explosion_catalog::ramp_word(size_t type, size_t frame) const->int16_t {
   if(word / 20 >= types.size()) {
     return 0;
   }
-  auto const &t = types[word / 20];
+  auto const &t{types[word / 20]};
   size_t field = word % 20;
   if(field >= 4 && field < 16) {
     return t.intensity[field - 4];
@@ -66,10 +66,10 @@ auto read_debris_groups(bytes source)->std::vector<debris_group> {
       for(auto v : {&p.shape, &p.weight, &p.child_group, &p.death_effect}) {
         *v = f.integer<int16_t>();
       }
-      auto angle = [&]{
+      auto angle{[&]{
         int v = f.integer<int16_t>();
         return v == -1 ? -1 : wrap_word(v * 182);
-      };
+      }};
       p.orientation = angle();
       p.bearing = angle();
       p.mass = f.integer<int16_t>();

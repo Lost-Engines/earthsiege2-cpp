@@ -43,7 +43,7 @@ void require(bool value, std::string const &label) {
 }
 auto record(binary_reader &r, int count)->mission_record {
   mission_record result;
-  for(int i = 0; i < count; ++i) {
+  for(int i{0}; i < count; ++i) {
     result.push_back(r.integer<int16_t>());
   }
   return result;
@@ -53,7 +53,7 @@ void native_checks(char const *path) {
   binary_reader r{bytes};
   r.take(8);
   auto reports = r.integer<uint32_t>();
-  for(unsigned i = 0; i < reports; ++i) {
+  for(unsigned i{0}; i < reports; ++i) {
     auto slot = r.integer<int16_t>(), op = r.integer<int16_t>(), initial = r.integer<int16_t>(),
          expected = r.integer<int16_t>();
     std::array<int16_t, 1000> flags{};
@@ -62,27 +62,28 @@ void native_checks(char const *path) {
     require(flags[slot] == expected, "report " + std::to_string(i));
   }
   auto objectives = r.integer<uint32_t>();
-  for(unsigned i = 0; i < objectives; ++i) {
+  for(unsigned i{0}; i < objectives; ++i) {
     auto n = r.integer<uint8_t>();
     bool clear = r.integer<uint8_t>();
     mission_table records;
     std::vector<objective_state> state(n);
     std::vector<bool> values;
     std::array<int16_t, 1000> flags{};
-    for(size_t j = 0; j < n; ++j) {
+    for(size_t j{0}; j < n; ++j) {
       records.push_back(record(r, 27));
       state[j].counters_applied = r.integer<uint8_t>();
       flags.at(60 + j) = r.integer<int16_t>();
       values.push_back(r.integer<uint8_t>());
     }
-    auto status = r.integer<int16_t>(), outstanding = r.integer<int16_t>();
+    auto status = r.integer<int16_t>();
+    auto outstanding = r.integer<int16_t>();
     std::vector<std::pair<bool, int16_t>> expected;
-    for(size_t j = 0; j < n; ++j) {
+    for(size_t j{0}; j < n; ++j) {
       bool latch = r.integer<uint8_t>();
       auto flag = r.integer<int16_t>();
       expected.emplace_back(latch, flag);
     }
-    for(int tick = 0; tick < 2; ++tick) {
+    for(int tick{0}; tick < 2; ++tick) {
       auto actual = evaluate_mission_objectives(
           records, state, flags,
           [&](auto const &row)->std::optional<bool> {
@@ -107,14 +108,14 @@ void native_checks(char const *path) {
           clear);
       require(actual.status == status && actual.outstanding == outstanding,
               "objective status " + std::to_string(i));
-      for(size_t j = 0; j < n; ++j) {
+      for(size_t j{0}; j < n; ++j) {
         require(state[j].counters_applied == expected[j].first && flags[60 + j] == expected[j].second,
                 "objective counter " + std::to_string(i));
       }
     }
   }
   auto actions = r.integer<uint32_t>();
-  for(unsigned i = 0; i < actions; ++i) {
+  for(unsigned i{0}; i < actions; ++i) {
     auto row = record(r, 37);
     bool latch = r.integer<uint8_t>();
     std::array<int16_t, 1000> flags{};
@@ -124,19 +125,19 @@ void native_checks(char const *path) {
     auto count = r.integer<uint16_t>();
     auto expected = record(r, count);
     std::vector<int16_t> messages;
-    auto callback = [&](int id){ messages.push_back(int16_t(id)); };
+    auto callback{[&](int id){messages.push_back(int16_t(id));}};
     activate_mission_action(row, latch, flags, callback);
     activate_mission_action(row, latch, flags, callback);
     require(latch == expected_latch && flags[60] == expected_flag && messages == expected,
             "action " + std::to_string(i));
   }
   auto areas = r.integer<uint32_t>();
-  for(unsigned i = 0; i < areas; ++i) {
+  for(unsigned i{0}; i < areas; ++i) {
     auto shape = r.integer<int16_t>();
     mission_script script;
-    for(int j = 0; j < 2; ++j) {
+    for(int j{0}; j < 2; ++j) {
       mission_record words;
-      for(int k = 0; k < 3; ++k) {
+      for(int k{0}; k < 3; ++k) {
         auto v = r.integer<int32_t>();
         words.push_back(wrap_word(v));
         words.push_back(wrap_word(v >> 16));
@@ -156,9 +157,10 @@ void native_checks(char const *path) {
             << areas << " area tests match original x86\n";
 }
 struct events : combat_events, mission_rule_events {
-  mission_rules *rules{};
-  mission_drop_pods *arrivals{};
-  std::vector<size_t> pods, orders;
+  mission_rules *rules{nullptr};
+  mission_drop_pods *arrivals{nullptr};
+  std::vector<size_t> pods;
+  std::vector<size_t> orders;
   std::vector<std::pair<int, bool>> messages;
   void emit(combat_event const &e) override {
     if(rules) {
@@ -183,26 +185,26 @@ void joined_checks(char const *root, char const *fixture) {
   auto data = read_file(fixture);
   binary_reader file{data};
   file.take(8);
-  auto blob = [&]{ return file.take(file.integer<uint32_t>()); };
+  auto blob{[&]{return file.take(file.integer<uint32_t>());}};
   blob();
   auto squad = read_squad(blob());
   mission_compile_state compile;
   auto source = read_mission_source(resources.read("msn/train8.msn", program::shell));
   auto compiled = compile_mission(source, resources.read("msn/train8.eng", program::shell), compile);
-  auto &script = compiled.script;
+  auto &script{compiled.script};
   scene_loader loader{resources};
   auto scene = loader.load(script, squad.members);
   scene_renderer renderer{resources, scene};
   auto rigs = renderer.rigs(scene);
   events out;
-  mission_motion *moving{};
+  mission_motion *moving{nullptr};
   mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id){
-                          auto rig = renderer.replace_model(scene, id);
-                          if(moving) {
-                            moving->replace_rig(id, rig);
-                          }
-                          return rig;
-                        }};
+    auto rig = renderer.replace_model(scene, id);
+    if(moving) {
+      moving->replace_rig(id, rig);
+    }
+    return rig;
+  }};
   mission_motion motion{resources, scene, rigs, combat};
   moving = &motion;
   mission_rules rules{resources, script, scene, combat, motion, compile.flags, out};
@@ -213,13 +215,13 @@ void joined_checks(char const *root, char const *fixture) {
   require(scene.groups[2].deployment < 0 && scene.groups[3].deployment == 0 &&
               scene.groups[4].deployment == 0,
           "TRAIN8 initial deployment");
-  auto kill = [&](size_t g){
+  auto kill{[&](size_t g){
     auto id = scene.groups[g].actors.front();
     auto h = combat.herc(id);
     require(h != nullptr, "wave member is not a HERC");
     combat.damage(id, 0, 32767);
     require(combat.unit(id).destroyed, "wave leader survived core destruction");
-  };
+  }};
   kill(2);
   require(rules.activated(0) && scene.groups[3].deployment >= 0,
           "kill did not latch action before deployment");
@@ -239,12 +241,12 @@ void joined_checks(char const *root, char const *fixture) {
   require(out.pods == std::vector<size_t>{6, 7}, "drop pods launched more than once or in wrong order");
   require(scene.groups[6].deployment >= 0 && scene.groups[7].deployment >= 0,
           "drop-pod group deployed before landing");
-  for(int tick = 0; tick < 300 && arrivals.oldest(); ++tick) {
+  for(int tick{0}; tick < 300 && arrivals.oldest(); ++tick) {
     for(auto id = arrivals.oldest(); id; id = arrivals.newer(*id)) {
       if(arrivals.tick(*id, 81, {})) {
         arrivals.defer_remove(*id);
-    }
       }
+    }
     arrivals.flush();
   }
   require(!arrivals.oldest(), "drop pods did not finish opening");
@@ -262,17 +264,17 @@ void joined_checks(char const *root, char const *fixture) {
   }
   // Objectives follow actual surviving health, with waiting groups retained.
   require(rules.evaluate_objectives().status != 9, "TRAIN8 completed while Cybrids survived");
-  for(size_t i = 0; i < scene.actors.size(); ++i) {
+  for(size_t i{0}; i < scene.actors.size(); ++i) {
     if(scene.actors[i].side == 1 && combat.herc(i) && !combat.unit(i).destroyed) {
       combat.damage(i, 0, 32767);
-  }
     }
+  }
   require(rules.evaluate_objectives().status == 5, "attacking flyers no longer threaten the defended base");
-  for(size_t i = 0; i < scene.actors.size(); ++i) {
+  for(size_t i{0}; i < scene.actors.size(); ++i) {
     if(scene.actors[i].side == 1 && scene.actors[i].kind == actor_kind::flyer) {
       combat.damage(i, 0, 32767);
-  }
     }
+  }
   auto result = rules.evaluate_objectives();
   require(result.status == 9 && result.outstanding == -1,
           "TRAIN8 objectives after all attackers lost: status=" + std::to_string(result.status) +

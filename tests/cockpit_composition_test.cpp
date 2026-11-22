@@ -20,13 +20,15 @@ int main(int argc, char **argv) try {
   if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2FRM01") {
     f.fail("magic");
   }
-  auto histories = f.integer<uint32_t>(), steps = f.integer<uint32_t>();
-  for(unsigned h = 0; h < histories; ++h) {
+  auto histories = f.integer<uint32_t>();
+  auto steps = f.integer<uint32_t>();
+  for(unsigned h{0}; h < histories; ++h) {
     random_state random{int16_t(f.integer<uint32_t>())};
     cockpit_motion m;
     m.mode = f.integer<uint32_t>();
-    for(unsigned t = 0; t < steps; ++t) {
-      auto now = f.integer<uint32_t>(), trigger = f.integer<uint32_t>();
+    for(unsigned t{0}; t < steps; ++t) {
+      auto now = f.integer<uint32_t>();
+      auto trigger = f.integer<uint32_t>();
       if(trigger & 1) {
         m.hit(now, random);
       }
@@ -48,24 +50,26 @@ int main(int argc, char **argv) try {
       for(auto v : got) {
         if(v != f.integer<int32_t>()) {
           f.fail("frame " + std::to_string(h) + "/" + std::to_string(t));
-      }
         }
+      }
     }
-    auto const &r = random.snapshot();
+    auto const &r{random.snapshot()};
     for(auto v : r.words) {
       if(v != f.integer<uint16_t>()) {
         f.fail("frame RNG table");
-    }
       }
+    }
     if(r.first != f.integer<uint8_t>() || r.second != f.integer<uint8_t>()) {
       f.fail("frame RNG cursors");
     }
   }
-  auto palettes = f.integer<uint32_t>(), operations = f.integer<uint32_t>();
-  for(unsigned p = 0; p < palettes; ++p) {
-    int world = f.integer<uint32_t>(), scheme = f.integer<uint32_t>();
+  auto palettes = f.integer<uint32_t>();
+  auto operations = f.integer<uint32_t>();
+  for(unsigned p{0}; p < palettes; ++p) {
+    int world = f.integer<uint32_t>();
+    int scheme = f.integer<uint32_t>();
     cockpit_palette colours{resources, world, scheme};
-    for(unsigned t = 0; t < operations; ++t) {
+    for(unsigned t{0}; t < operations; ++t) {
       bool impact = f.integer<uint32_t>();
       std::array shields{f.integer<int32_t>(), f.integer<int32_t>()};
       int balance = f.integer<int32_t>();

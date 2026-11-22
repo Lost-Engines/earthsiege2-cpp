@@ -23,13 +23,14 @@ void check(int status, char const *context) {
 }
 } // anonymous namespace
 struct audio_decoder::state {
-  AVFormatContext *file{};
-  AVCodecContext *codec{};
+  AVFormatContext *file{nullptr};
+  AVCodecContext *codec{nullptr};
   AVPacket *packet{av_packet_alloc()};
   AVFrame *frame{av_frame_alloc()};
-  SwrContext *resampler{};
+  SwrContext *resampler{nullptr};
   int stream{-1};
-  bool eof{}, finished{};
+  bool eof{false};
+  bool finished{false};
   ~state() {
     swr_free(&resampler);
     av_frame_free(&frame);
@@ -39,7 +40,7 @@ struct audio_decoder::state {
   }
 };
 audio_decoder::audio_decoder(std::filesystem::path const &path) : data{std::make_unique<state>()} {
-  auto &s = *data;
+  auto &s{*data};
   if(!s.packet || !s.frame) {
     throw std::bad_alloc{};
   }
@@ -61,7 +62,7 @@ audio_decoder::audio_decoder(std::filesystem::path const &path) : data{std::make
 }
 audio_decoder::~audio_decoder() = default;
 auto audio_decoder::next()->std::vector<int16_t> {
-  auto &s = *data;
+  auto &s{*data};
   while(!s.finished) {
     int result = avcodec_receive_frame(s.codec, s.frame);
     if(result == AVERROR_EOF) {
@@ -89,7 +90,7 @@ auto audio_decoder::next()->std::vector<int16_t> {
       std::vector<int16_t> samples(size_t(swr_get_out_samples(s.resampler, s.frame->nb_samples)) * 2);
       uint8_t *dest = reinterpret_cast<uint8_t *>(samples.data());
       int count = swr_convert(s.resampler, &dest, int(samples.size() / 2),
-                              const_cast<uint8_t const **>(s.frame->extended_data), s.frame->nb_samples);
+                              const_cast<uint8_t const * *>(s.frame->extended_data), s.frame->nb_samples);
       check(count, "music audio conversion");
       av_frame_unref(s.frame);
       samples.resize(size_t(count) * 2);
@@ -127,11 +128,14 @@ struct music_stream::state {
   mutable std::mutex mutex;
   std::condition_variable_any ready;
   std::deque<int16_t> samples;
-  bool enabled{true}, paused{}, loop_has_samples{};
+  bool enabled{true};
+  bool paused{false};
+  bool loop_has_samples{false};
   std::string failure;
   std::jthread worker;
   explicit state(std::filesystem::path p)
-      : path{std::move(p)}, decoder{std::make_unique<audio_decoder>(path)} {
+      : path{std::move(p)},
+        decoder{std::make_unique<audio_decoder>(path)} {
     auto first = decoder->next();
     if(first.empty()) {
       throw std::runtime_error{"empty music track"};
@@ -143,7 +147,7 @@ struct music_stream::state {
         while(!stop.stop_requested()) {
           {
             std::unique_lock lock{mutex};
-            if(!ready.wait(lock, stop, [&]{ return enabled && !paused && samples.size() < 88200; })) {
+            if(!ready.wait(lock, stop, [&]{return enabled && !paused && samples.size() < 88200;})) {
               return;
             }
           }
@@ -191,7 +195,7 @@ void music_stream::read(std::span<int16_t> output) {
       return;
     }
     size_t n = std::min(output.size() & ~size_t(1), data->samples.size());
-    for(size_t i = 0; i < n; ++i) {
+    for(size_t i{0}; i < n; ++i) {
       output[i] = data->samples.front();
       data->samples.pop_front();
     }

@@ -3,8 +3,12 @@
 namespace earthsiege2 {
 mission_audio::mission_audio(std::span<attributed_string const> strings, random_state &rng,
                              sample_output *backend, std::function<audio_clip(std::string const &)> loader)
-    : output{backend}, random{rng}, catalog{strings}, load{std::move(loader)}, voices(catalog.size()) {
-  for(size_t i = 0; i < voices.size(); ++i) {
+    : output{backend},
+      random{rng},
+      catalog{strings},
+      load{std::move(loader)},
+      voices(catalog.size()) {
+  for(size_t i{0}; i < voices.size(); ++i) {
     voices[i].gain = catalog.volume(int(i));
   }
 }
@@ -12,8 +16,8 @@ mission_audio::~mission_audio() {
   if(output) {
     for(auto id : owned) {
       output->stop(id);
-  }
     }
+  }
 }
 auto mission_audio::sample(std::string const &name)->audio_clip {
   auto at = cache.find(name);
@@ -26,17 +30,17 @@ void mission_audio::start(int id) {
   if(!output) {
     return;
   }
-  auto &v = voices.at(id);
-  auto const &row = catalog.at(id);
+  auto &v{voices.at(id)};
+  auto const &row{catalog.at(id)};
   v.handle = output->start(sample("hmi/" + normalise_path(row.name)), row.loops, v.gain, v.pan, v.pitch);
-  std::erase_if(owned, [&](auto h){ return !output->playing(h); });
+  std::erase_if(owned, [&](auto h){return !output->playing(h);});
   if(v.handle) {
     owned.push_back(v.handle);
   }
 }
 void mission_audio::apply(std::span<sound_request const> requests) {
   for(auto const &r : requests) {
-    auto &v = voices.at(r.id);
+    auto &v{voices.at(r.id)};
     if(r.operation == sound_operation::volume) {
       v.gain = r.value;
       if(output) {
@@ -53,12 +57,13 @@ void mission_audio::apply(std::span<sound_request const> requests) {
   }
 }
 void mission_audio::settings(bool music, bool effects) {
-  auto old_music = catalog.music, old_effects = catalog.effects;
+  auto old_music = catalog.music;
+  auto old_effects = catalog.effects;
   catalog.music = music;
   catalog.effects = effects;
-  for(size_t i = 0; i < voices.size(); ++i) {
+  for(size_t i{0}; i < voices.size(); ++i) {
     if(i < 10 ? music != old_music : effects != old_effects) {
-      auto &v = voices[i];
+      auto &v{voices[i]};
       v.gain = catalog.volume(int(i));
       if(output) {
         output->volume(v.handle, v.gain);
@@ -84,7 +89,7 @@ void mission_audio::position(int id, vec3<int32_t> const &point) {
   apply(changes);
 }
 void mission_audio::pitch(int id, uint32_t value) {
-  auto &v = voices.at(id);
+  auto &v{voices.at(id)};
   v.pitch = value;
   if(output) {
     output->pitch(v.handle, value);
@@ -110,7 +115,7 @@ auto mission_audio::speak(std::string const &name, uint32_t tick)->int {
   }
   at->last_use = tick;
   at->handle = output->start(sample(name));
-  std::erase_if(owned, [&](auto h){ return !output->playing(h); });
+  std::erase_if(owned, [&](auto h){return !output->playing(h);});
   if(at->handle) {
     owned.push_back(at->handle);
   }
@@ -144,8 +149,8 @@ void mission_audio::suspend() {
   if(!output) {
     return;
   }
-  for(size_t i = 0; i < voices.size(); ++i) {
-    auto &v = voices[i];
+  for(size_t i{0}; i < voices.size(); ++i) {
+    auto &v{voices[i]};
     v.resume = catalog.at(int(i)).loops == 0 && output->playing(v.handle);
     output->stop(v.handle);
   }
@@ -154,7 +159,7 @@ void mission_audio::suspend() {
   }
 }
 void mission_audio::resume() {
-  for(size_t i = 0; i < voices.size(); ++i) {
+  for(size_t i{0}; i < voices.size(); ++i) {
     if(voices[i].resume) {
       voices[i].resume = false;
       start(int(i));

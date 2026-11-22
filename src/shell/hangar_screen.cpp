@@ -45,8 +45,8 @@ void shell_frontend::select_bay(int bay, bool assign) {
   }
 }
 void shell_frontend::visit_tab(int tab) {
-  std::array constexpr pages{shell_page::main,  shell_page::saves,  shell_page::weapons, shell_page::repair,
-                             shell_page::build, shell_page::armory, shell_page::crew,    shell_page::mission};
+  std::array constexpr pages{shell_page::main, shell_page::saves, shell_page::weapons, shell_page::repair,
+                             shell_page::build, shell_page::armory, shell_page::crew, shell_page::mission};
   auto next = pages.at(tab);
   if(page == next && !(tab == 7 && mission_inactive)) {
     return;
@@ -62,22 +62,22 @@ void shell_frontend::visit_tab(int tab) {
       select_bay(p ? p->bay : -1);
       crew_row = row;
     }
-    for(int i = 0; i < 8; ++i) {
+    for(int i{0}; i < 8; ++i) {
       if(game.hangar[i]) {
         select_bay(i);
-    }
       }
+    }
   } else {
     if(tab == 2 || tab == 3) {
       auto h = selected_machine();
       if(!h || h->progress != 100) {
-        for(int i = 0; i < 8; ++i) {
+        for(int i{0}; i < 8; ++i) {
           if(game.hangar[i] && game.hangar[i]->progress == 100) {
             select_bay(i);
             break;
           }
-      }
         }
+      }
     }
     change_page(next);
     if(tab == 2) {
@@ -109,12 +109,12 @@ void shell_frontend::visit_tab(int tab) {
   }
 }
 auto shell_frontend::can_scrap() const->bool {
-  int count{};
+  int count{0};
   for(auto const &h : game.hangar) {
     if(h && deployable(*h)) {
       ++count;
-  }
     }
+  }
   return selected_bay >= 0 && game.hangar[selected_bay] && count != 1 &&
          game.availability.at(game.hangar[selected_bay]->type);
 }
@@ -126,11 +126,11 @@ void shell_frontend::select_hardpoint(int slot) {
   hardpoint = slot;
   int id = h->mounts[slot] ? h->mounts[slot]->weapon : 0;
   weapon_row = int(pictures.weapons.size());
-  for(size_t i = 0; i < pictures.weapons.size(); ++i) {
+  for(size_t i{0}; i < pictures.weapons.size(); ++i) {
     if(pictures.weapons[i].id == id) {
       weapon_row = i;
-  }
     }
+  }
   guidance_picture = -1;
   guidance_kind = h->mounts[slot] ? h->mounts[slot]->ammunition : 5;
 }
@@ -144,10 +144,10 @@ void shell_frontend::paint_squad(framebuffer &frame, shell_painter &ui) {
   } else {
     pictures.bay(frame, ui, h, page == shell_page::weapons ? hardpoint : -1);
     if(h && page == shell_page::weapons) {
-      for(size_t i = 0; i < std::min(h->mounts.size(), pictures.arm_hotspots[h->type].size()); ++i) {
+      for(size_t i{0}; i < std::min(h->mounts.size(), pictures.arm_hotspots[h->type].size()); ++i) {
         hits.push_back({620 + int(i), inside({5, 43, 235, 303}, pictures.arm_hotspots[h->type][i]), true});
-    }
       }
+    }
   }
   ui.text({5, 308, 37, 321}, caption(0x65), align::left, 0x1a);
   ui.text({5, 321, 37, 334}, caption(0x66), align::left, 0x1a);
@@ -165,21 +165,21 @@ void shell_frontend::paint_squad(framebuffer &frame, shell_painter &ui) {
   rectangle roster{6, 340, 236, 474};
   ui.titled(roster, 0x27, 0x25, 0x10, 19, 0, 0, false, false);
   ui.text({6, 340, 236, 359}, caption(0x64), align::centre);
-  for(int i = 0; i < 8; ++i) {
+  for(int i{0}; i < 8; ++i) {
     auto r = inside(roster, {9, 22 + 14 * i, 226, 35 + 14 * i});
     ui.panel(r, i == selected_bay ? 0x29 : 0x10);
     auto p = pilot_in_bay(game, i);
-    auto const &machine = game.hangar[i];
+    auto const &machine{game.hangar[i]};
     std::array<std::string, 4> texts{
         std::to_string(i + 1) + ".", machine ? caption(0x6e + machine->type) : "", "-",
         machine ? (machine->progress != 100 ? std::to_string(machine->progress) + caption(0x6c)
-                   : p                      ? p->name
+                   : p ? p->name
                                             : "")
                 : ""};
     int constexpr cuts[]{2, 33, 112, 123, 216};
     align constexpr aligns[]{align::centre, align::left, align::centre, align::left};
     auto colour = machine ? condition_colour(overall_condition(*machine)) : 0x27;
-    for(int j = 0; j < 4; ++j) {
+    for(int j{0}; j < 4; ++j) {
       ui.text(inside(r, {cuts[j], 0, cuts[j + 1], r.bottom - r.top}), texts[j], aligns[j],
               j == 1 ? colour : 0x27);
     }
@@ -214,7 +214,7 @@ void shell_frontend::fire_hangar(int id, bool right) {
   }
   if(id == 630 || id == 631) {
     if(h && !h->mounts.empty()) {
-      select_hardpoint(id == 631        ? (hardpoint + 1) % h->mounts.size()
+      select_hardpoint(id == 631 ? (hardpoint + 1) % h->mounts.size()
                        : hardpoint <= 0 ? int(h->mounts.size()) - 1
                                         : hardpoint - 1);
     }
@@ -233,9 +233,10 @@ void shell_frontend::fire_hangar(int id, bool right) {
     return;
   }
   if(id >= 650 && id < 677) {
-    int row = id - 650, weapon = row == 26 ? 0 : pictures.weapons.at(row).id;
+    int row = id - 650;
+    int weapon = row == 26 ? 0 : pictures.weapons.at(row).id;
     if(h && hardpoint >= 0) {
-      auto const &unit = h->mounts[hardpoint];
+      auto const &unit{h->mounts[hardpoint]};
       if(weapon && game.inventory[weapon].units.empty() &&
          (!unit || (unit->ammunition != weapon && unit->weapon != weapon))) {
         return;
@@ -307,13 +308,14 @@ void shell_frontend::fire_hangar(int id, bool right) {
     game.salvage = wrap_long(int64_t(game.salvage) - economy.order_chassis(game, selected_bay, build_type));
   }
   if(id >= 900 && id < 926) {
-    int row = id - 900, weapon = pictures.weapons[row].id;
+    int row = id - 900;
+    int weapon = pictures.weapons[row].id;
     if(armory_row == row && preferences[45]) {
       if(right) {
         int count = std::count_if(game.build_queue.begin(), game.build_queue.end(),
-                                  [&](auto const &q){ return q[1] == weapon; });
+                                  [&](auto const &q){return q[1] == weapon;});
         economy.dequeue(game, weapon);
-        for(int i = 1; i < count; ++i) {
+        for(int i{1}; i < count; ++i) {
           economy.enqueue(game, weapon);
         }
       } else {
@@ -325,7 +327,7 @@ void shell_frontend::fire_hangar(int id, bool right) {
   }
   if(id == 930) {
     int weapon = pictures.weapons[armory_row].id;
-    for(int i = 0; i < 5; ++i) {
+    for(int i{0}; i < 5; ++i) {
       economy.dequeue(game, weapon);
     }
   }
@@ -342,13 +344,13 @@ void shell_frontend::fire_hangar(int id, bool right) {
       game.salvage = wrap_long(int64_t(game.salvage) + economy.scrap_hangar(game, selected_bay));
       clear_bay_assignment(game, selected_bay);
       if(page == shell_page::repair) {
-        for(int i = 0; i < 8; ++i) {
+        for(int i{0}; i < 8; ++i) {
           if(game.hangar[i] && game.hangar[i]->progress == 100) {
             select_bay(i);
             break;
           }
-      }
         }
+      }
     } else if(kind == 2) {
       game.salvage =
           wrap_long(int64_t(game.salvage) + economy.scrap_stock(game, pictures.weapons[armory_row].id));

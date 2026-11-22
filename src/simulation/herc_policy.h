@@ -5,16 +5,28 @@
 namespace earthsiege2 {
 struct herc_policy_state {
   behaviour brain;
-  int16_t standing{}, aim_component{-1}, fear{}, radar_silence{};
+  int16_t standing{0};
+  int16_t aim_component{-1};
+  int16_t fear{0};
+  int16_t radar_silence{0};
   int standing_target{-1};
-  bool keep_target{}, force_radar{}, radar_enabled{}, changed{};
-  int32_t retarget{}, complaint{}, under_fire{}, accumulated{};
+  bool keep_target{false};
+  bool force_radar{false};
+  bool radar_enabled{false};
+  bool changed{false};
+  int32_t retarget{0};
+  int32_t complaint{0};
+  int32_t under_fire{0};
+  int32_t accumulated{0};
 };
 struct policy_health {
-  damage_table const *table{};
-  component_health const *components{};
-  int16_t weapon_count{}, mobility{}, armament{};
-  bool legs_damaged{}, legs_crippled{};
+  damage_table const *table{nullptr};
+  component_health const *components{nullptr};
+  int16_t weapon_count{0};
+  int16_t mobility{0};
+  int16_t armament{0};
+  bool legs_damaged{false};
+  bool legs_crippled{false};
   std::optional<int16_t> targeting_damage;
 };
 // Decision boundaries are shared by the original-code fixture and live mission.

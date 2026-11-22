@@ -13,10 +13,19 @@ void require(bool value, char const *message) {
 int run_test() try {
   {
     std::vector<host_joystick> hardware;
-    joystick_device device{[&]{ return hardware; }};
+    joystick_device device{[&]{return hardware;}};
     require(!device.capabilities().present, "test requires no physical joystick");
-    hardware = {{.id = 0, .axes = {0, 0}, .buttons = {0, 0}, .hats = {0}},
-                {.id = 1, .axes = {0, 0}, .buttons = {0, 0, 0, 0}}};
+    hardware = {{
+      .id = 0,
+      .axes = {0, 0},
+      .buttons = {0, 0},
+      .hats = {0}
+    },
+                {
+                  .id = 1,
+                  .axes = {0, 0},
+                  .buttons = {0, 0, 0, 0}
+                }};
     auto cap = device.capabilities();
     require(cap.present && cap.buttons == 6 && cap.throttle && cap.rudder && cap.hat, "merged capabilities");
     hardware[0].axes[0] = 1;

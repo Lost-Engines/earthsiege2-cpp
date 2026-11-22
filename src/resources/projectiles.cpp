@@ -12,8 +12,8 @@ auto read_projectile_types(bytes source)->std::vector<projectile_type> {
     for(auto *a : {&p.shield_effects, &p.ground_effects, &p.armour_effects}) {
       for(auto &x : *a) {
         x = f.integer<int16_t>();
-    }
       }
+    }
   }
   f.require_end();
   return result;
@@ -24,8 +24,8 @@ auto read_beam_types(bytes source)->std::vector<beam_type> {
   for(auto &t : result) {
     for(auto *p : {&t.half_width, &t.colour, &t.frame}) {
       *p = f.integer<int16_t>();
-  }
     }
+  }
   f.require_end();
   return result;
 }
@@ -36,8 +36,8 @@ auto read_bullet_types(bytes source)->std::vector<bullet_type> {
     for(auto *p :
         {&t.shape, &t.lifetime, &t.clip_radius, &t.interval, &t.fire_sound, &t.scatter, &t.lifetime_rate}) {
       *p = f.integer<int16_t>();
-  }
     }
+  }
   f.require_end();
   return result;
 }
@@ -47,14 +47,14 @@ auto read_rocket_types(bytes source)->std::vector<rocket_type> {
   for(auto &t : result) {
     for(auto *p : {&t.shape, &t.lifetime, &t.acceleration, &t.slack, &t.interval, &t.sequence, &t.fire_sound}) {
       *p = f.integer<int16_t>();
-  }
     }
+  }
   f.require_end();
   return result;
 }
 auto find_projectile(std::span<projectile_type const> types, int16_t kind, int16_t subtype)->int16_t {
   auto at =
-      std::ranges::find_if(types, [&](auto const &p){ return p.type == kind && p.subtype == subtype; });
+      std::ranges::find_if(types, [&](auto const &p){return p.type == kind && p.subtype == subtype;});
   if(at == types.end()) {
     throw std::runtime_error{"missing projectile subtype"};
   }

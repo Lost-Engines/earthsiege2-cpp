@@ -45,7 +45,8 @@ auto approach(int32_t current, int32_t target, int32_t step)->std::pair<int16_t,
 }
 
 auto fast_distance_2d(int32_t x, int32_t y)->int32_t {
-  auto const a{std::abs(static_cast<int64_t>(x))}, b{std::abs(static_cast<int64_t>(y))};
+  auto const a{std::abs(static_cast<int64_t>(x))};
+  auto const b{std::abs(static_cast<int64_t>(y))};
   return wrap_long(std::max(a, b) + (std::min(a, b) >> 1));
 }
 

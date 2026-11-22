@@ -19,25 +19,28 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2GUNS1") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  auto read = [&](auto &v){
+  auto word{[&]{return f.integer<int32_t>();}};
+  auto read{[&](auto &v){
     for(auto &x : v) {
       x = word();
     }
-  };
+  }};
   int count = word();
-  for(int i = 0; i < count; ++i) {
-    vec3<int32_t> pos, point;
+  for(int i{0}; i < count; ++i) {
+    vec3<int32_t> pos;
+    vec3<int32_t> point;
     read(pos);
     read(point);
     int16_t heading = word();
     rectangle r{word(), word(), word(), word()};
     int shift = word();
-    bool marker = word(), present = word();
+    bool marker = word();
+    bool present = word();
     int cursor = word();
-    std::vector<std::vector<int32_t>> expected, actual;
+    std::vector<std::vector<int32_t>> expected;
+    std::vector<std::vector<int32_t>> actual;
     int rows = word();
-    for(int j = 0; j < rows; ++j) {
+    for(int j{0}; j < rows; ++j) {
       std::vector<int32_t> row(word());
       read(row);
       expected.push_back(row);
@@ -60,11 +63,12 @@ int main(int argc, char **argv) try {
     }
   }
   int clocks = word();
-  for(int i = 0; i < clocks; ++i) {
+  for(int i{0}; i < clocks; ++i) {
     hud_clock c;
     c.seconds = word();
     c.deadline = uint32_t(word());
-    uint32_t now = word(), deadline = word();
+    uint32_t now = word();
+    uint32_t deadline = word();
     auto t = f.take(5);
     std::string expected(t.begin(), t.end());
     c.tick(now);
@@ -73,9 +77,12 @@ int main(int argc, char **argv) try {
     }
   }
   int speeds = word();
-  for(int i = 0; i < speeds; ++i) {
+  for(int i{0}; i < speeds; ++i) {
     bool flyer = word();
-    int speed = word(), shown = word(), max = word(), expected = word();
+    int speed = word();
+    int shown = word();
+    int max = word();
+    int expected = word();
     int actual = display_speed(flyer, speed, shown, max);
     if(actual != expected) {
       std::cerr << i << " speed " << actual << " expected " << expected << '\n';
@@ -83,12 +90,14 @@ int main(int argc, char **argv) try {
     }
   }
   int markers = word();
-  for(int i = 0; i < markers; ++i) {
-    vec3<int32_t> pos, point;
+  for(int i{0}; i < markers; ++i) {
+    vec3<int32_t> pos;
+    vec3<int32_t> point;
     read(pos);
     read(point);
     nav_marker marker{point, bool(word()), bool(word())};
-    bool present = word(), armed = word();
+    bool present = word();
+    bool armed = word();
     int message = word();
     bool posted = marker.tick(pos);
     if(marker.present != present || marker.armed != armed || (posted ? 29 : -1) != message) {

@@ -36,10 +36,12 @@ int main(int argc, char **argv) {
     auto bytes = read_file(argv[2]);
     binary_reader f{bytes};
     f.take(8);
-    auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+    auto blob{[&]{return f.take(f.integer<uint32_t>());}};
     blob();
     auto squad = read_squad(blob());
-    size_t updates{}, aircraft_updates{}, rounds{};
+    size_t updates{0};
+    size_t aircraft_updates{0};
+    size_t rounds{0};
     for(auto name : {"train8", "c1_01", "c1_04", "c5_10", "train1"}) {
       for(bool razor : {false, true}) {
         auto members = squad.members;
@@ -71,12 +73,12 @@ int main(int argc, char **argv) {
           start = p;
         }
         std::vector<std::pair<size_t, vec3<int32_t>>> fliers;
-        for(size_t i = 0; i < scene.actors.size(); ++i) {
+        for(size_t i{0}; i < scene.actors.size(); ++i) {
           if(scene.actors[i].kind == actor_kind::flyer && !scene.actors[i].waiting) {
             fliers.push_back({i, scene.actors[i].position});
-        }
           }
-        for(int tick = 0; tick < 300; ++tick) {
+        }
+        for(int tick{0}; tick < 300; ++tick) {
           pilot_controls c;
           c.throttle = razor ? 0 : tick < 35 ? 128 : 0;
           c.pitch = razor ? 128 : 0;
@@ -103,8 +105,8 @@ int main(int argc, char **argv) {
         for(auto const &[id, p] : fliers) {
           if(scene.actors[id].position != p) {
             ++aircraft_updates;
-        }
           }
+        }
         // Freeze must keep world positions and the mission clock fixed, while the
         // pilot's control pass can still adjust the original walking throttle.
         std::vector<vec3<int32_t>> positions;
@@ -113,12 +115,12 @@ int main(int argc, char **argv) {
         }
         auto time = world.elapsed();
         world.timing.frozen = true;
-        for(int tick = 0; tick < 5; ++tick) {
+        for(int tick{0}; tick < 5; ++tick) {
           world.step({});
           world.prepare_draw();
         }
         require(world.elapsed() == time, "frozen mission advanced time");
-        for(size_t i = 0; i < positions.size(); ++i) {
+        for(size_t i{0}; i < positions.size(); ++i) {
           require(scene.actors[i].position == positions[i], "frozen actor moved");
         }
         require(world.camera().translation == world.pilot().eye().translation,

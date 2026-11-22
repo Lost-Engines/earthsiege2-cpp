@@ -67,23 +67,24 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    size_t steps{};
-    for(uint32_t i = 0; i < count; ++i) {
+    size_t steps{0};
+    for(uint32_t i{0}; i < count; ++i) {
       binary_reader keyfile{f.take(f.integer<uint32_t>())};
       auto key = keyfile.cstring();
       auto profile = read_chassis_profile(resources.read(key));
       auto geometry = read_model(resources.read("dts/" + key.substr(4, key.size() - 8) + ".dts"));
-      auto const &animation = *std::get<shape_part>(geometry.roots.at(0).content).animation;
+      auto const &animation{*std::get<shape_part>(geometry.roots.at(0).content).animation};
       walking_controller control{profile, animation};
       auto ticks = f.integer<uint32_t>();
-      for(uint32_t tick = 0; tick < ticks; ++tick) {
-        auto turn = f.integer<int16_t>(), speed = f.integer<int16_t>();
+      for(uint32_t tick{0}; tick < ticks; ++tick) {
+        auto turn = f.integer<int16_t>();
+        auto speed = f.integer<int16_t>();
         control.control(turn, speed, 81);
         control.advance_animation(81);
-        auto const &s = control.state();
+        auto const &s{control.state()};
         std::array<int16_t, 4> actual{s.speed, s.heading, s.turn_rate, s.animation_rate};
         auto label = key + " tick " + std::to_string(tick);
-        for(size_t j = 0; j < actual.size(); ++j) {
+        for(size_t j{0}; j < actual.size(); ++j) {
           auto expected = f.integer<int16_t>();
           if(expected != actual[j]) {
             f.fail(label + " control " + std::to_string(j) + ": " + std::to_string(actual[j]) +
@@ -91,7 +92,7 @@ int main(int argc, char **argv) {
           }
         }
         auto state = fields(control.playback().state());
-        for(size_t j = 0; j < state.size(); ++j) {
+        for(size_t j{0}; j < state.size(); ++j) {
           auto expected = f.integer<int16_t>();
           if(expected != state[j]) {
             f.fail(label + " thread " + std::to_string(j) + ": " + std::to_string(state[j]) +

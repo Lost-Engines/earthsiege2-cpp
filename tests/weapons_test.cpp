@@ -27,7 +27,8 @@ using earthsiege2::weapon_template;
 namespace {
 auto weapon(binary_reader &f, std::span<weapon_template const> types,
             std::span<projectile_type const> projectiles)->weapon_state {
-  auto id = f.integer<int16_t>(), sub = f.integer<int16_t>();
+  auto id = f.integer<int16_t>();
+  auto sub = f.integer<int16_t>();
   auto s = make_weapon(id, sub, types, projectiles);
   s.destroyed = f.integer<uint8_t>();
   s.recent = f.integer<uint8_t>();
@@ -54,9 +55,10 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto constructors = f.integer<uint16_t>();
-    size_t ranges{};
-    for(size_t i = 0; i < constructors; ++i) {
-      auto id = f.integer<int16_t>(), sub = f.integer<int16_t>();
+    size_t ranges{0};
+    for(size_t i{0}; i < constructors; ++i) {
+      auto id = f.integer<int16_t>();
+      auto sub = f.integer<int16_t>();
       bool exists = f.integer<uint8_t>();
       auto projectile = f.integer<int16_t>();
       auto s = make_weapon(id, sub, types, projectiles);
@@ -65,19 +67,22 @@ int main(int argc, char **argv) {
       }
       if(exists && !equipment_pod(id)) {
         if(ammunition_weapon(id)) {
-          auto rounds = f.integer<int32_t>(), remaining = f.integer<int32_t>();
+          auto rounds = f.integer<int32_t>();
+          auto remaining = f.integer<int32_t>();
           if(s.rounds != rounds || s.remaining_ammo != remaining) {
             f.fail("ammunition constructor");
           }
         } else {
-          auto target = f.integer<int32_t>(), charge = f.integer<int32_t>(), rate = f.integer<int32_t>();
+          auto target = f.integer<int32_t>();
+          auto charge = f.integer<int32_t>();
+          auto rate = f.integer<int32_t>();
           if(s.target != target || s.charge != charge || s.rate != rate) {
             f.fail("energy constructor");
           }
         }
       }
       auto count = f.integer<uint8_t>();
-      for(size_t j = 0; j < count; ++j) {
+      for(size_t j{0}; j < count; ++j) {
         auto distance = f.integer<int32_t>();
         bool hit = f.integer<uint8_t>();
         if(weapon_in_range(types[id], distance) != hit) {
@@ -87,10 +92,12 @@ int main(int argc, char **argv) {
       }
     }
     auto readiness = f.integer<uint16_t>();
-    for(size_t i = 0; i < readiness; ++i) {
+    for(size_t i{0}; i < readiness; ++i) {
       auto s = weapon(f, types, projectiles);
-      bool ready = f.integer<uint8_t>(), spent = f.integer<uint8_t>();
-      auto ammo = f.integer<int16_t>(), rounds = f.integer<int16_t>();
+      bool ready = f.integer<uint8_t>();
+      bool spent = f.integer<uint8_t>();
+      auto ammo = f.integer<int16_t>();
+      auto rounds = f.integer<int16_t>();
       auto kind = ammunition_kind(s, projectiles);
       if(weapon_ready(s, types[s.id]) != ready || weapon_spent(s) != spent || kind != ammo ||
          (kind == 5 ? 0 : s.rounds) != rounds) {
@@ -98,11 +105,13 @@ int main(int argc, char **argv) {
       }
     }
     auto charges = f.integer<uint16_t>();
-    for(size_t i = 0; i < charges; ++i) {
+    for(size_t i{0}; i < charges; ++i) {
       auto s = weapon(f, types, projectiles);
       auto pool = f.integer<int16_t>();
       bool drain = f.integer<uint8_t>();
-      auto delta = f.integer<int16_t>(), left = f.integer<int16_t>(), refire = f.integer<int16_t>();
+      auto delta = f.integer<int16_t>();
+      auto left = f.integer<int16_t>();
+      auto refire = f.integer<int16_t>();
       bool recent = f.integer<uint8_t>();
       auto charge = f.integer<int16_t>();
       auto result = charge_weapon(s, pool, drain, delta);
@@ -111,12 +120,12 @@ int main(int argc, char **argv) {
       }
     }
     auto choices = f.integer<uint16_t>();
-    size_t scores{};
-    for(size_t i = 0; i < choices; ++i) {
+    size_t scores{0};
+    for(size_t i{0}; i < choices; ++i) {
       random_state random{f.integer<int16_t>()};
       auto n = f.integer<uint8_t>();
       std::vector<weapon_state> states;
-      for(size_t j = 0; j < n; ++j) {
+      for(size_t j{0}; j < n; ++j) {
         states.push_back(weapon(f, types, projectiles));
       }
       weapon_choice_context c;
@@ -130,7 +139,8 @@ int main(int argc, char **argv) {
       c.radar = f.integer<uint8_t>();
       f.integer<int16_t>();
       auto slot = f.integer<int16_t>();
-      bool radar = f.integer<uint8_t>(), unarmed = f.integer<uint8_t>();
+      bool radar = f.integer<uint8_t>();
+      bool unarmed = f.integer<uint8_t>();
       auto poll = f.integer<int16_t>();
       std::vector<weapon_score> expected(f.integer<uint16_t>());
       for(auto &s : expected) {
@@ -146,7 +156,7 @@ int main(int argc, char **argv) {
       scores += expected.size();
     }
     auto conditions = f.integer<uint16_t>();
-    for(size_t i = 0; i < conditions; ++i) {
+    for(size_t i{0}; i < conditions; ++i) {
       auto id = f.integer<int16_t>(), sub = f.integer<int16_t>(), seed = f.integer<int16_t>(),
            before = f.integer<int16_t>(), after = f.integer<int16_t>();
       auto s = make_weapon(id, sub, types, projectiles);
@@ -156,10 +166,12 @@ int main(int argc, char **argv) {
       s.rate = 17;
       s.refire_scale = 900;
       s.cached_damage = 77;
-      bool dead = f.integer<uint8_t>(), model = f.integer<uint8_t>();
+      bool dead = f.integer<uint8_t>();
+      bool model = f.integer<uint8_t>();
       auto destroyed = f.integer<int16_t>();
       auto rate = f.integer<int32_t>();
-      auto scale = f.integer<int16_t>(), cached = f.integer<int16_t>();
+      auto scale = f.integer<int16_t>();
+      auto cached = f.integer<int16_t>();
       random_state random{seed};
       bool result = weapon_condition(s, s.projectile < 0 ? nullptr : &projectiles.at(s.projectile), before,
                                      after, random);

@@ -3,11 +3,17 @@
 namespace earthsiege2 {
 struct sensor_unit : combatant {
   // +0xa2 suppresses mission actions; missile-lock spoofing is a different field.
-  bool waiting{}, active{}, action_held{}, action{}, defeat_action{};
+  bool waiting{false};
+  bool active{false};
+  bool action_held{false};
+  bool action{false};
+  bool defeat_action{false};
   int32_t sight_height{500};
   // Structure getters share a static transform; HERC nodes are per-instance.
-  bool shared_sight_transform{}, omnidirectional{};
-  int16_t los_timer{}, decay_timer{};
+  bool shared_sight_transform{false};
+  bool omnidirectional{false};
+  int16_t los_timer{0};
+  int16_t decay_timer{0};
   std::vector<uint8_t> los;
 };
 class sensor_world {

@@ -10,10 +10,10 @@ public:
   virtual void launch_drop_pod(size_t group, vec3<int32_t> const &target) = 0;
 };
 struct mission_group_state {
-  size_t order{};
-  int16_t cursor{};
+  size_t order{0};
+  int16_t cursor{0};
   std::array<bool, 10> completed{};
-  bool pod_launched{};
+  bool pod_launched{false};
 };
 class mission_rules {
   mission_script const &script;
@@ -23,23 +23,32 @@ class mission_rules {
   std::span<int16_t, 1000> flags;
   mission_rule_events &events;
   struct action_state {
-    bool activated{};
+    bool activated{false};
   };
   std::vector<action_state> actions;
   std::vector<int32_t> timers;
   std::vector<mission_group_state> group_states;
   std::vector<objective_state> objective_states;
-  std::vector<std::vector<vec3<int32_t>>> routes, herc_formations, flyer_formations;
+  std::vector<std::vector<vec3<int32_t>>> routes;
+  std::vector<std::vector<vec3<int32_t>>> herc_formations;
+  std::vector<std::vector<vec3<int32_t>>> flyer_formations;
   std::vector<base_formation> base_formations;
   std::array<std::vector<int>, 3> rosters;
-  int32_t min_x{INT32_MAX}, min_y{INT32_MAX}, max_x{INT32_MIN}, max_y{INT32_MIN};
-  int16_t poll_interval{}, alert_delay{}, message_lockout{};
+  int32_t min_x{INT32_MAX};
+  int32_t min_y{INT32_MAX};
+  int32_t max_x{INT32_MIN};
+  int32_t max_y{INT32_MIN};
+  int16_t poll_interval{0};
+  int16_t alert_delay{0};
+  int16_t message_lockout{0};
   // The original starts both message-history values at -1, including when
   // the squad spawns exactly on the strict mission-box boundary.
-  int16_t announced_status{-1}, held_status{-1};
-  int16_t alert_status{-1}, current_status{-1};
+  int16_t announced_status{-1};
+  int16_t held_status{-1};
+  int16_t alert_status{-1};
+  int16_t current_status{-1};
   int first_outstanding{-1};
-  bool alert_armed{};
+  bool alert_armed{false};
   player_objective_state player_objectives;
   auto actor_record(size_t actor) const->mission_record const *;
   auto action_for(size_t actor, bool defeat) const->int;

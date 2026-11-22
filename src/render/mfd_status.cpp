@@ -53,7 +53,7 @@ void recolour_diagram(framebuffer &frame, rectangle r, int key, int tint, int mo
   r.bottom = std::min(r.bottom, clip.bottom);
   for(int y = r.top; y <= r.bottom; ++y) {
     for(int x = r.left; x <= r.right; ++x) {
-      auto &pixel = frame.pixels()[size_t(y) * frame.width() + x];
+      auto &pixel{frame.pixels()[size_t(y) * frame.width() + x]};
       if(mode == 2) {
         if(pixel != background) {
           pixel = uint8_t(pixel + tint);
@@ -68,10 +68,10 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
                   vec3<int32_t> const &viewer, rectangle viewport, bool scrambled,
                   std::span<uint8_t const, 27> colours,
                   std::vector<std::vector<attributed_string>> const &strings) {
-  auto text = [&](int group, int entry = 0)->std::string const & {
+  auto text{[&](int group, int entry = 0)->std::string const & {
     return strings.at(group).at(entry).text;
-  };
-  auto label = [&](int i, std::string value){ page.labels[i].text = std::move(value); };
+  }};
+  auto label{[&](int i, std::string value){page.labels[i].text = std::move(value);}};
   page.drawing.clear();
   auto fill = viewport;
   fill.top += 2;
@@ -82,7 +82,7 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
     page.labels[1].face = status_font::blue;
     label(0, text(20, 1));
     label(1, text(26));
-    for(int i = 2; i < 5; ++i) {
+    for(int i{2}; i < 5; ++i) {
       label(i, {});
     }
     return;
@@ -92,8 +92,9 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
     if(!art.diagram) {
       throw std::runtime_error{"missing HERC diagram"};
     }
-    auto const &v = *art.diagram;
-    int x = viewport.left + v.origin[0] * 2 + 17, y = viewport.top + v.origin[1] * 2 + 2;
+    auto const &v{*art.diagram};
+    int x = viewport.left + v.origin[0] * 2 + 17;
+    int y = viewport.top + v.origin[1] * 2 + 2;
     if(!scrambled) {
       page.drawing.push_back({1, {x, y, x, y}, 0, 2});
     }
@@ -177,7 +178,7 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
   }
   if(s.side == 1) {
     vec3<int32_t> delta;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       delta[i] = wrap_long(int64_t(s.position[i]) - viewer[i]);
     }
     label(4, text(20, 2) + (scrambled ? "XXXXX" : std::to_string(fast_distance(delta) / 1000 * 6)));

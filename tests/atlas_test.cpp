@@ -17,25 +17,28 @@ int main(int argc, char **argv) {
     auto const data{read_file(argv[2])};
     binary_reader file{data};
     auto const count{file.integer<uint32_t>()};
-    size_t frames{}, pages{};
-    for(unsigned int i{}; i < count; ++i) {
+    size_t frames{0};
+    size_t pages{0};
+    for(unsigned int i{0}; i < count; ++i) {
       texture_atlas atlas;
       auto const banks{file.integer<uint32_t>()};
-      for(unsigned int b{}; b < banks; ++b) {
+      for(unsigned int b{0}; b < banks; ++b) {
         binary_reader name{file.take(file.integer<uint32_t>())};
         auto const key{name.cstring()};
         auto const descriptors{atlas.add(read_bitmaps(resources.read(key)))};
         if(file.integer<uint32_t>() != descriptors.size()) throw std::runtime_error{key + " atlas count differs"};
         for(auto const &d : descriptors) {
           std::array<int32_t, 4> const actual{d.left, d.top, d.right, d.bottom};
-          for(auto v : actual) if(v != file.integer<int32_t>()) throw std::runtime_error{key + " atlas placement differs"};
+          for(auto v : actual) {
+            if(v != file.integer<int32_t>()) throw std::runtime_error{key + " atlas placement differs"};
+          }
           if(d.page != file.integer<uint16_t>()) throw std::runtime_error{key + " atlas page differs"};
           if(d.transparent != (file.integer<uint16_t>() != 0)) throw std::runtime_error{key + " transparency differs"};
           ++frames;
         }
       }
       if(file.integer<uint32_t>() != atlas.size()) throw std::runtime_error{"atlas page count differs"};
-      for(size_t p{}; p < atlas.size(); ++p) {
+      for(size_t p{0}; p < atlas.size(); ++p) {
         if(file.integer<uint32_t>() != crc32(atlas.page(p))) throw std::runtime_error{"atlas " + std::to_string(i) + " page " + std::to_string(p) + " pixels differ"};
         ++pages;
       }

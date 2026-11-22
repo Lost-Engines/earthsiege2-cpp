@@ -26,8 +26,8 @@ struct texture_view {
 struct texture_style {
   int mode{1};
   uint8_t shade{128};
-  bool transparent{};
-  bool quadratic{};
+  bool transparent{false};
+  bool quadratic{false};
 };
 
 auto clip_texture(std::span<texture_vertex const> vertices, rectangle bounds)->std::vector<texture_vertex>;

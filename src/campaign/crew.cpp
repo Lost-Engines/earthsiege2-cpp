@@ -8,11 +8,11 @@ auto pilot_at_position(saved_game &g, int position)->pilot_record * {
   if(!position) {
     return &g.player;
   }
-  for(int i = 0; i < 3; ++i) {
-    if(auto &p = current_squad_member(g, i); p.position == position) {
+  for(int i{0}; i < 3; ++i) {
+    if(auto &p{current_squad_member(g, i)}; p.position == position) {
       return &p;
-  }
     }
+  }
   return nullptr;
 }
 auto pilot_in_bay(saved_game &g, int bay)->pilot_record * {
@@ -22,11 +22,11 @@ auto pilot_in_bay(saved_game &g, int bay)->pilot_record * {
   if(g.player.bay == bay) {
     return &g.player;
   }
-  for(int i = 0; i < 3; ++i) {
-    if(auto &p = current_squad_member(g, i); p.bay == bay) {
+  for(int i{0}; i < 3; ++i) {
+    if(auto &p{current_squad_member(g, i)}; p.bay == bay) {
       return &p;
-  }
     }
+  }
   return nullptr;
 }
 void set_on_strength(saved_game &g, pilot_record &p, bool active) {
@@ -39,8 +39,8 @@ void clear_bay_assignment(saved_game &g, int bay) {
   if(g.player.bay == bay) {
     g.player.bay = -1;
   }
-  for(int i = 0; i < 3; ++i) {
-    if(auto &p = current_squad_member(g, i); p.bay == bay) {
+  for(int i{0}; i < 3; ++i) {
+    if(auto &p{current_squad_member(g, i)}; p.bay == bay) {
       p.bay = -1;
       set_on_strength(g, p, false);
     }
@@ -83,8 +83,8 @@ auto deployable(hangar_machine const &h)->bool {
   for(int i : {0, 1, 5, 8}) {
     if(h.condition[13 + i] <= 50) {
       return false;
-  }
     }
+  }
   return true;
 }
 } // namespace earthsiege2

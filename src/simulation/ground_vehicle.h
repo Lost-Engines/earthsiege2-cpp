@@ -5,8 +5,9 @@ namespace earthsiege2 {
 struct ground_vehicle_state {
   vec3<int32_t> position{};
   vec3<int16_t> angles{};
-  int16_t speed{}, timer{};
-  bool backing{};
+  int16_t speed{0};
+  int16_t timer{0};
+  bool backing{false};
 };
 // SimObject_ConformToTerrain: retain pitch and roll between four-probe fits.
 void conform_to_terrain(vec3<int32_t> &position, vec3<int16_t> &angles, int16_t radius,

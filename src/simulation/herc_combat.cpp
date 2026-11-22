@@ -24,8 +24,11 @@ auto mount_offset(hardpoint const &m, weapon_template const &t)->vec3<int16_t> {
 } // anonymous namespace
 herc_combat::herc_combat(resource_store const &resources, combat_catalog const &c, scene_actor const &actor,
                          model_rig const &r)
-    : catalog{c}, rig{r}, mounts{read_hardpoints(resources.read("gl/" + stem(actor) + ".gl"))},
-      table{read_damage_table(resources.read("dmg/" + stem(actor) + ".dmg"))}, health{table} {
+    : catalog{c},
+      rig{r},
+      mounts{read_hardpoints(resources.read("gl/" + stem(actor) + ".gl"))},
+      table{read_damage_table(resources.read("dmg/" + stem(actor) + ".dmg"))},
+      health{table} {
   if(!rig.profile || !rig.root || !rig.pose) {
     throw std::runtime_error{"HERC combat requires a complete model rig"};
   }
@@ -34,7 +37,7 @@ herc_combat::herc_combat(resource_store const &resources, combat_catalog const &
     auto fit = std::ranges::find(actor.weapons, m.slot, &loadout_slot::slot);
     int16_t id = fit == actor.weapons.end() ? 0 : std::max<int16_t>(fit->weapon, 0);
     weapons.push_back(make_weapon(id, fit == actor.weapons.end() ? 0 : fit->ammo, c.weapons, c.projectiles));
-    auto &w = weapons.back();
+    auto &w{weapons.back()};
     firing_state state;
     state.mounting = m.mounting;
     state.offset = m.offset;
@@ -42,26 +45,26 @@ herc_combat::herc_combat(resource_store const &resources, combat_catalog const &
     state.cells = 0;
     w.model_present = false;
     if(id && id != 27) {
-      auto const &t = c.weapons.at(id);
+      auto const &t{c.weapons.at(id)};
       fit_weapon_damage(table, m.slot, t);
       if(m.mounting < 4 && t.models[m.mounting] >= 0) {
-        auto const &shape = std::get<shape_part>(c.weapon_models.roots.at(t.models[m.mounting]).content);
+        auto const &shape{std::get<shape_part>(c.weapon_models.roots.at(t.models[m.mounting]).content)};
         w.model_present = true;
         if(!shape.cell_frame_counts.empty()) {
           state.cells = shape.cell_frame_counts[0];
         }
       }
       auto offset = mount_offset(m, t);
-      bool replaced{};
+      bool replaced{false};
       for(auto &node : spheres) {
         for(auto &cluster : node.clusters) {
           if(cluster.component == 19 + m.slot) {
             cluster.spheres = t.collision.spheres;
             for(auto &sphere : cluster.spheres) {
-              for(size_t axis = 0; axis < 3; ++axis) {
+              for(size_t axis{0}; axis < 3; ++axis) {
                 sphere[axis] = wrap_word(int(sphere[axis]) + offset[axis]);
-            }
               }
+            }
             replaced = true;
             break;
           }
@@ -80,12 +83,12 @@ herc_combat::herc_combat(resource_store const &resources, combat_catalog const &
   for(auto &g : fire_groups) {
     g.resize(weapons.size());
   }
-  for(size_t i = 0; i < weapons.size(); ++i) {
+  for(size_t i{0}; i < weapons.size(); ++i) {
     fire_groups[0][i] = firing[i].selectable;
   }
   health = herc_health_state{table};
   health.position = actor.position;
-  size_t shadows{};
+  size_t shadows{0};
   while(shadows < 5 && rig.profile->raw[112 + shadows] < 128) {
     ++shadows;
   }
@@ -98,7 +101,7 @@ herc_combat::herc_combat(resource_store const &resources, combat_catalog const &
   health.shields.front = wrap_word(int(health.shields.capacity) * health.shields.balance >> 10);
   health.shields.rear = wrap_word(health.shields.capacity - health.shields.front);
   power.pool = 10000;
-  power.reactor = std::ranges::any_of(weapons, [](auto const &w){ return w.id == 32; }) ? 40 : 20;
+  power.reactor = std::ranges::any_of(weapons, [](auto const &w){return w.id == 32;}) ? 40 : 20;
   power.shield = health.shields;
   trigger.single = false;
   anchors.resize(table.pieces.size());
@@ -112,7 +115,7 @@ herc_combat::herc_combat(resource_store const &resources, combat_catalog const &
 }
 auto herc_combat::context() const->herc_damage_context {
   herc_damage_context result;
-  for(size_t i = 0; i < mounts.size(); ++i) {
+  for(size_t i{0}; i < mounts.size(); ++i) {
     auto id = weapons[i].id;
     result.mounts.push_back(id && id != 27 ? mounts[i].slot : -1);
     if(id == 30) {
@@ -125,7 +128,7 @@ auto herc_combat::component_frame(size_t index, model_transform const &world) co
   if(index >= anchors.size()) {
     return world;
   }
-  auto const &a = anchors.at(index);
+  auto const &a{anchors.at(index)};
   auto frame = world;
   if(a.part > 0) {
     auto node = model_part_node(*rig.root, a.part);
@@ -140,7 +143,7 @@ auto herc_combat::component_position(size_t index, model_transform const &world)
   if(index >= anchors.size()) {
     return world.translation;
   }
-  auto const &a = anchors[index];
+  auto const &a{anchors[index]};
   auto point = vector_cast<int32_t>(a.centre);
   if(a.part > 0) {
     auto node = model_part_node(*rig.root, a.part);
@@ -159,18 +162,19 @@ auto herc_combat::hit(projectile_ray const &ray, model_transform const &world) c
                         health.components.active);
 }
 void herc_combat::squad_condition(std::span<int16_t const, 33> values) {
-  auto share = [](int16_t condition, int16_t maximum){
+  auto share{[](int16_t condition, int16_t maximum){
     return wrap_word((100 - int(condition)) * maximum / 100);
-  };
-  auto &h = health.components;
-  for(size_t i = 0; i < 19; ++i) {
+  }};
+  auto &h{health.components};
+  for(size_t i{0}; i < 19; ++i) {
     h.main.at(i) = i < 13 ? share(values[i], table.pieces.at(i).armour) : 0;
   }
-  for(size_t i = 0; i < 12; ++i) {
+  for(size_t i{0}; i < 12; ++i) {
     h.internals.at(i) = i < 9 ? share(values[13 + i], table.internals.at(i)) : 0;
   }
-  for(size_t i = 0; i < 10; ++i) {
-    auto armour = table.pieces.at(19 + i).armour, maximum = table.internals.at(12 + i);
+  for(size_t i{0}; i < 10; ++i) {
+    auto armour = table.pieces.at(19 + i).armour;
+    auto maximum = table.internals.at(12 + i);
     auto amount = share(values[23 + i], wrap_word(armour + maximum));
     if(amount > armour) {
       h.main[19 + i] = -1;
@@ -187,7 +191,9 @@ void herc_combat::damage(size_t component, int16_t amount, int attacker, herc_da
     random_state &random;
     herc_damage_effects &out;
     adapter(herc_combat &a, random_state &random, herc_damage_effects &out)
-        : a{a}, random{random}, out{out} {}
+        : a{a},
+          random{random},
+          out{out} {}
     void destroyed(size_t i, bool &major) override {
       out.destroyed(i, major);
     }
@@ -195,9 +201,9 @@ void herc_combat::damage(size_t component, int16_t amount, int attacker, herc_da
       out.message(id);
     }
     void weapon(size_t i, int16_t before, int16_t after) override {
-      auto &w = a.weapons.at(i);
+      auto &w{a.weapons.at(i)};
       weapon_condition(w, w.projectile < 0 ? nullptr : &a.catalog.projectiles.at(w.projectile), before, after,
-                       random, [&]{ out.lost_mount(i); });
+                       random, [&]{out.lost_mount(i);});
       out.weapon(i, before, after);
     }
     void remove_shadow(size_t i) override {
@@ -232,7 +238,7 @@ void herc_combat::spread_damage(int16_t maximum, int16_t odds, herc_damage_conte
   if(!maximum) {
     return;
   }
-  for(size_t i = 0; i < 29; ++i) {
+  for(size_t i{0}; i < 29; ++i) {
     if(health.components.active.at(i) && (random.next() & 255) < odds) {
       auto roll = random.bounded(maximum) + (maximum >> 1);
       damage(i, wrap_word(fixed_multiply(roll, health.components.maximum(table, i), 8)), -1, c, random,
@@ -242,7 +248,7 @@ void herc_combat::spread_damage(int16_t maximum, int16_t odds, herc_damage_conte
 }
 void herc_combat::starting_condition(int16_t percent, herc_damage_context c, random_state &random,
                                      herc_damage_effects &effects) {
-  int16_t spread{};
+  int16_t spread{0};
   if(percent >= 0 && percent < 80) {
     if(percent >= 60) {
       spread = 50;
@@ -281,7 +287,8 @@ auto herc_combat::linked() const->std::optional<size_t> {
   if(target < 0 || size_t(target) >= weapons.size() || target == power.selected) {
     return {};
   }
-  auto const &a = weapons[power.selected], &b = weapons[target];
+  auto const &a{weapons[power.selected]};
+  auto const &b{weapons[target]};
   if(!b.id || b.id == 27 || a.id != b.id) {
     return {};
   }
@@ -291,7 +298,8 @@ auto herc_combat::toggle_link()->bool {
   if(power.selected < 0) {
     return false;
   }
-  int selected = power.selected, target = selected + mounts.at(selected).link;
+  int selected = power.selected;
+  int target = selected + mounts.at(selected).link;
   if(target < 0 || size_t(target) >= weapons.size() || target == selected || !weapons[selected].id ||
      weapons[selected].id != weapons[target].id) {
     return false;
@@ -314,8 +322,8 @@ void herc_combat::set_selection(int at) {
   trigger.eo[0] = 0;
 }
 auto herc_combat::select_row(int row, bool chain)->bool {
-  for(size_t i = 0; i < mounts.size(); ++i) {
-    auto &w = weapons[i];
+  for(size_t i{0}; i < mounts.size(); ++i) {
+    auto &w{weapons[i]};
     if(mounts[i].chain != row || !w.id || w.id == 27) {
       continue;
     }
@@ -347,8 +355,8 @@ auto herc_combat::select_row(int row, bool chain)->bool {
   return false;
 }
 auto herc_combat::toggle_chain(int row)->bool {
-  for(size_t i = 0; i < mounts.size(); ++i) {
-    auto &w = weapons[i];
+  for(size_t i{0}; i < mounts.size(); ++i) {
+    auto &w{weapons[i]};
     if(mounts[i].chain != row || !w.id || catalog.weapons.at(w.id).range <= 0) {
       continue;
     }
@@ -373,15 +381,15 @@ void herc_combat::set_group(int group) {
 }
 void herc_combat::select_next(int direction) {
   std::vector<chain_mount> entries;
-  for(size_t i = 0; i < mounts.size(); ++i) {
+  for(size_t i{0}; i < mounts.size(); ++i) {
     entries.push_back({firing[i].selectable, link_flags[i], in_group(i), mounts[i].link});
   }
   set_selection(step_fire_chain(entries, power.selected, direction));
   trigger.single = false;
 }
 auto herc_combat::can_fire(size_t i, int range, bool follow_link) const->bool {
-  auto const &w = weapons.at(i);
-  auto const &t = catalog.weapons.at(w.id);
+  auto const &w{weapons.at(i)};
+  auto const &t{catalog.weapons.at(w.id)};
   if(!weapon_ready(w, t) || (range && !weapon_in_range(t, range))) {
     return false;
   }
@@ -411,7 +419,7 @@ void herc_combat::update_selection(int range, bool missile_flown) {
       turbo_enabled = w.turbo_engaged;
     }
   }
-  for(size_t i = 0; i < weapons.size(); ++i) {
+  for(size_t i{0}; i < weapons.size(); ++i) {
     if(!link_flags[i] || (!weapons[i].destroyed && firing[i].selectable)) {
       continue;
     }
@@ -425,7 +433,7 @@ void herc_combat::update_selection(int range, bool missile_flown) {
     return;
   }
   int original = power.selected;
-  for(size_t step = 0; step <= weapons.size(); ++step) {
+  for(size_t step{0}; step <= weapons.size(); ++step) {
     select_next();
     if(can_fire(power.selected, range)) {
       return;
@@ -437,35 +445,37 @@ void herc_combat::update_selection(int range, bool missile_flown) {
   power.selected = original;
 }
 auto herc_combat::combat_rating() const->int16_t {
-  auto const &c = health.components;
+  auto const &c{health.components};
   int32_t rating = profile().field(66);
-  auto percent = [](int current, int maximum){
+  auto percent{[](int current, int maximum){
     return current < 0 ? 256 : maximum ? (current << 8) / maximum : 0;
-  };
-  for(size_t i = 0; i < weapons.size(); ++i) {
-    auto const &w = weapons[i];
-    auto const &t = catalog.weapons.at(w.id);
+  }};
+  for(size_t i{0}; i < weapons.size(); ++i) {
+    auto const &w{weapons[i]};
+    auto const &t{catalog.weapons.at(w.id)};
     if(!w.id || w.id == 27 || (ammunition_weapon(w.id) && w.rounds < (t.magazine >> 3))) {
       continue;
     }
-    int main = c.main.at(19 + i), sub = c.internals.at(12 + i);
-    int armour = table.pieces.at(19 + i).armour, internal = table.internals.at(12 + i);
+    int main = c.main.at(19 + i);
+    int sub = c.internals.at(12 + i);
+    int armour = table.pieces.at(19 + i).armour;
+    int internal = table.internals.at(12 + i);
     auto damage = percent((main < 0 ? armour : main) + (sub < 0 ? internal : sub), armour + internal);
     if(damage >= 0) {
       rating = wrap_long(int64_t(rating) + ((t.combat_value * (256 - damage)) >> 8));
     }
   }
-  for(size_t i = 0; i < 19; ++i) {
+  for(size_t i{0}; i < 19; ++i) {
     auto damage = percent(c.main.at(i), table.pieces.at(i).armour);
     if(damage >= 0) {
       rating = wrap_long(int64_t(rating) + ((table.pieces.at(i).armour * (256 - damage)) >> 8));
     }
   }
-  for(size_t i = 0; i < 10; ++i) {
+  for(size_t i{0}; i < 10; ++i) {
     if(table.internals.at(i) && c.internal_percent(table, i) > 180) {
       rating = wrap_long(int64_t(rating) - profile().field(124 + 2 * i));
-  }
     }
+  }
   return wrap_word(rating >> 4);
 }
 auto herc_combat::fire(size_t slot, int owner, model_transform const &world)->std::vector<shot_request> {
@@ -474,7 +484,7 @@ auto herc_combat::fire(size_t slot, int owner, model_transform const &world)->st
                      catalog.projectiles, {world, transforms.at(slot), owner, false, travel_speed});
 }
 void herc_combat::converge(int32_t range) {
-  for(size_t i = 0; i < mounts.size(); ++i) {
+  for(size_t i{0}; i < mounts.size(); ++i) {
     auto offset = mount_offset(mounts[i], catalog.weapons.at(weapons[i].id));
     auto aim = range ? aim_angles({offset[0], offset[1], offset[2] - profile().field(100)}, {0, range, 0})
                      : vec3<int16_t>{};
@@ -506,7 +516,12 @@ auto herc_combat::systems(systems_context const &c, combatant const &self, comba
     std::function<void(std::span<shot_request const>)> const &deliver;
     hooks(herc_combat &a, model_transform const &world, combatant const &self, bool unlimited,
           std::function<void(std::span<shot_request const>)> const &deliver)
-        : a{a}, world{world}, self{self}, unlimited{unlimited}, bones{a.bones()}, deliver{deliver} {}
+        : a{a},
+          world{world},
+          self{self},
+          unlimited{unlimited},
+          bones{a.bones()},
+          deliver{deliver} {}
     void begin(size_t i, weapon_state &w, int16_t delta) override {
       begin_firing_tick(w, a.firing[i], delta);
     }

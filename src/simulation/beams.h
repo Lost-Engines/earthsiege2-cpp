@@ -2,9 +2,11 @@
 #include "simulation/projectile_motion.h"
 namespace earthsiege2 {
 struct beam_tracer {
-  int16_t subtype{}, timer{56};
-  int owner{}, quads{};
-  bool jagged{};
+  int16_t subtype{0};
+  int16_t timer{56};
+  int owner{0};
+  int quads{0};
+  bool jagged{false};
   vec3<int32_t> position{};
   std::vector<vec3<int32_t>> points;
 };

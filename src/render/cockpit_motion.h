@@ -5,12 +5,27 @@ namespace earthsiege2 {
 // displayed canvas; a footstep changes only the world projection behind it.
 class cockpit_motion {
 public:
-  uint32_t hit_end{}, next_toggle{}, step_start{}, step_end{};
-  int kick{}, projection_kick{}, band_y{}, low{}, high{}, window_y{}, widget_y{};
-  int16_t total{};
-  bool armed{}, impact{}, saved_palette{}, original_palette{}, palette_flag{};
-  int mode{}, shift{1};
-  bool transitioning{}, rearm_after_slide{};
+  uint32_t hit_end{0};
+  uint32_t next_toggle{0};
+  uint32_t step_start{0};
+  uint32_t step_end{0};
+  int kick{0};
+  int projection_kick{0};
+  int band_y{0};
+  int low{0};
+  int high{0};
+  int window_y{0};
+  int widget_y{0};
+  int16_t total{0};
+  bool armed{false};
+  bool impact{false};
+  bool saved_palette{false};
+  bool original_palette{false};
+  bool palette_flag{false};
+  int mode{0};
+  int shift{1};
+  bool transitioning{false};
+  bool rearm_after_slide{false};
   void hit(uint32_t now, random_state &random);
   void hit_tick(uint32_t now, random_state &random);
   void step(uint32_t now);

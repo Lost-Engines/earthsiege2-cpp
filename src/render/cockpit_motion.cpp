@@ -18,7 +18,8 @@ void cockpit_motion::shake(uint16_t amount) {
   if(!armed || mode == 4) {
     return;
   }
-  auto below = wrap_word(int64_t(band_y) - low), above = wrap_word(int64_t(high) - band_y);
+  auto below = wrap_word(int64_t(band_y) - low);
+  auto above = wrap_word(int64_t(high) - band_y);
   int delta = below < above ? std::min<int>(above, amount) : -std::min<int>(below, amount);
   band_y = wrap_long(int64_t(band_y) + delta);
   window_y = band_y;

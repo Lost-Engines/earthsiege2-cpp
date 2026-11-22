@@ -32,14 +32,19 @@ auto read_text(bytes data)->std::vector<std::string> {
   if(!groups.empty()) {
     for(auto &value : groups[0]) {
       result.push_back(std::move(value.text));
-  }
     }
+  }
   return result;
 }
 } // anonymous namespace
 shell_frontend::shell_frontend(resource_store const &source, std::filesystem::path destination, int16_t seed)
-    : resources{source}, catalog{source}, economy{source, catalog}, pictures{source}, random{seed},
-      directory{std::move(destination)}, face{read_font(source.read("dfn/font2.dfn", program::shell))},
+    : resources{source},
+      catalog{source},
+      economy{source, catalog},
+      pictures{source},
+      random{seed},
+      directory{std::move(destination)},
+      face{read_font(source.read("dfn/font2.dfn", program::shell))},
       tab_face{read_font(source.read("dfn/black.dfn", program::shell))},
       strings{read_indexed_strings(source.read("eng/estext.bin", program::shell))},
       current_palette{read_palette(source.read("dpl/palette.dpl", program::shell))} {
@@ -52,7 +57,7 @@ shell_frontend::shell_frontend(resource_store const &source, std::filesystem::pa
   practice.night = preferences[41] != 0;
   practice.unlimited = preferences[37] != 0;
   practice.invulnerable = preferences[38] != 0;
-  for(int i = 0; i < 10; ++i) {
+  for(int i{0}; i < 10; ++i) {
     slot_labels[i] = std::format("{:2}. EMPTY", i + 1);
     auto path = directory / "sav" / ("game_" + std::to_string(i) + ".sav");
     if(std::filesystem::exists(path)) {
@@ -65,12 +70,12 @@ shell_frontend::shell_frontend(resource_store const &source, std::filesystem::pa
     auto data = read_file(directory / "sav/gamefile.str");
     binary_reader file{data, "save slot index"};
     file.integer<uint32_t>();
-    for(int group = 0; group < 2; ++group) {
+    for(int group{0}; group < 2; ++group) {
       auto count = file.integer<uint16_t>();
       if(count != 12) {
         file.fail("expected twelve slots");
       }
-      for(int i = 0; i < 12; ++i) {
+      for(int i{0}; i < 12; ++i) {
         binary_reader value{file.take(file.integer<uint16_t>()), "slot label"};
         auto name = value.cstring();
         file.integer<uint8_t>();
@@ -125,9 +130,11 @@ void shell_frontend::heading(shell_painter &ui, rectangle r, size_t title, int f
 void shell_frontend::paint_main(shell_painter &ui) {
   heading(ui, main_panel, 2, 110, 228);
   int constexpr ids[2][5] = {{3, 4, 5, 6, 15}, {7, 10, 11, 13, 14}};
-  for(int column = 0; column < 2; ++column) {
-    for(int row = 0; row < 5; ++row) {
-      int x = column ? 173 : 11, y = 28 + 22 * row, id = ids[column][row];
+  for(int column{0}; column < 2; ++column) {
+    for(int row{0}; row < 5; ++row) {
+      int x = column ? 173 : 11;
+      int y = 28 + 22 * row;
+      int id = ids[column][row];
       control(ui, inside(main_panel, {x, y, x + 153, y + 15}), id, caption(id), id != 5 || have_autosave);
     }
   }
@@ -154,19 +161,19 @@ void shell_frontend::paint_practice(shell_painter &ui) {
   auto list = inside(practice_panel, {6, 26, 207, 173});
   ui.framed(list, 0x15, 0x10);
   ui.text(inside(list, {40, 4, 162, 16}), caption(0xf1), align::centre, 0x1a, 0x10);
-  auto row = [&](int i){
+  auto row{[&](int i){
     auto r = inside(list, {14, 21 + 12 * i, 200, 33 + 12 * i});
     ui.panel(r, 0x10);
     ui.text({r.left + 2, r.top, r.right, r.bottom}, caption(0xf2 + i), align::left,
             i == practice.mission ? 0x29 : 0x27, 0x10);
-  };
-  for(int i = 0; i < 8; ++i) {
+  }};
+  for(int i{0}; i < 8; ++i) {
     if(i != practice.mission) {
       row(i);
-  }
     }
+  }
   row(practice.mission);
-  for(int i = 0; i < 8; ++i) {
+  for(int i{0}; i < 8; ++i) {
     hits.push_back({200 + i, inside(list, {14, 21 + 12 * i, 200, 33 + 12 * i})});
   }
   auto box = inside(practice_panel, {212, 26, 479, 173});
@@ -174,7 +181,7 @@ void shell_frontend::paint_practice(shell_painter &ui) {
   ui.text(inside(box, {73, 6, 207, 18}), caption(0xfa), align::centre, 0x1a);
   int values[] = {0x128 + practice.invulnerable, 0x12a + practice.unlimited, 0x35 + practice.skill,
                   0x12c + practice.night, 0x6e + practice.chassis};
-  for(int i = 0; i < 5; ++i) {
+  for(int i{0}; i < 5; ++i) {
     int y = 29 + 22 * i;
     control(ui, inside(box, {6, y, 144, y + 15}), 210 + i, caption(0xfb + i),
             i != 4 || practice.mission >= 4);
@@ -188,7 +195,8 @@ void shell_frontend::paint_preferences(framebuffer &frame, shell_painter &ui) {
   rectangle p{114, 152, 540, 387};
   heading(ui, p, 0x103, 140, 283, 0x27);
   struct group {
-    rectangle r, title;
+    rectangle r;
+    rectangle title;
     int caption;
     int option;
     std::vector<int> labels;
@@ -198,15 +206,16 @@ void shell_frontend::paint_preferences(framebuffer &frame, shell_painter &ui) {
                     group{{218, 126, 414, 196}, {44, 6, 170, 18}, 0x108, 45, {0x111, 0x112}},
                     group{{12, 104, 209, 174}, {44, 6, 170, 18}, 0x120, 4, {0x121, 0x122}},
                     group{{12, 182, 209, 228}, {53, 6, 173, 18}, 0x123, 6, {0x124, 0x125}}};
-  for(size_t g = 0; g < groups.size(); ++g) {
-    auto const &entry = groups[g];
+  for(size_t g{0}; g < groups.size(); ++g) {
+    auto const &entry{groups[g]};
     auto b = inside(p, entry.r);
     ui.framed(b, 0x15, 15);
     ui.text(inside(b, entry.title), caption(entry.caption), g == 0 ? align::centre : align::left);
-    for(size_t row = 0; row < entry.labels.size(); ++row) {
+    for(size_t row{0}; row < entry.labels.size(); ++row) {
       int constexpr tops[]{28, 50, 72};
       int y = tops[row];
-      rectangle label{5, row == 1 && g != 3 ? 51 : y, 170, y + 14}, box{175, y, 193, y + 16};
+      rectangle label{5, row == 1 && g != 3 ? 51 : y, 170, y + 14};
+      rectangle box{175, y, 193, y + 16};
       if(g == 4) {
         label = row ? rectangle{90, 28, 165, 42} : rectangle{10, 28, 55, 42};
         box = row ? rectangle{169, 26, 187, 42} : rectangle{57, 26, 75, 42};
@@ -260,10 +269,11 @@ void shell_frontend::paint(framebuffer &frame, uint32_t ticks) {
   case shell_page::repair:
   case shell_page::build:
   case shell_page::armory:
-  case shell_page::crew: {
-    int tab = page == shell_page::weapons  ? 2
+  case shell_page::crew:
+    {
+    int tab = page == shell_page::weapons ? 2
               : page == shell_page::repair ? 3
-              : page == shell_page::build  ? 4
+              : page == shell_page::build ? 4
               : page == shell_page::armory ? 5
                                            : 6;
     current_palette =
@@ -301,8 +311,8 @@ auto shell_frontend::hit_at(int x, int y) const->int {
   for(auto i = hits.rbegin(); i != hits.rend(); ++i) {
     if(i->rect.contains(x, y)) {
       return i->id;
-  }
     }
+  }
   return -1;
 }
 void shell_frontend::move(int x, int y) {
@@ -321,7 +331,7 @@ void shell_frontend::mouse(int x, int y, bool down, bool right) {
       save_focus = false;
     }
     pressed = id;
-    auto it = std::find_if(hits.begin(), hits.end(), [&](auto const &h){ return h.id == id; });
+    auto it = std::find_if(hits.begin(), hits.end(), [&](auto const &h){return h.id == id;});
     if(it != hits.end() && !it->press_action) {
       sounds.push_back(false);
     }
@@ -472,27 +482,28 @@ void shell_frontend::finish_mission(mission_results const &result, std::span<int
   report_figures[0] = caption(0x146 + result.outcome);
   report_figures[1] = std::to_string(result.salvage / 1000) + " " + caption(0x149);
   report_figures[2] = std::to_string(result.recovered_weapons.size() + report.weapons_granted);
-  auto const &p = game.player;
-  std::array<int, 3> own{p.herc_kills, p.base_kills, p.flyer_kills}, total = own;
-  for(int row = 1; row < game.positions; ++row) {
+  auto const &p{game.player};
+  std::array<int, 3> own{p.herc_kills, p.base_kills, p.flyer_kills};
+  std::array<int, 3> total = own;
+  for(int row{1}; row < game.positions; ++row) {
     if(auto pilot = pilot_at_position(game, row); pilot && pilot->active) {
       total[0] += pilot->herc_kills;
       total[1] += pilot->base_kills;
       total[2] += pilot->flyer_kills;
     }
   }
-  for(int i = 0; i < 3; ++i) {
+  for(int i{0}; i < 3; ++i) {
     report_figures[3 + i * 2] = std::to_string(own[i]);
     report_figures[4 + i * 2] = std::to_string(total[i]);
   }
   report_figures[9] = std::to_string(report.pilots_lost);
   if(report.narrative) {
-    auto const &n = *report.narrative;
+    auto const &n{*report.narrative};
     for(auto index : n.lines) {
       if(index >= 0 && size_t(index) < n.text.size()) {
         debrief_text += n.text[index];
-    }
       }
+    }
     if(n.movie >= 0) {
       movies.push_back({n.movie, {21, 86, 259, 264}});
     }
@@ -508,8 +519,8 @@ void shell_frontend::queue_briefing() {
   }
   briefing_seen = true;
 }
-void shell_frontend::reload_options(){
-  preferences = load_options(directory / "prefs.cfg",preferences);
+void shell_frontend::reload_options() {
+  preferences = load_options(directory / "prefs.cfg", preferences);
 }
 void shell_frontend::save_preferences() {
   write_file(directory / "prefs.cfg", preferences);
@@ -559,17 +570,17 @@ void shell_frontend::restore_slot(int index) {
 void shell_frontend::write_slot_index() {
   binary_writer body;
   body.integer(uint16_t{12});
-  for(int i = 0; i < 12; ++i) {
+  for(int i{0}; i < 12; ++i) {
     auto name = "GAME_" + (i < 10 ? std::to_string(i) : i == 10 ? "R" : "T") + ".SAV";
     body.integer(uint16_t(name.size() + 1));
     body.string(name);
     body.integer(uint8_t{});
   }
   body.integer(uint16_t{12});
-  for(int i = 0; i < 12; ++i) {
+  for(int i{0}; i < 12; ++i) {
     body.integer(uint16_t(slot_labels[i].size() + 1));
     body.string(slot_labels[i]);
-    body.integer(uint8_t(i < 10    ? slot_games[i].has_value()
+    body.integer(uint8_t(i < 10 ? slot_games[i].has_value()
                          : i == 10 ? have_autosave
                                    : std::filesystem::exists(directory / "sav/game_t.sav")));
   }
@@ -641,7 +652,7 @@ void shell_frontend::fire(int id, bool right) {
     int16_t *values[]{&practice.invulnerable, &practice.unlimited, &practice.skill, &practice.night,
                       &practice.chassis};
     int constexpr counts[]{2, 2, 4, 2, 9};
-    auto &v = *values[id - 210];
+    auto &v{*values[id - 210]};
     v = (v + counts[id - 210] + (right ? -1 : 1)) % counts[id - 210];
     return;
   }
@@ -659,7 +670,8 @@ void shell_frontend::fire(int id, bool right) {
     return;
   }
   if(id >= 300 && id < 315) {
-    int group = (id - 300) / 3, value = (id - 300) % 3;
+    int group = (id - 300) / 3;
+    int value = (id - 300) % 3;
     if(group == 0) {
       preferences[value] = !preferences[value];
     } else {
@@ -721,13 +733,16 @@ void shell_frontend::fire(int id, bool right) {
     return;
   }
   switch(id) {
-  case 3: {
-    practice_options options{.mission = int16_t(8 + instant),
+  case 3:
+    {
+    practice_options options{
+      .mission = int16_t(8 + instant),
                              .chassis = int16_t(std::array{5, 7, 3}[instant]),
                              .skill = practice.skill,
                              .night = practice.night,
                              .unlimited = practice.unlimited,
-                             .invulnerable = practice.invulnerable};
+                             .invulnerable = practice.invulnerable
+    };
     instant = (instant + 1) % 3;
     mission = start_practice(resources, catalog, game, random, options);
     campaign_mode = false;

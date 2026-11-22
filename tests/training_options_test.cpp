@@ -31,12 +31,12 @@ int main(int argc, char **argv) try {
   auto bytes = read_file(argv[2]);
   binary_reader f{bytes};
   f.take(8);
-  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+  auto blob{[&]{return f.take(f.integer<uint32_t>());}};
   auto script = read_mission_script(blob());
   auto squad = read_squad(blob());
-  auto &member = squad.members.front();
-  size_t equipped{};
-  for(size_t i = 0; i < member.weapons.size(); ++i) {
+  auto &member{squad.members.front()};
+  size_t equipped{0};
+  for(size_t i{0}; i < member.weapons.size(); ++i) {
     if(member.weapons[i] && member.weapons[i] != 27) {
       member.weapons[i] = equipped++ ? 7 : 13;
       member.ammunition[i] = 0;
@@ -45,12 +45,12 @@ int main(int argc, char **argv) try {
   require(equipped >= 2, "fixture needs both missile and laser mounts");
   // Give the opposing HERCs energy weapons so the player-only refund is observable.
   for(auto &row : script.tables[size_t(mission_block::hercs)]) {
-    for(size_t slot = 21; slot < 31; ++slot) {
+    for(size_t slot{21}; slot < 31; ++slot) {
       if(row.at(slot) > 0 && row[slot] != 27) {
         row[slot] = 7;
-  }
-    }
       }
+    }
+  }
 
   for(int ammunition : {-1, 0, 1, 2}) {
     for(int protection : {-1, 0, 1, 2}) {
@@ -63,20 +63,20 @@ int main(int argc, char **argv) try {
       scene_renderer renderer{resources, scene};
       auto rigs = renderer.rigs(scene);
       mission_runtime world{resources, script, scene, rigs, squad.members, flags, [&](size_t id){
-                              return renderer.replace_model(scene, id);
-                            }};
-      auto &combat = world.combat();
+        return renderer.replace_model(scene, id);
+      }};
+      auto &combat{world.combat()};
       auto player = world.player();
-      auto &h = *combat.herc(player);
+      auto &h{*combat.herc(player)};
       auto before = h.health.components.main;
       combat.damage(player, 0, 50);
       require((h.health.components.main == before) == (protection == 1), "player protection header was lost");
       require(!combat.unit(player).invulnerable,
               "protection must not exclude the player from enemy targeting");
       auto enemy = std::ranges::find_if(combat.ordered_units(),
-                                        [&](auto const &u){ return u.side != 0 && combat.herc(u.id); });
+                                        [&](auto const &u){return u.side != 0 && combat.herc(u.id);});
       require(enemy != combat.ordered_units().end(), "fixture needs an enemy HERC");
-      auto &other = *combat.herc(enemy->id);
+      auto &other{*combat.herc(enemy->id)};
       before = other.health.components.main;
       combat.damage(enemy->id, 0, 50);
       require(other.health.components.main != before, "training protection leaked to an enemy");
@@ -87,12 +87,12 @@ int main(int argc, char **argv) try {
       for(auto &a : scene.actors) {
         a.waiting = false;
       }
-      auto charge = [&](size_t id){
-        auto &unit = *combat.herc(id);
+      auto charge{[&](size_t id){
+        auto &unit{*combat.herc(id)};
         unit.power.pool = 5000;
         unit.power.reactor = 0;
         unit.health.shields = {};
-        bool energy{};
+        bool energy{false};
         for(auto &w : unit.weapons) {
           if(w.id && w.id != 27 && !equipment_pod(w.id) && !ammunition_weapon(w.id)) {
             w.charge = 0;
@@ -103,7 +103,7 @@ int main(int argc, char **argv) try {
         require(energy, "fixture needs a charging energy weapon");
         combat.tick_systems(id, 81, 0);
         return unit.power.pool;
-      };
+      }};
       auto player_pool = charge(player);
       require((player_pool == 5000) == (ammunition == 1), "player energy refund header was lost");
       require(charge(enemy->id) < 5000, "free energy leaked to an enemy");

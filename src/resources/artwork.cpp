@@ -17,8 +17,8 @@ auto read_bitmap(binary_reader &file)->bitmap {
     .pixels{},
   };
   result.width = file.integer<uint16_t>();
-  unsigned int bits{};
-  uint32_t amount{};
+  unsigned int bits{0};
+  uint32_t amount{0};
   if(tag == 0x280000) {
     bits = file.integer<uint16_t>();
     result.flags = static_cast<uint8_t>(file.integer<uint16_t>());
@@ -29,7 +29,9 @@ auto read_bitmap(binary_reader &file)->bitmap {
     file.take(1);
     amount = file.integer<uint32_t>();
     file.take(2);
-  } else file.fail("unknown bitmap tag");
+  } else {
+    file.fail("unknown bitmap tag");
+  }
   if(bits != 8 || !result.width || !result.height || amount != result.width * result.height) {
     file.fail("unsupported bitmap raster");
   }
@@ -40,7 +42,9 @@ auto read_bitmap(binary_reader &file)->bitmap {
   // the legacy ICONS.DBA declares stale cached bytes beyond its complete raster
   if(end > file.position() + file.remaining()) {
     if(tag != 0x280000) file.fail("bitmap extent exceeds resource");
-  } else file.seek(end + ((end & 1) && end < file.position() + file.remaining() ? 1 : 0));
+  } else {
+    file.seek(end + ((end & 1) && end < file.position() + file.remaining() ? 1 : 0));
+  }
   return result;
 }
 
@@ -54,16 +58,19 @@ auto read_bitmaps(bytes data)->std::vector<bitmap> {
   if(tag == 0x280001) {
     file.take(4);
     count = file.integer<uint32_t>();
-  } else if(tag == 0x28000b) file.seek(16);
-  else file.seek(0);
+  } else if(tag == 0x28000b) {
+    file.seek(16);
+  } else {
+    file.seek(0);
+  }
   if(count > 10000) file.fail("excessive bitmap array count");
   std::vector<bitmap> result;
   result.reserve(count);
-  for(unsigned int index{}; index < count; ++index) result.push_back(read_bitmap(file));
+  for(unsigned int index{0}; index < count; ++index) result.push_back(read_bitmap(file));
   return result;
 }
 
-auto display_colour(std::array<uint8_t,3> const &dac)->uint32_t {
+auto display_colour(std::array<uint8_t, 3> const &dac)->uint32_t {
   return 0xff000000u | (static_cast<uint32_t>(dac[0]) << 18)
     | (static_cast<uint32_t>(dac[1]) << 10) | (static_cast<uint32_t>(dac[2]) << 2);
 }
@@ -77,7 +84,7 @@ auto read_palette(bytes data)->palette {
   auto const count{file.integer<uint32_t>()};
   if(count > 256) file.fail("excessive palette colours");
   palette result;
-  for(unsigned int index{}; index < count; ++index) {
+  for(unsigned int index{0}; index < count; ++index) {
     unsigned int const red{file.integer<uint8_t>()};
     unsigned int const green{file.integer<uint8_t>()};
     unsigned int const blue{file.integer<uint8_t>()};
@@ -89,11 +96,11 @@ auto read_palette(bytes data)->palette {
   if(file.remaining()) {
     auto const ramps{file.integer<uint32_t>()};
     if(ramps > 256) file.fail("excessive palette ramps");
-    for(unsigned int index{}; index < ramps; ++index) {
+    for(unsigned int index{0}; index < ramps; ++index) {
       auto const length{file.integer<uint16_t>()};
       std::vector<uint16_t> ramp;
       ramp.reserve(length);
-      for(unsigned int level{}; level < length; ++level) ramp.push_back(file.integer<uint16_t>());
+      for(unsigned int level{0}; level < length; ++level) ramp.push_back(file.integer<uint16_t>());
       result.shade_ramps.push_back(std::move(ramp));
     }
   }
@@ -122,12 +129,17 @@ auto read_font(bytes data)->font {
       || first > 255 || fixed_width < -1 || fixed_width > 256) file.fail("unsupported font layout");
   auto const pool{file.take(file.integer<uint32_t>())};
   std::vector<uint32_t> offsets;
-  for(int i{}; i < count; ++i) offsets.push_back(file.integer<uint32_t>());
+  for(int i{0}; i < count; ++i) offsets.push_back(file.integer<uint32_t>());
   std::vector<unsigned int> widths;
-  for(int i{}; i < count; ++i) widths.push_back(fixed_width == -1 ? file.integer<uint8_t>() : fixed_width);
+  for(int i{0}; i < count; ++i) widths.push_back(fixed_width == -1 ? file.integer<uint8_t>() : fixed_width);
   auto const length{first == -1 ? mapping : count};
-  font result{.height{static_cast<unsigned int>(height)}, .baseline{baseline}, .ink_height{ink_height}, .glyphs{}};
-  for(int i{}; i < length; ++i) {
+  font result{
+    .height{static_cast<unsigned int>(height)},
+    .baseline{baseline},
+    .ink_height{ink_height},
+    .glyphs{}
+  };
+  for(int i{0}; i < length; ++i) {
     auto const index{first == -1 ? file.integer<int16_t>() : i};
     if(index == -1) continue;
     auto const code{i + (first < 0 ? 0 : first)};
@@ -136,14 +148,17 @@ auto read_font(bytes data)->font {
     size_t const amount{widths[index] * result.height};
     if(offset > pool.size() || amount > pool.size() - offset) file.fail("glyph outside font raster");
     auto const raster{pool.subspan(offset, amount)};
-    result.glyphs[code] = glyph{.width{widths[index]}, .pixels{raster.begin(), raster.end()}};
+    result.glyphs[code] = glyph{
+      .width{widths[index]},
+      .pixels{raster.begin(), raster.end()}
+    };
   }
   file.require_end();
   return result;
 }
 
 auto font::text_width(std::string_view text) const->int {
-  int width{};
+  int width{0};
   for(unsigned char const character : text) {
     if(glyphs[character]) width += static_cast<int>(glyphs[character]->width);
   }

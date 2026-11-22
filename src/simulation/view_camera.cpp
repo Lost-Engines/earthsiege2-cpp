@@ -13,19 +13,20 @@ void camera_trail::record(camera_pose const &pose, int16_t delta) {
   cursor = (cursor + 1) % 50;
 }
 auto camera_trail::delayed() const->camera_pose {
-  if(std::ranges::none_of(lengths, [](int v){ return v > 0; })) {
+  if(std::ranges::none_of(lengths, [](int v){return v > 0;})) {
     return samples[(cursor + 49) % 50];
   }
-  int index = (cursor + 49) % 50, remaining = 8000;
+  int index = (cursor + 49) % 50;
+  int remaining{8000};
   while(remaining > lengths[index]) {
     remaining -= lengths[index];
     index = (index + 49) % 50;
   }
   int fraction = int(int64_t(remaining) * 65536 / lengths[index]);
-  auto const &a = samples[index];
-  auto const &b = samples[(index + 1) % 50];
+  auto const &a{samples[index]};
+  auto const &b{samples[(index + 1) % 50]};
   camera_pose out;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     out.position[i] =
         wrap_long(int64_t(b.position[i]) +
                   fixed_multiply(wrap_long(int64_t(a.position[i]) - b.position[i]), fraction, 16));
@@ -62,15 +63,15 @@ void view_camera::update(camera_pose const &subject, camera_trail const &trail,
   if(mode != 0 && mode != 1) {
     return;
   }
-  auto turn = [&](vec3<int16_t> &a){
-    for(size_t i = 0; i < 3; ++i) {
+  auto turn{[&](vec3<int16_t> &a){
+    for(size_t i{0}; i < 3; ++i) {
       a[i] = wrap_word(int(a[i]) + rates[i]);
     }
     if(a[0] > 12288 || a[0] < -12288) {
       a[0] = std::clamp<int16_t>(a[0], -12288, 12288);
       rates[0] = 0;
     }
-  };
+  }};
   if(mode == 0) {
     turn(angles);
     auto frame = rotation_transform(angles);
@@ -91,12 +92,12 @@ void view_camera::update(camera_pose const &subject, camera_trail const &trail,
   auto object = rotation_transform(subject.angles);
   object.translation = subject.position;
   auto origin = transform_point(vector_cast<int32_t>(centre), object);
-  auto place = [&]{
+  auto place{[&]{
     auto offset = rotate_vector({0, -int(distance), 0}, rotation_transform(angles));
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       position[i] = wrap_long(int64_t(origin[i]) + offset[i]);
     }
-  };
+  }};
   place();
   int floor = wrap_long(int64_t(height({position[0], position[1]})) + 550);
   if(position[2] < floor) {

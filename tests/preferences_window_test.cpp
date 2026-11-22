@@ -7,8 +7,13 @@ int run_test(int argc, char **argv) try {
   if(argc != 3) {
     throw std::runtime_error{"resources and save directory required"};
   }
-  host_joystick hardware{.id = 0, .axes = {0, 0, 0, 0}, .buttons = std::vector<uint8_t>(8), .hats = {0}};
-  joystick_device joystick{[&]{ return std::vector{hardware}; }};
+  host_joystick hardware{
+    .id = 0,
+    .axes = {0, 0, 0, 0},
+    .buttons = std::vector<uint8_t>(8),
+    .hats = {0}
+  };
+  joystick_device joystick{[&]{return std::vector{hardware};}};
   auto cap = joystick.capabilities();
   if(!cap.present || cap.buttons != 8) {
     throw std::runtime_error{"virtual capability block"};
@@ -20,22 +25,26 @@ int run_test(int argc, char **argv) try {
   auto file = std::filesystem::path{argv[2]} / "prefs.cfg";
   joystick_input input;
   input.enter_modal();
-  int polls{}, applies{};
-  bool closed{};
-  auto key = [&](int code){
-    display.post_event({.type = event_type::key_down, .key = code});
-  };
+  int polls{0};
+  int applies{0};
+  bool closed{false};
+  auto key{[&](int code){
+    display.post_event({
+      .type = event_type::key_down,
+      .key = code
+    });
+  }};
   show_mission_preferences(
       display, resources, options, file, false, true, true,
       [&](framebuffer &frame, palette &p){
         frame.clear(13);
         p.colours.fill(0xff304050);
       },
-      [&]{ ++applies; }, closed, cap,
+      [&]{++applies;}, closed, cap,
       [&]{
         ++polls;
         if(polls == 2) {
-          for(int i = 0; i < 9; ++i) {
+          for(int i{0}; i < 9; ++i) {
             key(GLFW_KEY_TAB);
           }
           key(GLFW_KEY_ENTER);
@@ -55,7 +64,7 @@ int run_test(int argc, char **argv) try {
         }
         return input.build(std::array<bool, 14>{}, 0, joystick.poll(), cap, options, {});
       },
-      [&](int i){ input.latch(i); });
+      [&](int i){input.latch(i);});
   if(closed || options[20] != 13 || load_options(file)[20] != 13 || applies < 3) {
     throw std::runtime_error{"controller selection, stepping or persistence failed"};
   }

@@ -14,20 +14,25 @@ int main(int argc, char **argv) {
     }
     std::ifstream manifest{argv[2]};
     std::string name;
-    int width, height, frames;
-    uint32_t video_crc, audio_crc;
+    int width;
+    int height;
+    int frames;
+    uint32_t video_crc;
+    uint32_t audio_crc;
     size_t audio_bytes;
-    size_t tested{}, total_frames{};
+    size_t tested{0};
+    size_t total_frames{0};
     while(manifest >> name >> width >> height >> frames >> video_crc >> audio_bytes >> audio_crc) {
       movie_decoder movie{std::filesystem::path{argv[1]} / name};
-      binary_writer checksums, pcm;
-      int count{};
-      double last = -1;
-      auto append_sound = [&]{
+      binary_writer checksums;
+      binary_writer pcm;
+      int count{0};
+      double last{-1};
+      auto append_sound{[&]{
         for(auto sample : movie.take_audio()) {
           pcm.integer(sample);
         }
-      };
+      }};
       while(movie.next()) {
         if(movie.width() != width || movie.height() != height || movie.time() < last) {
           throw std::runtime_error{name + ": frame dimensions or clock"};
@@ -45,7 +50,8 @@ int main(int argc, char **argv) {
         append_sound();
       }
       append_sound();
-      auto video = checksums.take(), sound = pcm.take();
+      auto video = checksums.take();
+      auto sound = pcm.take();
       if(count != frames || crc32(video) != video_crc || sound.size() != audio_bytes ||
          crc32(sound) != audio_crc) {
         std::cerr << name << ": frames " << count << '/' << frames << ", RGB " << crc32(video) << '/'

@@ -18,14 +18,15 @@ int main(int argc, char **argv) try {
   if(std::string(m.begin(), m.end()) != "ES2CAM01") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  auto read = [&](auto &v){
+  auto word{[&]{return f.integer<int32_t>();}};
+  auto read{[&](auto &v){
     for(auto &x : v) {
       x = word();
     }
-  };
-  int histories = word(), steps = word();
-  for(int i = 0; i < histories; ++i) {
+  }};
+  int histories = word();
+  int steps = word();
+  for(int i{0}; i < histories; ++i) {
     view_camera c;
     c.mode = word();
     read(c.position);
@@ -39,8 +40,9 @@ int main(int argc, char **argv) try {
     c.locked = word();
     camera_trail trail;
     trail.prime(c);
-    for(int j = 0; j < steps; ++j) {
-      int16_t steer = word(), throttle = word();
+    for(int j{0}; j < steps; ++j) {
+      int16_t steer = word();
+      int16_t throttle = word();
       bool trigger = word();
       camera_pose subject;
       read(subject.position);
@@ -49,7 +51,8 @@ int main(int argc, char **argv) try {
       int floor = word();
       vec3<int16_t> normal;
       read(normal);
-      std::vector<std::array<int, 3>> queries, expected_queries;
+      std::vector<std::array<int, 3>> queries;
+      std::vector<std::array<int, 3>> expected_queries;
       c.steer(steer, throttle, trigger);
       trail.record(subject, delta);
       c.update(
@@ -78,7 +81,7 @@ int main(int argc, char **argv) try {
         actual.push_back(x);
       }
       actual.push_back(trail.cursor);
-      for(size_t k = 0; k < actual.size(); ++k) {
+      for(size_t k{0}; k < actual.size(); ++k) {
         int expected = word();
         if(actual[k] != expected) {
           throw std::runtime_error{"history " + std::to_string(i) + " step " + std::to_string(j) + " field " +
@@ -87,7 +90,7 @@ int main(int argc, char **argv) try {
         }
       }
       int count = word();
-      for(int k = 0; k < count; ++k) {
+      for(int k{0}; k < count; ++k) {
         expected_queries.push_back({word(), word(), word()});
       }
       if(queries != expected_queries) {

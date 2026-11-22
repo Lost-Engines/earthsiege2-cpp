@@ -17,21 +17,23 @@ int main(int argc, char **argv) try {
   if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2PLY01") {
     f.fail("magic");
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  auto state = [&]{
+  auto word{[&]{return f.integer<int32_t>();}};
+  auto state{[&]{
     return player_objective_state{bool(word()), bool(word()), bool(word()), word(), word()};
-  };
-  auto point = [&]{ return vec3<int32_t>{word(), word(), word()}; };
-  auto histories = word(), steps = word();
-  for(int h = 0; h < histories; ++h) {
+  }};
+  auto point{[&]{return vec3<int32_t>{word(), word(), word()};}};
+  auto histories = word();
+  auto steps = word();
+  for(int h{0}; h < histories; ++h) {
     auto s = state();
-    for(int t = 0; t < steps; ++t) {
+    for(int t{0}; t < steps; ++t) {
       player_objective_input in;
       in.leader = word();
       in.kind = word();
       bool present = word();
       in.closing_route = word();
-      bool selected = word(), matches = word();
+      bool selected = word();
+      bool matches = word();
       in.selected_order_target = selected && matches;
       in.subject_dead = word();
       in.subject_waiting = word();

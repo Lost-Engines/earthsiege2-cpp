@@ -6,13 +6,13 @@
 #include "resources/strings.h"
 namespace earthsiege2 {
 struct damage_detail_weapon {
-  uint8_t slot{};
+  uint8_t slot{0};
   int icon{-1};
   std::string name;
 };
 struct damage_detail_subject {
   std::string stem;
-  bool flyer{};
+  bool flyer{false};
   std::array<int16_t, 42> readings{};
   std::vector<damage_detail_weapon> mounts;
 };

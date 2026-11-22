@@ -34,7 +34,7 @@ int main(int argc, char **argv) try {
   auto raw = read_file(argv[2]);
   binary_reader f{raw};
   f.take(8);
-  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+  auto blob{[&]{return f.take(f.integer<uint32_t>());}};
   auto script = read_mission_script(blob());
   auto squad = read_squad(blob());
   script.header[6] = 0;                                                        // Exercise real diagnostic damage without player protection.
@@ -46,17 +46,17 @@ int main(int argc, char **argv) try {
   commands[5] = 0x603;
   commands[6] = 0x248;
   commands[8] = 0x620;
-  for(size_t i = 9; i < 38; ++i) {
+  for(size_t i{9}; i < 38; ++i) {
     commands[i] = 0x634;
   }
   commands[39] = 0x620;                                                        // Component 29 is outside this HERC's array.
   commands[40] = 0x24e;
   commands[42] = 0x21f;
   std::vector<earthsiege2::fixture::mission_snapshot> baseline;
-  for(int mode = 0; mode < 3; ++mode) {
-    size_t observed{};
+  for(int mode{0}; mode < 3; ++mode) {
+    size_t observed{0};
     vec3<int32_t> previous_position{};
-    int16_t previous_heading{};
+    int16_t previous_heading{0};
     std::vector<int16_t> previous_health;
     random_state::state previous_random{};
     mission_probe probe;
@@ -80,9 +80,9 @@ int main(int argc, char **argv) try {
         return;
       }
       auto id = world.player();
-      auto const &actor = scene.actors[id];
-      auto const &walking = world.motion().walker(id)->state();
-      auto const &health = world.combat().herc(id)->health.components;
+      auto const &actor{scene.actors[id]};
+      auto const &walking{world.motion().walker(id)->state()};
+      auto const &health{world.combat().herc(id)->health.components};
       require(actor.position == walking.position && actor.heading == walking.angles[2],
               "developer movement left a stale walking pose");
       require(actor.position == world.combat().unit(id).position,
@@ -102,7 +102,7 @@ int main(int argc, char **argv) try {
       }
       if(tick == 7) {
         vec3<int32_t> delta{};
-        for(size_t i = 0; i < 3; ++i) {
+        for(size_t i{0}; i < 3; ++i) {
           delta[i] = actor.position[i] - previous_position[i];
         }
         auto distance = fast_distance(delta);
@@ -113,7 +113,7 @@ int main(int argc, char **argv) try {
       }
       if(tick == 40) {
         require(health.active.size() == 29, "invalid-component test requires the 29-component HERC");
-        auto const &rng = scene.random.snapshot();
+        auto const &rng{scene.random.snapshot()};
         require(health.main == previous_health && rng.words == previous_random.words &&
                     rng.first == previous_random.first && rng.second == previous_random.second,
                 "invalid developer damage changed health or consumed RNG");

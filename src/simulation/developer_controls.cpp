@@ -50,7 +50,7 @@ auto developer_command(developer_state &s, int key, bool enabled, bool playback,
         continue;
       }
       vec3<int32_t> delta{};
-      for(size_t i = 0; i < 3; ++i) {
+      for(size_t i{0}; i < 3; ++i) {
         delta[i] = wrap_long(int64_t(candidate.position[i]) - own->position[i]);
       }
       if(fast_distance(delta) < 100000) {

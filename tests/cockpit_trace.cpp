@@ -86,10 +86,10 @@ void verify(resource_store const &resources,
                        magic.size()} != "ES2FRM01") {
     file.fail("magic");
   }
-  auto blob = [&]{ return file.take(file.integer<uint32_t>()); };
+  auto blob{[&]{return file.take(file.integer<uint32_t>());}};
   auto cases = file.integer<uint16_t>();
-  size_t checked{};
-  for(unsigned ci = 0; ci < cases; ++ci) {
+  size_t checked{0};
+  for(unsigned ci{0}; ci < cases; ++ci) {
     auto name_bytes = file.take(file.integer<uint16_t>());
     std::string name{name_bytes.begin(), name_bytes.end()};
     auto script = read_mission_script(blob());
@@ -108,11 +108,12 @@ void verify(resource_store const &resources,
       file.fail("control stream length");
     }
     struct expected_frame {
-      bytes indices, palette;
+      bytes indices;
+      bytes palette;
     };
     std::map<uint64_t, expected_frame> frames;
     auto count = file.integer<uint16_t>();
-    for(unsigned i = 0; i < count; ++i) {
+    for(unsigned i{0}; i < count; ++i) {
       auto tick = file.integer<uint32_t>();
       frames.emplace(tick, expected_frame{blob(), blob()});
     }
@@ -122,13 +123,13 @@ void verify(resource_store const &resources,
           if(found == frames.end()) {
             return;
           }
-          auto const &expected = found->second;
+          auto const &expected{found->second};
           auto actual = frame.pixels();
           if(actual.size() != expected.indices.size()) {
             file.fail("frame dimensions");
           }
-          size_t differences{};
-          for(size_t i = 0; i < actual.size(); ++i) {
+          size_t differences{0};
+          for(size_t i{0}; i < actual.size(); ++i) {
             differences += actual[i] != expected.indices[i];
           }
           if(differences) {
@@ -162,14 +163,15 @@ int main(int argc, char **argv) try {
     verify(resources, argv[2]);
     return EXIT_SUCCESS;
   }
-  std::filesystem::path handoff{argv[2]}, output{argv[4]};
+  std::filesystem::path handoff{argv[2]};
+  std::filesystem::path output{argv[4]};
   auto script = read_mission_script(read_file(handoff / "script.dat"));
   auto squad = read_squad(read_file(handoff / "player.mec"));
   auto flags = flags_from(read_file(handoff / "mission.var"));
   auto text = read_mission_text(read_file(handoff / "mission.str"));
   auto controls = argc >= 7 ? read_file(argv[6]) : std::vector<uint8_t>{};
   std::set<uint64_t> selected_ticks;
-  for(int i = 7; i < argc; ++i) {
+  for(int i{7}; i < argc; ++i) {
     auto tick = std::stoull(argv[i]);
     if(!tick || tick > std::stoull(argv[5])) {
       throw std::runtime_error{"capture tick outside the requested run"};
@@ -206,7 +208,7 @@ int main(int argc, char **argv) try {
             }
             auto stem = output / std::format("frame-{:05}", tick);
             std::ofstream state{stem.string() + ".presentation"};
-            auto const &rng = random.snapshot();
+            auto const &rng{random.snapshot()};
             for(auto word : rng.words) {
               state << word << ' ';
             }

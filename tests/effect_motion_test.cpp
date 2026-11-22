@@ -33,8 +33,8 @@ void require(bool v, std::string const &why) {
   }
 }
 struct world : debris_world {
-  int floor{};
-  bool available{};
+  int floor{0};
+  bool available{false};
   std::vector<std::array<int32_t, 8>> events;
   auto height(vec3<int32_t> const &p)->int32_t override {
     events.push_back({0, 0, p[0], p[1], p[2], 0, 0, 0});
@@ -62,14 +62,15 @@ int main(int argc, char **argv) {
     auto tag = f.take(8);
     require(std::string_view{reinterpret_cast<char const *>(tag.data()), 8} == "ES2FX001", "fixture tag");
     unsigned count = f.integer<uint32_t>();
-    for(unsigned i = 0; i < count; ++i) {
+    for(unsigned i{0}; i < count; ++i) {
       auto label = "case " + std::to_string(i);
       auto scale = f.integer<int16_t>(), mass = f.integer<int16_t>(), pitch = f.integer<int16_t>(),
            yaw = f.integer<int16_t>();
       vec3<int32_t> carrier;
       read(f, carrier);
       random_state random{int16_t(f.integer<uint16_t>())};
-      debris_state launched, expected;
+      debris_state launched;
+      debris_state expected;
       launch_debris(launched, mass, pitch, yaw, scale, carrier, random);
       read(f, expected.angles);
       read(f, expected.velocity);
@@ -87,7 +88,8 @@ int main(int argc, char **argv) {
       read(f, s.velocity);
       read(f, s.position);
       s.spin = f.integer<int16_t>();
-      auto delta = f.integer<int16_t>(), theatre = f.integer<int16_t>();
+      auto delta = f.integer<int16_t>();
+      auto theatre = f.integer<int16_t>();
       s.radius = f.integer<int16_t>();
       world environment;
       environment.floor = f.integer<int16_t>();
@@ -152,7 +154,7 @@ int main(int argc, char **argv) {
               label + " fire");
     }
     auto cycles = f.integer<uint32_t>();
-    for(unsigned i = 0; i < cycles; ++i) {
+    for(unsigned i{0}; i < cycles; ++i) {
       bool low = f.integer<uint8_t>();
       int type = f.integer<uint8_t>();
       auto delta = f.integer<int16_t>(), frames = f.integer<int16_t>(), interval = f.integer<int16_t>(),
@@ -160,16 +162,17 @@ int main(int argc, char **argv) {
       std::string name = low ? "explos2" : "explos";
       auto catalog = read_explosion_catalog(resources.read("dat/" + name + ".dat"));
       auto model = read_model(resources.read("dts/" + name + ".dts"));
-      auto const &record = catalog.types.at(type);
-      auto const &shape = catalog.shapes.at(record.shape);
+      auto const &record{catalog.types.at(type)};
+      auto const &shape{catalog.shapes.at(record.shape)};
       require(record.interval == interval && shape.sequence == sequence &&
                   std::get<shape_part>(model.roots.at(record.shape).content).cell_frame_counts.at(sequence) ==
                       frames,
               "explosion table");
       explosion_state s{0, interval};
-      for(int j = 0; j < frames; ++j) {
+      for(int j{0}; j < frames; ++j) {
         bool done = tick_explosion(s, sequence, frames, interval, delta);
-        auto frame = f.integer<int16_t>(), timer = f.integer<int16_t>();
+        auto frame = f.integer<int16_t>();
+        auto timer = f.integer<int16_t>();
         auto ended = bool(f.integer<uint8_t>());
         require(s.frame == frame && s.timer == timer && done == ended, "explosion tick");
       }

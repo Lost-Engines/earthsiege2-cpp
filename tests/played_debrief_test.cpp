@@ -42,7 +42,7 @@ int main(int argc, char **argv) try {
     f.fail("magic");
   }
   auto count = f.integer<uint32_t>();
-  for(uint32_t i = 0; i < count; ++i) {
+  for(uint32_t i{0}; i < count; ++i) {
     auto label = blob(f);
     std::string name{reinterpret_cast<char const *>(label.data()), label.size()};
     // This is the still-live shell state that launched the battle. No save-load
@@ -67,7 +67,7 @@ int main(int argc, char **argv) try {
       ref.write(reinterpret_cast<char const *>(expected.data()), expected.size());
       f.fail(name + " save differs at byte " + std::to_string(a - actual.begin()));
     }
-    auto const &s = random.snapshot();
+    auto const &s{random.snapshot()};
     if(s.words != expected_random.words || s.first != expected_random.first || s.second != expected_random.second) {
       f.fail(name + " random state differs");
     }

@@ -14,7 +14,19 @@ using mission_record = std::vector<int16_t>;
 using mission_table = std::vector<mission_record>;
 
 enum class mission_block : size_t {
-  points, headings, routes, areas, actions, timers, hercs, flyers, bases, orders, groups, objectives, objective_text,
+  points,
+  headings,
+  routes,
+  areas,
+  actions,
+  timers,
+  hercs,
+  flyers,
+  bases,
+  orders,
+  groups,
+  objectives,
+  objective_text,
 };
 
 struct mission_source {

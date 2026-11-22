@@ -32,12 +32,12 @@ auto demo_playback::poll(bool backturn, input_latch latch)->device_input {
   for(auto code : frame->commands) {
     if(command) {
       command(uint16_t(code) & 0x47ff);
-  }
     }
+  }
   for(auto const &m : frame->mouse) {
     recorded_mouse event{
         {m.x, m.y}, uint16_t(m.buttons & ~buttons), uint16_t(buttons & ~m.buttons), m.buttons};
-    for(int i = 0; i < 2; ++i) {
+    for(int i{0}; i < 2; ++i) {
       if(event.up & (1 << i)) {
         if(wrap_long(int64_t(m.timestamp) - release[i]) < 30) {
           event.twice = true;

@@ -14,13 +14,17 @@ namespace earthsiege2 {
 struct scene_view : terrain_view {
   std::optional<size_t> attached;
   vec2<int32_t> canvas_origin{};
-  unsigned int herc_detail{4}, structure_detail{2};
-  bool sky{true}, terrain_textures{true};
-  raster_regions const *regions{};
+  unsigned int herc_detail{4};
+  unsigned int structure_detail{2};
+  bool sky{true};
+  bool terrain_textures{true};
+  raster_regions const *regions{nullptr};
 };
 
 struct scene_render_counts {
-  size_t cells{}, terrain_polygons{}, objects{};
+  size_t cells{0};
+  size_t terrain_polygons{0};
+  size_t objects{0};
 };
 
 class scene_renderer {
@@ -34,14 +38,15 @@ class scene_renderer {
   material_table materials;
   std::vector<bitmap> ground_pages;
   bytes remap;
-  unsigned int shade_levels{}, fog_slices{};
+  unsigned int shade_levels{0};
+  unsigned int fog_slices{0};
   std::vector<structure_type> structures;
   std::vector<std::unique_ptr<visual>> visuals;
   terrain_region region;
   terrain_renderer ground_renderer;
   model_renderer object_renderer;
   std::array<light, 1> sun{default_world_light()};
-  unsigned int fog_bias{};
+  unsigned int fog_bias{0};
   effect_lighting effect_lights;
   auto objects(mission_scene const &scene)->std::vector<scene_object>;
   auto make_visual(scene_actor const &actor)->std::unique_ptr<visual>;

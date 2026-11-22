@@ -22,21 +22,24 @@ int main(int argc, char **argv) {
     auto data = read_file(argv[2]);
     binary_reader f{data, "terrain rays"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2RAY01") {
+    if(std::string_view{reinterpret_cast<char const*>(magic.data()), 8} != "ES2RAY01") {
       f.fail("magic");
     }
     auto materials = read_material_table(resources.read("dat/mat0.dat"));
     auto grids = f.integer<uint32_t>();
-    size_t rays{}, normals{};
-    for(uint32_t i = 0; i < grids; ++i) {
+    size_t rays{0};
+    size_t normals{0};
+    for(uint32_t i{0}; i < grids; ++i) {
       binary_reader namefile{f.take(f.integer<uint32_t>())};
       auto name = namefile.cstring();
-      auto width = f.integer<int32_t>(), height = f.integer<int32_t>(), shift = f.integer<int32_t>(),
-           scale = f.integer<int32_t>();
-      auto cells = f.take(size_t(width) * height);
-      bitmap image{unsigned(width), unsigned(height), 0, {}};
+      auto const width{f.integer<int32_t>()};
+      auto const height{f.integer<int32_t>()};
+      auto const shift{f.integer<int32_t>()};
+      auto const scale{f.integer<int32_t>()};
+      auto const cells{f.take(static_cast<size_t>(width) * height)};
+      bitmap image{static_cast<unsigned int>(width), static_cast<unsigned int>(height), 0, {}};
       image.pixels.resize(cells.size());
-      for(int y = 0; y < height; ++y) {
+      for(int y{0}; y < height; ++y) {
         std::ranges::copy(cells.subspan(size_t(y) * width, width),
                           image.pixels.begin() + size_t(height - y - 1) * width);
       }
@@ -49,8 +52,9 @@ int main(int argc, char **argv) {
       random_state random;
       terrain ground{bytes, image, materials.materials, random};
       auto n = f.integer<uint32_t>();
-      for(uint32_t j = 0; j < n; ++j) {
-        vec3<int32_t> a, b;
+      for(uint32_t j{0}; j < n; ++j) {
+        vec3<int32_t> a;
+        vec3<int32_t> b;
         for(auto &x : a) {
           x = f.integer<int32_t>();
         }
@@ -72,16 +76,16 @@ int main(int argc, char **argv) {
           if(expected) {
             for(auto x : *expected) {
               std::cerr << x << ' ';
-          }
-            } else {
+            }
+          } else {
             std::cerr << "none";
           }
           std::cerr << " actual ";
           if(actual) {
             for(auto x : *actual) {
               std::cerr << x << ' ';
-          }
-            } else {
+            }
+          } else {
             std::cerr << "none";
           }
           std::cerr << '\n';
@@ -90,8 +94,9 @@ int main(int argc, char **argv) {
         ++rays;
       }
       n = f.integer<uint32_t>();
-      for(uint32_t j = 0; j < n; ++j) {
-        auto x = f.integer<int32_t>(), y = f.integer<int32_t>();
+      for(uint32_t j{0}; j < n; ++j) {
+        auto x = f.integer<int32_t>();
+        auto y = f.integer<int32_t>();
         std::optional<vec3<int16_t>> expected;
         if(f.integer<uint8_t>()) {
           expected.emplace();

@@ -13,7 +13,7 @@ auto mission_map_bounds(mission_script const &script)->rectangle {
   }
   auto p = script.point(0);
   rectangle bounds{p[0], p[1], p[0], p[1]};
-  for(size_t i = 1; i < count; ++i) {
+  for(size_t i{1}; i < count; ++i) {
     p = script.point(i);
     bounds.left = std::min(bounds.left, p[0]);
     bounds.top = std::min(bounds.top, p[1]);
@@ -26,9 +26,12 @@ auto build_navigation_map(unsigned width, unsigned shift, bytes heights, rectang
   if(width == 0 || heights.size() != size_t(width) * width || shift > 24) {
     throw std::invalid_argument{"invalid map height grid"};
   }
-  int x0 = (bounds.left - 60000) >> shift, y0 = (bounds.top - 60000) >> shift;
-  int x1 = (bounds.right + 60000) >> shift, y1 = (bounds.bottom + 60000) >> shift;
-  int columns = x1 - x0 + 1, rows = y1 - y0 + 1;
+  int x0 = (bounds.left - 60000) >> shift;
+  int y0 = (bounds.top - 60000) >> shift;
+  int x1 = (bounds.right + 60000) >> shift;
+  int y1 = (bounds.bottom + 60000) >> shift;
+  int columns = x1 - x0 + 1;
+  int rows = y1 - y0 + 1;
   if(columns <= 0 || rows <= 0 || columns > 640 || rows > 400) {
     throw std::invalid_argument{"invalid mission map extent"};
   }
@@ -37,13 +40,16 @@ auto build_navigation_map(unsigned width, unsigned shift, bytes heights, rectang
   frame.clear();
   std::vector<uint8_t> colours(heights.size());
   std::ranges::transform(heights, colours.begin(),
-                         [](uint8_t h){ return uint8_t(std::min(h, uint8_t(127)) / 8 + 16); });
+                         [](uint8_t h){return uint8_t(std::min(h, uint8_t(127)) / 8 + 16);});
   // The original's last-column test admits a linear wrap into the next row.
   // A last-row read can escape the allocation; use transparent zero there.
-  auto sample = [&](size_t i){ return i < colours.size() ? colours[i] : uint8_t(0); };
-  for(int y = y1, top = 0; y > y0; --y, top += s) {
-    for(int x = x0, left = 0; x < x1; ++x, left += s) {
-      uint8_t sw{}, nw{}, ne{}, se{};
+  auto sample{[&](size_t i){return i < colours.size() ? colours[i] : uint8_t(0);}};
+  for(int y = y1, top{0}; y > y0; --y, top += s) {
+    for(int x = x0, left{0}; x < x1; ++x, left += s) {
+      uint8_t sw{0};
+      uint8_t nw{0};
+      uint8_t ne{0};
+      uint8_t se{0};
       if(x >= 0 && y >= 0 && x < int(width) && y < int(width)) {
         size_t at = size_t(y) * width + x;
         sw = sample(at);
@@ -76,14 +82,16 @@ auto place_navigation_map(rectangle bounds, vec2<int32_t> position, int32_t scal
   if(scale <= 0) {
     throw std::invalid_argument{"non-positive navigation map scale"};
   }
-  auto project = [&](int x, int y)->vec2<int32_t> {
+  auto project{[&](int x, int y)->vec2<int32_t> {
     return {wrap_long(int64_t(x - position[0]) * 256) / scale + centre[0],
             wrap_long(int64_t(position[1] - y) * 256) / scale + centre[1]};
-  };
+  }};
   auto a = project(bounds.left - 60000, bounds.bottom + 60000);
   auto b = project(bounds.right + 60000, bounds.top - 60000);
-  int cos = model_cosine(heading), sin = model_cosine(int(heading) - 16384);
-  int x = centre[0] - a[0], y = centre[1] - a[1];
+  int cos = model_cosine(heading);
+  int sin = model_cosine(int(heading) - 16384);
+  int x = centre[0] - a[0];
+  int y = centre[1] - a[1];
   // Rotate pivot minus corner, then subtract. Rounding is significant here.
   vec2<int32_t> corner{centre[0] - wrap_long((int64_t(x) * cos - int64_t(y) * sin + 8192) >> 14),
                        centre[1] - wrap_long((int64_t(x) * sin + int64_t(y) * cos + 8192) >> 14)};

@@ -6,8 +6,11 @@
 namespace earthsiege2 {
 
 struct terrain_surface {
-  unsigned int columns{}, rows{}, cell_shift{};
-  int32_t height_scale{}, highest{};
+  unsigned int columns{0};
+  unsigned int rows{0};
+  unsigned int cell_shift{0};
+  int32_t height_scale{0};
+  int32_t highest{0};
   std::span<terrain_cell const> cells;
 };
 
@@ -25,9 +28,11 @@ struct terrain_command {
   vec2<int32_t> cell{};
   std::vector<vec3<int32_t>> points;
   std::vector<vec2<int32_t>> uv;
-  uint32_t texture{}, fog_bias{};
-  uint8_t shade{};
-  bool perspective{}, quadratic{};
+  uint32_t texture{0};
+  uint32_t fog_bias{0};
+  uint8_t shade{0};
+  bool perspective{false};
+  bool quadratic{false};
   auto operator==(terrain_command const &) const->bool = default;
 };
 

@@ -1,17 +1,18 @@
 #include "mission_camera.h"
 namespace earthsiege2 {
 mission_camera::mission_camera(mission_scene &s, mission_runtime &w)
-    : scene{s}, world{w},
+    : scene{s},
+      world{w},
       chain{int(w.player()), s.groups.at(s.actors.at(w.player()).group).actors.size(), subject(w.player())} {
   trail.prime(pose(w.player()));
   sync_attached();
 }
 auto mission_camera::pose(size_t id) const->camera_pose {
-  auto const &a = scene.actors.at(id);
+  auto const &a{scene.actors.at(id)};
   return {a.position, {a.pitch, a.roll, a.heading}};
 }
 auto mission_camera::subject(size_t id) const->camera_subject {
-  auto const &a = scene.actors.at(id);
+  auto const &a{scene.actors.at(id)};
   camera_subject s{int(id), int(a.group), a.position[2]};
   if(auto h = world.combat().herc(id)) {
     s.eye = {0, h->profile().field(98), h->profile().field(100)};
@@ -35,7 +36,7 @@ auto mission_camera::attached_view() const->model_transform {
   }
   auto frame = world.combat().world(id);
   if(auto h = world.combat().herc(id)) {
-    auto const &rig = world.combat().model(id);
+    auto const &rig{world.combat().model(id)};
     auto node = model_part_node(*rig.root, h->profile().field(10));
     if(node >= 0) {
       frame = compose_transforms(rig.pose->transforms().at(node), frame);
@@ -108,14 +109,14 @@ void mission_camera::death(bool air) {
   chain.mode = chain.pending = 3;
   chain.control = true;
   chain.caption_frames = 2;
-  auto &c = chain.current();
+  auto &c{chain.current()};
   c.orbit = {int16_t(air ? -8000 : 8000), 0, 0};
   c.distance = air ? 7000 : 2500;
   c.locked = true;
   dying = true;
 }
 void mission_camera::input(pilot_controls &controls, bool throttle_present) {
-  auto &c = chain.current();
+  auto &c{chain.current()};
   bool camera = camera_control();
   c.steer(camera ? controls.turn : 0, camera ? controls.throttle : 0, camera && controls.fire);
   if(camera) {
@@ -138,8 +139,8 @@ void mission_camera::preview_tick(view_camera &camera, int16_t delta) {
   trail.record(pose(world.player()), delta);
   camera.steer(-64, 0, false);
   camera.update(
-      pose(world.player()), trail, [&](auto p){ return scene.ground.height_at(p[0], p[1]); },
-      [&](auto p){ return scene.ground.normal_at(p[0], p[1]); });
+      pose(world.player()), trail, [&](auto p){return scene.ground.height_at(p[0], p[1]);},
+      [&](auto p){return scene.ground.normal_at(p[0], p[1]);});
 }
 void mission_camera::tick(int16_t delta) {
   trail.record(pose(world.player()), delta);
@@ -149,14 +150,14 @@ void mission_camera::tick(int16_t delta) {
   if(!external()) {
     return;
   }
-  auto &c = chain.current();
+  auto &c{chain.current()};
   if(dying) {
     c.locked = false;
     c.steer(50, flyer ? 30 : -30, flyer);
     c.locked = true;
   }
   c.update(
-      pose(viewed()), trail, [&](auto p){ return scene.ground.height_at(p[0], p[1]); },
-      [&](auto p){ return scene.ground.normal_at(p[0], p[1]); });
+      pose(viewed()), trail, [&](auto p){return scene.ground.height_at(p[0], p[1]);},
+      [&](auto p){return scene.ground.normal_at(p[0], p[1]);});
 }
 } // namespace earthsiege2

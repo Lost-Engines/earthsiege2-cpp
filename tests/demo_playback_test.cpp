@@ -23,8 +23,8 @@ int main(int argc, char **argv) {
   try {
     require(argc == 2, "expected game directory");
     resource_store resources{argv[1]};
-    size_t records = 0;
-    for(int i = 1; i <= 3; ++i) {
+    size_t records{0};
+    for(int i{1}; i <= 3; ++i) {
       auto path = resources.loose_file("TAPES/DEMO" + std::to_string(i) + ".TAP");
       auto tape = read_replay(read_file(path));
       auto live = default_options();
@@ -38,7 +38,7 @@ int main(int argc, char **argv) {
       auto start = prepare_demo(tape, live);
       require(start.script.header[0] == std::array{1, 2, 4}[i - 1], "recorded theater");
       require(start.squad.members.size() == (i == 2 ? 4u : 1u), "recorded squad");
-      for(size_t n = 0; n < live.size(); ++n) {
+      for(size_t n{0}; n < live.size(); ++n) {
         bool inherited = n < 4 || (n >= 8 && n <= 10);
         require(start.options[n] == (inherited ? live[n] : tape.files[3][n]), "exact seven live preferences");
       }
@@ -47,10 +47,12 @@ int main(int argc, char **argv) {
         require(f == flags.integer<int16_t>(), "recorded campaign flags");
       }
       demo_playback player{tape};
-      size_t command_count = 0, mouse_count = 0;
-      player.command = [&](uint16_t){ ++command_count; };
-      player.mouse = [&](recorded_mouse const &){ ++mouse_count; };
-      size_t wanted_commands = 0, wanted_mouse = 0;
+      size_t command_count{0};
+      size_t mouse_count{0};
+      player.command = [&](uint16_t){++command_count;};
+      player.mouse = [&](recorded_mouse const &){++mouse_count;};
+      size_t wanted_commands{0};
+      size_t wanted_mouse{0};
       for(auto const &frame : tape.frames) {
         auto device = player.poll(false, {});
         require(device.axes == frame.axes && device.delta == frame.delta, "recorded controls and clock");
@@ -82,17 +84,18 @@ int main(int argc, char **argv) {
     a.mouse = {{22, 32, 1, 150}, {22, 32, 0, 151}};
     tape.frames.push_back(a);
     demo_playback player{tape};
-    int outer = 0, inner = 0;
-    bool twice = false;
-    player.mouse = [&](recorded_mouse const &){ ++outer; };
+    int outer{0};
+    int inner{0};
+    bool twice{false};
+    player.mouse = [&](recorded_mouse const &){++outer;};
     auto saved = player.poll(false, {});
     {
       demo_mouse_scope modal{&player, [&](recorded_mouse const &m){
-                               ++inner;
-                               if(m.up) {
-                                 twice = m.twice;
-                               }
-                             }};
+        ++inner;
+        if(m.up) {
+          twice = m.twice;
+        }
+      }};
       player.poll(false, {});
       auto latched = player.poll(true, {true, true});
       require(latched.axes[0] == 0 && latched.axes[1] == 0, "original persistent playback latch");

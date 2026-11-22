@@ -13,8 +13,14 @@ auto delta(vec3<int32_t> const &a, vec3<int32_t> const &b)->vec3<int32_t> {
 mission_rules::mission_rules(resource_store const &resources, mission_script const &script,
                              mission_scene &scene, mission_combat &combat, mission_motion &motion,
                              std::span<int16_t, 1000> counters, mission_rule_events &events)
-    : script{script}, scene{scene}, combat{combat}, motion{motion}, flags{counters}, events{events},
-      actions(script.table(mission_block::actions).size()), group_states(scene.groups.size()),
+    : script{script},
+      scene{scene},
+      combat{combat},
+      motion{motion},
+      flags{counters},
+      events{events},
+      actions(script.table(mission_block::actions).size()),
+      group_states(scene.groups.size()),
       objective_states(script.table(mission_block::objectives).size()),
       herc_formations{read_mobile_formations(resources.read("dat/mforms.dat"), false)},
       flyer_formations{read_mobile_formations(resources.read("dat/fforms.dat"), true)},
@@ -22,13 +28,13 @@ mission_rules::mission_rules(resource_store const &resources, mission_script con
   for(auto const &t : script.table(mission_block::timers)) {
     timers.push_back(wrap_long(int64_t(t.at(1)) * 2048));
   }
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     rosters[i].resize(
         script.table(std::array{mission_block::hercs, mission_block::flyers, mission_block::bases}[i]).size(),
         -1);
   }
-  for(size_t i = 0; i < scene.actors.size(); ++i) {
-    auto const &a = scene.actors[i];
+  for(size_t i{0}; i < scene.actors.size(); ++i) {
+    auto const &a{scene.actors[i]};
     if(a.group != 0) {
       rosters.at(size_t(a.kind)).at(a.roster) = int(i);
     }
@@ -38,16 +44,16 @@ mission_rules::mission_rules(resource_store const &resources, mission_script con
     // Group zero's source member refs are aliases for those squad entries.
     // Objectives and orders use this same map as Mission_ResolveRefByKind.
     auto const first_squad = rosters[0].size();
-    auto const &squad = scene.groups.front().actors;
+    auto const &squad{scene.groups.front().actors};
     rosters[0].resize(first_squad + squad.size(), -1);
-    auto const &source = script.table(mission_block::groups).front();
-    for(size_t slot = 0; slot < 20; ++slot) {
+    auto const &source{script.table(mission_block::groups).front()};
+    for(size_t slot{0}; slot < 20; ++slot) {
       auto ref = source.at(25 + slot);
       if(ref >= 0 && size_t(ref) < first_squad) {
         rosters[0][ref] = slot < squad.size() ? int(squad[slot]) : -1;
       }
     }
-    for(size_t slot = 0; slot < squad.size(); ++slot) {
+    for(size_t slot{0}; slot < squad.size(); ++slot) {
       rosters[0][first_squad + slot] = int(squad[slot]);
     }
   }
@@ -58,18 +64,18 @@ mission_rules::mission_rules(resource_store const &resources, mission_script con
     }
     routes.push_back(std::move(points));
   }
-  for(size_t i = 0; i < script.table(mission_block::points).size(); ++i) {
+  for(size_t i{0}; i < script.table(mission_block::points).size(); ++i) {
     auto p = script.point(i);
     min_x = std::min(min_x, p[0]);
     min_y = std::min(min_y, p[1]);
     max_x = std::max(max_x, p[0]);
     max_y = std::max(max_y, p[1]);
   }
-  for(size_t i = 0; i < scene.actors.size(); ++i) {
+  for(size_t i{0}; i < scene.actors.size(); ++i) {
     combat.unit(i).action = action_for(i, false) >= 0;
     combat.unit(i).defeat_action = action_for(i, true) >= 0;
   }
-  for(size_t i = 0; i < scene.groups.size(); ++i) {
+  for(size_t i{0}; i < scene.groups.size(); ++i) {
     refresh_orders(i);
   }
 }
@@ -78,7 +84,7 @@ auto mission_rules::actor(int kind, int ref) const->int {
                                                                                       : -1;
 }
 auto mission_rules::actor_record(size_t id) const->mission_record const * {
-  auto const &a = scene.actors.at(id);
+  auto const &a{scene.actors.at(id)};
   // Squadron members are constructed separately from the three mission rosters.
   if(a.kind == actor_kind::herc &&
      std::ranges::find(scene.groups.front().actors, id) != scene.groups.front().actors.end()) {
@@ -137,9 +143,9 @@ void mission_rules::advance_route(size_t g) {
   if(scene.groups.at(g).route < 0) {
     return;
   }
-  auto &cursor = group_states.at(g).cursor;
+  auto &cursor{group_states.at(g).cursor};
   cursor = wrap_word(cursor + 1);
-  auto const &refs = script.table(mission_block::routes).at(scene.groups.at(g).route);
+  auto const &refs{script.table(mission_block::routes).at(scene.groups.at(g).route)};
   if(refs.size() > 1 && size_t(cursor) == refs.size() - 1 && refs.front() == refs.back()) {
     cursor = 0;
   }
@@ -148,39 +154,40 @@ auto mission_rules::route_completed(size_t g, int ref) const->bool {
   if(ref < 0) {
     return false;
   }
-  auto const &orders = scene.groups.at(g).orders;
-  for(size_t i = 0; i < orders.size(); ++i) {
+  auto const &orders{scene.groups.at(g).orders};
+  for(size_t i{0}; i < orders.size(); ++i) {
     if(orders[i] >= 0 && script.table(mission_block::orders).at(orders[i]).at(3) == ref) {
       return group_states[g].completed[i];
-  }
     }
+  }
   return false;
 }
 auto mission_rules::formation_offset(size_t id) const->vec3<int32_t> {
-  auto const &a = scene.actors.at(id);
-  auto const &g = scene.groups.at(a.group);
+  auto const &a{scene.actors.at(id)};
+  auto const &g{scene.groups.at(a.group)};
   if(!a.slot || g.formation < 0) {
     return {};
   }
   if(a.kind == actor_kind::structure) {
-    auto const &member = base_formations.at(g.formation).members.at(a.slot - 1);
+    auto const &member{base_formations.at(g.formation).members.at(a.slot - 1)};
     return {member.x, member.y, 0};
   }
   return (a.kind == actor_kind::flyer ? flyer_formations : herc_formations).at(g.formation).at(a.slot - 1);
 }
 auto mission_rules::neutralised(size_t id) const->bool {
-  auto const &u = combat.unit(id);
+  auto const &u{combat.unit(id)};
   return u.destroyed || (u.kind == combat_kind::herc && u.immobile);
 }
 auto mission_rules::out_of_action(size_t id) const->bool {
   return neutralised(id) || combat.unit(id).unarmed;
 }
 auto mission_rules::group_condition(size_t g) const->int {
-  auto const &members = scene.groups.at(g).actors;
+  auto const &members{scene.groups.at(g).actors};
   if(members.empty()) {
     return 0;
   }
-  int lost{}, damage{};
+  int lost{0};
+  int damage{0};
   for(auto id : members) {
     lost += neutralised(id);
     damage += combat.overall_damage(id);
@@ -188,11 +195,12 @@ auto mission_rules::group_condition(size_t g) const->int {
   if(lost == int(members.size())) {
     return 4;
   }
-  int average = damage / int(members.size()), fraction = (lost << 10) / int(members.size());
-  return fraction >= 650 || average >= 193   ? 3
-         : fraction >= 250 || average >= 129 ? 2
-         : average >= 51                     ? 1
-                                             : 0;
+  int average = damage / int(members.size());
+  int fraction = (lost << 10) / int(members.size());
+  if(fraction >= 650 || average >= 193) return 3;
+  if(fraction >= 250 || average >= 129) return 2;
+  if(average >= 51) return 1;
+  return 0;
 }
 auto mission_rules::subject_condition(size_t g) const->int {
   auto r = order(g);
@@ -206,7 +214,7 @@ auto mission_rules::subject_condition(size_t g) const->int {
   if(id < 0) {
     return 0;
   }
-  auto const &u = combat.unit(id);
+  auto const &u{combat.unit(id)};
   if(u.destroyed || (u.kind == combat_kind::herc && u.collapsed)) {
     return 4;
   }
@@ -221,7 +229,8 @@ auto mission_rules::order_complete(size_t g) const->bool {
   switch(r->at(0)) {
   case 0:
     return subject_condition(g) == 4;
-  case 2: {
+  case 2:
+    {
     auto subject_group = r->at(4) == 0 ? r->at(5) : -1;
     auto subject_actor = actor(r->at(4), r->at(5));
     if(subject_group < 0 && subject_actor < 0) {
@@ -230,7 +239,7 @@ auto mission_rules::order_complete(size_t g) const->bool {
     if(subject_condition(g) == 4) {
       return true;
     }
-    for(size_t i = 0; i < scene.groups.size(); ++i) {
+    for(size_t i{0}; i < scene.groups.size(); ++i) {
       if(i == g || scene.groups[i].side == scene.groups[g].side) {
         continue;
       }
@@ -241,7 +250,9 @@ auto mission_rules::order_complete(size_t g) const->bool {
       auto other_group = other->at(4) == 0 ? other->at(5) : -1;
       auto other_actor = actor(other->at(4), other->at(5));
       if(other_group == subject_group && other_actor == subject_actor &&
-         std::ranges::any_of(scene.groups[i].actors, [&](auto id){ return !out_of_action(id); })) {
+         std::ranges::any_of(scene.groups[i].actors, [&](auto id){
+           return !out_of_action(id);
+         })) {
         return false;
       }
     }
@@ -262,7 +273,7 @@ void mission_rules::refresh_orders(size_t g) {
     if(scene.actors[id].group != int(g)) {
       continue;
     }
-    auto &u = combat.unit(id);
+    auto &u{combat.unit(id)};
     u.order_verb = r ? r->at(0) : 11;
     u.order_kind = r ? r->at(4) : -1;
     u.order_group = r && r->at(4) == 0 ? r->at(5) : -1;
@@ -275,8 +286,8 @@ void mission_rules::tick_orders(size_t g) {
   if(!r) {
     return;
   }
-  auto &s = group_states.at(g);
-  bool advance{};
+  auto &s{group_states.at(g)};
+  bool advance{false};
   if(order_complete(g)) {
     s.completed.at(s.order) = true;
     advance = true;
@@ -290,13 +301,13 @@ void mission_rules::tick_orders(size_t g) {
   }
 }
 auto mission_rules::clear_of_threats(size_t id) const->bool {
-  auto const &self = combat.unit(id);
+  auto const &self{combat.unit(id)};
   if(self.group < 0) {
     return true;
   }
   bool squad = combat.player() && self.group == combat.unit(*combat.player()).group;
-  for(size_t other = 0; other < scene.actors.size(); ++other) {
-    auto const &b = combat.unit(other);
+  for(size_t other{0}; other < scene.actors.size(); ++other) {
+    auto const &b{combat.unit(other)};
     if(b.waiting || b.side == self.side || b.group < 0 || out_of_action(other)) {
       continue;
     }
@@ -318,8 +329,8 @@ auto mission_rules::group_clear(size_t g) const->bool {
   for(auto id : scene.groups[g].actors) {
     if(!combat.unit(id).destroyed && !clear_of_threats(id)) {
       return false;
-  }
     }
+  }
   return true;
 }
 auto mission_rules::objective(mission_record const &r) const->std::optional<bool> {
@@ -327,11 +338,11 @@ auto mission_rules::objective(mission_record const &r) const->std::optional<bool
   int id = actor(r[2], r.at(3));
   int g = is_group ? r.at(3) : id >= 0 ? scene.actors[id].group : -1;
   bool valid_group = g >= 0 && size_t(g) < scene.groups.size();
-  auto engaged = [&]{
+  auto engaged{[&]{
     return is_group ? valid_group && std::ranges::any_of(scene.groups[g].actors,
-                                                         [&](auto m){ return combat.unit(m).engaged; })
+                                                         [&](auto m){return combat.unit(m).engaged;})
                     : id >= 0 && combat.unit(id).engaged;
-  };
+  }};
   switch(r.at(1)) {
   case 0:
     return valid_group && route_completed(g, r.at(5));
@@ -347,7 +358,9 @@ auto mission_rules::objective(mission_record const &r) const->std::optional<bool
     return engaged();
   case 7:
     return is_group ? valid_group && std::ranges::all_of(scene.groups[g].actors,
-                                                         [&](auto m){ return combat.unit(m).unarmed; })
+                                                         [&](auto m){
+                                                           return combat.unit(m).unarmed;
+                                                         })
                     : id >= 0 && combat.unit(id).unarmed;
   case 8:
     return is_group ? !engaged() : id >= 0 && !combat.unit(id).engaged;
@@ -359,7 +372,7 @@ auto mission_rules::objective(mission_record const &r) const->std::optional<bool
   }
 }
 void mission_rules::tick_player(size_t id, int16_t step) {
-  auto const &self = combat.unit(id);
+  auto const &self{combat.unit(id)};
   auto g = size_t(scene.actors.at(id).group);
   if(scene.groups[g].actors.empty() || scene.groups[g].actors.front() != id) {
     return;
@@ -373,7 +386,7 @@ void mission_rules::tick_player(size_t id, int16_t step) {
   input.waypoint = waypoint(g, int(cursor) + 1);
   auto route_id = scene.groups[g].route;
   if(route_id >= 0) {
-    auto const &refs = script.table(mission_block::routes).at(route_id);
+    auto const &refs{script.table(mission_block::routes).at(route_id)};
     input.closing_route =
         int(cursor) + 1 == int(refs.size()) - 1 && refs.size() > 1 && refs.front() == refs.back();
   }
@@ -386,7 +399,7 @@ void mission_rules::tick_player(size_t id, int16_t step) {
   if(input.kind == 3 || input.kind == 7) {
     auto target = order_target(g);
     if(target >= 0) {
-      auto const &other = combat.unit(target);
+      auto const &other{combat.unit(target)};
       input.subject = other.position;
       input.subject_dead = other.destroyed;
       input.subject_waiting = other.waiting;
@@ -404,7 +417,7 @@ auto mission_rules::outside_box(size_t id, int margin) const->bool {
   if(max_x < min_x || max_y < min_y) {
     return false;
   }
-  auto const &p = scene.actors.at(id).position;
+  auto const &p{scene.actors.at(id).position};
   return !(int64_t(min_x) - margin < p[0] && p[0] < int64_t(max_x) + margin &&
            int64_t(min_y) - margin < p[1] && p[1] < int64_t(max_y) + margin);
 }
@@ -416,7 +429,7 @@ void mission_rules::activate(int action) {
     return;
   }
   activate_mission_action(script.table(mission_block::actions).at(action), actions.at(action).activated,
-                          flags, [&](int id){ events.mission_message(id, true); });
+                          flags, [&](int id){events.mission_message(id, true);});
 }
 void mission_rules::handle(combat_event const &e) {
   if(e.actor < 0) {
@@ -433,8 +446,8 @@ void mission_rules::handle(combat_event const &e) {
     combat.refresh();
     auto g = scene.actors.at(id).group;
     if(g >= 0 &&
-       std::ranges::all_of(scene.groups.at(g).actors, [&](auto m){ return m == id || neutralised(m); })) {
-      auto const &r = script.table(mission_block::groups).at(g);
+       std::ranges::all_of(scene.groups.at(g).actors, [&](auto m){return m == id || neutralised(m);})) {
+      auto const &r{script.table(mission_block::groups).at(g)};
       update_mission_counters(flags, std::span{r}.subspan(57, 10), std::span{r}.subspan(67, 10),
                               counter_source::out_of_action);
     }
@@ -446,9 +459,9 @@ void mission_rules::handle(combat_event const &e) {
   }
 }
 void mission_rules::tick_timers(int16_t delta) {
-  auto const &records = script.table(mission_block::timers);
-  for(size_t i = 0; i < records.size(); ++i) {
-    auto const &r = records[i];
+  auto const &records{script.table(mission_block::timers)};
+  for(size_t i{0}; i < records.size(); ++i) {
+    auto const &r{records[i]};
     if(r[0] >= 0 && !activated(r[0])) {
       continue;
     }
@@ -457,7 +470,7 @@ void mission_rules::tick_timers(int16_t delta) {
       continue;
     }
     timers[i] = 0;
-    for(size_t j = 2; j < 12; ++j) {
+    for(size_t j{2}; j < 12; ++j) {
       activate(r.at(j));
     }
     timers[i] = 30000 * 2048;
@@ -467,8 +480,8 @@ auto mission_rules::trigger(size_t id, vec3<int32_t> const &point)->bool {
   if(activated(int(id))) {
     return true;
   }
-  auto const &a = script.table(mission_block::actions).at(id);
-  for(size_t i = 2; i < 10 && a.at(i) >= 0; ++i) {
+  auto const &a{script.table(mission_block::actions).at(id)};
+  for(size_t i{2}; i < 10 && a.at(i) >= 0; ++i) {
     if(mission_area_contains(script, script.table(mission_block::areas).at(a[i]), point)) {
       activate(int(id));
       return true;
@@ -480,14 +493,14 @@ auto mission_rules::trigger_group(size_t id, size_t g)->bool {
   for(auto m : scene.groups.at(g).actors) {
     if(trigger(id, scene.actors[m].position)) {
       return true;
-  }
     }
+  }
   return false;
 }
 void mission_rules::tick_actions() {
-  auto const &records = script.table(mission_block::actions);
-  for(size_t i = 0; i < records.size(); ++i) {
-    auto const &a = records[i];
+  auto const &records{script.table(mission_block::actions)};
+  for(size_t i{0}; i < records.size(); ++i) {
+    auto const &a{records[i]};
     auto type = a.at(0);
     if(type == 0) {
       if(auto p = combat.player()) {
@@ -498,8 +511,8 @@ void mission_rules::tick_actions() {
         trigger_group(i, scene.actors[*p].group);
       }
     } else if(type >= 2 && type <= 6) {
-      for(size_t g = 0; g < scene.groups.size(); ++g) {
-        auto const &group = scene.groups[g];
+      for(size_t g{0}; g < scene.groups.size(); ++g) {
+        auto const &group{scene.groups[g]};
         bool match = type <= 3 ? group.side == type - 2 : int(group.kind) == type - 4;
         if(match && group.deployment < 0 && trigger_group(i, g)) {
           break;
@@ -519,17 +532,18 @@ auto mission_rules::deployment_point(int32_t distance, int16_t bearing, bool avo
   auto p = combat.player();
   auto origin = p ? scene.actors[*p].position : vec3<int32_t>{};
   int heading = (p ? scene.actors[*p].heading : 0) + bearing;
-  int cosine = model_cosine(heading), sine = model_cosine(heading - 16384);
+  int cosine = model_cosine(heading);
+  int sine = model_cosine(heading - 16384);
   auto bodies = combat.snapshot();
   // Retail retries forever if this ray leaves the north/south edge. Report that
   // failure instead of hanging the host. Ordinary searches retain its exact order.
-  for(int step = 0; step < 4096; ++step) {
+  for(int step{0}; step < 4096; ++step) {
     int reach = distance + step * 2000;
     vec3<int32_t> point{wrap_long(int64_t(origin[0]) + ((-int64_t(reach) * sine + 8192) >> 14)),
                         wrap_long(int64_t(origin[1]) + ((int64_t(reach) * cosine + 8192) >> 14)), origin[2]};
     if(avoid && std::ranges::any_of(bodies, [&](auto const &b){
-         return !b.waiting && b.radius && fast_distance(delta(point, b.position)) < b.radius + 5000;
-       })) {
+      return !b.waiting && b.radius && fast_distance(delta(point, b.position)) < b.radius + 5000;
+    })) {
       continue;
     }
     if(motion.blocked_by_structure(point) || scene.ground.blocks_movement_at(point[0], point[1])) {
@@ -540,20 +554,20 @@ auto mission_rules::deployment_point(int32_t distance, int16_t bearing, bool avo
   throw std::runtime_error{"reinforcement search found no walkable point after 4096 probes"};
 }
 void mission_rules::place_group(size_t g, vec3<int32_t> const &point, int16_t heading) {
-  auto const &members = scene.groups.at(g).actors;
+  auto const &members{scene.groups.at(g).actors};
   if(members.empty()) {
     return;
   }
   motion.place(members.front(), point, heading);
   auto frame = rotation_transform({0, 0, heading});
   frame.translation = point;
-  for(size_t i = 1; i < members.size(); ++i) {
+  for(size_t i{1}; i < members.size(); ++i) {
     motion.place(members[i], transform_point(formation_offset(members[i]), frame));
   }
   combat.refresh();
 }
 void mission_rules::land_group(size_t g, vec3<int32_t> const &point) {
-  auto const &members = scene.groups.at(g).actors;
+  auto const &members{scene.groups.at(g).actors};
   if(!members.empty()) {
     motion.place(members.front(), point);
   }
@@ -593,7 +607,7 @@ auto mission_rules::evaluate_objectives()->objective_result {
   combat.refresh();
   auto result = evaluate_mission_objectives(
       script.table(mission_block::objectives), objective_states, flags,
-      [&](auto const &r){ return objective(r); },
+      [&](auto const &r){return objective(r);},
       combat.player() ? clear_of_threats(*combat.player()) : true);
   first_outstanding = result.outstanding;
   return result;
@@ -626,10 +640,10 @@ auto mission_rules::evaluate(int16_t delta, bool quiet)->int16_t {
     held_status = -1;
   }
   int message = result == announced_status ? -1
-                : result == 6              ? 0x16
-                : result == 7              ? 0x1e
-                : result == 8              ? 0x20
-                : result == 9              ? 0x17
+                : result == 6 ? 0x16
+                : result == 7 ? 0x1e
+                : result == 8 ? 0x20
+                : result == 9 ? 0x17
                                            : -1;
   if(message < 0) {
     announced_status = result;

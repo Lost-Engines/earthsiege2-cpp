@@ -81,7 +81,8 @@ auto sensor_line_of_sight(sensor_unit &a, sensor_unit const &b, random_state &ra
   if(!b.los_timer) {
     a.los_timer = wrap_word(5000 + random.bounded(1000));
     auto ah = a.shared_sight_transform && b.shared_sight_transform ? b.sight_height : a.sight_height;
-    auto from = a.position, to = b.position;
+    auto from = a.position;
+    auto to = b.position;
     from[2] = wrap_long(int64_t(from[2]) + ah);
     to[2] = wrap_long(int64_t(to[2]) + b.sight_height);
     a.los.at(b.id) = world.clear_ray(from, to);
@@ -119,7 +120,7 @@ void tick_sensors(std::span<sensor_unit> objects, int16_t delta, random_state &r
       decay(objects, a, random, world);
     }
   }
-  sensor_unit *player = nullptr;
+  sensor_unit *player{nullptr};
   for(auto &a : objects) {
     if(a.waiting || a.immobile || a.destroyed || a.side != 0) {
       continue;

@@ -7,7 +7,7 @@ namespace earthsiege2 {
 namespace {
 auto difference(vec3<int32_t> const &a, vec3<int32_t> const &b)->vec3<int32_t> {
   vec3<int32_t> result;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     result[i] = wrap_long(int64_t(a[i]) - b[i]);
   }
   return result;
@@ -20,7 +20,7 @@ auto intersect_shield(shield_state &s, model_transform const &frame, int32_t len
   if(uint32_t(c[1]) >= uint32_t(length) || uint16_t(off + radius) >= uint16_t(radius * 2)) {
     return 0;
   }
-  auto &side = inverse_transform(frame).translation[1] > 0 ? s.front : s.rear;
+  auto &side{inverse_transform(frame).translation[1] > 0 ? s.front : s.rear};
   auto absorbed = std::min(incoming, side);
   incoming = wrap_word(incoming - absorbed);
   side = wrap_word(side - absorbed);
@@ -35,7 +35,7 @@ void blast_herc(herc_health_state &h, herc_impact_context const &c, int16_t amou
   if(overflow <= 0) {
     return;
   }
-  for(size_t i = 0; i < h.components.active.size(); ++i) {
+  for(size_t i{0}; i < h.components.active.size(); ++i) {
     if(!h.components.active[i] || (random.next() & 4095) >= 2050) {
       continue;
     }
@@ -107,11 +107,11 @@ auto hit_herc(herc_health_state &h, damage_table const &table, herc_impact_state
   }
   s.rating_valid = false;
   s.damage_total = wrap_long(int64_t(s.damage_total) + ray.shield - remaining);
-  auto effect = [&](size_t group, vec3<int32_t> const &position){
+  auto effect{[&](size_t group, vec3<int32_t> const &position){
     if(world.effect_available()) {
       world.effect(ray.effects[group * 4 + (random.next() & 3)], position);
     }
-  };
+  }};
   if(!remaining) {
     effect(0, transform_point({0, distance, 0}, ray.frame));
     return distance;

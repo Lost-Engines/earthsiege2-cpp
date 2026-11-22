@@ -47,16 +47,16 @@ auto fields(animation_state const &s)->std::array<int16_t, 23> {
           s.flags};
 }
 struct event {
-  uint8_t kind{};
+  uint8_t kind{0};
   vec3<int32_t> position{};
-  bool blocked{};
-  int16_t sound{};
+  bool blocked{false};
+  int16_t sound{0};
   bool operator==(event const &) const = default;
 };
 struct contacts : walking_contacts {
-  int32_t ground{};
+  int32_t ground{0};
   std::array<bool, 2> blocks{};
-  size_t count{};
+  size_t count{0};
   std::vector<event> events;
   auto height(vec3<int32_t> const &p)->int32_t override {
     events.push_back({0, p});
@@ -103,28 +103,30 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto profiles = f.integer<uint32_t>();
-    size_t steps{}, nodes{};
-    for(uint32_t p = 0; p < profiles; ++p) {
+    size_t steps{0};
+    size_t nodes{0};
+    for(uint32_t p{0}; p < profiles; ++p) {
       binary_reader keyfile{f.take(f.integer<uint32_t>())};
       auto key = keyfile.cstring();
       auto type = normalise_chassis(read_chassis_profile(resources.read(key)));
       auto geometry = read_model(resources.read("dts/" + key.substr(4, key.size() - 8) + ".dts"));
-      auto const &shape = std::get<shape_part>(geometry.roots.at(0).content);
-      auto const &animation = *shape.animation;
+      auto const &shape{std::get<shape_part>(geometry.roots.at(0).content)};
+      auto const &animation{*shape.animation};
       auto count = f.integer<uint32_t>();
-      for(uint32_t c = 0; c < count; ++c) {
+      for(uint32_t c{0}; c < count; ++c) {
         auto label = key + " case " + std::to_string(c);
         animation_thread thread{animation};
         thread.set(type.field(16));
         model_instance pose{shape};
         auto ops = f.integer<uint8_t>();
-        for(uint8_t i = 0; i < ops; ++i) {
+        for(uint8_t i{0}; i < ops; ++i) {
           auto kind = f.integer<uint8_t>();
           auto a = f.integer<int16_t>();
           if(kind == 2) {
             thread.step(a);
           } else {
-            auto b = f.integer<int16_t>(), d = f.integer<int16_t>();
+            auto b = f.integer<int16_t>();
+            auto d = f.integer<int16_t>();
             if(kind == 0) {
               thread.set(a, b, d);
             } else if(kind == 1) {
@@ -134,7 +136,8 @@ int main(int argc, char **argv) {
             }
           }
         }
-        auto seed = f.integer<int16_t>(), delta = f.integer<int16_t>();
+        auto seed = f.integer<int16_t>();
+        auto delta = f.integer<int16_t>();
         random_state random{seed};
         walking_state s;
         contacts world;
@@ -160,12 +163,12 @@ int main(int argc, char **argv) {
         s.bias = f.integer<int16_t>();
         s.backing = f.integer<uint8_t>();
         walk_step(s, thread, pose, type, delta, random, world);
-        auto check = [&]<typename T>(T value, std::string const &name){
+        auto check{[&]<typename T>(T value, std::string const &name){
           auto expected = f.integer<T>();
           if(expected != value) {
             f.fail(label + " " + name + ": " + std::to_string(value) + " != " + std::to_string(expected));
           }
-        };
+        }};
         for(auto x : s.position) {
           check(x, "position");
         }
@@ -188,7 +191,7 @@ int main(int argc, char **argv) {
           check(x, "saved position");
         }
         auto ts = fields(thread.state());
-        for(size_t i = 0; i < ts.size(); ++i) {
+        for(size_t i{0}; i < ts.size(); ++i) {
           check(ts[i], "thread " + std::to_string(i));
         }
         check_transform(f, thread.state().root, label + " root");
@@ -198,7 +201,7 @@ int main(int argc, char **argv) {
         if(node_count != pose.transforms().size()) {
           f.fail(label + " nodes");
         }
-        for(size_t i = 0; i < node_count; ++i) {
+        for(size_t i{0}; i < node_count; ++i) {
           check_transform(f, pose.transforms()[i], label + " node " + std::to_string(i));
         }
         nodes += node_count;
@@ -206,14 +209,14 @@ int main(int argc, char **argv) {
         if(events != world.events.size()) {
           f.fail(label + " events");
         }
-        for(size_t i = 0; i < events; ++i) {
+        for(size_t i{0}; i < events; ++i) {
           event e;
           e.kind = f.integer<uint8_t>();
           if(e.kind <= 1) {
             for(auto &x : e.position) {
               x = f.integer<int32_t>();
-          }
             }
+          }
           if(e.kind == 1) {
             e.blocked = f.integer<uint8_t>();
           }

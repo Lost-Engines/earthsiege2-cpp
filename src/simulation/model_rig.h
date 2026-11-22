@@ -8,8 +8,8 @@ struct component_anchor {
   vec3<int16_t> centre{};
 };
 struct model_rig {
-  model_part const *root{};
-  model_instance *pose{};
-  chassis_profile const *profile{};
+  model_part const *root{nullptr};
+  model_instance *pose{nullptr};
+  chassis_profile const *profile{nullptr};
 };
 } // namespace earthsiege2

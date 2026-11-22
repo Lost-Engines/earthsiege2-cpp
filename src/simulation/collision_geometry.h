@@ -2,8 +2,8 @@
 #include "resources/collision.h"
 namespace earthsiege2 {
 struct component_hit {
-  int32_t distance{};
-  int16_t component{};
+  int32_t distance{0};
+  int16_t component{0};
   bool operator==(component_hit const &) const = default;
 };
 auto cluster_bound(std::span<std::array<int16_t, 4> const> spheres)->std::array<int16_t, 4>;

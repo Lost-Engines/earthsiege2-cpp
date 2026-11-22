@@ -9,7 +9,7 @@ namespace earthsiege2 {
 namespace {
 auto difference(vec3<int32_t> const &a, vec3<int32_t> const &b)->vec3<int32_t> {
   vec3<int32_t> r;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     r[i] = wrap_long(int64_t(a[i]) - b[i]);
   }
   return r;
@@ -31,24 +31,26 @@ struct mission_combat::callbacks : herc_damage_effects,
                                    structure_effects {
   mission_combat &m;
   size_t id;
-  callbacks(mission_combat &m, size_t id) : m{m}, id{id} {}
+  callbacks(mission_combat &m, size_t id)
+    : m{m},
+      id{id} {}
   auto component_position(size_t i)->vec3<int32_t> override {
-    auto &b = *m.bodies.at(id);
+    auto &b{*m.bodies.at(id)};
     auto frame = m.world(id);
     if(b.herc) {
       return b.herc->component_position(i, frame);
     }
     if(b.structure) {
-      auto const &t = m.structures.at(m.scene.actors[id].type);
+      auto const &t{m.structures.at(m.scene.actors[id].type)};
       return i < t.components.size() ? transform_point(vector_cast<int32_t>(t.components[i].position), frame)
                                      : frame.translation;
     }
     if(i >= b.anchors.size()) {
       return frame.translation;
     }
-    auto const &a = b.anchors[i];
+    auto const &a{b.anchors[i]};
     if(a.part > 0) {
-      auto const &rig = m.rigs[id];
+      auto const &rig{m.rigs[id]};
       auto node = model_part_node(*rig.root, a.part);
       if(node >= 0) {
         frame = compose_transforms(rig.pose->transforms().at(node), frame);
@@ -63,24 +65,24 @@ struct mission_combat::callbacks : herc_damage_effects,
     m.component_damage(id, i, amount, attacker);
   }
   auto collision(projectile_ray const &ray)->std::optional<component_hit> override {
-    auto &b = *m.bodies[id];
+    auto &b{*m.bodies[id]};
     if(b.herc) {
       return b.herc->hit(ray, m.world(id));
     }
     if(!b.collision) {
       return {};
     }
-    auto const &rig = m.rigs[id];
+    auto const &rig{m.rigs[id]};
     auto active = b.structure ? std::span<int16_t const>{b.structure->active}
-                  : b.flyer   ? std::span<int16_t const>{b.flyer->active}
+                  : b.flyer ? std::span<int16_t const>{b.flyer->active}
                               : std::span<int16_t const>{};
     return b.collision->hit(*rig.root, rig.pose->transforms(),
                             compose_transforms(m.world(id), inverse_transform(ray.frame)), ray.length,
                             ray.slack, active);
   }
   auto volume(projectile_ray const &ray)->std::optional<int32_t> override {
-    auto const &rig = m.rigs[id];
-    auto const &shape = std::get<shape_part>(rig.root->content);
+    auto const &rig{m.rigs[id]};
+    auto const &shape{std::get<shape_part>(rig.root->content)};
     if(!shape.collision) {
       return {};
     }
@@ -106,8 +108,8 @@ struct mission_combat::callbacks : herc_damage_effects,
     m.notify(combat_event_kind::debris, int(id), -1, group, p);
   }
   void destroyed(size_t i, bool &major) override {
-    auto &b = *m.bodies[id];
-    auto const &piece = (b.herc ? b.herc->table : b.table).pieces.at(i);
+    auto &b{*m.bodies[id]};
+    auto const &piece{(b.herc ? b.herc->table : b.table).pieces.at(i)};
     // Destruction transforms the anchor through the composed bone/world frame.
     // Aim points round those transforms separately. They can differ by one unit.
     auto frame = m.component_frame(id, i);
@@ -124,7 +126,7 @@ struct mission_combat::callbacks : herc_damage_effects,
       m.rigs[id].pose->cell_frames().at(piece.sequence) = 2;
     }
     if(!major) {
-      int type = 10;
+      int type{10};
       if(piece.flags & 4) {
         major = true;
         type = 17;
@@ -147,10 +149,10 @@ struct mission_combat::callbacks : herc_damage_effects,
     m.notify(combat_event_kind::mount_debris, int(id), int(slot), 0);
   }
   void destroy_mount(size_t component) override {
-    auto &h = *m.bodies.at(id)->herc;
-    for(size_t i = 0; i < h.mounts.size(); ++i) {
+    auto &h{*m.bodies.at(id)->herc};
+    for(size_t i{0}; i < h.mounts.size(); ++i) {
       if(size_t(19 + h.mounts[i].slot) == component) {
-        auto &w = h.weapons.at(i);
+        auto &w{h.weapons.at(i)};
         if(w.destroyed) {
           return;
         }
@@ -163,8 +165,8 @@ struct mission_combat::callbacks : herc_damage_effects,
     }
   }
   void recover_mount(size_t component, int16_t condition) override {
-    auto const &h = *m.bodies.at(id)->herc;
-    for(size_t i = 0; i < h.mounts.size(); ++i) {
+    auto const &h{*m.bodies.at(id)->herc};
+    for(size_t i{0}; i < h.mounts.size(); ++i) {
       if(size_t(19 + h.mounts[i].slot) == component && h.weapons[i].id) {
         m.recovered_weapons.push_back({int16_t(h.weapons[i].id), condition});
         return;
@@ -220,7 +222,7 @@ struct mission_combat::callbacks : herc_damage_effects,
     effect(int16_t(type), p);
   }
   void debris(size_t i) override {
-    auto const &t = m.structures.at(m.scene.actors[id].type).components.at(i);
+    auto const &t{m.structures.at(m.scene.actors[id].type).components.at(i)};
     auto p = transform_point(vector_cast<int32_t>(t.fire_point), m.world(id));
     debris(t.debris, p);
     if(t.debris > 5) {
@@ -235,7 +237,7 @@ struct mission_combat::callbacks : herc_damage_effects,
     m.events.emit(e);
   }
   void pose(int delta) override {
-    auto &b = *m.bodies[id];
+    auto &b{*m.bodies[id]};
     for(auto &thread : b.threads) {
       thread->step(int16_t(delta));
       thread->apply(*m.rigs[id].pose);
@@ -246,16 +248,20 @@ struct mission_combat::callbacks : herc_damage_effects,
 mission_combat::mission_combat(resource_store const &resources, mission_scene &s,
                                std::span<model_rig const> r, std::span<squad_member const> squad,
                                combat_events &e, std::function<model_rig(size_t)> rebuild, bool initialize)
-    : scene{s}, rigs{r.begin(), r.end()}, structures{read_structure_types(resources.read("dat/bases.dat"))},
-      events{e}, rebuild_model{std::move(rebuild)}, catalog{resources} {
+    : scene{s},
+      rigs{r.begin(), r.end()},
+      structures{read_structure_types(resources.read("dat/bases.dat"))},
+      events{e},
+      rebuild_model{std::move(rebuild)},
+      catalog{resources} {
   if(rigs.size() != scene.actors.size()) {
     throw std::runtime_error{"combat rig count differs from scene"};
   }
   auto base_collision = read_collision_library(resources.read("dat/basecol.dat"));
   bodies.reserve(rigs.size());
-  for(size_t id = 0; id < rigs.size(); ++id) {
-    auto const &a = scene.actors[id];
-    auto const &rig = rigs[id];
+  for(size_t id{0}; id < rigs.size(); ++id) {
+    auto const &a{scene.actors[id]};
+    auto const &rig{rigs[id]};
     if(!rig.root || !rig.pose) {
       throw std::runtime_error{"combat requires complete rigs"};
     }
@@ -269,17 +275,17 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
     if(a.kind == actor_kind::herc) {
       b->herc = std::make_unique<herc_combat>(resources, catalog, a, rig);
     } else if(a.kind == actor_kind::structure) {
-      auto const &t = structures.at(a.type);
+      auto const &t{structures.at(a.type)};
       b->structure = std::make_unique<structure_health>(t);
-      auto &h = *b->structure;
+      auto &h{*b->structure};
       h.position = a.position;
       h.timer = t.cell_interval;
       h.radar = a.type == 5 || a.type == 6 || a.type == 29 || a.type == 30;
       if(a.condition >= 0) {
-        for(size_t i = 0; i < h.parts.size(); ++i) {
+        for(size_t i{0}; i < h.parts.size(); ++i) {
           h.parts[i].damage = wrap_word((100 - int(a.condition)) * t.components[i].maximum_damage / 100);
-      }
         }
+      }
       if(!a.condition) {
         h.dead = true;
         h.radar = false;
@@ -290,9 +296,9 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
       b->impact.invulnerable = t.invulnerable;
       b->impact.spheres = t.collision;
       spheres = base_collision.at(a.type);
-      auto const &shape = std::get<shape_part>(rig.root->content);
+      auto const &shape{std::get<shape_part>(rig.root->content)};
       if(shape.animation && !h.hulk) {
-        for(int i = 0; i < t.threads; ++i) {
+        for(int i{0}; i < t.threads; ++i) {
           auto thread = std::make_unique<animation_thread>(*shape.animation);
           thread->set(i);
           thread->set_rate(t.thread_rates.at(i));
@@ -338,10 +344,10 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
     sensor_unit u;
     u.id = int(id);
     u.los.resize(rigs.size());
-    auto const &a = scene.actors[id];
+    auto const &a{scene.actors[id]};
     if(a.kind == actor_kind::structure) {
       // Base_Construct sets +0xa5 for plain structures and radars only.
-      static std::array<int, 37> constexpr passive{0,  1,  2,  3,  4,  5,  6,  7,  9,  12, 13, 14, 15,
+      static std::array<int, 37> constexpr passive{0, 1, 2, 3, 4, 5, 6, 7, 9, 12, 13, 14, 15,
                                                    16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
                                                    29, 30, 31, 33, 36, 37, 38, 39, 40, 41, 42};
       u.unarmed = std::ranges::find(passive, a.type) != passive.end() || a.type == 43 || a.type == 44;
@@ -356,7 +362,7 @@ mission_combat::mission_combat(resource_store const &resources, mission_scene &s
 void mission_combat::initialize_conditions(std::span<squad_member const> squad) {
   for(auto const &u : units) {
     if(auto id = size_t(u.id); auto h = herc(id)) {
-      auto const &a = scene.actors[id];
+      auto const &a{scene.actors[id]};
       callbacks cb{*this, id};
       if(a.group == 0 && a.roster >= 0 && size_t(a.roster) < squad.size()) {
         h->squad_condition(squad[a.roster].condition);
@@ -372,7 +378,7 @@ auto mission_combat::anchor(size_t id, size_t component) const->component_anchor
   if(auto h = herc(id)) {
     return h->anchor(component);
   }
-  auto const &a = bodies.at(id)->anchors;
+  auto const &a{bodies.at(id)->anchors};
   return component < a.size() ? a[component] : component_anchor{};
 }
 auto mission_combat::component_frame(size_t id, size_t component) const->model_transform {
@@ -382,7 +388,7 @@ auto mission_combat::component_frame(size_t id, size_t component) const->model_t
   auto a = anchor(id, component);
   auto frame = world(id);
   if(a.part >= 0) {
-    auto const &rig = rigs.at(id);
+    auto const &rig{rigs.at(id)};
     auto node = model_part_node(*rig.root, a.part);
     if(node >= 0) {
       frame = compose_transforms(rig.pose->transforms()[node], frame);
@@ -407,7 +413,7 @@ auto mission_combat::unit(size_t id) const->sensor_unit const & {
   return units.at(unit_index.at(id));
 }
 auto mission_combat::world(size_t id) const->model_transform {
-  auto const &a = scene.actors.at(id);
+  auto const &a{scene.actors.at(id)};
   auto frame = rotation_transform({a.pitch, a.roll, a.heading});
   frame.translation = a.position;
   return frame;
@@ -429,12 +435,12 @@ auto mission_combat::component_point(size_t id, size_t component)->vec3<int32_t>
   return cb.component_position(component);
 }
 auto mission_combat::rocket_components(size_t id)->std::vector<rocket_component> {
-  auto &b = *bodies.at(id);
-  auto active = b.herc        ? std::span<int16_t const>{b.herc->health.components.active}
+  auto &b{*bodies.at(id)};
+  auto active = b.herc ? std::span<int16_t const>{b.herc->health.components.active}
                 : b.structure ? std::span<int16_t const>{b.structure->active}
                               : std::span<int16_t const>{};
   std::vector<rocket_component> result;
-  for(size_t i = 0; i < active.size(); ++i) {
+  for(size_t i{0}; i < active.size(); ++i) {
     result.push_back({bool(active[i]), component_point(id, i)});
   }
   return result;
@@ -445,9 +451,9 @@ void mission_combat::notify(combat_event_kind kind, int id, int other, int value
   events.emit({kind, id, other, value, p.value_or(id >= 0 ? scene.actors.at(id).position : vec3<int32_t>{})});
 }
 void mission_combat::sync(size_t id) {
-  auto &a = scene.actors[id];
-  auto &b = *bodies[id];
-  auto &u = unit(id);
+  auto &a{scene.actors[id]};
+  auto &b{*bodies[id]};
+  auto &u{unit(id)};
   u.group = a.group;
   u.side = a.side;
   u.position = a.position;
@@ -458,7 +464,7 @@ void mission_combat::sync(size_t id) {
   b.impact.position = a.position;
   b.impact.shape_radius = rigs[id].root->header.radius;
   if(b.herc) {
-    auto &h = *b.herc;
+    auto &h{*b.herc};
     u.kind = combat_kind::herc;
     h.health.position = a.position;
     u.destroyed = h.health.destroyed;
@@ -469,8 +475,8 @@ void mission_combat::sync(size_t id) {
     auto node = model_part_node(*rigs[id].root, h.profile().field(10));
     u.sight_height = node >= 0 ? rigs[id].pose->transforms().at(node).translation[2] : 500;
   } else if(b.structure) {
-    auto const &t = structures.at(a.type);
-    auto const &h = *b.structure;
+    auto const &t{structures.at(a.type)};
+    auto const &h{*b.structure};
     u.kind = ground_vehicle_type(a.type) ? combat_kind::other : combat_kind::structure;
     u.descriptor = false;
     u.destroyed = h.dead;
@@ -495,7 +501,7 @@ void mission_combat::sync(size_t id) {
   a.destroyed = u.destroyed;
 }
 void mission_combat::refresh() {
-  for(size_t i = 0; i < bodies.size(); ++i) {
+  for(size_t i{0}; i < bodies.size(); ++i) {
     sync(i);
   }
 }
@@ -508,7 +514,7 @@ void mission_combat::settings(int level, bool infinite, bool invulnerable) {
   player_invulnerable = invulnerable;
 }
 void mission_combat::select_target(size_t id, int target) {
-  auto &u = unit(id);
+  auto &u{unit(id)};
   if(u.target == target) {
     return;
   }
@@ -534,12 +540,12 @@ auto mission_combat::damage_context(size_t id, int attacker) const->herc_damage_
   return c;
 }
 auto mission_combat::impact_context(size_t id) const->herc_impact_context {
-  auto const &a = scene.actors[id];
-  auto const &p = herc(id)->profile();
+  auto const &a{scene.actors[id]};
+  auto const &p{herc(id)->profile()};
   return {{a.pitch, a.roll, a.heading}, p.field(22), p.field(24), player_id == id, p.field(84) != 0, a.side};
 }
 void mission_combat::component_damage(size_t id, int16_t index, int16_t amount, int attacker) {
-  auto &b = *bodies.at(id);
+  auto &b{*bodies.at(id)};
   callbacks cb{*this, id};
   if(b.herc) {
     b.herc->damage(index, amount, attacker, damage_context(id, attacker), scene.random, cb);
@@ -570,9 +576,9 @@ auto mission_combat::terrain(projectile_ray const &r)->std::optional<int32_t> {
 }
 auto mission_combat::receive(hit_body &hit, projectile_ray const &ray, model_transform const &)->int32_t {
   auto id = size_t(hit.id);
-  auto &b = *bodies.at(id);
+  auto &b{*bodies.at(id)};
   callbacks cb{*this, id};
-  int32_t distance{};
+  int32_t distance{0};
   if(b.herc) {
     distance =
         hit_herc(b.herc->health, b.herc->table, b.herc->impact, impact_context(id), ray, scene.random, cb);
@@ -587,7 +593,7 @@ auto mission_combat::receive(hit_body &hit, projectile_ray const &ray, model_tra
   return distance;
 }
 auto mission_combat::overall_damage(size_t id) const->int {
-  auto const &b = *bodies.at(id);
+  auto const &b{*bodies.at(id)};
   if(b.herc) {
     return b.herc->health.components.overall_percent(b.herc->table);
   }
@@ -604,8 +610,8 @@ auto mission_combat::snapshot() const->std::vector<hit_body> {
     b.waiting = u.waiting;
     b.action = u.action;
     b.action_blocked = u.action_held;
-    auto const &a = scene.actors[u.id];
-    b.radius = a.kind == actor_kind::herc        ? herc(u.id)->profile().field(110)
+    auto const &a{scene.actors[u.id]};
+    b.radius = a.kind == actor_kind::herc ? herc(u.id)->profile().field(110)
                : a.kind == actor_kind::structure ? structures.at(a.type).hit_radius
                                                  : 0;
     result.push_back(std::move(b));
@@ -615,7 +621,7 @@ auto mission_combat::snapshot() const->std::vector<hit_body> {
 auto mission_combat::ray(projectile_ray shot, int excluded)->int32_t {
   refresh();
   auto targets = snapshot();
-  int wingman = -1;
+  int wingman{-1};
   for(auto const &u : units) {
     if(u.group == 0 && !u.player && !u.waiting) {
       wingman = u.id;
@@ -641,13 +647,13 @@ void mission_combat::blast_damage(int id, int16_t damage, vec3<int32_t> const &p
   // Walking contacts can publish a tentative position before movement returns.
   // Shield facing and component falloff must use that same current position.
   sync(id);
-  auto &b = *bodies.at(id);
+  auto &b{*bodies.at(id)};
   callbacks cb{*this, size_t(id)};
   if(b.herc) {
     blast_herc(b.herc->health, impact_context(id), damage, p, radius, owner, scene.random, cb);
   } else {
     auto active = b.structure ? std::span<int16_t const>{b.structure->active}
-                  : b.flyer   ? std::span<int16_t const>{b.flyer->active}
+                  : b.flyer ? std::span<int16_t const>{b.flyer->active}
                               : std::span<int16_t const>{};
     blast_object(b.impact, b.structure ? impact_kind::building : impact_kind::flyer, active, damage, p,
                  radius, owner, scene.random, cb);
@@ -709,24 +715,24 @@ auto mission_combat::tick_systems(size_t id, int16_t delta, int32_t clock,
   c.flyer = h->profile().field(78);
   c.active = h->health.radar;
   c.unlimited = unlimited && c.player;
-  auto pod = [&](int type){
-    return std::ranges::any_of(h->weapons, [&](auto const &w){ return w.id == type && !w.destroyed; });
-  };
+  auto pod{[&](int type){
+    return std::ranges::any_of(h->weapons, [&](auto const &w){return w.id == type && !w.destroyed;});
+  }};
   c.own_jammer_pod = pod(18);
   c.own_jammer_button = h->ecm_enabled;
   if(pod(29)) {
-    auto at = std::ranges::find_if(h->weapons, [](auto const &w){ return w.id == 29; });
+    auto at = std::ranges::find_if(h->weapons, [](auto const &w){return w.id == 29;});
     c.targeting_damage = at->cached_damage;
   }
   if(!h->impact.rating_valid) {
     unit(id).rating = h->combat_rating();
     h->impact.rating_valid = true;
   }
-  auto &u = unit(id);
-  combatant const *target = nullptr;
+  auto &u{unit(id)};
+  combatant const *target{nullptr};
   if(u.target >= 0) {
     sync(u.target);
-    auto &t = unit(u.target);
+    auto &t{unit(u.target)};
     target = &t;
     if(c.own_jammer_pod && h->ecm_enabled) {
       t.action_held = true;
@@ -762,7 +768,7 @@ void mission_combat::airframe_contact(size_t id, int16_t component, vec3<int32_t
   sync(id);
 }
 void mission_combat::seek_building(size_t id, int sequence, uint16_t fraction) {
-  auto &threads = bodies.at(id)->threads;
+  auto &threads{bodies.at(id)->threads};
   if(size_t(sequence) < threads.size()) {
     threads[sequence]->seek(int16_t(sequence), int16_t(fraction));
   }
@@ -772,17 +778,17 @@ void mission_combat::pose_building(size_t id) {
   cb.pose(100);
 }
 void mission_combat::tick_building(size_t id, int16_t delta, int detail, bool idle) {
-  auto &b = *bodies.at(id);
+  auto &b{*bodies.at(id)};
   if(!b.structure || scene.actors[id].waiting) {
     return;
   }
-  auto &a = scene.actors[id];
-  auto &h = *b.structure;
-  auto const &t = structures.at(a.type);
+  auto &a{scene.actors[id]};
+  auto &h{*b.structure};
+  auto const &t{structures.at(a.type)};
   bool was_hulk = h.hulk;
   h.position = a.position;
   callbacks cb{*this, id};
-  auto const &shape = std::get<shape_part>(rigs[id].root->content);
+  auto const &shape{std::get<shape_part>(rigs[id].root->content)};
   std::vector<uint16_t> counts(shape.cell_frame_counts.begin(), shape.cell_frame_counts.end());
   tick_structure(h, t, rigs[id].pose->cell_frames(), counts, {a.pitch, a.roll, a.heading}, delta, detail,
                  scene.random, cb, idle);
@@ -807,11 +813,11 @@ void mission_combat::detonate_rammer(size_t id) {
   // destroys its remaining components with the rammer itself as attacker.
   explosion(scene.actors.at(id).position, 3000, 2000, -1, int(id));
   auto h = herc(id);
-  for(size_t i = 0; i < h->health.components.active.size(); ++i) {
+  for(size_t i{0}; i < h->health.components.active.size(); ++i) {
     if(h->health.components.active[i]) {
       component_damage(id, int16_t(i), 32000, int(id));
-  }
     }
+  }
 }
 void mission_combat::bump(size_t id) {
   notify(combat_event_kind::bump, int(id));
@@ -823,7 +829,7 @@ void mission_combat::damage(size_t id, int16_t index, int16_t amount) {
   component_damage(id, index, amount, -1);
 }
 auto mission_combat::developer_damage(size_t id, int16_t index, int16_t amount, int attacker)->bool {
-  auto const &b = *bodies.at(id);
+  auto const &b{*bodies.at(id)};
   size_t count = b.herc ? b.herc->health.components.active.size()
                        : b.structure ? b.structure->parts.size() : b.flyer ? b.flyer->active.size() : 0;
   if(index < 0 || size_t(index) >= count) {

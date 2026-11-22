@@ -34,7 +34,7 @@ int main(int argc, char **argv) {
     auto const data{earthsiege2::read_file(argv[1])};
     earthsiege2::binary_reader file{data, "math fixtures"};
     auto const native_count{file.integer<int32_t>()};
-    for(int i{}; i < native_count; ++i) {
+    for(int i{0}; i < native_count; ++i) {
       auto const angles{array<int16_t, 3>(file)};
       auto const t{earthsiege2::rotation_transform(angles)};
       for(auto v : t.basis) check(v, file.integer<int32_t>(), "native rotation " + std::to_string(i));
@@ -43,7 +43,7 @@ int main(int argc, char **argv) {
       for(auto v : vector) check(v, file.integer<int32_t>(), "native vector");
     }
     auto const transform_count{file.integer<int32_t>()};
-    for(int i{}; i < transform_count; ++i) {
+    for(int i{0}; i < transform_count; ++i) {
       auto a{earthsiege2::rotation_transform(array<int16_t, 3>(file))};
       auto b{earthsiege2::rotation_transform(array<int16_t, 3>(file))};
       a.translation = array<int32_t, 3>(file);
@@ -55,7 +55,7 @@ int main(int argc, char **argv) {
       for(auto v : earthsiege2::transform_angles(a)) check(v, file.integer<int32_t>(), "Euler recovery");
     }
     auto const arithmetic_count{file.integer<int32_t>()};
-    for(int i{}; i < arithmetic_count; ++i) {
+    for(int i{0}; i < arithmetic_count; ++i) {
       auto const args{array<int32_t, 8>(file)};
       check(earthsiege2::integrate(args[0], args[1]), file.integer<int32_t>(), "integrator");
       check(earthsiege2::countdown(args[2], args[1]), file.integer<int32_t>(), "word countdown");
@@ -69,7 +69,7 @@ int main(int argc, char **argv) {
     }
     earthsiege2::random_state random;
     auto const draws{file.integer<int32_t>()};
-    for(int i{}; i < draws; ++i) check(random.next(), file.integer<int32_t>(), "RNG draw");
+    for(int i{0}; i < draws; ++i) check(random.next(), file.integer<int32_t>(), "RNG draw");
     file.require_end();
     std::cout << native_count << " native transforms, " << transform_count << " compositions, " << arithmetic_count << " arithmetic sets, " << draws << " RNG draws agree\n";
     return EXIT_SUCCESS;

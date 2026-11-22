@@ -26,12 +26,12 @@ using earthsiege2::vec3;
 namespace {
 using event = std::pair<int, std::vector<int32_t>>;
 struct world final : herc_impact_world, damage_effects {
-  herc_health_state *health{};
-  damage_table const *table{};
-  random_state *random{};
+  herc_health_state *health{nullptr};
+  damage_table const *table{nullptr};
+  random_state *random{nullptr};
   std::vector<vec3<int32_t>> points;
   std::optional<component_hit> selected;
-  bool available{};
+  bool available{false};
   std::vector<event> events;
   std::vector<int16_t> destroyed_components;
   auto component_position(size_t i)->vec3<int32_t> override {
@@ -123,25 +123,29 @@ int main(int argc, char **argv) {
     }
     auto table_count = f.integer<uint16_t>();
     std::vector<damage_table> tables;
-    for(size_t i = 0; i < table_count; ++i) {
+    for(size_t i{0}; i < table_count; ++i) {
       auto name = f.take(f.integer<uint8_t>());
       tables.push_back(read_damage_table(
           resources.read(std::string{reinterpret_cast<char const *>(name.data()), name.size()})));
     }
     auto records = f.integer<uint32_t>();
-    size_t shields{}, blasts{}, hits{}, effects{}, destroyed{};
+    size_t shields{0};
+    size_t blasts{0};
+    size_t hits{0};
+    size_t effects{0};
+    size_t destroyed{0};
     std::unique_ptr<herc_health_state> h;
     herc_impact_state s;
     herc_impact_context c;
     std::optional<random_state> rng;
     world w;
-    for(size_t i = 0; i < records; ++i) {
+    for(size_t i{0}; i < records; ++i) {
       auto where = "record " + std::to_string(i);
-      auto check = [&](int64_t a, int64_t b, std::string const &what){
+      auto check{[&](int64_t a, int64_t b, std::string const &what){
         if(a != b) {
           f.fail(where + " " + what + ": got " + std::to_string(a) + " expected " + std::to_string(b));
         }
-      };
+      }};
       auto kind = f.integer<uint8_t>();
       if(kind == 0) {
         w.table = &tables.at(f.integer<uint8_t>());
@@ -161,8 +165,8 @@ int main(int argc, char **argv) {
         for(auto &p : w.points) {
           for(auto &v : p) {
             v = f.integer<int32_t>();
-        }
           }
+        }
         status(f, *h, s);
         rng = random(f);
         w.random = &*rng;
@@ -208,7 +212,7 @@ int main(int argc, char **argv) {
         auto index = f.integer<int16_t>();
         w.selected = index < 0 ? std::nullopt : std::optional<component_hit>{{distance, index}};
         ray.owner = f.integer<uint8_t>() ? 0 : -1;
-        for(size_t j = 0; j < ray.effects.size(); ++j) {
+        for(size_t j{0}; j < ray.effects.size(); ++j) {
           ray.effects[j] = int16_t(j);
         }
         auto result = hit_herc(*h, *w.table, s, c, ray, *rng, w);

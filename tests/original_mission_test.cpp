@@ -25,14 +25,16 @@ int main(int argc, char **argv) try {
   if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2RUN02") {
     f.fail("magic");
   }
-  auto text = [&]{
+  auto text{[&]{
     auto v = f.take(f.integer<uint16_t>());
     return std::string(v.begin(), v.end());
-  };
-  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+  }};
+  auto blob{[&]{return f.take(f.integer<uint32_t>());}};
   auto cases = f.integer<uint16_t>();
-  size_t snapshots{}, fields{}, values{};
-  for(unsigned ci = 0; ci < cases; ++ci) {
+  size_t snapshots{0};
+  size_t fields{0};
+  size_t values{0};
+  for(unsigned ci{0}; ci < cases; ++ci) {
     auto name = text();
     auto script = read_mission_script(blob());
     auto squad = read_squad(blob());
@@ -55,18 +57,18 @@ int main(int argc, char **argv) try {
     scene_renderer renderer{resources, scene};
     auto rigs = renderer.rigs(scene);
     mission_runtime world{resources, script, scene, rigs, squad.members, flags, [&](size_t id){
-                            return renderer.replace_model(scene, id);
-                          }};
+      return renderer.replace_model(scene, id);
+    }};
     if(expected_end) {
       world.show_alert = fixture::accept_mission_ending;
     }
-    bool finished{};
-    int command{};
+    bool finished{false};
+    int command{0};
     world.primary_command = [&](pilot_controls &input){
       return fixture::mission_command(world, command, input);
     };
     fixture::mission_snapshot expected;
-    for(uint32_t tick = 0; tick < count; ++tick) {
+    for(uint32_t tick{0}; tick < count; ++tick) {
       if(tick) {
         pilot_controls input;
         input.turn = controls.integer<int16_t>();
@@ -84,14 +86,14 @@ int main(int argc, char **argv) try {
         }
       }
       auto changed = f.integer<uint16_t>();
-      for(unsigned j = 0; j < changed; ++j) {
-        auto const &key = keys.at(f.integer<uint16_t>());
+      for(unsigned j{0}; j < changed; ++j) {
+        auto const &key{keys.at(f.integer<uint16_t>())};
         auto size = f.integer<uint16_t>();
         if(size == 65535) {
           expected.erase(key);
           continue;
         }
-        auto &v = expected[key];
+        auto &v{expected[key]};
         v.resize(size);
         for(auto &x : v) {
           x = f.integer<int32_t>();
@@ -109,12 +111,12 @@ int main(int argc, char **argv) try {
         if(it->second.size() != wanted.size()) {
           f.fail(where + " has wrong length");
         }
-        for(size_t j = 0; j < wanted.size(); ++j) {
+        for(size_t j{0}; j < wanted.size(); ++j) {
           if(it->second[j] != wanted[j]) {
             f.fail(where + "[" + std::to_string(j) + "] got " + std::to_string(it->second[j]) + " expected " +
                    std::to_string(wanted[j]));
-        }
           }
+        }
         values += wanted.size();
         ++fields;
       }

@@ -2,7 +2,7 @@
 #include "resources/herc.h"
 namespace earthsiege2 {
 struct collision_node {
-  int16_t part{};
+  int16_t part{0};
   std::vector<collision_cluster> clusters;
 };
 auto read_collision_model(bytes data)->std::vector<collision_node>;

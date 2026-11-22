@@ -17,7 +17,7 @@
 namespace earthsiege2 {
 
 auto number(std::string const &text)->unsigned int {
-  unsigned int value{};
+  unsigned int value{0};
   auto const [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
   if(error != std::errc{} || end != text.data() + text.size()) {
     throw std::runtime_error{"invalid number: " + text};
@@ -26,9 +26,15 @@ auto number(std::string const &text)->unsigned int {
 }
 
 auto run(int argc, char **argv)->int {
-  std::filesystem::path data{ES2_DEFAULT_DATA}, screenshot, script_path, squad_path, demo_path;
-  unsigned int scale{}, frames{};
-  bool inspect{}, preview{};
+  std::filesystem::path data{ES2_DEFAULT_DATA};
+  std::filesystem::path screenshot;
+  std::filesystem::path script_path;
+  std::filesystem::path squad_path;
+  std::filesystem::path demo_path;
+  unsigned int scale{0};
+  unsigned int frames{0};
+  bool inspect{false};
+  bool preview{false};
   shell_run_options options;
   options.manual = ES2_DEFAULT_MANUAL;
   for(int i{1}; i < argc; ++i) {

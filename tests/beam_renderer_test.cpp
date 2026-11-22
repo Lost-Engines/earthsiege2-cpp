@@ -24,9 +24,10 @@ int main(int argc, char **argv) {
     binary_reader f{data};
     f.take(8);
     auto count = f.integer<uint32_t>();
-    size_t drawn{};
-    for(size_t i = 0; i < count; ++i) {
-      vec3<int32_t> a, b;
+    size_t drawn{0};
+    for(size_t i{0}; i < count; ++i) {
+      vec3<int32_t> a;
+      vec3<int32_t> b;
       for(auto &v : a) {
         v = f.integer<int32_t>();
       }
@@ -44,7 +45,7 @@ int main(int argc, char **argv) {
       bool visible = f.integer<uint8_t>();
       std::vector<std::array<int32_t, 4>> expected;
       if(visible) {
-        for(int n = 0; n < 4; ++n) {
+        for(int n{0}; n < 4; ++n) {
           std::array<int32_t, 4> v;
           for(auto &x : v) {
             x = f.integer<int32_t>();
@@ -56,8 +57,8 @@ int main(int argc, char **argv) {
       if(actual.size() != expected.size()) {
         throw std::runtime_error{"visibility case " + std::to_string(i)};
       }
-      for(size_t k = 0; k < actual.size(); ++k) {
-        auto const &v = actual[k];
+      for(size_t k{0}; k < actual.size(); ++k) {
+        auto const &v{actual[k]};
         std::array<int32_t, 4> got{v[0], v[1], v[3], v[4]};
         if(got != expected[k]) {
           std::cerr << "case " << i << " corner " << k << " got ";

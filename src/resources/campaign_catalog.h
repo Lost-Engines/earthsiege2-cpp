@@ -5,11 +5,12 @@
 namespace earthsiege2 {
 struct weapon_catalog_entry {
   std::string code;
-  int16_t price_tons{}, rank{};
-  uint8_t unlocked{};
+  int16_t price_tons{0};
+  int16_t rank{0};
+  uint8_t unlocked{0};
 };
 struct career_stage {
-  int16_t world{};
+  int16_t world{0};
   std::vector<std::string> missions;
 };
 struct campaign_catalog {

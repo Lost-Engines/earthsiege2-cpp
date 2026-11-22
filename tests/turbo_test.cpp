@@ -14,13 +14,15 @@ int main(int argc, char **argv) {
     binary_reader r{bytes};
     r.take(8);
     auto count = r.integer<uint32_t>();
-    for(unsigned i = 0; i < count; ++i) {
+    for(unsigned i{0}; i < count; ++i) {
       weapon_state w;
       w.id = 31;
       w.charge = r.integer<int16_t>();
       w.turbo_engaged = r.integer<uint8_t>();
       w.destroyed = r.integer<uint8_t>();
-      auto budget = r.integer<int16_t>(), expected = r.integer<int16_t>(), charge = r.integer<int16_t>();
+      auto budget = r.integer<int16_t>();
+      auto expected = r.integer<int16_t>();
+      auto charge = r.integer<int16_t>();
       bool active = r.integer<uint8_t>();
       auto actual = charge_turbo(w, budget);
       if(actual != expected || w.charge != charge || w.turbo_engaged != active) {

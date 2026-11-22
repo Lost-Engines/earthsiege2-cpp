@@ -30,7 +30,7 @@ int main(int argc, char **argv) try {
   auto data = read_file(argv[2]);
   binary_reader f{data};
   f.take(8);
-  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+  auto blob{[&]{return f.take(f.integer<uint32_t>());}};
   blob();
   auto squad = read_squad(blob());
   for(int pilot : {1, 13, 25}) {
@@ -55,25 +55,27 @@ int main(int argc, char **argv) try {
   for(auto id : scene.groups[scene.actors[player].group].actors) {
     if(id != player) {
       actors.push_back(int(id));
-  }
     }
+  }
   if(actors.size() != 3) {
     throw std::runtime_error{"three seated pilots required"};
   }
   std::filesystem::create_directories(argv[3]);
-  int replies = 0, instructions = 0, screams = 0;
+  int replies{0};
+  int instructions{0};
+  int screams{0};
   std::set<std::string> voices;
-  auto capture = [&](squad_communications const &radio, std::string const &name){
+  auto capture{[&](squad_communications const &radio, std::string const &name){
     framebuffer frame;
     frame.clear(17);
     auto palette = cockpit.draw(frame, renderer.colours(), {});
     radio.draw_transmission(frame, cockpit.layout());
     radio.draw_caption(frame, cockpit.layout());
     frame.save(std::filesystem::path(argv[3]) / (name + ".ppm"), palette);
-  };
-  for(int slot = 0; slot < 3; ++slot) {
+  }};
+  for(int slot{0}; slot < 3; ++slot) {
     squad_communications radio{resources, scene, squad.members, player};
-    uint32_t now = 100;
+    uint32_t now{100};
     std::vector<std::string> spoken;
     radio.speak = [&](auto const &name){
       if(!resources.find(name)) {
@@ -86,16 +88,19 @@ int main(int argc, char **argv) try {
     for(auto const &group : read_string_groups(resources.read("str/pilot1.str"))) {
       for(auto const &s : group) {
         ids.insert(s.attributes[0]);
-    }
       }
+    }
     ids.erase(37);
     for(int id : ids) {
       size_t before = spoken.size();
       radio.post(id, actors[slot], now);
-      bool talking = false, caption = false, opening = false, closing = false;
-      for(int tick = 0; tick < 4000; ++tick) {
+      bool talking{false};
+      bool caption{false};
+      bool opening{false};
+      bool closing{false};
+      for(int tick{0}; tick < 4000; ++tick) {
         radio.update(++now, world.combat());
-        auto const &b = radio.radio.boxes[slot];
+        auto const &b{radio.radio.boxes[slot]};
         opening |= b.phase == 1;
         closing |= b.phase == 3;
         caption |= radio.port.shown;
@@ -119,9 +124,9 @@ int main(int argc, char **argv) try {
     radio.post(37, actors[slot], now);
     world.combat().unit(actors[slot]).destroyed = true;
     std::set<bitmap const *> scream_images;
-    for(int tick = 0; tick < 4000; ++tick) {
+    for(int tick{0}; tick < 4000; ++tick) {
       radio.update(++now, world.combat());
-      auto const &b = radio.radio.boxes[slot];
+      auto const &b{radio.radio.boxes[slot]};
       if(b.phase == 2 && radio.transmission().image) {
         scream_images.insert(radio.transmission().image);
       }
@@ -144,11 +149,11 @@ int main(int argc, char **argv) try {
   // never ready or cancel the new queue entry, and both timelines must finish.
   {
     squad_communications radio{resources, scene, squad.members, player};
-    int spoken = 0;
-    radio.speak = [&](auto const &){ ++spoken; };
+    int spoken{0};
+    radio.speak = [&](auto const &){++spoken;};
     radio.post(30, actors[0], 0);
     radio.post(30, actors[1], 0);
-    for(uint32_t now = 1; now < 2000; ++now) {
+    for(uint32_t now{1}; now < 2000; ++now) {
       radio.update(now, world.combat());
     }
     if(spoken != 2 || !radio.port.queued().empty() || radio.radio.boxes[0].phase != 0 ||
@@ -156,9 +161,9 @@ int main(int argc, char **argv) try {
       throw std::runtime_error{"overlapping replies did not complete independently"};
     }
   }
-  for(int training = 1; training <= 4; ++training) {
+  for(int training{1}; training <= 4; ++training) {
     squad_communications radio{resources, scene, squad.members, player, training};
-    uint32_t now = 100;
+    uint32_t now{100};
     std::vector<std::string> spoken;
     radio.speak = [&](auto const &name){
       if(resources.loose_file(name).empty()) {
@@ -170,13 +175,13 @@ int main(int argc, char **argv) try {
     for(auto const &g : read_string_groups(resources.read("str/command" + std::to_string(training) + ".str"))) {
       for(auto const &s : g) {
         ids.insert(s.attributes[0]);
-    }
       }
+    }
     for(int id : ids) {
       auto before = spoken.size();
       radio.post(id, -1, now);
-      bool shown = false;
-      for(int tick = 0; tick < 20000; ++tick) {
+      bool shown{false};
+      for(int tick{0}; tick < 20000; ++tick) {
         radio.update(++now, world.combat());
         if(radio.port.shown) {
           shown = true;

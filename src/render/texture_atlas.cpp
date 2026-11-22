@@ -9,15 +9,17 @@ texture_atlas::page_state::page_state() {
 }
 
 auto texture_atlas::place(bitmap const &image)->texture_descriptor {
-  int const width{static_cast<int>(image.width)}, height{static_cast<int>(image.height)};
+  int const width{static_cast<int>(image.width)};
+  int const height{static_cast<int>(image.height)};
   if(width <= 0 || height <= 0 || width > 256 || height > 256 || image.pixels.size() != image.width * image.height) throw std::invalid_argument{"bitmap cannot fit an original texture page"};
-  for(size_t index{};; ++index) {
+  for(size_t index{0};; ++index) {
     if(index == storage.size()) storage.emplace_back();
     if(index > 65535) throw std::overflow_error{"texture page index overflow"};
     auto &p{storage[index]};
-    for(int y{}; y <= 256 - height; ++y) {
+    for(int y{0}; y <= 256 - height; ++y) {
       if(width > p.available[y]) continue;
-      bool left{true}, right{true};
+      bool left{true};
+      bool right{true};
       int const end{p.left[y] + p.available[y]};
       for(int row{y}; row < y + height; ++row) {
         if(p.left[row] != p.left[y] || width > p.available[row]) left = false;
@@ -25,11 +27,11 @@ auto texture_atlas::place(bitmap const &image)->texture_descriptor {
       }
       if(!left && !right) continue;
       int const x{left ? p.left[y] : end - width};
-      bool transparent{};
-      for(int row{}; row < height; ++row) {
+      bool transparent{false};
+      for(int row{0}; row < height; ++row) {
         if(left) p.left[y + row] += width;
         p.available[y + row] -= width;
-        for(int column{}; column < width; ++column) {
+        for(int column{0}; column < width; ++column) {
           auto const value{image.pixels[static_cast<size_t>(row * width + column)]};
           p.pixels[static_cast<size_t>((y + row) * 256 + x + column)] = value;
           transparent |= value == 0;

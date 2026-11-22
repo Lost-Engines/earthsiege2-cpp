@@ -25,13 +25,16 @@ int main(int argc, char **argv) {
     auto const data{read_file(argv[2])};
     binary_reader file{data};
     auto const count{file.integer<uint32_t>()};
-    auto const blob{[&]{ return file.take(file.integer<uint32_t>()); }};
-    size_t objects{}, polygons{}, failures{};
-    for(unsigned int i{}; i < count; ++i) {
+    auto const blob{[&]{return file.take(file.integer<uint32_t>());}};
+    size_t objects{0};
+    size_t polygons{0};
+    size_t failures{0};
+    for(unsigned int i{0}; i < count; ++i) {
       auto const script{read_mission_script(blob())};
       auto const squad_bytes{blob()};
       auto const squad{squad_bytes.empty() ? squad_data{} : read_squad(squad_bytes)};
-      auto const width{file.integer<int32_t>()}, height{file.integer<int32_t>()};
+      auto const width{file.integer<int32_t>()};
+      auto const height{file.integer<int32_t>()};
       scene_view view;
       view.detail = file.integer<int32_t>();
       for(auto &v : view.position) {

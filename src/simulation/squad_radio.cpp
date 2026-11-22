@@ -2,20 +2,20 @@
 namespace earthsiege2 {
 void service_radio(squad_radio &s, uint32_t now, radio_hooks &h) {
   h.service_speech();
-  for(int slot = 0; slot < 3; ++slot) {
-    auto &b = s.boxes[slot];
+  for(int slot{0}; slot < 3; ++slot) {
+    auto &b{s.boxes[slot]};
     if(!b.occupied) {
       continue;
     }
     if(s.speaker == slot && (b.comms_out || b.phase == 0)) {
       s.speaker = -1;
     }
-    auto idle = [&]{
+    auto idle{[&]{
       if(b.previous != 0 || s.repaint) {
         h.idle(slot);
         s.repaint = !h.flush(slot);
       }
-    };
+    }};
     switch(b.phase) {
     case 3:
       if(now < b.deadline) {
@@ -35,7 +35,8 @@ void service_radio(squad_radio &s, uint32_t now, radio_hooks &h) {
       }
       b.phase = 2;
       [[fallthrough]];
-    case 2: {
+    case 2:
+      {
       int frame;
       if(b.previous != b.phase) {
         h.ready(b.token);

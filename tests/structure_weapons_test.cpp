@@ -57,8 +57,8 @@ auto tower(binary_reader &f)->tower_state {
   return s;
 }
 auto pack(tower_state const &s)->words {
-  return {s.target, s.retarget,  s.window,    s.refire,   s.flash_timer, s.open,
-          s.cell,   s.angles[0], s.angles[1], s.rates[0], s.rates[1]};
+  return {s.target, s.retarget, s.window, s.refire, s.flash_timer, s.open,
+          s.cell, s.angles[0], s.angles[1], s.rates[0], s.rates[1]};
 }
 auto transport(binary_reader &f)->transport_state {
   transport_state s;
@@ -103,17 +103,19 @@ void same(words const &a, words const &b, std::string const &label) {
 struct world : structure_weapon_world {
   std::vector<structure_target> objects;
   words holders;
-  bool changed{}, transport{};
-  int selected{-1}, candidate{-1};
+  bool changed{false};
+  bool transport{false};
+  int selected{-1};
+  int candidate{-1};
   std::array<int, 3> candidates{};
-  int16_t heading{};
+  int16_t heading{0};
   model_transform bone;
   std::vector<words> events;
   void read_objects(binary_reader &f) {
     objects.resize(integer(f));
     holders.resize(objects.size());
-    for(size_t i = 0; i < objects.size(); ++i) {
-      auto &o = objects[i];
+    for(size_t i{0}; i < objects.size(); ++i) {
+      auto &o{objects[i]};
       read(f, o.position);
       read(f, o.aim);
       o.speed = integer(f);
@@ -130,11 +132,11 @@ struct world : structure_weapon_world {
     if(!transport) {
       return candidate;
     }
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       if(wrap_word(heading + 0x1555 + int(i) * 0x5554) == angle) {
         return candidates[i];
-    }
       }
+    }
     throw std::runtime_error{"unknown transport station"};
   }
   auto target(int id)->structure_target override {
@@ -163,8 +165,8 @@ struct world : structure_weapon_world {
     return bone;
   }
   void fire(shot_request const &s, int target) override {
-    auto const &p = s.frame.translation;
-    auto const &a = s.angles;
+    auto const &p{s.frame.translation};
+    auto const &a{s.angles};
     if(s.kind == shot_kind::beam) {
       words e{5, s.subtype};
       e.insert(e.end(), s.frame.basis.begin(), s.frame.basis.end());
@@ -187,7 +189,7 @@ struct world : structure_weapon_world {
     require(changed == bool(integer(f)), label + " target change");
     auto count = integer(f);
     require(size_t(count) == events.size(), label + " event count");
-    for(int i = 0; i < count; ++i) {
+    for(int i{0}; i < count; ++i) {
       same(events[i], read_words(f, integer(f)), label + " event " + std::to_string(i));
     }
     for(auto word : random.snapshot().words) {
@@ -206,7 +208,7 @@ int main(int argc, char **argv) {
     binary_reader f{data};
     f.take(8);
     auto tower_count = integer(f);
-    for(int i = 0; i < tower_count; ++i) {
+    for(int i{0}; i < tower_count; ++i) {
       std::string label = "tower " + std::to_string(i);
       random_state random{int16_t(integer(f))};
       world w;
@@ -246,12 +248,13 @@ int main(int argc, char **argv) {
     auto range = integer(f);
     auto power = integer(f);
     auto transport_count = integer(f);
-    for(int i = 0; i < transport_count; ++i) {
+    for(int i{0}; i < transport_count; ++i) {
       std::string label = "transport " + std::to_string(i);
       random_state random{int16_t(integer(f))};
       world w;
       w.transport = true;
-      std::array<int16_t, 7> damage, maxima;
+      std::array<int16_t, 7> damage;
+      std::array<int16_t, 7> maxima;
       transport_context c{{}, {}, damage, maxima, weapons, range, int16_t(power), 0};
       read(f, c.position);
       read(f, c.angles);

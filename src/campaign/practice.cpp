@@ -36,10 +36,10 @@ auto start_practice(resource_store const &resources, campaign_catalog const &cat
   if(g.positions > 4) {
     throw std::runtime_error{"too many training squad members"};
   }
-  auto mission_fit = [&](size_t slot){
+  auto mission_fit{[&](size_t slot){
     auto const &r{compiled.script.table(mission_block::hercs).at(group.at(25 + slot))};
     auto machine{catalog.practice_fits.at(r.at(20))};
-    for(size_t i{}; i < machine.mounts.size(); ++i) {
+    for(size_t i{0}; i < machine.mounts.size(); ++i) {
       machine.mounts[i].reset();
       if(r.at(21 + i)) {
         auto u{new_weapon_unit(r.at(21 + i))};
@@ -48,17 +48,17 @@ auto start_practice(resource_store const &resources, campaign_catalog const &cat
       }
     }
     return machine;
-  };
+  }};
   g.hangar[0] = options.mission < 4 || options.mission >= 8 ? mission_fit(0)
                                                             : catalog.practice_fits.at(options.chassis);
-  for(int i{}; i < g.positions - 1; ++i) {
+  for(int i{0}; i < g.positions - 1; ++i) {
     g.hangar[i + 1] = mission_fit(i + 1);
     auto &p{g.roster.at(i * 12 + g.members[i])};
     p.bay = i + 1;
     // Preserve the original assignment order: its bay setter updates position
     // i before the new member receives position i+1. The final wingman remains
     // off strength, as in all captured original training handoffs.
-    for(int s{}; s < 3; ++s) {
+    for(int s{0}; s < 3; ++s) {
       auto &previous{g.roster.at(s * 12 + g.members[s])};
       if(previous.position == i && previous.bay >= 0 && !previous.active) {
         previous.active = 1;

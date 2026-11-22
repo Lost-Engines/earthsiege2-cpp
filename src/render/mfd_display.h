@@ -12,8 +12,10 @@ class mfd_display {
     std::vector<bitmap> images;
   };
   struct identity {
-    std::string stem, name, pilot;
-    bool squadmate{};
+    std::string stem;
+    std::string name;
+    std::string pilot;
+    bool squadmate{false};
   };
   resource_store const &resources;
   std::vector<structure_type> structures;
@@ -24,17 +26,19 @@ class mfd_display {
   std::array<uint8_t, 27> logical;
   std::vector<std::vector<attributed_string>> strings;
   std::vector<size_t> roster;
-  size_t roster_cursor{}, player;
+  size_t roster_cursor{0};
+  size_t player;
   rectangle map_bounds;
   bitmap terrain_map;
   std::vector<bitmap> comm_plates;
-  font comm_yellow, comm_off;
+  font comm_yellow;
+  font comm_off;
   mfd_mode selection;
   missile_camera_state missile_state;
   framebuffer missile_frame{195, 121};
   font missile_red;
   bool changed{true};
-  uint32_t refresh{};
+  uint32_t refresh{0};
   std::array<status_latch, 2> latches;
   std::array<status_page, 2> pages;
   std::array<std::string, 2> painted_stems;

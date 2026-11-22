@@ -18,7 +18,7 @@ int main(int argc, char **argv) try {
   if(std::string(m.begin(), m.end()) != "ES2PODH1") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
+  auto word{[&]{return f.integer<int32_t>();}};
   int count = word();
   std::array<uint8_t, 27> colours;
   for(auto &c : colours) {
@@ -28,29 +28,31 @@ int main(int argc, char **argv) try {
   for(auto &g : strings) {
     g.resize(5);
   }
-  int total = 0;
-  for(int i = 0; i < count; ++i) {
+  int total{0};
+  for(int i{0}; i < count; ++i) {
     auto pdg = read_paper_doll(f.take(word()));
     int cases = word();
-    for(int j = 0; j < cases; ++j) {
+    for(int j{0}; j < cases; ++j) {
       status_subject s;
       s.present = true;
       s.side = word();
-      bool enabled = word(), scrambled = word();
+      bool enabled = word();
+      bool scrambled = word();
       int component = word();
       if(enabled) {
         s.target_component = component;
       }
       status_page page;
       paint_status(page, s, {&pdg.views.at(2), {}}, {}, {90, 26, 190, 116}, scrambled, colours, strings);
-      std::vector<std::array<int, 5>> actual, expected;
+      std::vector<std::array<int, 5>> actual;
+      std::vector<std::array<int, 5>> expected;
       for(auto const &c : page.drawing) {
         if(c.kind == 3) {
           actual.push_back({c.colour, c.area.left, c.area.top, c.area.right, c.area.bottom});
-      }
         }
+      }
       int outlines = word();
-      for(int k = 0; k < outlines; ++k) {
+      for(int k{0}; k < outlines; ++k) {
         expected.push_back({word(), word(), word(), word(), word()});
       }
       if(actual != expected) {

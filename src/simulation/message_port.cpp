@@ -2,7 +2,7 @@
 #include <algorithm>
 namespace earthsiege2 {
 void message_port::post(int subject, std::string text, std::span<uint8_t const> a, uint32_t now) {
-  auto attr = [&](size_t i)->uint8_t { return i < a.size() ? a[i] : 0; };
+  auto attr{[&](size_t i)->uint8_t {return i < a.size() ? a[i] : 0;}};
   queued_message entry{attr(0),
                        subject,
                        attr(1),
@@ -22,7 +22,7 @@ void message_port::post(int subject, std::string text, std::span<uint8_t const> 
     queue_.erase(last);
   }
   auto at =
-      std::find_if(queue_.begin(), queue_.end(), [&](auto const &v){ return entry.priority < v.priority; });
+      std::find_if(queue_.begin(), queue_.end(), [&](auto const &v){return entry.priority < v.priority;});
   queue_.insert(at, std::move(entry));
 }
 auto message_port::withdraw(int id, int subject)->bool {
@@ -34,7 +34,7 @@ auto message_port::withdraw(int id, int subject)->bool {
     return true;
   }
   auto at = std::find_if(queue_.begin(), queue_.end(),
-                         [&](auto const &v){ return v.id == id && v.subject == subject; });
+                         [&](auto const &v){return v.id == id && v.subject == subject;});
   if(at == queue_.end()) {
     return false;
   }
@@ -42,7 +42,7 @@ auto message_port::withdraw(int id, int subject)->bool {
   return true;
 }
 void message_port::pop() {
-  auto at = std::find_if(queue_.begin(), queue_.end(), [&](auto const &v){ return &v == current_; });
+  auto at = std::find_if(queue_.begin(), queue_.end(), [&](auto const &v){return &v == current_;});
   if(at != queue_.end()) {
     queue_.erase(at);
   }
@@ -56,8 +56,8 @@ void message_port::tick(uint32_t now, bool disabled) {
         it = queue_.erase(it);
       } else {
         ++it;
-    }
       }
+    }
   }
   if(!current_ && !queue_.empty()) {
     current_ = &queue_.front();
@@ -91,8 +91,8 @@ void message_port::tick(uint32_t now, bool disabled) {
   }
 }
 computer_messages::computer_messages() {
-  port.show = [this](auto const &message){ return show(message); };
-  port.erase = [this]{ return erase(); };
+  port.show = [this](auto const &message){return show(message);};
+  port.erase = [this]{return erase();};
 }
 auto computer_messages::show(queued_message const &m)->bool {
   if(disabled) {
@@ -112,7 +112,7 @@ auto computer_messages::show(queued_message const &m)->bool {
     scroll_x = right;
     port.shown = true;
     port.suppressed = false;
-    int sound = m.id == 0 || m.id == 19                                              ? 25
+    int sound = m.id == 0 || m.id == 19 ? 25
                 : m.id == 12 || m.id == 15 || m.id == 16 || m.id == 20 || m.id == 21 ? 24
                                                                                      : 26;
     if(tone) {

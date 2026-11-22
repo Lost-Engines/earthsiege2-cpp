@@ -4,7 +4,10 @@
 #include <optional>
 #include <string_view>
 namespace earthsiege2 {
-enum class behaviour_family : uint8_t { herc, aircraft };
+enum class behaviour_family : uint8_t {
+  herc,
+  aircraft
+};
 enum class herc_state : int16_t {
   deciding,
   player,
@@ -40,19 +43,23 @@ enum class aircraft_state : int16_t {
 };
 struct behaviour_descriptor {
   std::string_view name;
-  int32_t dwell{};
-  uint16_t mask{};
-  int16_t comm{};
-  bool think{}, move{}, reassess{};
+  int32_t dwell{0};
+  uint16_t mask{0};
+  int16_t comm{0};
+  bool think{false};
+  bool move{false};
+  bool reassess{false};
 };
 auto descriptor(behaviour_family family, int16_t index)->behaviour_descriptor const &;
 struct behaviour {
   behaviour_family family{};
   int16_t index{-1};
-  uint8_t retained{};
-  int32_t countdown{}, elapsed{};
+  uint8_t retained{0};
+  int32_t countdown{0};
+  int32_t elapsed{0};
   std::array<uint8_t, 40> scratch{};
-  bool counted{}, first{};
+  bool counted{false};
+  bool first{false};
   std::array<uint8_t, 14> tail{};
   void install(behaviour_family kind, int16_t state, uint16_t &jitter);
   void count_tick();

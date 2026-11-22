@@ -10,12 +10,16 @@ class shell_mission_map {
   std::vector<vec2<int32_t>> points;
   std::vector<int16_t> route;
   struct site {
-    int type, point, shown;
+    int type;
+    int point;
+    int shown;
   };
   std::vector<site> bases;
   std::array<int16_t, 20> squad_refs{};
   std::array<vec2<int32_t>, 20> squad{};
-  int squad_count{}, altitude_limit{}, pan_step{20000};
+  int squad_count{0};
+  int altitude_limit{0};
+  int pan_step{20000};
   vec3<int32_t> camera{};
   auto project(vec2<int32_t> const &point) const->vec2<int32_t>;
   auto clamp(vec3<int32_t> value) const->vec3<int32_t>;

@@ -16,7 +16,8 @@ struct world : aircraft_world {
   std::array<int32_t, 6> depths{};
   std::array<bool, 5> rays{};
   std::array<bool, 29> kills{};
-  size_t hi{}, ri{};
+  size_t hi{0};
+  size_t ri{0};
   std::vector<std::vector<int32_t>> events;
   explicit world(aircraft_status &s) : status{s} {}
   auto height(vec3<int32_t> const &p)->int32_t override {
@@ -71,8 +72,8 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    size_t events{};
-    for(uint32_t i = 0; i < count; ++i) {
+    size_t events{0};
+    for(uint32_t i{0}; i < count; ++i) {
       bool flyer = f.integer<uint8_t>();
       flight_state s;
       aircraft_status status;
@@ -122,13 +123,13 @@ int main(int argc, char **argv) {
         }
       }
       move_aircraft(s, status, delta, flyer, camera, target, w);
-      auto check = [&]<typename T>(T value, std::string const &field){
+      auto check{[&]<typename T>(T value, std::string const &field){
         auto expected = f.integer<T>();
         if(value != expected) {
           f.fail("case " + std::to_string(i) + " " + field + ": " + std::to_string(value) +
                  " != " + std::to_string(expected));
         }
-      };
+      }};
       for(auto x : s.position) {
         check(x, "position");
       }
@@ -145,7 +146,7 @@ int main(int argc, char **argv) {
         check(x, "health");
       }
       check(uint16_t(w.events.size()), "event count");
-      for(size_t j = 0; j < w.events.size(); ++j) {
+      for(size_t j{0}; j < w.events.size(); ++j) {
         std::vector<int32_t> expected(f.integer<uint8_t>());
         for(auto &x : expected) {
           x = f.integer<int32_t>();

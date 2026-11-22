@@ -16,14 +16,16 @@ struct mission_motion::body {
 };
 mission_motion::mission_motion(resource_store const &resources, mission_scene &s,
                                std::span<model_rig const> r, motion_effects &e)
-    : scene{s}, rigs{r.begin(), r.end()}, structures{read_structure_types(resources.read("dat/bases.dat"))},
+    : scene{s},
+      rigs{r.begin(), r.end()},
+      structures{read_structure_types(resources.read("dat/bases.dat"))},
       effects{e} {
   if(rigs.size() != scene.actors.size()) {
     throw std::runtime_error{"movement rig count differs from scene"};
   }
-  for(size_t id = 0; id < rigs.size(); ++id) {
-    auto const &a = scene.actors[id];
-    auto const &rig = rigs[id];
+  for(size_t id{0}; id < rigs.size(); ++id) {
+    auto const &a{scene.actors[id]};
+    auto const &rig{rigs[id]};
     if(!rig.root || !rig.pose) {
       throw std::runtime_error{"incomplete movement rig"};
     }
@@ -33,14 +35,14 @@ mission_motion::mission_motion(resource_store const &resources, mission_scene &s
       player_id = id;
     }
     if(a.kind == actor_kind::herc && rig.profile && !rig.profile->field(78)) {
-      auto const &shape = std::get<shape_part>(rig.root->content);
+      auto const &shape{std::get<shape_part>(rig.root->content)};
       if(!shape.animation) {
         throw std::runtime_error{"walking HERC has no animation"};
       }
       b->walking = std::make_unique<walking_actor>(*rig.profile, *shape.animation, a.position,
                                                    vec3<int16_t>{a.pitch, a.roll, a.heading}, player);
       // The five-byte array ends at the first negative entry.
-      size_t shadows{};
+      size_t shadows{0};
       while(shadows < 5 && rig.profile->raw[112 + shadows] < 128) {
         ++shadows;
       }
@@ -61,13 +63,13 @@ auto mission_motion::walker(size_t id) const->walking_actor const * {
   return bodies.at(id)->walking.get();
 }
 void mission_motion::place(size_t id, vec3<int32_t> const &position, std::optional<int16_t> heading) {
-  auto &a = scene.actors.at(id);
+  auto &a{scene.actors.at(id)};
   a.position = position;
   if(heading) {
     a.heading = *heading;
   }
   if(auto w = walker(id)) {
-    auto &s = w->state();
+    auto &s{w->state()};
     s.position = position;
     if(heading) {
       s.angles[2] = *heading;
@@ -86,8 +88,8 @@ auto mission_motion::feet(size_t id)->footstep_state & {
   return bodies.at(id)->feet;
 }
 void mission_motion::sync(size_t id) {
-  auto const &s = walker(id)->state();
-  auto &a = scene.actors.at(id);
+  auto const &s{walker(id)->state()};
+  auto &a{scene.actors.at(id)};
   a.position = s.position;
   a.pitch = s.angles[0];
   a.roll = s.angles[1];
@@ -96,7 +98,7 @@ void mission_motion::sync(size_t id) {
 auto mission_motion::contacts() const->std::vector<contact_body> {
   std::vector<contact_body> result;
   for(auto id : order) {
-    auto const &a = scene.actors[id];
+    auto const &a{scene.actors[id]};
     contact_body c;
     c.id = int(id);
     c.kind = a.kind == actor_kind::herc ? 0 : a.kind == actor_kind::structure ? 1 : 2;
@@ -110,7 +112,7 @@ auto mission_motion::contacts() const->std::vector<contact_body> {
       c.speed = w->state().speed;
     }
     if(rigs[id].profile) {
-      auto const &p = *rigs[id].profile;
+      auto const &p{*rigs[id].profile};
       c.body_radius = c.collision_radius = p.field(110);
       c.mass = p.field(76);
       auto node = model_part_node(*rigs[id].root, p.field(10));
@@ -118,7 +120,7 @@ auto mission_motion::contacts() const->std::vector<contact_body> {
         c.eye_height = wrap_word(rigs[id].pose->transforms().at(node).translation[2]);
       }
     } else if(a.kind == actor_kind::structure) {
-      auto const &t = structures.at(a.type);
+      auto const &t{structures.at(a.type)};
       c.body_radius = t.hit_radius;
       c.collision_radius =
           structure_uses_collision_sphere(t, a.destroyed, a.destruction_stages) ? t.hit_radius : 0;
@@ -128,25 +130,25 @@ auto mission_motion::contacts() const->std::vector<contact_body> {
   return result;
 }
 auto mission_motion::volume(size_t id, bool movement) const->collision_heightfield const * {
-  auto const &a = scene.actors[id];
+  auto const &a{scene.actors[id]};
   if(a.kind != actor_kind::structure) {
     return nullptr;
   }
-  auto const &t = structures.at(a.type);
+  auto const &t{structures.at(a.type)};
   // Movement drops single-part structures without a hulk as soon as they die.
   // AI rays retain that volume until the destruction sequence hides the model.
   if(movement ? !structure_uses_collision_volume(t, a.destroyed, a.destruction_stages)
               : structure_uses_collision_sphere(t, a.destroyed, a.destruction_stages)) {
     return nullptr;
   }
-  auto const &shape = std::get<shape_part>(rigs[id].root->content);
+  auto const &shape{std::get<shape_part>(rigs[id].root->content)};
   return shape.collision && !shape.collision->cells.empty() ? &*shape.collision : nullptr;
 }
 auto mission_motion::blocked_by_structure(vec3<int32_t> const &point, int excluded) const->bool {
   // This pass intentionally includes structures awaiting deployment, as retail does.
   for(auto id : order) {
     if(auto grid = int(id) == excluded ? nullptr : volume(id, true)) {
-      auto const &a = scene.actors[id];
+      auto const &a{scene.actors[id]};
       vec3<int32_t> relative{wrap_long(int64_t(point[0]) - a.position[0]),
                              wrap_long(int64_t(point[1]) - a.position[1]), 0};
       if(fast_distance_2d(relative[0], relative[1]) >= rigs[id].root->header.radius) {
@@ -167,8 +169,8 @@ auto mission_motion::vehicle_blocked(size_t id)->bool {
   auto objects = contacts();
   auto self = std::ranges::find(objects, int(id), &contact_body::id);
   return vehicle_contact(
-      *self, objects, [&](int other){ effects.bump(other); },
-      [&](vec3<int32_t> const &p, int16_t){ return blocked_by_structure(p, int(id)); });
+      *self, objects, [&](int other){effects.bump(other);},
+      [&](vec3<int32_t> const &p, int16_t){return blocked_by_structure(p, int(id));});
 }
 auto mission_motion::shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &end) const
 ->std::optional<std::pair<size_t, int32_t>> {
@@ -176,7 +178,7 @@ auto mission_motion::shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &
   auto ray = rotation_transform(aim_angles(start, end));
   ray.translation = start;
   vec3<int32_t> delta{};
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     delta[i] = wrap_long(int64_t(end[i]) - start[i]);
   }
   auto length = fast_distance(delta);
@@ -184,7 +186,7 @@ auto mission_motion::shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &
   // length, then shortens that ray after each structure hit.
   for(auto id : order) {
     if(auto grid = volume(id, false)) {
-      auto const &a = scene.actors[id];
+      auto const &a{scene.actors[id]};
       auto frame = rotation_transform({a.pitch, a.roll, a.heading});
       frame.translation = a.position;
       if(auto hit = grid_ray_distance(*grid, frame, rigs[id].root->header.radius, ray, length, 0)) {
@@ -210,9 +212,11 @@ struct mission_motion::callbacks : walking_contacts,
                                    avoidance_world {
   mission_motion &m;
   size_t id;
-  unsigned int difficulty{};
+  unsigned int difficulty{0};
   std::span<vec2<int32_t> const> firing_line;
-  callbacks(mission_motion &m, size_t id) : m{m}, id{id} {}
+  callbacks(mission_motion &m, size_t id)
+    : m{m},
+      id{id} {}
   auto height(vec3<int32_t> const &p)->int32_t override {
     return m.scene.ground.height_at(p[0], p[1]);
   }
@@ -267,10 +271,10 @@ struct mission_motion::callbacks : walking_contacts,
     }
   }
   void feet(walking_state &s, model_instance &pose) override {
-    auto const &rig = m.rigs[id];
+    auto const &rig{m.rigs[id]};
     // The original reads the camera retained by the preceding view update,
     // including the chassis eye offset, rather than the moving cockpit joint.
-    auto const &eye = m.camera_position;
+    auto const &eye{m.camera_position};
     update_footsteps(m.feet(id), *rig.profile, *rig.root, pose.transforms(),
                      m.walker(id)->controller().playback().state(), s.position, s.angles, eye, s.player,
                      s.rate, *this);
@@ -279,8 +283,8 @@ struct mission_motion::callbacks : walking_contacts,
     m.effects.spread_damage(id, maximum, odds);
   }
   void avoid(int16_t &turn, int16_t &desired, bool ignore, gait_context const &context) override {
-    auto const &w = *m.walker(id);
-    auto const &s = w.state();
+    auto const &w{*m.walker(id)};
+    auto const &s{w.state()};
     avoidance_state self;
     self.id = id;
     self.position = s.position;
@@ -330,7 +334,7 @@ auto mission_motion::drive(size_t id, int16_t turn, int16_t desired, int16_t del
   }
   callbacks cb{*this, id};
   cb.firing_line = firing_line_;
-  auto const &p = w->state().position;
+  auto const &p{w->state().position};
   context.normal = scene.ground.normal_at(p[0], p[1]);
   w->drive(turn, desired, delta, context, cb, ignore_obstacles);
   sync(id);
@@ -343,7 +347,7 @@ auto mission_motion::pilot(size_t id, int16_t turn, int16_t axis, int16_t delta,
     return context;
   }
   callbacks cb{*this, id};
-  auto const &p = w->state().position;
+  auto const &p{w->state().position};
   context.normal = scene.ground.normal_at(p[0], p[1]);
   w->pilot(turn, axis, delta, context, cb, incremental, direction);
   sync(id);

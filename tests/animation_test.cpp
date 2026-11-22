@@ -45,32 +45,59 @@ int main(int argc, char **argv) {
     resource_store resources{argv[1]};
     auto const bytes{read_file(argv[2])};
     binary_reader file{bytes};
-    auto const integer{[&]{ return file.integer<int32_t>(); }};
+    auto const integer{[&]{return file.integer<int32_t>();}};
     auto const count{file.integer<uint32_t>()};
-    size_t snapshots{};
-    for(unsigned int i{}; i < count; ++i) {
+    size_t snapshots{0};
+    for(unsigned int i{0}; i < count; ++i) {
       binary_reader name{file.take(integer())};
       auto const key{name.cstring()};
       auto const model{read_model(resources.read(key))};
       auto const &shape{std::get<shape_part>(model.roots.at(integer()).content)};
       int const cases{integer()};
-      for(int j{}; j < cases; ++j) {
+      for(int j{0}; j < cases; ++j) {
         animation_thread thread{*shape.animation};
         model_instance instance{shape};
         int const operations{integer()};
-        for(int k{}; k < operations; ++k) {
+        for(int k{0}; k < operations; ++k) {
           auto const label{key + " case " + std::to_string(j) + " operation " + std::to_string(k)};
           switch(integer()) {
-          case 0: { int16_t const s{wrap_word(integer())}, f{wrap_word(integer())}, t{wrap_word(integer())}; thread.set(s, f, t); break; }
-          case 1: { int16_t const s{wrap_word(integer())}, f{wrap_word(integer())}, flags{wrap_word(integer())}; thread.target(s, f, flags); break; }
-          case 2: thread.set_rate(wrap_word(integer())); break;
-          case 3: thread.step(wrap_word(integer())); break;
-          case 4: { int16_t const s{wrap_word(integer())}, f{wrap_word(integer())}; thread.seek(s, f); break; }
-          case 5: thread.seed(read_transform(file, true)); break;
-          default: throw std::runtime_error{"unknown fixture operation"};
+          case 0:
+            {
+            int16_t const s{wrap_word(integer())};
+            int16_t const f{wrap_word(integer())};
+            int16_t const t{wrap_word(integer())};
+            thread.set(s, f, t);
+            break;
+          }
+          case 1:
+            {
+            int16_t const s{wrap_word(integer())};
+            int16_t const f{wrap_word(integer())};
+            int16_t const flags{wrap_word(integer())};
+            thread.target(s, f, flags);
+            break;
+          }
+          case 2:
+            thread.set_rate(wrap_word(integer()));
+            break;
+          case 3:
+            thread.step(wrap_word(integer()));
+            break;
+          case 4:
+            {
+            int16_t const s{wrap_word(integer())};
+            int16_t const f{wrap_word(integer())};
+            thread.seek(s, f);
+            break;
+          }
+          case 5:
+            thread.seed(read_transform(file, true));
+            break;
+          default:
+            throw std::runtime_error{"unknown fixture operation"};
           }
           auto const actual{fields(thread.state())};
-          for(size_t field{}; field < 23; ++field) {
+          for(size_t field{0}; field < 23; ++field) {
             auto const expected{file.integer<int16_t>()};
             if(actual[field] != expected) throw std::runtime_error{label + " field " + std::to_string(field) + " expected " + std::to_string(expected) + " got " + std::to_string(actual[field])};
           }
@@ -81,8 +108,12 @@ int main(int argc, char **argv) {
           thread.apply(instance);
           if(integer() != static_cast<int>(instance.poses().size() * 6)) throw std::runtime_error{label + " pose count differs"};
           for(auto const &pose : instance.poses()) {
-            for(auto v : pose.rotation) if(wrap_word(v) != file.integer<int16_t>()) throw std::runtime_error{label + " rotation differs"};
-            for(auto v : pose.translation) if(v != file.integer<int16_t>()) throw std::runtime_error{label + " translation differs"};
+            for(auto v : pose.rotation) {
+              if(wrap_word(v) != file.integer<int16_t>()) throw std::runtime_error{label + " rotation differs"};
+            }
+            for(auto v : pose.translation) {
+              if(v != file.integer<int16_t>()) throw std::runtime_error{label + " translation differs"};
+            }
           }
           ++snapshots;
         }

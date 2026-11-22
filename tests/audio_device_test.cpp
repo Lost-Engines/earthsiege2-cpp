@@ -12,7 +12,7 @@ void require(bool condition, char const *message) {
 }
 int main() try {
   auto clip{std::make_shared<std::vector<int16_t>>(4410 * 2, 0)};
-  for(int round{}; round < 2; ++round) {
+  for(int round{0}; round < 2; ++round) {
     es::audio_output audio;
     require(audio.enabled(), "audio test requires an available output device");
     auto id{audio.start(clip)};

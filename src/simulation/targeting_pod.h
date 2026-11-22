@@ -4,9 +4,9 @@
 #include <span>
 namespace earthsiege2 {
 struct targeting_pod {
-  int16_t cursor{};
-  int component{};
-  int32_t decay{};
+  int16_t cursor{0};
+  int component{0};
+  int32_t decay{0};
   void reset(bool herc);
   void cycle(std::span<int16_t const> occupied, bool herc = true);
   auto resolve(std::span<int16_t const> occupied, int damage, int16_t delta, bool herc = true)

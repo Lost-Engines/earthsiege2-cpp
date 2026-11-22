@@ -5,11 +5,13 @@ namespace earthsiege2 {
 struct drop_pod {
   vec3<int32_t> position{};
   vec3<int16_t> velocity{};
-  int16_t pitch{}, heading{};
-  bool landed{}, obstructed{};
-  int32_t progress{};
-  bool whistled{};
-  uint16_t frame{};
+  int16_t pitch{0};
+  int16_t heading{0};
+  bool landed{false};
+  bool obstructed{false};
+  int32_t progress{0};
+  bool whistled{false};
+  uint16_t frame{0};
   int group{-1};
 };
 class drop_pod_world {

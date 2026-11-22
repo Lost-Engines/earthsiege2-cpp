@@ -43,11 +43,11 @@ int main(int argc, char **argv) try {
   auto bytes = read_file(argv[2]);
   binary_reader f{bytes};
   f.take(8);
-  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+  auto blob{[&]{return f.take(f.integer<uint32_t>());}};
   blob();
   auto squad = read_squad(blob());
-  auto &member = squad.members.front();
-  for(size_t i = 0; i < member.weapons.size(); ++i) {
+  auto &member{squad.members.front()};
+  for(size_t i{0}; i < member.weapons.size(); ++i) {
     if(member.weapons[i] > 0 && member.weapons[i] != 27) {
       member.weapons[i] = 13;
       member.ammunition[i] = 3;
@@ -65,8 +65,8 @@ int main(int argc, char **argv) try {
         return renderer.replace_model(scene, id);
       }};
   auto player = world.player();
-  auto &h = *world.combat().herc(player);
-  auto &ordnance = world.ordnance();
+  auto &h{*world.combat().herc(player)};
+  auto &ordnance{world.ordnance()};
   require(h.power.selected >= 0, "no selected launcher");
   auto slot = size_t(h.power.selected);
   require(ammunition_kind(h.weapons[slot], world.combat().catalog.projectiles) == 3, "not EO");
@@ -85,7 +85,7 @@ int main(int argc, char **argv) try {
     visuals.draw(target, renderer, scene, world, view);
   };
   std::filesystem::create_directories(argv[3]);
-  auto capture = [&](std::string const &name){
+  auto capture{[&](std::string const &name){
     world.prepare_draw();
     framebuffer frame;
     scene_view v;
@@ -106,7 +106,7 @@ int main(int argc, char **argv) try {
     mfd.missile.ammunition = h.weapons[slot].rounds > 0;
     mfd.missile.locked = h.power.lamp;
     if(mfd.missile.live) {
-      auto const &s = std::get<rocket_state>(ordnance.entry(*ordnance.missile()).state);
+      auto const &s{std::get<rocket_state>(ordnance.entry(*ordnance.missile()).state)};
       mfd.missile.position = s.position;
       mfd.missile.angles = s.angles;
     }
@@ -117,7 +117,7 @@ int main(int argc, char **argv) try {
       ordnance.release_camera();
     }
     frame.save(std::filesystem::path(argv[3]) / (name + ".ppm"), colours);
-  };
+  }};
   capture("ready");
   require(mfd.mode() == 5, "automatic camera selection");
   pilot_controls input;
@@ -130,7 +130,7 @@ int main(int argc, char **argv) try {
   int16_t heading = scene.actors[player].heading;
   input.turn = 256;
   input.throttle = 128;
-  for(int i = 0; i < 8; ++i) {
+  for(int i{0}; i < 8; ++i) {
     require(!world.step(input), "mission ended while guiding");
     require(ordnance.missile_live(), "missile ended before guidance check");
   }

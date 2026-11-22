@@ -7,12 +7,14 @@ namespace earthsiege2 {
 template <class T, size_t Capacity> class effect_pool {
   struct node {
     T value{};
-    std::optional<size_t> previous, next;
-    bool pending{};
+    std::optional<size_t> previous;
+    std::optional<size_t> next;
+    bool pending{false};
   };
   std::array<std::optional<node>, Capacity> slots;
   std::vector<size_t> free;
-  std::optional<size_t> first, last;
+  std::optional<size_t> first;
+  std::optional<size_t> last;
 
 public:
   effect_pool() {
@@ -69,8 +71,8 @@ public:
     for(auto id = newer(selected); id; id = newer(*id)) {
       if(less(get(*id), get(selected))) {
         selected = *id;
-    }
       }
+    }
     replace(selected);
     return selected;
   }
@@ -80,7 +82,7 @@ public:
     slots[id]->pending = false;
   }
   void release(size_t id) {
-    auto const &n = slots.at(id).value();
+    auto const &n{slots.at(id).value()};
     if(n.previous) {
       slots[*n.previous]->next = n.next;
     } else {

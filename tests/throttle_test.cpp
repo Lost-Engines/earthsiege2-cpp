@@ -21,8 +21,8 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    size_t cases{};
-    for(uint32_t i = 0; i < count; ++i) {
+    size_t cases{0};
+    for(uint32_t i{0}; i < count; ++i) {
       binary_reader name{f.take(f.integer<uint32_t>())};
       auto key = name.cstring();
       auto p = normalise_chassis(read_chassis_profile(resources.read(key)));
@@ -31,11 +31,12 @@ int main(int argc, char **argv) {
         f.fail(key + " normalized profile");
       }
       auto n = f.integer<uint32_t>();
-      for(uint32_t j = 0; j < n; ++j) {
+      for(uint32_t j{0}; j < n; ++j) {
         auto throttle = f.integer<int16_t>(), steer = f.integer<int16_t>(), axis = f.integer<int16_t>(),
              mode = f.integer<int16_t>(), direction = f.integer<int16_t>();
         auto actual = apply_throttle(throttle, steer, axis, p, mode, direction);
-        auto value = f.integer<int16_t>(), turn = f.integer<int16_t>();
+        auto value = f.integer<int16_t>();
+        auto turn = f.integer<int16_t>();
         auto speed = f.integer<int32_t>();
         bool dirty = f.integer<uint8_t>();
         if(actual.throttle != value || actual.steer != turn || actual.desired_speed != speed ||

@@ -16,15 +16,19 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2POD02") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  int histories = word(), steps = word();
-  for(int i = 0; i < histories; ++i) {
+  auto word{[&]{return f.integer<int32_t>();}};
+  int histories = word();
+  int steps = word();
+  for(int i{0}; i < histories; ++i) {
     targeting_pod p;
-    for(int j = 0; j < steps; ++j) {
-      int op = word(), kind = word(), mask = word(), damage = word();
+    for(int j{0}; j < steps; ++j) {
+      int op = word();
+      int kind = word();
+      int mask = word();
+      int damage = word();
       int16_t delta = int16_t(word());
       std::array<int16_t, 29> active;
-      for(unsigned k = 0; k < 29; ++k) {
+      for(unsigned k{0}; k < 29; ++k) {
         active[k] = bool(mask & (1 << k));
       }
       if(op == 1) {
@@ -43,7 +47,7 @@ int main(int argc, char **argv) try {
                         aim ? *aim * 300 : 3456,
                         int(aim.has_value()),
                         aim.value_or(-77)};
-      for(unsigned k = 0; k < actual.size(); ++k) {
+      for(unsigned k{0}; k < actual.size(); ++k) {
         int expected = word();
         if(actual[k] != expected) {
           throw std::runtime_error{"history " + std::to_string(i) + " step " + std::to_string(j) + " field " +

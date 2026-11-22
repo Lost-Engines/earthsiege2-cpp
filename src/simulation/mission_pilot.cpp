@@ -4,12 +4,17 @@
 namespace earthsiege2 {
 mission_pilot::mission_pilot(mission_scene &s, mission_motion &m, size_t a, model_rig const &r,
                              herc_combat &c)
-    : scene{s}, motion{m}, rig{r}, actor{a}, torso{r}, combat{c} {
+    : scene{s},
+      motion{m},
+      rig{r},
+      actor{a},
+      torso{r},
+      combat{c} {
   // Input seeks the parked channels; the next movement pass evaluates them.
-  motion.bind_animation(actor, [this](model_instance &pose){ torso.pose(pose); });
+  motion.bind_animation(actor, [this](model_instance &pose){torso.pose(pose);});
 }
 auto mission_pilot::body() const->model_transform {
-  auto const &a = scene.actors.at(actor);
+  auto const &a{scene.actors.at(actor)};
   auto frame = rotation_transform({a.pitch, a.roll, a.heading});
   frame.translation = a.position;
   return frame;
@@ -62,7 +67,8 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
     combat.auto_track = false;
   }
   bool centring_body = body_centring;
-  auto turn = controls.turn, twist = controls.twist;
+  auto turn = controls.turn;
+  auto twist = controls.twist;
   if(centring_body) {
     auto command = centre_body_axes(scene.actors[actor].heading, torso.state.twist, body_heading,
                                     wrap_word(world_travel_speed(walker->state().speed, false)));
@@ -70,7 +76,7 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
     twist = command.twist;
     body_centring = !command.finished;
   }
-  auto &h = combat.health;
+  auto &h{combat.health};
   gait_context c;
   c.player = true;
   c.immobile = h.immobile;
@@ -94,12 +100,12 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
   if(controls.twist || controls.pitch) {
     centring = false;
   }
-  bool tracked = false;
+  bool tracked{false};
   if(!centring_body && !controls.twist && !controls.pitch && combat.auto_track) {
     if(target_point) {
       auto node = model_part_node(*rig.root, rig.profile->field(10));
       auto camera = node >= 0 ? rig.pose->transforms().at(node) : model_transform{};
-      int range{};
+      int range{0};
       torso.track(*target_point, body(), camera, rig.profile->field(100), delta, &range);
       converge(range);
       centring = false;

@@ -40,12 +40,12 @@ auto drive_vehicle(ground_vehicle_state &s, vec3<int32_t> const &point, int16_t 
 void follow_vehicle(ground_vehicle_state &s, ground_vehicle_state const &leader,
                     vec3<int16_t> const &original_angles, vec3<int32_t> const &offset, int16_t delta) {
   auto post = rotate_vector(offset, plane_frame(original_angles));
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     post[i] = wrap_long(int64_t(post[i]) + leader.position[i]);
   }
   if(angle_magnitude(leader.angles[2] - s.angles[2]) < 16384) {
     vec3<int32_t> error;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       error[i] = wrap_long(int64_t(s.position[i]) - post[i]);
     }
     auto along = rotate_vector(error, inverse_transform(plane_frame(leader.angles)))[1];
@@ -63,7 +63,7 @@ void conform_to_terrain(vec3<int32_t> &position, vec3<int16_t> &angles, int16_t 
   frame.translation = position;
   std::array<vec3<int32_t>, 4> offsets{{{0, radius, 0}, {0, -radius, 0}, {-radius, 0, 0}, {radius, 0, 0}}};
   std::array<int32_t, 4> z;
-  for(size_t i = 0; i < 4; ++i) {
+  for(size_t i{0}; i < 4; ++i) {
     z[i] = height(transform_point(offsets[i], frame));
   }
   position[2] = wrap_long(int64_t(z[0]) + z[1] + z[2] + z[3]) >> 2;

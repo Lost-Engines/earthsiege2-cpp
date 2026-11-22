@@ -3,15 +3,17 @@
 #include "simulation/damage.h"
 namespace earthsiege2 {
 struct result_mount {
-  int16_t weapon{};
-  uint8_t slot{};
+  int16_t weapon{0};
+  uint8_t slot{0};
 };
 struct result_actor {
-  component_health const *health{};
-  damage_table const *table{};
-  int16_t salvage_scale{};
-  int side{};
-  bool destroyed{}, immobile{}, no_salvage{};
+  component_health const *health{nullptr};
+  damage_table const *table{nullptr};
+  int16_t salvage_scale{0};
+  int side{0};
+  bool destroyed{false};
+  bool immobile{false};
+  bool no_salvage{false};
   std::array<int16_t, 4> kills{};
   std::vector<result_mount> mounts;
 };

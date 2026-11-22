@@ -56,15 +56,18 @@ void verify(resource_store const &resources,
                        magic.size()} != "ES2DEM02") {
     file.fail("magic");
   }
-  auto string = [&]{
+  auto string{[&]{
     auto b = file.take(file.integer<uint16_t>());
     return std::string{b.begin(), b.end()};
-  };
-  auto blob = [&]{ return file.take(file.integer<uint32_t>()); };
+  }};
+  auto blob{[&]{return file.take(file.integer<uint32_t>());}};
   auto count = file.integer<uint16_t>();
-  size_t snapshots{}, values{}, departures{};
-  for(unsigned ci = 0; ci < count; ++ci) {
-    auto name = string(), tape_name = string();
+  size_t snapshots{0};
+  size_t values{0};
+  size_t departures{0};
+  for(unsigned ci{0}; ci < count; ++ci) {
+    auto name = string();
+    auto tape_name = string();
     auto tape_data = read_file(resources.loose_file(tape_name));
     if(crc32(tape_data) != file.integer<uint32_t>()) {
       file.fail(name + " tape differs");
@@ -82,31 +85,32 @@ void verify(resource_store const &resources,
     auto rows = file.integer<uint32_t>();
     auto key_count = file.integer<uint16_t>();
     std::vector<std::string> keys;
-    for(unsigned i = 0; i < key_count; ++i) {
+    for(unsigned i{0}; i < key_count; ++i) {
       keys.push_back(string());
     }
     std::map<std::pair<uint32_t, std::string>, std::vector<int32_t>> permitted;
     auto departure_count = file.integer<uint16_t>();
-    for(unsigned i = 0; i < departure_count; ++i) {
+    for(unsigned i{0}; i < departure_count; ++i) {
       auto tick = file.integer<uint32_t>();
-      auto key = file.integer<uint16_t>(), length = file.integer<uint16_t>();
+      auto key = file.integer<uint16_t>();
+      auto length = file.integer<uint16_t>();
       if(key >= keys.size()) {
         file.fail(name + " departure field index");
       }
-      auto &value = permitted[{tick, keys[key]}];
-      for(unsigned j = 0; j < length; ++j) {
+      auto &value{permitted[{tick, keys[key]}]};
+      for(unsigned j{0}; j < length; ++j) {
         value.push_back(file.integer<int32_t>());
       }
     }
     fixture::mission_snapshot expected;
-    uint32_t checked{};
+    uint32_t checked{0};
     run(resources, read_replay(tape_data), options, rows - 1, {},
         [&](auto const &actual){
           if(checked >= rows) {
             file.fail(name + " extra snapshot");
           }
           auto changes = file.integer<uint16_t>();
-          for(unsigned i = 0; i < changes; ++i) {
+          for(unsigned i{0}; i < changes; ++i) {
             auto key = file.integer<uint16_t>(),
                  length = file.integer<uint16_t>();
             if(key >= keys.size()) {
@@ -116,9 +120,9 @@ void verify(resource_store const &resources,
               expected.erase(keys[key]);
               continue;
             }
-            auto &v = expected[keys[key]];
+            auto &v{expected[keys[key]]};
             v.clear();
-            for(unsigned j = 0; j < length; ++j) {
+            for(unsigned j{0}; j < length; ++j) {
               v.push_back(file.integer<int32_t>());
             }
           }
@@ -175,14 +179,14 @@ int main(int argc, char **argv) try {
   run(resources, tape, load_options(argv[3]), std::stoul(argv[4]), argv[3],
       [&](auto const &fields){
         output << '{';
-        bool first = true;
+        bool first{true};
         for(auto const &[key, values] : fields) {
           if(!first) {
             output << ',';
           }
           first = false;
           output << '"' << key << "\":[";
-          for(size_t i = 0; i < values.size(); ++i) {
+          for(size_t i{0}; i < values.size(); ++i) {
             if(i) {
               output << ',';
             }

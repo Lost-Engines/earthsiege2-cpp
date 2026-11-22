@@ -8,8 +8,11 @@ struct world_settings {
   std::array<int16_t, 8> sky{};
   std::array<int16_t, 6> fields{};
   std::array<std::vector<int32_t>, 2> distance_bands;
-  int16_t ramp_rows{}, ramp_columns{}, retained{};
-  std::vector<vec2<int16_t>> first_ranges, last_ranges;
+  int16_t ramp_rows{0};
+  int16_t ramp_columns{0};
+  int16_t retained{0};
+  std::vector<vec2<int16_t>> first_ranges;
+  std::vector<vec2<int16_t>> last_ranges;
   std::array<vec2<int16_t>, 2> blend{};
   std::array<int16_t, 2> tail_words{};
   std::array<int32_t, 2> tail_longs{};
@@ -17,7 +20,8 @@ struct world_settings {
 };
 
 struct terrain_material {
-  int32_t frame{}, block_shift{};
+  int32_t frame{0};
+  int32_t block_shift{0};
 };
 
 struct material_table {
@@ -26,11 +30,15 @@ struct material_table {
 };
 
 struct base_formation {
-  struct member { int32_t x{}, y{}; int16_t heading{}; };
+  struct member {
+    int32_t x{0};
+    int32_t y{0};
+    int16_t heading{0};
+  };
   std::vector<member> members;
-  int32_t material{};
+  int32_t material{0};
   vec2<int32_t> anchor{};
-  uint32_t dimension{};
+  uint32_t dimension{0};
   std::vector<uint8_t> mask;
 };
 

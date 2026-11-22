@@ -12,21 +12,23 @@ auto structure_uses_collision_volume(structure_type const &t, bool dead, int16_t
          !(t.hulk == -1 && dead && t.components.size() <= 1);
 }
 structure_health::structure_health(structure_type const &type)
-    : parts(type.components.size()), active(parts.size(), 1) {}
+    : parts(type.components.size()),
+      active(parts.size(), 1) {}
 auto structure_health::fraction(structure_type const &type) const->int {
-  int damage{}, maximum{};
-  for(size_t i = 0; i < parts.size(); ++i) {
+  int damage{0};
+  int maximum{0};
+  for(size_t i{0}; i < parts.size(); ++i) {
     damage += parts[i].damage;
     maximum += type.components[i].maximum_damage;
   }
   return maximum ? (damage << 8) / maximum : 0;
 }
 auto structure_health::every_part_gone(structure_type const &type) const->bool {
-  for(size_t i = 0; i < parts.size(); ++i) {
+  for(size_t i{0}; i < parts.size(); ++i) {
     if(type.components[i].fire_shape >= 0 && parts[i].damage < type.components[i].maximum_damage) {
       return false;
-  }
     }
+  }
   return true;
 }
 void damage_structure(structure_health &s, structure_type const &t, int16_t index, int16_t amount, int owner,
@@ -38,8 +40,8 @@ void damage_structure(structure_health &s, structure_type const &t, int16_t inde
   if(!s.active.at(index)) {
     return;
   }
-  auto &part = s.parts.at(index);
-  auto const &type = t.components.at(index);
+  auto &part{s.parts.at(index)};
+  auto const &type{t.components.at(index)};
   int taken = int(part.damage) + amount;
   bool destroyed = taken >= type.maximum_damage;
   if(!destroyed && taken > type.maximum_damage / 2) {
@@ -73,19 +75,19 @@ void damage_structure(structure_health &s, structure_type const &t, int16_t inde
 void tick_structure(structure_health &s, structure_type const &t, std::span<uint16_t> cells,
                     std::span<uint16_t const> counts, vec3<int16_t> const &angles, int16_t delta, int detail,
                     random_state &random, structure_effects &effects, bool idle) {
-  auto dependents = [&](this auto const &self, size_t index)->void {
-    for(size_t j = 0; j < s.parts.size(); ++j) {
+  auto dependents{[&](this auto const &self, size_t index)->void {
+    for(size_t j{0}; j < s.parts.size(); ++j) {
       if(t.components[j].parent == int(index) && s.parts[j].damage < t.components[j].maximum_damage) {
         damage_structure(s, t, j, t.components[j].maximum_damage, s.parts[index].owner, random, effects);
         self(j);
       }
     }
-  };
+  }};
   auto frame = rotation_transform(angles);
   frame.translation = s.position;
-  for(size_t i = 0; i < s.parts.size(); ++i) {
-    auto &part = s.parts[i];
-    auto const &type = t.components[i];
+  for(size_t i{0}; i < s.parts.size(); ++i) {
+    auto &part{s.parts[i]};
+    auto const &type{t.components[i]};
     if(!part.stages) {
       continue;
     }
@@ -106,7 +108,8 @@ void tick_structure(structure_health &s, structure_type const &t, std::span<uint
         }
       }
     } else if(stage == 1) {
-      bool gone = s.every_part_gone(t), whole = t.fire_shape >= 0 && type.fire_shape >= 0 && gone;
+      bool gone = s.every_part_gone(t);
+      bool whole = t.fire_shape >= 0 && type.fire_shape >= 0 && gone;
       auto sequence = whole ? t.death_effect : type.death_effect;
       auto local = whole ? t.fire_point : type.fire_point;
       if(sequence >= 0) {
@@ -127,7 +130,7 @@ void tick_structure(structure_health &s, structure_type const &t, std::span<uint
     } else {
       if(detail == 2 || (detail == 1 && (stage & 1))) {
         vec3<int32_t> local;
-        for(size_t j = 0; j < 3; ++j) {
+        for(size_t j{0}; j < 3; ++j) {
           int spread = type.smoke_spread[j];
           if(!spread) {
             throw std::runtime_error{"zero structure smoke spread"};

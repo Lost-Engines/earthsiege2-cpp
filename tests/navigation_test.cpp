@@ -16,8 +16,8 @@ auto unit(binary_reader &f)->navigation_unit {
   for(auto *v : {&a.position, &a.destination}) {
     for(auto &x : *v) {
       x = f.integer<int32_t>();
-  }
     }
+  }
   for(auto *v : {&a.heading, &a.speed, &a.cruise, &a.standing, &a.pitch, &a.roll}) {
     *v = f.integer<int16_t>();
   }
@@ -40,15 +40,17 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    for(uint32_t i = 0; i < count; ++i) {
+    for(uint32_t i{0}; i < count; ++i) {
       auto kind = f.integer<uint8_t>();
-      auto leader = unit(f), follower = unit(f);
-      vec3<int32_t> point{}, offset{};
+      auto leader = unit(f);
+      auto follower = unit(f);
+      vec3<int32_t> point{};
+      vec3<int32_t> offset{};
       for(auto *v : {&point, &offset}) {
         for(auto &x : *v) {
           x = f.integer<int32_t>();
-      }
         }
+      }
       auto cursor = f.integer<int16_t>();
       bool closed = f.integer<uint8_t>();
       auto observer = f.integer<uint8_t>();
@@ -56,10 +58,10 @@ int main(int argc, char **argv) {
       for(auto &p : points) {
         for(auto &x : p) {
           x = f.integer<int32_t>();
-      }
         }
-      auto &self = observer ? follower : leader;
-      bool arrived{};
+      }
+      auto &self{observer ? follower : leader};
+      bool arrived{false};
       steering_command actual;
       if(kind == 0) {
         actual = steer_to_point(self, point, arrived);
@@ -84,7 +86,7 @@ int main(int argc, char **argv) {
       if(torso != (kind == 3 ? 1 : 0)) {
         f.fail("native torso-centering boundary");
       }
-      for(int j = 0; j < torso; ++j) {
+      for(int j{0}; j < torso; ++j) {
         auto id = f.integer<int16_t>();
         auto range = f.integer<int32_t>();
         if(id != observer || range != 0) {

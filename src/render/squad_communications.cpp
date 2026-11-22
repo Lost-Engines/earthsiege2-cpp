@@ -25,10 +25,12 @@ void border(framebuffer &f, rectangle r, uint8_t c) {
 auto pilot_caption_plan(std::string_view caption, int slot, rectangle r, font const &face,
                         std::span<uint8_t const, 27> colours, int screen_width)
 ->std::vector<std::vector<int32_t>> {
-  int width = face.text_width(caption), x = (screen_width >> 1) - (width >> 1);
+  int width = face.text_width(caption);
+  int x = (screen_width >> 1) - (width >> 1);
   r.left = x - 20;
   r.right = x + width + 20;
-  int fill = colours[19], edge = colours[9];
+  int fill = colours[19];
+  int edge = colours[9];
   if(slot >= 0) {
     fill = colours[slot_colour(slot)];
     edge = uint8_t(fill - 1);
@@ -40,8 +42,11 @@ auto pilot_caption_plan(std::string_view caption, int slot, rectangle r, font co
 squad_communications::squad_communications(resource_store const &r, mission_scene const &scene,
                                            std::span<squad_member const> squad, size_t player,
                                            int training_mission, random_state *presentation)
-    : resources{r}, red{read_font(r.read("hfn/cpred.hfn"))}, dark{read_font(r.read("hfn/dark.hfn"))},
-      white{read_font(r.read("hfn/white.hfn"))}, training{training_mission},
+    : resources{r},
+      red{read_font(r.read("hfn/cpred.hfn"))},
+      dark{read_font(r.read("hfn/dark.hfn"))},
+      white{read_font(r.read("hfn/white.hfn"))},
+      training{training_mission},
       random{presentation ? *presentation : owned_random} {
   auto names = flatten(r, "str/pilots.str");
   binary_reader data{r.read("dat/colors.dat")};
@@ -56,7 +61,7 @@ squad_communications::squad_communications(resource_store const &r, mission_scen
   for(int bank : {1, 2, 4}) {
     catalogs[bank] = flatten(r, std::format("str/pilot{}.str", bank));
   }
-  int slot = 0;
+  int slot{0};
   for(auto id : scene.groups.at(scene.actors.at(player).group).actors) {
     if(id == player) {
       continue;
@@ -64,11 +69,11 @@ squad_communications::squad_communications(resource_store const &r, mission_scen
     if(slot == 3) {
       break;
     }
-    auto const &actor = scene.actors.at(id);
+    auto const &actor{scene.actors.at(id)};
     if(actor.roster < 0 || size_t(actor.roster) >= squad.size()) {
       continue;
     }
-    auto &s = seats[slot];
+    auto &s{seats[slot]};
     s.actor = int(id);
     s.pilot = squad[actor.roster].pilot;
     if(s.pilot < 0 || size_t(s.pilot) >= names.size()) {
@@ -84,37 +89,37 @@ squad_communications::squad_communications(resource_store const &r, mission_scen
       s.portraits.push_back(std::move(image));
     }
     binary_reader offsets{r.read(std::format("ofs/pilot{}.ofs", portrait))};
-    for(int i = 0; i < 27; ++i) {
+    for(int i{0}; i < 27; ++i) {
       offsets.integer<int32_t>();
       s.offsets[i] = {offsets.integer<int32_t>(), offsets.integer<int32_t>()};
     }
     offsets.require_end();
     radio.boxes[slot++].occupied = true;
   }
-  port.begin = [this](auto const &m){ begin(m); };
-  port.show = [this](auto const &m){ return show(m); };
-  port.erase = [this]{ return erase(); };
+  port.begin = [this](auto const &m){begin(m);};
+  port.show = [this](auto const &m){return show(m);};
+  port.erase = [this]{return erase();};
 }
 void squad_communications::post(int id, int actor, uint32_t now) {
-  int slot = -1;
+  int slot{-1};
   if(actor >= 0 && !training) {
-    for(int i = 0; i < 3; ++i) {
+    for(int i{0}; i < 3; ++i) {
       if(seats[i].actor == actor && radio.boxes[i].occupied) {
         slot = i;
-    }
       }
+    }
     if(slot < 0) {
       return;
     }
   }
-  auto const &catalog = catalogs.at(slot < 0 ? -1 : seats[slot].bank);
+  auto const &catalog{catalogs.at(slot < 0 ? -1 : seats[slot].bank)};
   auto at = std::ranges::find_if(
-      catalog, [&](auto const &s){ return !s.attributes.empty() && s.attributes[0] == id; });
+      catalog, [&](auto const &s){return !s.attributes.empty() && s.attributes[0] == id;});
   if(at == catalog.end()) {
     return;
   }
   int count = int(std::ranges::count_if(
-      catalog, [&](auto const &s){ return !s.attributes.empty() && s.attributes[0] == id; }));
+      catalog, [&](auto const &s){return !s.attributes.empty() && s.attributes[0] == id;}));
   // Retail's StepToVariant starts from the first entry each time. A nonzero
   // roll therefore chooses the second recording, even for three-way replies.
   if(!training && count > 1 && uint16_t(random.next()) % count) {
@@ -134,8 +139,8 @@ void squad_communications::begin(queued_message const &m) {
     return;
   }
   int slot = m.subject;
-  auto &s = seats.at(slot);
-  auto &b = radio.boxes.at(slot);
+  auto &s{seats.at(slot)};
+  auto &b{radio.boxes.at(slot)};
   auto voice = std::format("simvoice/p{}_{:02}{:03}.wav", s.bank, m.id, m.variant);
   if(!resources.find(voice)) {
     port.ready = true;
@@ -170,13 +175,13 @@ auto squad_communications::show(queued_message const &m)->bool {
     port.shown = true;
     port.suppressed = mode == 1;
     if(mode != 1) {
-      auto const &catalog = catalogs.at(-1);
+      auto const &catalog{catalogs.at(-1)};
       std::vector<std::string> sentences;
       auto at = std::ranges::find_if(
-          catalog, [&](auto const &s){ return !s.attributes.empty() && s.attributes[0] == m.id; });
+          catalog, [&](auto const &s){return !s.attributes.empty() && s.attributes[0] == m.id;});
       int count = int(std::ranges::count_if(
-          catalog, [&](auto const &s){ return !s.attributes.empty() && s.attributes[0] == m.id; }));
-      for(int i = 0; i < count && at != catalog.end(); ++i, ++at) {
+          catalog, [&](auto const &s){return !s.attributes.empty() && s.attributes[0] == m.id;}));
+      for(int i{0}; i < count && at != catalog.end(); ++i, ++at) {
         sentences.push_back(at->text);
       }
       instruction = wrap_training_text(sentences);
@@ -208,7 +213,7 @@ void squad_communications::service_speech() {
   }
 }
 auto squad_communications::start_speech(int slot)->bool {
-  auto &s = seats.at(slot);
+  auto &s{seats.at(slot)};
   s.speech.start(s.script, now_);
   if(mode != 0 && speak && s.speech.frame != 0) {
     speak(s.voice);
@@ -253,20 +258,20 @@ void squad_communications::publish(int slot, bitmap const &image, vec2<int32_t> 
   }
 }
 void squad_communications::static_frame(int slot) {
-  auto &s = seats.at(slot);
+  auto &s{seats.at(slot)};
   publish(slot, static_images.at(s.static_cursor));
   s.static_cursor = (s.static_cursor + 1) % 5;
 }
 void squad_communications::portrait(int slot, int frame) {
   random.next();
-  auto const &s = seats.at(slot);
+  auto const &s{seats.at(slot)};
   if(frame >= 0 && size_t(frame) < s.portraits.size()) {
     publish(slot, s.portraits[frame], s.offsets.at(frame));
   }
 }
 void squad_communications::scream(int slot) {
-  auto &s = seats.at(slot);
-  auto &b = radio.boxes.at(slot);
+  auto &s{seats.at(slot)};
+  auto &b{radio.boxes.at(slot)};
   if(s.scream_static) {
     static_frame(slot);
   } else {
@@ -284,7 +289,7 @@ void squad_communications::update(uint32_t now, mission_combat const &combat) {
   // The MFD consumes the published frame before the HDD services its comm boxes.
   mfd_picture = radio.speaker < 0 || picture.slot != radio.speaker ? radio_picture{} : picture;
   now_ = now;
-  for(int i = 0; i < 3; ++i) {
+  for(int i{0}; i < 3; ++i) {
     if(radio.boxes[i].occupied) {
       radio.boxes[i].destroyed = combat.unit(seats[i].actor).destroyed;
       if(radio.boxes[i].destroyed && radio.boxes[i].comms_out) {
@@ -327,11 +332,12 @@ void squad_communications::draw_caption(framebuffer &f, cockpit_layout const &la
   }
   if(training) {
     int width = instruction.widest < 0 ? 0 : white.text_width(instruction.lines.at(instruction.widest));
-    int x = (f.width() >> 1) - (width >> 1), top = layout.rect(1668).top - layout.words.at(1664 / 4) * 2;
+    int x = (f.width() >> 1) - (width >> 1);
+    int top = layout.rect(1668).top - layout.words.at(1664 / 4) * 2;
     rectangle r{x - 20, top, x + width + 20, top + int(instruction.lines.size() + 1) * 16};
     f.fill(r, colours[19]);
     border(f, r, colours[9]);
-    for(size_t i = 0; i < instruction.lines.size(); ++i) {
+    for(size_t i{0}; i < instruction.lines.size(); ++i) {
       f.text(white, instruction.lines[i], x, top + 24 + int(i) * 16);
     }
     return;

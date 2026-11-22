@@ -13,11 +13,13 @@ struct scene_renderer::visual {
 };
 
 scene_renderer::scene_renderer(resource_store const &r, mission_scene const &scene)
-    : resources{r}, world{read_world_settings(r.read("wld/world" + std::to_string(scene.world) + ".wld"))},
+    : resources{r},
+      world{read_world_settings(r.read("wld/world" + std::to_string(scene.world) + ".wld"))},
       texture_banks{r, world.names[3]},
       palette_data{read_palette(r.read("dpl/world" + std::to_string(scene.world) + ".dpl"))},
       raster_palette{palette_data},
-      shading{world, r.read("dat/shades.dat")}, materials{read_material_table(r.read("dat/mat0.dat"))},
+      shading{world, r.read("dat/shades.dat")},
+      materials{read_material_table(r.read("dat/mat0.dat"))},
       ground_pages{read_bitmaps(r.read("dba/" + world.names[3] + ".dba"))},
       remap{r.read("rmp/world" + std::to_string(scene.world) + ".rmp")},
       structures{read_structure_types(r.read("dat/bases.dat"))} {
@@ -52,14 +54,14 @@ auto scene_renderer::make_visual(scene_actor const &actor)->std::unique_ptr<visu
                 if(node.transform >= 0 &&
                    static_cast<size_t>(node.transform) >= v->instance->transforms().size()) {
                   node.transform = -1;
-            }
-              }
                 }
+              }
+            }
             if constexpr(requires { value.children; }) {
               for(auto &child : value.children) {
                 self(child);
-            }
               }
+            }
           },
           part.content);
     }};
@@ -74,9 +76,9 @@ auto scene_renderer::make_visual(scene_actor const &actor)->std::unique_ptr<visu
   return v;
 }
 auto scene_renderer::replace_model(mission_scene const &scene, size_t id)->model_rig {
-  auto const &actor = scene.actors.at(id);
+  auto const &actor{scene.actors.at(id)};
   auto replacement = make_visual(actor);
-  auto &v = *replacement;
+  auto &v{*replacement};
   model_rig rig;
   if(v.herc) {
     rig = {&v.herc->root(), &v.herc->instance(), &v.herc->profile()};
@@ -98,8 +100,8 @@ auto scene_renderer::rigs(mission_scene const &scene)->std::vector<model_rig> {
     throw std::runtime_error{"model rig count differs from scene"};
   }
   std::vector<model_rig> result;
-  for(size_t i = 0; i < visuals.size(); ++i) {
-    auto &v = *visuals[i];
+  for(size_t i{0}; i < visuals.size(); ++i) {
+    auto &v{*visuals[i]};
     if(v.herc) {
       result.push_back({&v.herc->root(), &v.herc->instance(), &v.herc->profile()});
     } else {
@@ -117,7 +119,7 @@ auto scene_renderer::objects(mission_scene const &scene)->std::vector<scene_obje
     throw std::runtime_error{"scene renderer requires rebuilt visuals after actor creation"};
   }
   std::vector<scene_object> result;
-  for(size_t i{}; i < scene.actors.size(); ++i) {
+  for(size_t i{0}; i < scene.actors.size(); ++i) {
     auto const &a{scene.actors[i]};
     scene_object o;
     o.id = i;
@@ -125,7 +127,8 @@ auto scene_renderer::objects(mission_scene const &scene)->std::vector<scene_obje
     o.radius = a.radius;
     o.waiting = a.waiting;
     switch(a.kind) {
-    case actor_kind::herc: {
+    case actor_kind::herc:
+      {
       o.pool = 2;
       o.tag = 7;
       auto const &h{*visuals[i]->herc};
@@ -153,7 +156,8 @@ auto scene_renderer::objects(mission_scene const &scene)->std::vector<scene_obje
   // The HERC pool allocates the authored roster before the player squad.
   // Group membership changes placement and allegiance, not pool creation order.
   std::ranges::stable_sort(result, [&](auto const &a, auto const &b){
-    auto const &aa{scene.actors[a.id]}, &bb{scene.actors[b.id]};
+    auto const &aa{scene.actors[a.id]};
+    auto const &bb{scene.actors[b.id]};
     return std::tuple{a.pool, aa.group == 0, aa.roster} < std::tuple{b.pool, bb.group == 0, bb.roster};
   });
   return result;
@@ -199,13 +203,13 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
   }
   scene_order_view order_view{
       surface.cell_shift, {static_cast<int32_t>(surface.columns), static_cast<int32_t>(surface.rows)},
-      view.position,      {},
-      view.attached,      region.radius << surface.cell_shift};
+      view.position, {},
+      view.attached, region.radius << surface.cell_shift};
   if(!region.polygon.empty()) {
     auto const [xmin,
-                xmax]{std::ranges::minmax_element(region.polygon, {}, [](auto const &p){ return p[0]; })};
+                xmax]{std::ranges::minmax_element(region.polygon, {}, [](auto const &p){return p[0];})};
     auto const [ymin,
-                ymax]{std::ranges::minmax_element(region.polygon, {}, [](auto const &p){ return p[1]; })};
+                ymax]{std::ranges::minmax_element(region.polygon, {}, [](auto const &p){return p[1];})};
     order_view.cell_bounds = {(*xmin)[0], (*ymin)[1], (*xmax)[0], (*ymax)[1]};
   }
   auto entries{objects(scene)};
@@ -223,8 +227,8 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
   object_view.camera = inverse_transform(camera);
   object_view.projection = view.projection;
   object_view.bounds = view.bounds;
-  object_view.actor_detail.bias = 4 - std::min(view.herc_detail,4u);
-  auto draw_object = [&](size_t id, scene_entry const *entry = nullptr){
+  object_view.actor_detail.bias = 4 - std::min(view.herc_detail, 4u);
+  auto draw_object{[&](size_t id, scene_entry const *entry = nullptr){
     // Render entries raise buildings and HERCs to their aim point. The
     // original uses that same centre for effect-light selection. Ground
     // shapes and no-cell objects bypass selection and retain the active list.
@@ -233,14 +237,14 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
       : effect_lights.retained(light_sources);
     lights.insert(lights.begin(), sun[0]);
     object_view.detail.bias = id < scene.actors.size() && scene.actors[id].kind == actor_kind::herc
-      ? std::array{2u,2u,1u,1u,0u}[std::min(view.herc_detail,4u)]
-      : id < scene.actors.size()? 2 - std::min(view.structure_detail,2u):0;
+      ? std::array{2u, 2u, 1u, 1u, 0u}[std::min(view.herc_detail, 4u)]
+      : id < scene.actors.size() ? 2 - std::min(view.structure_detail, 2u) : 0;
     if(id < scene.actors.size()) {
       draw_actor(target, scene.actors.at(id), id, object_view, lights);
     } else if(draw_extra) {
       draw_extra(id, object_renderer, target, object_view, {palette_data, remap.subspan(fog_bias), lights, raster_palette.shade_ramps});
     }
-  };
+  }};
   auto const draw_bucket{[&](vec2<int32_t> const &cell){
     auto const it{buckets.find(cell)};
     if(it == buckets.end()) {
@@ -266,7 +270,7 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
     auto const cells{terrain_cell_order(
         region.polygon, {view.position[0] >> surface.cell_shift, view.position[1] >> surface.cell_shift},
         heading > 8192 && heading < 24576)};
-    size_t command{};
+    size_t command{0};
     for(auto const &cell : cells) {
       auto const first{command};
       while(command < commands.size() && commands[command].cell == cell) {
@@ -298,12 +302,12 @@ auto scene_renderer::draw(framebuffer &target, mission_scene const &scene, scene
     ++counts.objects;
   }
   // The original always visits an external player's flying-HERC cell last.
-  for(size_t id{}; id < scene.actors.size(); ++id) {
+  for(size_t id{0}; id < scene.actors.size(); ++id) {
     if(scene.actors[id].kind == actor_kind::herc && scene.actors[id].group == 0 &&
        scene.actors[id].slot == 0) {
       if(visuals[id]->herc->profile().field(78) && view.attached != id) {
         auto const cached{
-            std::ranges::find_if(submitted.cached, [&](auto const &pair){ return pair.first == id; })};
+            std::ranges::find_if(submitted.cached, [&](auto const &pair){return pair.first == id;})};
         if(cached != submitted.cached.end() && cached->second) {
           draw_bucket(*cached->second);
         }

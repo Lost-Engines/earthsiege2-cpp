@@ -47,16 +47,16 @@ auto fields(animation_state const &s)->std::array<int16_t, 23> {
           s.flags};
 }
 struct event {
-  uint8_t kind{};
+  uint8_t kind{0};
   vec3<int32_t> position{};
-  bool blocked{};
-  int16_t sound{};
+  bool blocked{false};
+  int16_t sound{0};
   bool operator==(event const &) const = default;
 };
 struct contacts : walking_contacts {
-  int32_t ground{};
+  int32_t ground{0};
   std::array<bool, 2> blocks{};
-  size_t count{};
+  size_t count{0};
   std::vector<event> events;
   auto height(vec3<int32_t> const &p)->int32_t override {
     events.push_back({0, p});
@@ -100,17 +100,19 @@ int main(int argc, char **argv) {
     binary_reader f{bytes};
     f.take(8);
     auto count = f.integer<uint32_t>();
-    for(unsigned i = 0; i < count; ++i) {
+    for(unsigned i{0}; i < count; ++i) {
       auto name = f.take(f.integer<uint8_t>());
       std::string key{reinterpret_cast<char const *>(name.data()), name.size()};
       earthsiege2::fixture::native_capture check{f, key + " " + std::to_string(i)};
       auto profile = normalise_chassis(read_chassis_profile(resources.read(key)));
       auto model = read_model(resources.read("dts/" + key.substr(4, key.size() - 8) + ".dts"));
-      auto const &shape = std::get<shape_part>(model.roots[0].content);
+      auto const &shape{std::get<shape_part>(model.roots[0].content)};
       model_instance pose{shape};
       animation_thread thread{*shape.animation};
       thread.set(profile.field(16));
-      auto seq = f.integer<int16_t>(), frame = f.integer<int16_t>(), fraction = f.integer<int16_t>();
+      auto seq = f.integer<int16_t>();
+      auto frame = f.integer<int16_t>();
+      auto fraction = f.integer<int16_t>();
       thread.set(seq, frame, fraction);
       walking_state s;
       s.position = check.vector<int32_t>();
@@ -147,8 +149,8 @@ int main(int argc, char **argv) {
         if(e.kind != 1) {
           for(auto v : e.position) {
             check.check(v, f.integer<int32_t>(), "call position");
-        }
           }
+        }
       }
     }
     f.require_end();

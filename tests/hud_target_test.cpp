@@ -20,14 +20,14 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2HUDT2") {
     throw std::runtime_error{"HUD target fixture header"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  auto read = [&](auto &v){
+  auto word{[&]{return f.integer<int32_t>();}};
+  auto read{[&](auto &v){
     for(auto &x : v) {
       x = word();
     }
-  };
+  }};
   int count = word();
-  for(int i = 0; i < count; ++i) {
+  for(int i{0}; i < count; ++i) {
     hud_target_input c;
     read(c.world_delta);
     read(c.player_delta);
@@ -43,9 +43,10 @@ int main(int argc, char **argv) try {
     c.armed = word();
     c.locked = word();
     c.component = word();
-    std::vector<std::vector<int32_t>> expected, actual;
+    std::vector<std::vector<int32_t>> expected;
+    std::vector<std::vector<int32_t>> actual;
     int n = word();
-    for(int j = 0; j < n; ++j) {
+    for(int j{0}; j < n; ++j) {
       std::vector<int32_t> row(word());
       read(row);
       expected.push_back(row);

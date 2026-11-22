@@ -10,7 +10,8 @@ auto cockpit_layout::point(size_t offset, int scale) const->vec2<int32_t> {
 }
 auto read_cockpit_layout(bytes gauges, bytes views)->cockpit_layout {
   cockpit_layout out;
-  binary_reader g{gauges, "cockpit gauges"}, v{views, "cockpit views"};
+  binary_reader g{gauges, "cockpit gauges"};
+  binary_reader v{views, "cockpit views"};
   for(auto &x : out.words) {
     x = g.integer<int32_t>();
   }
@@ -33,27 +34,29 @@ auto read_cockpit_regions(bytes source, int width, int height)->raster_regions {
   raster_regions regions;
   std::vector<uint8_t> mask(size_t(width) * height);
   binary_reader r{source, "cockpit clipping regions"};
-  auto span = [&](int y, int a, int b){
+  auto span{[&](int y, int a, int b){
     a = std::max(0, a);
     b = std::min(width - 1, b);
     if(y >= 0 && y < height && a <= b) {
       std::fill(mask.begin() + size_t(y) * width + a, mask.begin() + size_t(y) * width + b + 1, 1);
     }
-  };
+  }};
   auto rectangles = r.integer<uint16_t>();
-  for(unsigned i = 0; i < rectangles; ++i) {
+  for(unsigned i{0}; i < rectangles; ++i) {
     auto y0 = r.integer<int16_t>(), y1 = r.integer<int16_t>(), x = r.integer<int16_t>(),
          length = r.integer<int16_t>();
     regions.rectangles.push_back({x, y0, length, y1});
   }
   auto blocks = r.integer<uint16_t>();
-  for(unsigned i = 0; i < blocks; ++i) {
-    auto y = r.integer<int16_t>(), count = r.integer<int16_t>();
+  for(unsigned i{0}; i < blocks; ++i) {
+    auto y = r.integer<int16_t>();
+    auto count = r.integer<int16_t>();
     if(count < 0) {
       r.fail("negative row count");
     }
-    for(int j = 0; j < count; ++j) {
-      auto a = r.integer<int16_t>(), b = r.integer<int16_t>();
+    for(int j{0}; j < count; ++j) {
+      auto a = r.integer<int16_t>();
+      auto b = r.integer<int16_t>();
       span(y + j, a, b);
     }
   }
@@ -65,15 +68,15 @@ auto read_cockpit_regions(bytes source, int width, int height)->raster_regions {
   for(auto r : regions.rectangles) {
     for(int y = r.top; y <= r.bottom; ++y) {
       span(y, r.left, r.left + r.right - 1);
-  }
     }
+  }
   regions.polygons = mask;
   mask = regions.spans;
   for(auto r : regions.rectangles) {
     for(int y = r.top; y <= r.bottom; ++y) {
       span(y, r.left, r.right);
-  }
     }
+  }
   regions.all = std::move(mask);
   return regions;
 }

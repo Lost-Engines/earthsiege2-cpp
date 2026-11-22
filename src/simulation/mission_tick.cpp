@@ -8,21 +8,21 @@ auto run_mission_tick(mission_tick_state &state, mission_tick_driver &d)->bool {
     state.delta = tape_delta;
   }
   if(!state.frozen) {
-    for(int index = 0; index < 7; ++index) {
+    for(int index{0}; index < 7; ++index) {
       auto pool = actor_pool(index);
       for(auto object = d.oldest(pool); object; object = d.newer(pool, *object)) {
         if(d.effect(pool, *object)) {
           d.defer_remove(pool, *object);
-      }
         }
+      }
     }
     for(auto object = d.oldest(actor_pool::structures); object;
         object = d.newer(actor_pool::structures, *object)) {
       if(!d.waiting(d.group_of(actor_pool::structures, *object))) {
         d.structure(*object);
-    }
       }
-    for(size_t group = 0; group < d.groups(); ++group) {
+    }
+    for(size_t group{0}; group < d.groups(); ++group) {
       if(d.waiting(group)) {
         d.deploy(group);
       } else {
@@ -47,8 +47,8 @@ auto run_mission_tick(mission_tick_state &state, mission_tick_driver &d)->bool {
     for(auto object = d.oldest(actor_pool::hercs); object; object = d.newer(actor_pool::hercs, *object)) {
       if(!d.waiting(d.group_of(actor_pool::hercs, *object)) && !d.dead(*object)) {
         d.systems(*object);
-    }
       }
+    }
   }
   if(d.dead(d.player())) {
     if(!state.frozen && d.death_camera()) {

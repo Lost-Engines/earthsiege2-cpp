@@ -33,7 +33,7 @@ int main(int argc, char **argv) try {
   auto raw = read_file(argv[2]);
   binary_reader f{raw};
   f.take(8);
-  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+  auto blob{[&]{return f.take(f.integer<uint32_t>());}};
   blob();
   auto squad = read_squad(blob());
   mission_compile_state compilation;
@@ -44,17 +44,17 @@ int main(int argc, char **argv) try {
   scene_renderer renderer{r, scene};
   auto rigs = renderer.rigs(scene);
   mission_runtime world{r, c.script, scene, rigs, squad.members, compilation.flags, [&](size_t id){
-                          return renderer.replace_model(scene, id);
-                        }};
+    return renderer.replace_model(scene, id);
+  }};
   auto player = world.player();
-  auto &combat = world.combat();
-  auto &h = *combat.herc(player);
+  auto &combat{world.combat()};
+  auto &h{*combat.herc(player)};
   auto at = std::ranges::find_if(combat.ordered_units(),
-                                 [&](auto const &u){ return u.side == 1 && combat.herc(u.id); });
+                                 [&](auto const &u){return u.side == 1 && combat.herc(u.id);});
   require(at != combat.ordered_units().end(), "no hostile HERC");
   int target = int(at->id);
-  auto &other = *combat.herc(target);
-  auto &pod = h.weapons.back();
+  auto &other{*combat.herc(target)};
+  auto &pod{h.weapons.back()};
   pod.id = 29;
   pod.destroyed = false;
   pod.cached_damage = 0;
@@ -67,11 +67,11 @@ int main(int argc, char **argv) try {
   world.timing.frozen = true;
   // Select through the cockpit and complete its publication pass. Directly
   // changing the HERC target bypasses the independently retained UI selection.
-  auto select = [&](int id){
+  auto select{[&](int id){
     world.select_player_target(id);
     world.step({});
     world.prepare_draw();
-  };
+  }};
   select(target);
   world.step({});
   require(world.target_component().has_value(), "nearby HERC has no component lock");
@@ -79,13 +79,13 @@ int main(int argc, char **argv) try {
   require(world.target_point() == combat.component_point(target, size_t(selected)),
           "HUD point misses selected component");
   std::vector<int> visited{selected};
-  for(int i = 0; i < 7; ++i) {
+  for(int i{0}; i < 7; ++i) {
     world.cycle_target_component();
     world.step({});
     require(world.target_component().has_value(), "cycle lost intact lock");
     visited.push_back(*world.target_component());
   }
-  require(std::ranges::any_of(visited, [&](int v){ return v != selected; }), "Tab did not change component");
+  require(std::ranges::any_of(visited, [&](int v){return v != selected;}), "Tab did not change component");
   auto origin = scene.actors[player].position;
   scene.actors[target].position = origin;
   scene.actors[target].position[1] += 30000;

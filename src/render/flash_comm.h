@@ -3,7 +3,8 @@
 #include "resources/strings.h"
 namespace earthsiege2 {
 struct flash_comm {
-  int selected{}, row{};
+  int selected{0};
+  int row{0};
   std::array<uint8_t, 6> flags{};
   auto verb(int index) const->int;
   void transmitted(bool accepted);

@@ -68,18 +68,22 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     std::map<std::string, model_resource> libraries;
-    auto shape = [&](std::string const &key, size_t root)->model_part const & {
+    auto shape{[&](std::string const &key, size_t root)->model_part const & {
       if(!libraries.contains(key)) {
         libraries.emplace(key, read_model(resources.read(key)));
       }
       return libraries.at(key).roots.at(root);
-    };
+    }};
     auto bases = read_collision_library(resources.read("dat/basecol.dat"));
     auto weapons = read_weapon_templates(resources.read("dat/weapons.dat"));
     auto count = f.integer<uint32_t>();
-    size_t rays{}, bounds{}, heights{}, volumes{};
-    for(uint32_t m = 0; m < count; ++m) {
-      auto key = text(f), model = text(f);
+    size_t rays{0};
+    size_t bounds{0};
+    size_t heights{0};
+    size_t volumes{0};
+    for(uint32_t m{0}; m < count; ++m) {
+      auto key = text(f);
+      auto model = text(f);
       auto root = f.integer<int16_t>();
       std::vector<collision_node> source;
       if(key.starts_with("base/")) {
@@ -92,15 +96,15 @@ int main(int argc, char **argv) {
         source = read_collision_model(resources.read(key));
       }
       auto expected_bounds = f.integer<uint16_t>();
-      size_t seen{};
+      size_t seen{0};
       for(auto const &n : source) {
         for(auto const &c : n.clusters) {
           auto b = cluster_bound(c.spheres);
           for(auto x : b) {
             if(f.integer<int16_t>() != x) {
               f.fail(key + " bound");
-          }
             }
+          }
           ++seen;
         }
       }
@@ -110,14 +114,14 @@ int main(int argc, char **argv) {
       bounds += seen;
       collision_geometry geometry{source};
       model_part empty;
-      auto const &part = model.empty() ? empty : shape(model, root);
+      auto const &part{model.empty() ? empty : shape(model, root)};
       std::vector<model_transform> nodes;
       if(auto const *s = std::get_if<shape_part>(&part.content)) {
         model_instance pose{*s};
         nodes.assign(pose.transforms().begin(), pose.transforms().end());
       }
       auto n = f.integer<uint16_t>();
-      for(uint16_t i = 0; i < n; ++i) {
+      for(uint16_t i{0}; i < n; ++i) {
         auto frame = transform(f);
         auto limit = f.integer<int32_t>();
         auto slack = f.integer<int16_t>();
@@ -137,28 +141,28 @@ int main(int argc, char **argv) {
       }
     }
     count = f.integer<uint32_t>();
-    for(uint32_t i = 0; i < count; ++i) {
+    for(uint32_t i{0}; i < count; ++i) {
       std::vector<std::array<int16_t, 4>> spheres(f.integer<uint16_t>());
       for(auto &s : spheres) {
         for(auto &x : s) {
           x = f.integer<int16_t>();
-      }
         }
+      }
       auto b = cluster_bound(spheres);
       for(auto x : b) {
         if(f.integer<int16_t>() != x) {
           f.fail("synthetic bound " + std::to_string(i));
-      }
         }
+      }
       ++bounds;
     }
     count = f.integer<uint32_t>();
-    for(uint32_t i = 0; i < count; ++i) {
+    for(uint32_t i{0}; i < count; ++i) {
       auto key = text(f);
       auto root = f.integer<int16_t>();
       auto n = f.integer<uint16_t>();
-      auto const &grid = *std::get<shape_part>(shape(key, root).content).collision;
-      for(uint16_t j = 0; j < n; ++j) {
+      auto const &grid{*std::get<shape_part>(shape(key, root).content).collision};
+      for(uint16_t j{0}; j < n; ++j) {
         auto a = point(f);
         auto radius = f.integer<int16_t>();
         auto height = f.integer<int32_t>();
@@ -182,8 +186,9 @@ int main(int argc, char **argv) {
     grid.heights[255] = 1000;
     grid.cells = {255, 255, 255, 255};
     count = f.integer<uint32_t>();
-    for(uint32_t i = 0; i < count; ++i) {
-      auto a = point(f), b = point(f);
+    for(uint32_t i{0}; i < count; ++i) {
+      auto a = point(f);
+      auto b = point(f);
       auto radius = f.integer<int16_t>();
       auto expected = grid_result(f);
       if(grid_ray(grid, a, b, radius) != expected) {

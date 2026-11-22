@@ -5,12 +5,15 @@
 namespace earthsiege2 {
 struct projectile_ray {
   model_transform frame;
-  int32_t length{};
-  int16_t slack{}, armour{}, shield{}, splash{};
+  int32_t length{0};
+  int16_t slack{0};
+  int16_t armour{0};
+  int16_t shield{0};
+  int16_t splash{0};
   std::array<int16_t, 12> effects{};
-  int owner{};
-  int16_t shot_type{};
-  int16_t stashed_armour{};                                                    // Plasma preserves this for structure-volume hits.
+  int owner{0};
+  int16_t shot_type{0};
+  int16_t stashed_armour{0};                                                   // Plasma preserves this for structure-volume hits.
 };
 class projectile_world {
 public:
@@ -22,18 +25,25 @@ public:
   virtual void beep(int id) = 0;
 };
 struct travelling_shot {
-  int16_t subtype{}, projectile{-1};
+  int16_t subtype{0};
+  int16_t projectile{-1};
   vec3<int32_t> position{};
   vec3<int16_t> angles{};
-  int16_t speed{}, age{}, timer{};
-  int target{-1}, owner{};
+  int16_t speed{0};
+  int16_t age{0};
+  int16_t timer{0};
+  int target{-1};
+  int owner{0};
   std::vector<int16_t> cells;
 };
 struct bullet_state : travelling_shot {
-  int16_t power{}, factor{1024}, rate{};
+  int16_t power{0};
+  int16_t factor{1024};
+  int16_t rate{0};
 };
 struct projectile_target {
-  vec3<int32_t> origin{}, aim{};
+  vec3<int32_t> origin{};
+  vec3<int32_t> aim{};
 };
 auto aim_angles(vec3<int32_t> const &position, vec3<int32_t> const &target)->vec3<int16_t>;
 auto spawn_bullet(int16_t subtype, vec3<int32_t> position, vec3<int16_t> angles, std::optional<int16_t> power,
@@ -44,12 +54,15 @@ auto tick_bullet(bullet_state &state, bullet_type const &type, projectile_type c
                  std::span<int16_t const> cell_counts, int16_t delta, int difficulty, int side,
                  projectile_target const &target, projectile_world &world)->bool;
 struct rocket_state : travelling_shot {
-  int16_t component{-1}, beep{};
-  bool tracked{}, strike{}, owner_eo{};
+  int16_t component{-1};
+  int16_t beep{0};
+  bool tracked{false};
+  bool strike{false};
+  bool owner_eo{false};
   std::array<uint8_t, 2> latched{};
 };
 struct rocket_component {
-  bool alive{};
+  bool alive{false};
   vec3<int32_t> position{};
 };
 auto nearest_rocket_component(vec3<int32_t> const &position, vec3<int16_t> const &angles,
@@ -61,13 +74,17 @@ auto spawn_rocket(int16_t subtype, vec3<int32_t> position, vec3<int16_t> angles,
                   int16_t component, std::array<int16_t, 3> recycled, projectile_world &world)
 ->rocket_state;
 struct rocket_context {
-  bool player{};
+  bool player{false};
   int selected{-1};
-  bool emitting{}, jamming{}, spoof{};
-  vec3<int32_t> aim{}, camera{};
+  bool emitting{false};
+  bool jamming{false};
+  bool spoof{false};
+  vec3<int32_t> aim{};
+  vec3<int32_t> camera{};
 };
 struct rocket_input {
-  bool held{}, driving{};
+  bool held{false};
+  bool driving{false};
   vec2<int16_t> axes{};
 };
 auto tick_rocket(rocket_state &state, rocket_type const &type, projectile_type const &projectile,

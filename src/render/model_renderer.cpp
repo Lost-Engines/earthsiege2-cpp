@@ -27,7 +27,7 @@ class drawing {
   model_textures const *textures;
   std::span<uint16_t const> cells;
   std::span<model_attachment const> attachments;
-  bool in_attachment{};
+  bool in_attachment{false};
   texture_workspace &workspace;
   std::array<vec3<int32_t>, 4> &texture_points;
   std::vector<light> local_lights;
@@ -101,27 +101,32 @@ class drawing {
     auto const &material{mesh.materials.at(*polygon.material)};
     auto normal{mesh.points.at(polygon.normal)};
     auto const &centre{mesh.points.at(polygon.centre)};
-    int64_t facing{};
-    for(size_t i{}; i < 3; ++i) facing += static_cast<int64_t>(normal[i]) * wrap_long(static_cast<int64_t>(part.eye[i]) - centre[i]);
+    int64_t facing{0};
+    for(size_t i{0}; i < 3; ++i) facing += static_cast<int64_t>(normal[i]) * wrap_long(static_cast<int64_t>(part.eye[i]) - centre[i]);
     bool back{view.projection.perspective_shift ? wrap_long(facing) <= 0 : rotate_vector(vector_cast<int32_t>(normal), part.camera)[1] >= 0};
     bool const textured{polygon.kind == model_kind::textured_polygon};
     if(textured && packed(material.front_fill) == 0xffffffffU) back = true;
     auto const fill{packed(back ? material.back_fill : material.front_fill)};
     auto const line{packed(back ? material.back_line : material.front_line)};
     if(textured ? fill == 0xffffffffU : fill >> 24 == 20 && line >> 24 == 20) return;
-    if(back) for(auto &v : normal) v = wrap_word(-static_cast<int>(v));
+    if(back) {
+      for(auto &v : normal) v = wrap_word(-static_cast<int>(v));
+    }
     auto const intensity{static_cast<uint8_t>(light_intensity(local_lights, vector_cast<int32_t>(centre), normal))};
     bool const gouraud{polygon.normal_list.has_value()};
     bool const shaded{polygon.kind == model_kind::shaded_polygon || polygon.kind == model_kind::aliased_shaded_polygon};
-    auto const point_index{[&](unsigned int index){ return mesh.indices.empty() ? index : mesh.indices.at(index); }};
+    auto const point_index{[&](unsigned int index){return mesh.indices.empty() ? index : mesh.indices.at(index);}};
     if(textured) {
       if(!textures->atlas || fill >= textures->descriptors.size() || polygon.vertex_count > 4) throw std::out_of_range{"model texture descriptor"};
       auto const &descriptor{textures->descriptors[fill]};
       std::array<vec2<int32_t>, 4> uv{{{descriptor.left, descriptor.top}, {descriptor.right, descriptor.top}, {descriptor.right, descriptor.bottom}, {descriptor.left, descriptor.bottom}}};
-      for(size_t i{}; i < polygon.vertex_count; ++i) texture_points[i] = vector_cast<int32_t>(mesh.points.at(point_index(polygon.vertex_list + i)));
-      if(back) { std::swap(texture_points[1], texture_points[3]); std::swap(uv[1], uv[3]); }
+      for(size_t i{0}; i < polygon.vertex_count; ++i) texture_points[i] = vector_cast<int32_t>(mesh.points.at(point_index(polygon.vertex_list + i)));
+      if(back) {
+        std::swap(texture_points[1], texture_points[3]);
+        std::swap(uv[1], uv[3]);
+      }
       std::vector<vec3<int32_t>> points;
-      for(size_t i{}; i < polygon.vertex_count; ++i) points.push_back(transform_point(texture_points[i], part.camera));
+      for(size_t i{0}; i < polygon.vertex_count; ++i) points.push_back(transform_point(texture_points[i], part.camera));
       // ES2's optional mode 2 fabricates a corner gradient from the face light;
       // a textured polygon has no vertex-normal list of its own.
       std::array<uint8_t, 4> shades{intensity, static_cast<uint8_t>(std::min(255, intensity + (intensity >> 1))), intensity, static_cast<uint8_t>(intensity >> 1)};
@@ -129,18 +134,31 @@ class drawing {
       if(mode != 2) shades.fill(intensity);
       texture_view const projection{view.projection.perspective_shift, view.projection.near_distance, view.projection.centre, view.bounds};
       auto const vertices{project_texture(points, std::span{uv}.first(points.size()), std::span{shades}.first(points.size()), projection, mode, view.perspective_textures)};
-      texture_style const style{.mode{mode}, .shade{intensity}, .transparent{descriptor.transparent}};
-      if(view.perspective_textures) draw_perspective_texture(target, vertices, textures->atlas->page(descriptor.page), environment.remap, view.bounds, style, workspace);
-      else draw_linear_texture(target, vertices, textures->atlas->page(descriptor.page), environment.remap, view.bounds, style, workspace);
+      texture_style const style{
+        .mode{mode},
+        .shade{intensity},
+        .transparent{descriptor.transparent}
+      };
+      if(view.perspective_textures) {
+        draw_perspective_texture(target, vertices, textures->atlas->page(descriptor.page), environment.remap, view.bounds, style, workspace);
+      } else {
+        draw_linear_texture(target, vertices, textures->atlas->page(descriptor.page), environment.remap, view.bounds, style, workspace);
+      }
       return;
     }
     std::vector<camera_vertex> vertices;
-    for(size_t i{}; i < polygon.vertex_count; ++i) {
+    for(size_t i{0}; i < polygon.vertex_count; ++i) {
       auto const &point{mesh.points.at(point_index(polygon.vertex_list + i))};
-      camera_vertex v{.position{transform_point(vector_cast<int32_t>(point), part.camera)}, .texture{}, .shade{}};
+      camera_vertex v{
+        .position{transform_point(vector_cast<int32_t>(point), part.camera)},
+        .texture{},
+        .shade{}
+      };
       if(gouraud) {
         auto n{mesh.points.at(point_index(*polygon.normal_list + i))};
-        if(back) for(auto &component : n) component = wrap_word(-static_cast<int>(component));
+        if(back) {
+          for(auto &component : n) component = wrap_word(-static_cast<int>(component));
+        }
         v.shade = static_cast<uint8_t>(light_intensity(local_lights, vector_cast<int32_t>(point), n));
       }
       vertices.push_back(v);
@@ -148,9 +166,10 @@ class drawing {
     auto projected{project_polygon(vertices, view.projection, projection_source::model)};
     if(projected.empty()) return;
     if(back && projected.size() > 2) {
-      for(size_t i{}; i < projected.size() / 2; ++i) std::swap(projected[i].position, projected[projected.size() - 1 - i].position);
+      for(size_t i{0}; i < projected.size() / 2; ++i) std::swap(projected[i].position, projected[projected.size() - 1 - i].position);
     }
-    auto const fill_colour{flat_colour(fill, intensity, shaded)}, line_colour{flat_colour(line, intensity, shaded)};
+    auto const fill_colour{flat_colour(fill, intensity, shaded)};
+    auto const line_colour{flat_colour(line, intensity, shaded)};
     if(gouraud && projected.size() >= 3) {
       for(size_t i{2}; i < projected.size(); ++i) {
         std::array<vec2<int32_t>, 3> points{projected[0].position, projected[i - 1].position, projected[i].position};
@@ -175,17 +194,22 @@ class drawing {
     if(std::abs(static_cast<int64_t>(xy[0])) > 1000 || std::abs(static_cast<int64_t>(xy[1])) > 1000) return;
     int32_t const scale{wrap_long(static_cast<int64_t>(header.radius) * 4 * (int64_t{1} << view.projection.perspective_shift)) / centre[1]};
     vec2<int32_t> const anchor{view.projection.centre[0] + xy[0], view.projection.centre[1] - xy[1]};
-    auto const a{transform_point({0, 0, 0}, part.camera)}, b{transform_point({0, 0, 2048}, part.camera)};
+    auto const a{transform_point({0, 0, 0}, part.camera)};
+    auto const b{transform_point({0, 0, 2048}, part.camera)};
     auto const length{fast_distance_2d(b[0] - a[0], b[2] - a[2])};
-    auto const pa{project(a)}, pb{project(b)};
-    auto const dx{pb[0] - pa[0]}, dy{pb[1] - pa[1]};
+    auto const pa{project(a)};
+    auto const pb{project(b)};
+    auto const dx{pb[0] - pa[0]};
+    auto const dy{pb[1] - pa[1]};
     int16_t const angle{dx ? wrap_word(direction_angle(-dx, dy) + 0xc000) : int16_t{0}};
     auto const rotate{[&](vec2<int32_t> p){
-      auto const cosine{model_cosine(angle)}, sine{model_cosine(static_cast<int32_t>(angle) - 16384)};
+      auto const cosine{model_cosine(angle)};
+      auto const sine{model_cosine(static_cast<int32_t>(angle) - 16384)};
       return vec2<int32_t>{wrap_long((static_cast<int64_t>(p[0]) * cosine - static_cast<int64_t>(p[1]) * sine + 8192) >> 14),
                            wrap_long((static_cast<int64_t>(p[0]) * sine + static_cast<int64_t>(p[1]) * cosine + 8192) >> 14)};
     }};
-    int32_t const width{static_cast<int32_t>(image.width)}, height{static_cast<int32_t>(image.height)};
+    int32_t const width{static_cast<int32_t>(image.width)};
+    int32_t const height{static_cast<int32_t>(image.height)};
     auto const adjusted{width + wrap_long(static_cast<int64_t>(height - width) * length) / 2048};
     auto const ox{fixed_multiply(wrap_word(scale), source.offset[0], 8)};
     auto const oy{fixed_multiply(wrap_word(scale), (static_cast<uint8_t>(source.offset[1]) * adjusted / height) & 255, 8)};
@@ -195,7 +219,7 @@ class drawing {
     std::array<vec2<int32_t>, 4> points{{{0, 0}, {size[0], 0}, size, {0, size[1]}}};
     for(auto &p : points) {
       p = rotate(p);
-      for(size_t axis{}; axis < 2; ++axis) p[axis] += position[axis];
+      for(size_t axis{0}; axis < 2; ++axis) p[axis] += position[axis];
     }
     std::array<vec2<int32_t>, 4> const coordinates{{{0, 0}, {width - 1, 0}, {width - 1, height - 1}, {0, height - 1}}};
     draw_bitmap_polygon(target, points, coordinates, image, view.bounds);
@@ -208,13 +232,16 @@ class drawing {
     }
     auto const visit{[&](this auto const &self, int16_t reference, size_t depth)->void {
       if(reference < 0) return;
-      if(reference & 0x4000) { surface(value, value.polygons.at(reference & 0x3fff), part); return; }
+      if(reference & 0x4000) {
+        surface(value, value.polygons.at(reference & 0x3fff), part);
+        return;
+      }
       if(depth > value.bsp.size()) throw std::runtime_error{"cyclic mesh BSP"};
       auto const &node{value.bsp.at(static_cast<size_t>(reference))};
       auto const &polygon{value.polygons.at(node.polygon)};
       auto const &normal{value.points.at(polygon.normal)};
       int64_t distance{-static_cast<int64_t>(node.constant)};
-      for(size_t i{}; i < 3; ++i) distance += static_cast<int64_t>(normal[i]) * part.eye[i];
+      for(size_t i{0}; i < 3; ++i) distance += static_cast<int64_t>(normal[i]) * part.eye[i];
       bool const front{wrap_long(distance) < 0};
       self(front ? node.front : node.back, depth + 1);
       surface(value, polygon, part);
@@ -225,9 +252,19 @@ class drawing {
 
 public:
   drawing(framebuffer &target, model_instance const &instance, model_transform const &placement, model_view const &view,
-          model_environment const &environment, model_textures const &textures, texture_workspace &workspace, std::array<vec3<int32_t>, 4> &texture_points, std::span<model_attachment const> attachments) :
-    target{target}, instance{instance}, placement{placement}, view{view}, environment{environment}, textures{&textures}, cells{instance.cell_frames()}, attachments{attachments},
-    workspace{workspace}, texture_points{texture_points}, saved_light(instance.transforms().size() + 1) {
+          model_environment const &environment, model_textures const &textures, texture_workspace &workspace, std::array<vec3<int32_t>, 4> &texture_points, std::span<model_attachment const> attachments)
+    :
+    target{target},
+      instance{instance},
+      placement{placement},
+      view{view},
+      environment{environment},
+      textures{&textures},
+      cells{instance.cell_frames()},
+      attachments{attachments},
+    workspace{workspace},
+      texture_points{texture_points},
+      saved_light(instance.transforms().size() + 1) {
     transform_lights(placement);
     saved_light[0] = local_lights.empty() ? light{} : local_lights[0];
   }
@@ -259,14 +296,17 @@ public:
     auto const current{context(source.header.transform)};
     std::visit([&](auto const &value){
       using type = std::decay_t<decltype(value)>;
-      if constexpr(std::is_same_v<type, model_mesh>) mesh(value, current);
-      else if constexpr(std::is_same_v<type, bsp_part>) {
+      if constexpr(std::is_same_v<type, model_mesh>) {
+        mesh(value, current);
+      } else if constexpr(std::is_same_v<type, bsp_part>) {
         for(auto index : bsp_draw_order(value, current.eye, instance.transforms())) part(value.children.at(index));
       } else if constexpr(std::is_same_v<type, detail_part>) {
-        auto detail{view.detail}; detail.projection_shift = view.projection.perspective_shift;
+        auto detail{view.detail};
+        detail.projection_shift = view.projection.perspective_shift;
         part(value.children.at(detail_draw_index(value, source.header.radius, current.eye, detail)));
-      } else if constexpr(std::is_same_v<type, cell_part>) part(value.children.at(cell_draw_index(value, cells)));
-      else if constexpr(std::is_same_v<type, part_list> || std::is_same_v<type, shape_part>) {
+      } else if constexpr(std::is_same_v<type, cell_part>) {
+        part(value.children.at(cell_draw_index(value, cells)));
+      } else if constexpr(std::is_same_v<type, part_list> || std::is_same_v<type, shape_part>) {
         for(auto const &child : value.children) part(child);
       } else if constexpr(std::is_same_v<type, billboard_part>) {
         billboard(source.header, value, current);

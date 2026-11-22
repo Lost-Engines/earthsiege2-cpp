@@ -15,19 +15,19 @@ struct model_view {
   model_detail detail;
   model_detail actor_detail{8, 2000, 0};
   int texture_mode{1};
-  bool perspective_textures{};
-  bool fullbright_textures{};
+  bool perspective_textures{false};
+  bool fullbright_textures{false};
 };
 
 struct model_textures {
-  texture_atlas const *atlas{};
+  texture_atlas const *atlas{nullptr};
   std::span<texture_descriptor const> descriptors;
   std::span<bitmap const> bitmaps;
 };
 
 struct model_attachment {
-  int16_t part{};
-  model_part const *geometry{};
+  int16_t part{0};
+  model_part const *geometry{nullptr};
   model_textures textures;
   std::span<uint16_t const> cells;
 };

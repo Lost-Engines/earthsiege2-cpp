@@ -8,11 +8,11 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
   world.prepare_draw();
   for(auto const &u : world.combat().ordered_units()) {
     if(auto h = world.combat().herc(u.id)) {
-      for(size_t i = 0; i < h->firing.size(); ++i) {
+      for(size_t i{0}; i < h->firing.size(); ++i) {
         renderer.weapon_cell(u.id, h->mounts[i].slot, h->firing[i].cell, h->weapons[i].model_present);
-  }
-    }
       }
+    }
+  }
   struct item {
     int kind;
     size_t slot;
@@ -20,7 +20,7 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
   std::vector<item> items;
   std::vector<scene_object> objects;
   for(auto id : world.ordnance().entries()) {
-    auto const &e = world.ordnance().entry(id);
+    auto const &e{world.ordnance().entry(id)};
     scene_object o;
     o.id = scene.actors.size() + items.size();
     o.pool = 4;
@@ -37,7 +37,7 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
     items.push_back({false, id});
   }
   for(auto id = world.pods().oldest(); id; id = world.pods().newer(*id)) {
-    auto const &p = world.pods().entry(*id).state;
+    auto const &p{world.pods().entry(*id).state};
     scene_object o;
     o.id = scene.actors.size() + items.size();
     o.pool = 9;
@@ -48,12 +48,12 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
     items.push_back({true, *id});
   }
   auto ground = world.effects().ground_shapes();
-  for(size_t i = 0; i < ground.size(); ++i) {
-    auto &g = *ground[i];
+  for(size_t i{0}; i < ground.size(); ++i) {
+    auto &g{*ground[i]};
     if(g.actor) {
-      auto &shadows = world.motion().feet(*g.actor).shadows;
+      auto &shadows{world.motion().feet(*g.actor).shadows};
       if(g.shadow < shadows.size() && !shadows[g.shadow].cached) {
-        auto &anchor = shadows[g.shadow];
+        auto &anchor{shadows[g.shadow]};
         g.position = anchor.position;
         g.angles[2] = anchor.heading;
         anchor.cached = true;
@@ -69,8 +69,8 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
     items.push_back({3, i});
   }
   auto effects = world.effects().visuals();
-  for(size_t i = 0; i < effects.size(); ++i) {
-    auto const &e = effects[i];
+  for(size_t i{0}; i < effects.size(); ++i) {
+    auto const &e{effects[i]};
     scene_object o;
     o.id = scene.actors.size() + items.size();
     o.pool = e.pool;
@@ -86,12 +86,12 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
       target, scene, view, objects,
       [&](size_t id, model_renderer &models, framebuffer &frame, model_view const &camera,
           model_environment const &env){
-        auto const &item = items.at(id - scene.actors.size());
+        auto const &item{items.at(id - scene.actors.size())};
         if(item.kind == 3) {
-          auto &g = *ground.at(item.slot);
-          auto const &part = flat_models.roots.at(g.shape);
+          auto &g{*ground.at(item.slot)};
+          auto const &part{flat_models.roots.at(g.shape)};
           conform_to_terrain(g.position, g.angles, part.header.radius,
-                             [&](auto const &p){ return scene.ground.height_at(p[0], p[1]); });
+                             [&](auto const &p){return scene.ground.height_at(p[0], p[1]);});
           auto placement = rotation_transform(g.angles);
           placement.translation = g.position;
           model_instance pose{std::get<shape_part>(part.content)};
@@ -99,7 +99,7 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
           flat_view.fullbright_textures = true;
           models.draw(frame, part, pose, placement, flat_view, env, renderer.textures("dba/flat2.dba"));
         } else if(item.kind == 2) {
-          auto const &e = effects.at(item.slot);
+          auto const &e{effects.at(item.slot)};
           model_instance pose{std::get<shape_part>(e.shape->content)};
           if(e.sequence >= 0) {
             pose.cell_frames()[e.sequence] = uint16_t(e.frame);
@@ -108,8 +108,8 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
           detail_view.detail.bias = e.detail_bias;
           models.draw(frame, *e.shape, pose, e.placement, detail_view, env, renderer.textures(e.bank));
         } else if(item.kind == 1) {
-          auto const &p = world.pods().entry(item.slot).state;
-          auto const &part = world.pods().shape(item.slot);
+          auto const &p{world.pods().entry(item.slot).state};
+          auto const &part{world.pods().shape(item.slot)};
           model_instance pose{std::get<shape_part>(part.content)};
           if(p.landed && !pose.cell_frames().empty()) {
             pose.cell_frames()[0] = p.frame;
@@ -118,7 +118,7 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
           placement.translation = p.position;
           models.draw(frame, part, pose, placement, camera, env, renderer.textures("dba/impact.dba"));
         } else {
-          auto const &e = world.ordnance().entry(item.slot);
+          auto const &e{world.ordnance().entry(item.slot)};
           std::visit(
               [&](auto const &s){
                 if constexpr(std::is_same_v<std::decay_t<decltype(s)>, beam_tracer>) {
@@ -126,9 +126,9 @@ auto mission_visuals::draw(framebuffer &target, scene_renderer &renderer, missio
                   draw_beam(frame, s, world.ordnance().beam(s.subtype), camera, *bank.atlas, bank.descriptors,
                             models.texture_state());
                 } else {
-                  auto const &part = world.ordnance().shape(e);
+                  auto const &part{world.ordnance().shape(e)};
                   model_instance pose{std::get<shape_part>(part.content)};
-                  for(size_t i = 0; i < s.cells.size(); ++i) {
+                  for(size_t i{0}; i < s.cells.size(); ++i) {
                     pose.cell_frames()[i] = uint16_t(s.cells[i]);
                   }
                   auto placement = rotation_transform(s.angles);

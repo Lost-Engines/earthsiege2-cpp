@@ -11,19 +11,28 @@
 #include "host.h"
 #include "render/framebuffer.h"
 namespace earthsiege2 {
-enum class event_type { close, focus, key_down, key_up, text, motion, button_down, button_up };
+enum class event_type {
+  close,
+  focus,
+  key_down,
+  key_up,
+  text,
+  motion,
+  button_down,
+  button_up
+};
 struct window_event {
   event_type type{};
   int key{GLFW_KEY_UNKNOWN};
-  int modifiers{};
-  int button{};
-  int x{};
-  int y{};
-  int dx{};
-  int dy{};
-  int clicks{};
-  bool repeat{};
-  bool focused{};
+  int modifiers{0};
+  int button{0};
+  int x{0};
+  int y{0};
+  int dx{0};
+  int dy{0};
+  int clicks{0};
+  bool repeat{false};
+  bool focused{false};
   std::string text;
 };
 class glfw_context {
@@ -37,17 +46,17 @@ class window {
 private:
   std::unique_ptr<glfw_context> context;
   std::unique_ptr<GLFWwindow, decltype(&glfwDestroyWindow)> handle{nullptr, glfwDestroyWindow};
-  unsigned int texture{};
+  unsigned int texture{0};
   int pixel_width{640};
   int pixel_height{480};
-  int texture_width{};
-  int texture_height{};
-  int drawable_width{};
-  int drawable_height{};
-  bool captured{};
+  int texture_width{0};
+  int texture_height{0};
+  int drawable_width{0};
+  int drawable_height{0};
+  bool captured{false};
   bool active{true};
-  bool motion_valid{};
-  bool pointer_override{};
+  bool motion_valid{false};
+  bool pointer_override{false};
   std::array<double, 2> motion_remainder{};
   std::array<double, 2> previous_motion{};
   std::array<int, 2> pointer{320, 240};
@@ -56,9 +65,9 @@ private:
   std::vector<uint32_t> display;
   std::vector<std::array<uint8_t, 4>> texture_pixels;
   struct click_state {
-    uint64_t time{};
+    uint64_t time{0};
     std::array<int, 2> position{};
-    int count{};
+    int count{0};
   };
   std::array<click_state, GLFW_MOUSE_BUTTON_LAST + 1> clicks{};
   static auto self(GLFWwindow *handle)->window &;

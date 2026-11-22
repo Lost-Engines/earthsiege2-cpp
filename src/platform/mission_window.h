@@ -18,7 +18,7 @@ class mission_runtime;
 struct combat_event;
 struct mission_probe {
   // Optional host-audio boundary for deterministic sound-enabled captures.
-  sample_output *audio{};
+  sample_output *audio{nullptr};
   std::function<void(mission_scene const &, mission_runtime &,
                      device_input const &, bool, int)>
       tick;
@@ -28,9 +28,10 @@ struct mission_probe {
   std::function<void(uint64_t, random_state const &, cockpit_panels const &)> presentation;
 };
 struct mission_window_result {
-  bool closed{}, ended{};
+  bool closed{false};
+  bool ended{false};
   int status{-1};
-  size_t demo_records{};
+  size_t demo_records{0};
   std::optional<mission_results> results;
   std::array<int16_t, 1000> flags{};
   game_options options{default_options()};

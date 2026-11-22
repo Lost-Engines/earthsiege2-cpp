@@ -15,7 +15,9 @@ enum class actor_pool {
   hercs
 };
 struct mission_tick_state {
-  bool frozen{}, step{}, playback{};
+  bool frozen{false};
+  bool step{false};
+  bool playback{false};
   int16_t delta{81};
 };
 // Explicit subsystem boundaries preserve the original order while keeping host I/O outside the world.

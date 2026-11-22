@@ -7,9 +7,12 @@
 namespace earthsiege2 {
 
 struct texture_descriptor {
-  int32_t left{}, top{}, right{}, bottom{};
-  uint16_t page{};
-  bool transparent{};
+  int32_t left{0};
+  int32_t top{0};
+  int32_t right{0};
+  int32_t bottom{0};
+  uint16_t page{0};
+  bool transparent{false};
 };
 
 class texture_atlas {

@@ -23,12 +23,15 @@ public:
 class audio_mixer : public sample_output {
   struct voice {
     audio_clip clip;
-    uint64_t position{}, id{};
+    uint64_t position{0};
+    uint64_t id{0};
     uint32_t pitch{65536};
-    int gain{100}, pan{32768}, loops{1};
+    int gain{100};
+    int pan{32768};
+    int loops{1};
   };
   std::array<voice, 128> voices;
-  uint64_t serial{};
+  uint64_t serial{0};
   std::deque<int16_t> movie;
   std::shared_ptr<audio_stream> music;
 

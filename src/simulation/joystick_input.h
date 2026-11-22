@@ -11,11 +11,16 @@ struct joystick_sample {
 };
 auto joystick_response(uint16_t raw)->int16_t;
 struct keyjoy_settings {
-  bool tilt{}, backturn{}, missile{}, rudder{};
+  bool tilt{false};
+  bool backturn{false};
+  bool missile{false};
+  bool rudder{false};
 };
 auto read_keyjoy(std::string_view text)->keyjoy_settings;
 struct input_context {
-  bool razor{}, camera{}, missile{};
+  bool razor{false};
+  bool camera{false};
+  bool missile{false};
   keyjoy_settings reverse;
 };
 // Persistent latches belong to the input device, including while a modal panel is open.
@@ -23,7 +28,7 @@ class joystick_input {
 public:
   std::array<input_latch, 8> latches{};
   std::array<int, 2> camera_axes{0, 1};
-  int keyboard_hold{};
+  int keyboard_hold{0};
   void latch(int button, bool held = true);
   void enter_modal();
   auto build(std::span<bool const, 14> keys, uint8_t keyboard_buttons, joystick_sample stick,

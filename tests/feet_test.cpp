@@ -37,16 +37,20 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    size_t cases{}, shadows{}, sounds{}, kicks{};
-    for(uint32_t p = 0; p < count; ++p) {
+    size_t cases{0};
+    size_t shadows{0};
+    size_t sounds{0};
+    size_t kicks{0};
+    for(uint32_t p{0}; p < count; ++p) {
       binary_reader keyfile{f.take(f.integer<uint32_t>())};
       auto key = keyfile.cstring();
       auto type = read_chassis_profile(resources.read(key));
       auto geometry = read_model(resources.read("dts/" + key.substr(4, key.size() - 8) + ".dts"));
       auto n = f.integer<uint32_t>();
-      for(uint32_t i = 0; i < n; ++i) {
+      for(uint32_t i{0}; i < n; ++i) {
         auto label = key + " case " + std::to_string(i);
-        vec3<int32_t> position, eye;
+        vec3<int32_t> position;
+        vec3<int32_t> eye;
         vec3<int16_t> angles;
         for(auto &x : position) {
           x = f.integer<int32_t>();
@@ -84,12 +88,12 @@ int main(int argc, char **argv) {
         effects e;
         update_footsteps(state, type, geometry.roots[0], nodes, animation, position, angles, eye, player,
                          rate, e);
-        auto check = [&]<typename T>(T value, std::string const &field){
+        auto check{[&]<typename T>(T value, std::string const &field){
           auto expected = f.integer<T>();
           if(value != expected) {
             f.fail(label + " " + field);
           }
-        };
+        }};
         for(auto const &s : state.shadows) {
           if(s.present) {
             for(auto x : s.position) {
@@ -109,7 +113,7 @@ int main(int argc, char **argv) {
           std::vector<int64_t> expected{kind};
           if(!kind) {
             expected.push_back(f.integer<int16_t>());
-            for(int j = 0; j < 3; ++j) {
+            for(int j{0}; j < 3; ++j) {
               expected.push_back(f.integer<int32_t>());
             }
             ++sounds;

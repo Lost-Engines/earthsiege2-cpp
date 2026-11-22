@@ -8,7 +8,8 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
                                  std::span<model_rig const> rigs, std::span<squad_member const> squad,
                                  std::span<int16_t const, 1000> counters,
                                  std::function<model_rig(size_t)> replace)
-    : scene{s}, structures{read_structure_types(r.read("dat/bases.dat"))} {
+    : scene{s},
+      structures{read_structure_types(r.read("dat/bases.dat"))} {
   std::ranges::copy(counters, flags.begin());
   // DBSim_LoadScriptDat clears the per-sortie counters after reading mission.var.
   flags[10] = flags[20] = 0;
@@ -32,8 +33,8 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
   motion_ = std::make_unique<mission_motion>(r, s, rigs, *combat_);
   for(auto const &unit : combat_->ordered_units()) {
     if(auto h = combat_->herc(unit.id)) {
-      auto &shadows = motion_->feet(unit.id).shadows;
-      for(size_t i = 0; i < shadows.size(); ++i) {
+      auto &shadows{motion_->feet(unit.id).shadows};
+      for(size_t i{0}; i < shadows.size(); ++i) {
         shadows[i].present = h->health.shadows[i];
       }
     }
@@ -48,11 +49,11 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
   aircraft_ = std::make_unique<mission_aircraft>(r, s, *combat_, *rules_, *ordnance_,
                                                  static_cast<combat_events &>(*this), hercs_->state_jitter());
   effects_->carrier_velocity = [this](size_t id){
-    auto &v = aircraft_->state(id);
+    auto &v{aircraft_->state(id)};
     return v.flight ? v.flight->state().world : vec3<int32_t>{};
   };
   hercs_->target_speed = buildings_->target_speed = [this](size_t id){
-    auto &v = aircraft_->state(id);
+    auto &v{aircraft_->state(id)};
     // Flyer_GetSpeed reads the immutable chassis speed, not its current
     // flight velocity. HERC and Razor accessors use their live speed fields.
     if(scene.actors[id].kind == actor_kind::flyer) {
@@ -64,7 +65,7 @@ mission_runtime::mission_runtime(resource_store const &r, mission_script const &
     auto w = motion_->walker(id);
     return w ? world_travel_speed(w->state().speed, false) : int16_t{};
   };
-  hercs_->flying_move = [this](size_t id, int16_t dt){ aircraft_->move(id, dt); };
+  hercs_->flying_move = [this](size_t id, int16_t dt){aircraft_->move(id, dt);};
   pilot_ = std::make_unique<mission_pilot>(s, *motion_, player(), rigs[player()], *combat_->herc(player()));
   for(auto const &u : combat_->ordered_units()) {
     auto kind = s.actors[u.id].kind;
@@ -114,13 +115,13 @@ auto mission_runtime::results()->mission_results {
     if(auto h = combat_->herc(u.id)) {
       indices[u.id] = actors.size();
       result_actor a{
-          &h->health.components, &h->table,     h->profile().field(82), u.side, h->health.destroyed,
-          h->health.immobile,    h->no_salvage, h->score.kills,         {}};
-      for(size_t i = 0; i < h->mounts.size(); ++i) {
+          &h->health.components, &h->table, h->profile().field(82), u.side, h->health.destroyed,
+          h->health.immobile, h->no_salvage, h->score.kills, {}};
+      for(size_t i{0}; i < h->mounts.size(); ++i) {
         if(h->weapons[i].id && h->weapons[i].id != 27) {
           a.mounts.push_back({int16_t(h->weapons[i].id), h->mounts[i].slot});
-      }
         }
+      }
       actors.push_back(std::move(a));
     }
   }
@@ -134,7 +135,7 @@ auto mission_runtime::results()->mission_results {
 auto mission_runtime::developer_command(int key, bool enabled, size_t viewed, bool recording)->bool {
   std::vector<developer_subject> subjects;
   for(auto const &u : combat_->ordered_units()) {
-    auto const &a = scene.actors[u.id];
+    auto const &a{scene.actors[u.id]};
     subjects.push_back({int(u.id), bool(combat_->herc(u.id)), u.side, u.waiting, u.destroyed,
                         a.position, {a.pitch, a.roll, a.heading}});
   }
@@ -145,7 +146,7 @@ auto mission_runtime::developer_command(int key, bool enabled, size_t viewed, bo
   timing.frozen = developer_.frozen;
   timing.step = developer_.step;
   if(action.moved >= 0) {
-    auto const &a = *std::ranges::find(subjects, action.moved, &developer_subject::id);
+    auto const &a{*std::ranges::find(subjects, action.moved, &developer_subject::id)};
     motion_->place(size_t(a.id), a.position, a.angles[2]);
     combat_->refresh();
   }
@@ -162,9 +163,9 @@ void mission_runtime::choose_player_target(bool nearest) {
   for(auto const &u : combat_->ordered_units()) {
     if(!u.waiting) {
       objects.push_back(u);
-  }
     }
-  auto const &self = combat_->unit(player());
+  }
+  auto const &self{combat_->unit(player())};
   if(nearest) {
     int target = nearest_player_target(objects, self);
     // The native nearest command leaves the existing selection when none qualify.
@@ -183,8 +184,8 @@ void mission_runtime::prepare_draw() {
   }
   prepared_tick = ticks;
   // Player_PerFrameCockpitUpdate runs after the systems pass, before drawing.
-  auto const &self = combat_->unit(player());
-  auto &h = *combat_->herc(player());
+  auto const &self{combat_->unit(player())};
+  auto &h{*combat_->herc(player())};
   int target = cockpit_selection.value_or(self.target);
   if(cockpit_visible && target >= 0 && !player_targetable(self, combat_->unit(target))) {
     target = -1;
@@ -240,7 +241,7 @@ auto mission_runtime::oldest(actor_pool pool)->std::optional<size_t> {
   if(pool != actor_pool::structures && pool != actor_pool::hercs) {
     return effects_->oldest(pool);
   }
-  auto const &p = pools[pool == actor_pool::hercs];
+  auto const &p{pools[pool == actor_pool::hercs]};
   return p.empty() ? std::nullopt : std::optional<size_t>{p.front()};
 }
 auto mission_runtime::newer(actor_pool pool, size_t id)->std::optional<size_t> {
@@ -253,7 +254,7 @@ auto mission_runtime::newer(actor_pool pool, size_t id)->std::optional<size_t> {
   if(pool != actor_pool::structures && pool != actor_pool::hercs) {
     return effects_->newer(pool, id);
   }
-  auto const &p = pools[pool == actor_pool::hercs];
+  auto const &p{pools[pool == actor_pool::hercs]};
   auto at = std::ranges::find(p, id);
   return at == p.end() || ++at == p.end() ? std::nullopt : std::optional<size_t>{*at};
 }
@@ -326,7 +327,7 @@ auto mission_runtime::player_input(mission_tick_state &state)->bool {
       fire = h->shoot(controls.fire, unlimited, int(id), combat_->world(id));
     }
   } else {
-    auto const &self = combat_->unit(id);
+    auto const &self{combat_->unit(id)};
     int target = self.target;
     bool live = target >= 0 && !combat_->unit(target).destroyed;
     pilot_->target(live ? std::optional{combat_->target_point(target)} : std::nullopt,
@@ -336,7 +337,7 @@ auto mission_runtime::player_input(mission_tick_state &state)->bool {
   }
   ordnance_->fire(fire.shots);
   if(!controls.camera) {
-    auto const &actor = scene.actors[id];
+    auto const &actor{scene.actors[id]};
     int target = h->health.target;
     motion_->firing_line(player_firing_line(
         actor.position, actor.heading, combat_->unit(id).twist,
@@ -367,9 +368,9 @@ void mission_runtime::synchronize_component_target() {
 }
 void mission_runtime::cycle_target_component() {
   synchronize_component_target();
-  auto const &weapons = combat_->herc(player())->weapons;
+  auto const &weapons{combat_->herc(player())->weapons};
   if(component_target < 0 ||
-     !std::ranges::any_of(weapons, [](auto const &w){ return w.id == 29 && !w.destroyed; })) {
+     !std::ranges::any_of(weapons, [](auto const &w){return w.id == 29 && !w.destroyed;})) {
     return;
   }
   if(auto h = combat_->herc(component_target)) {
@@ -393,10 +394,10 @@ auto mission_runtime::target_point() const->vec3<int32_t> {
 void mission_runtime::view() {
   synchronize_component_target();
   selected_component.reset();
-  auto const &self = combat_->unit(player());
+  auto const &self{combat_->unit(player())};
   if(self.target >= 0) {
-    auto const &weapons = combat_->herc(player())->weapons;
-    auto pod = std::ranges::find_if(weapons, [](auto const &w){ return w.id == 29 && !w.destroyed; });
+    auto const &weapons{combat_->herc(player())->weapons};
+    auto pod = std::ranges::find_if(weapons, [](auto const &w){return w.id == 29 && !w.destroyed;});
     target_aim = combat_->target_point(self.target);
     if(pod != weapons.end() && combat_distance(self, combat_->unit(self.target)) < 30000) {
       if(auto h = combat_->herc(self.target)) {
@@ -418,7 +419,7 @@ void mission_runtime::detection() {
   combat_->tick_detection(timing.delta);
 }
 void mission_runtime::systems(size_t id) {
-  combat_->tick_systems(id, timing.delta, clock, [&](auto shots){ ordnance_->fire(shots); });
+  combat_->tick_systems(id, timing.delta, clock, [&](auto shots){ordnance_->fire(shots);});
   hercs_->systems(id, timing.delta);
 }
 auto mission_runtime::dead(size_t id) const->bool {
@@ -433,13 +434,15 @@ void mission_runtime::outnumbered_damage() {
     if(!combat_->herc(id) || rules_->clear_of_threats(id)) {
       continue;
     }
-    int friendly{}, hostile{};
-    auto const &self = combat_->unit(id);
+    int friendly{0};
+    int hostile{0};
+    auto const &self{combat_->unit(id)};
     for(auto const &other : combat_->ordered_units()) {
       if(other.waiting || rules_->out_of_action(other.id)) {
         continue;
       }
-      int range{}, strength{};
+      int range{0};
+      int strength{0};
       if(auto h = combat_->herc(other.id)) {
         range = 45000;
         strength = h->profile().field(82);
@@ -452,7 +455,7 @@ void mission_runtime::outnumbered_damage() {
         strength = 500;
       }
       vec3<int32_t> d;
-      for(size_t i = 0; i < 3; ++i) {
+      for(size_t i{0}; i < 3; ++i) {
         d[i] = wrap_long(int64_t(self.position[i]) - other.position[i]);
       }
       if(!range || fast_distance(d) >= range) {
@@ -482,7 +485,7 @@ auto mission_runtime::effect_available() const->bool {
 }
 void mission_runtime::emit(combat_event const &e) {
   if(e.kind == combat_event_kind::shadow_removed && motion_) {
-    auto &shadows = motion_->feet(e.actor).shadows;
+    auto &shadows{motion_->feet(e.actor).shadows};
     if(size_t(e.other) < shadows.size()) {
       shadows[e.other].present = false;
     }

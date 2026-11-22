@@ -18,10 +18,12 @@ int main(int argc, char **argv) {
       throw std::runtime_error{"bad fixture"};
     }
     auto count = r.integer<uint32_t>();
-    for(unsigned i = 0; i < count; ++i) {
-      int n = r.integer<int16_t>(), selected = r.integer<int16_t>(), direction = r.integer<int16_t>();
+    for(unsigned i{0}; i < count; ++i) {
+      int n = r.integer<int16_t>();
+      int selected = r.integer<int16_t>();
+      int direction = r.integer<int16_t>();
       std::vector<chain_mount> mounts;
-      for(int k = 0; k < n; ++k) {
+      for(int k{0}; k < n; ++k) {
         mounts.push_back({bool(r.integer<uint8_t>()), bool(r.integer<uint8_t>()), bool(r.integer<uint8_t>()),
                           r.integer<int8_t>()});
       }

@@ -74,9 +74,9 @@ int main(int argc, char **argv) {
             return renderer.replace_model(scene, id);
           }};
       if(kind < 0) {
-        size_t convoy_count{};
-        for(size_t g = 0; g < scene.groups.size(); ++g) {
-          auto const &members = scene.groups[g].actors;
+        size_t convoy_count{0};
+        for(size_t g{0}; g < scene.groups.size(); ++g) {
+          auto const &members{scene.groups[g].actors};
           if(members.size() != 4 || scene.actors[members[0]].type != 45 ||
              scene.actors[members[0]].kind != actor_kind::structure || world.rules().route(g).size() < 2) {
             continue;
@@ -88,14 +88,14 @@ int main(int argc, char **argv) {
           world.combat().refresh();
           auto start = scene.actors[members[0]].position;
           auto destination = world.rules().waypoint(g, 1).value();
-          auto range = [&](vec3<int32_t> p){
+          auto range{[&](vec3<int32_t> p){
             return fast_distance_2d(p[0] - destination[0], p[1] - destination[1]);
-          };
-          for(int tick = 0; tick < 250; ++tick) {
+          }};
+          for(int tick{0}; tick < 250; ++tick) {
             for(auto id : members) {
               world.buildings().tick(id, 81);
-          }
             }
+          }
           std::cout << mission << " convoy " << g << " range " << range(start) << " -> "
                     << range(scene.actors[members[0]].position) << '\n';
           require(range(scene.actors[members[0]].position) < range(start) - 1000,
@@ -106,12 +106,12 @@ int main(int argc, char **argv) {
                     std::filesystem::path{argv[3]} / ("convoy-" + std::to_string(g) + ".ppm"));
           }
           auto const *health = world.combat().structure(members[0]);
-          for(size_t part = 0; part < health->parts.size(); ++part) {
+          for(size_t part{0}; part < health->parts.size(); ++part) {
             world.combat().damage(members[0], part, 32767);
           }
           require(world.combat().unit(members[0]).destroyed, "convoy leader survived destruction test");
           auto promoted_start = scene.actors[members[1]].position;
-          for(int tick = 0; tick < 120; ++tick) {
+          for(int tick{0}; tick < 120; ++tick) {
             for(auto id : members) {
               world.buildings().tick(id, 81);
             }
@@ -128,11 +128,12 @@ int main(int argc, char **argv) {
                !world.combat().unit(&a - scene.actors.data()).destroyed;
       });
       require(found != scene.actors.end(), "missing armed type " + std::to_string(kind));
-      auto id = size_t(found - scene.actors.begin()), player = world.player();
+      auto id = size_t(found - scene.actors.begin());
+      auto player = world.player();
       for(auto &a : scene.actors) {
         a.waiting = true;
       }
-      auto &a = scene.actors[id];
+      auto &a{scene.actors[id]};
       a.waiting = false;
       a.heading = a.pitch = a.roll = 0;
       a.side = 1;
@@ -160,9 +161,11 @@ int main(int argc, char **argv) {
       if(node >= 0 && size_t(node) < rigs[id].pose->transforms().size()) {
         before = rigs[id].pose->transforms()[node].basis;
       }
-      bool shot{}, posed{}, hit{};
+      bool shot{false};
+      bool posed{false};
+      bool hit{false};
       rocket_input input;
-      for(int tick = 0; tick < 1400 && !world.combat().unit(player).destroyed; ++tick) {
+      for(int tick{0}; tick < 1400 && !world.combat().unit(player).destroyed; ++tick) {
         world.buildings().tick(id, 81);
         shot |= world.ordnance().active_count() > 0;
         if(before) {
@@ -171,8 +174,8 @@ int main(int argc, char **argv) {
         for(auto p = world.ordnance().oldest(); p; p = world.ordnance().newer(*p)) {
           if(world.ordnance().tick(*p, 81, 1, input, target)) {
             world.ordnance().defer_remove(*p);
-        }
           }
+        }
         world.prepare_draw();
         hit |= world.combat().overall_damage(player) > initial_damage;
         if(shot && hit) {
@@ -194,7 +197,7 @@ int main(int argc, char **argv) {
       require(hit, "armed type " + std::to_string(kind) + " did not hit exposed HERC");
       if(kind == 34) {
         require(world.combat().unit(id).target == -1, "transport retained station target");
-        for(size_t part = 1; part < world.combat().structure(id)->parts.size(); ++part) {
+        for(size_t part{1}; part < world.combat().structure(id)->parts.size(); ++part) {
           world.combat().damage(id, part, 32767);
         }
         world.buildings().tick(id, 81);

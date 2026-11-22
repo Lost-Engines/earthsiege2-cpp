@@ -11,12 +11,20 @@ using earthsiege2::read_file;
 using earthsiege2::run_mission_tick;
 struct oracle_driver : mission_tick_driver {
   mission_tick_state state;
-  int input_freeze{};
-  bool abort{}, player_dead{}, death_done{}, outnumbered_kills{};
-  int16_t tape_delta{}, status_value{}, button{};
-  std::vector<uint8_t> wait, deploys, herc_dead;
+  int input_freeze{0};
+  bool abort{false};
+  bool player_dead{false};
+  bool death_done{false};
+  bool outnumbered_kills{false};
+  int16_t tape_delta{0};
+  int16_t status_value{0};
+  int16_t button{0};
+  std::vector<uint8_t> wait;
+  std::vector<uint8_t> deploys;
+  std::vector<uint8_t> herc_dead;
   std::array<size_t, 9> counts{};
-  std::array<std::vector<uint8_t>, 7> ended, queued;
+  std::array<std::vector<uint8_t>, 7> ended;
+  std::array<std::vector<uint8_t>, 7> queued;
   std::array<std::vector<uint8_t>, 2> group;
   std::vector<std::array<int16_t, 2>> events;
   void event(int id, int value = -1) {
@@ -118,12 +126,12 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto records = f.integer<uint32_t>();
-    size_t passes{};
-    auto array = [&](size_t n){
+    size_t passes{0};
+    auto array{[&](size_t n){
       auto b = f.take(n);
       return std::vector<uint8_t>{b.begin(), b.end()};
-    };
-    for(uint32_t i = 0; i < records; ++i) {
+    }};
+    for(uint32_t i{0}; i < records; ++i) {
       oracle_driver d;
       d.state.frozen = f.integer<uint8_t>();
       d.state.step = f.integer<uint8_t>();
@@ -143,7 +151,7 @@ int main(int argc, char **argv) {
       for(auto &count : d.counts) {
         count = f.integer<uint16_t>();
       }
-      for(size_t j = 0; j < 7; ++j) {
+      for(size_t j{0}; j < 7; ++j) {
         d.ended[j] = array(d.counts[j]);
       }
       d.group[0] = array(d.counts[7]);
@@ -151,7 +159,7 @@ int main(int argc, char **argv) {
       d.herc_dead = array(d.counts[8]);
       auto count = f.integer<uint32_t>();
       std::vector<std::array<int16_t, 2>> events;
-      for(uint32_t j = 0; j < count; ++j) {
+      for(uint32_t j{0}; j < count; ++j) {
         events.push_back({f.integer<int16_t>(), f.integer<int16_t>()});
       }
       std::array<std::vector<uint8_t>, 7> queued;

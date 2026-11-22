@@ -29,10 +29,10 @@ auto flyer_steer(flyer_controls const &s, int16_t turn, int32_t elevator, flyer_
   }
   int bank = wrap_word(fixed_multiply(-int(turn), 2500, 16) + fixed_multiply(bank_rate, 32000, 16) +
                        fixed_multiply(s.rates[1], -5000, 16)),
-      rudder{};
-  auto hold = [&](int16_t wanted){
+      rudder{0};
+  auto hold{[&](int16_t wanted){
     return fixed_multiply(int(wanted) - s.angles[1], 2500, 16) + fixed_multiply(s.rates[1], -5000, 16);
-  };
+  }};
   if(s.angles[1] >= s.bank_limit - 1500 && bank > 0) {
     bank = hold(s.bank_limit);
   } else if(s.angles[1] <= -(s.bank_limit - 1500) && bank < 0) {
@@ -43,9 +43,9 @@ auto flyer_steer(flyer_controls const &s, int16_t turn, int32_t elevator, flyer_
     }
     bank = hold(0);
   }
-  auto square = [](int32_t v){
+  auto square{[](int32_t v){
     return std::clamp((wrap_long(int64_t(v) * v) >> 8) * (v < 0 ? -1 : 1), -256, 256);
-  };
+  }};
   return {square(bank), square(elevator), rudder, 0};
 }
 auto flyer_formation_throttle(flyer_controls const &s, flyer_target const &t, int16_t distance, int16_t turn,
@@ -92,7 +92,7 @@ auto flyer_attack(flyer_controls &s, flyer_target const &t, int16_t projectile_s
     if(!s.refire) {
       auto world = rotation_transform(s.angles);
       world.translation = s.position;
-      auto shot = [&](shot_kind kind, int x){
+      auto shot{[&](shot_kind kind, int x){
         shot_request r;
         r.kind = kind;
         r.projectile = kind == shot_kind::bullet ? 2 : -1;
@@ -102,7 +102,7 @@ auto flyer_attack(flyer_controls &s, flyer_target const &t, int16_t projectile_s
         r.angles = s.angles;
         r.speed = kind == shot_kind::rocket ? s.nominal : 0;
         result.shots.push_back(r);
-      };
+      }};
       if(!s.missile && distance < 30000) {
         shot(shot_kind::rocket, 500);
         s.missile = 1;

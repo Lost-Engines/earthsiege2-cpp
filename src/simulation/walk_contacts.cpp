@@ -12,7 +12,7 @@ auto vehicle_contact(contact_body const &a, std::span<contact_body const> others
       continue;
     }
     vec3<int32_t> delta;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       delta[i] = wrap_long(int64_t(a.position[i]) - b.position[i]);
     }
     if(fast_distance(delta) < int(a.body_radius) + b.collision_radius) {
@@ -30,7 +30,7 @@ auto walking_contact(contact_body const &a, std::span<contact_body const> others
       continue;
     }
     vec3<int32_t> delta;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       delta[i] = wrap_long(int64_t(a.position[i]) - b.position[i]);
     }
     auto d = fast_distance(delta);
@@ -50,7 +50,7 @@ auto walking_contact(contact_body const &a, std::span<contact_body const> others
       auto damage = fixed_multiply(300, momentum, 10);
       if(damage > 200) {
         vec3<int32_t> centre;
-        for(size_t i = 0; i < 3; ++i) {
+        for(size_t i{0}; i < 3; ++i) {
           centre[i] = wrap_long(int64_t(a.position[i]) + b.position[i]) >> 1;
         }
         // The original uses model-space eye height here, without world altitude.
@@ -79,7 +79,7 @@ auto walking_contact(contact_body const &a, std::span<contact_body const> others
       return result;
     }
     slide.active = true;
-    for(size_t i = 0; i < 2; ++i) {
+    for(size_t i{0}; i < 2; ++i) {
       slide.velocity[i] = wrap_long(int64_t(slide.velocity[i]) + fixed_multiply(10, (*normal)[i], 10));
     }
   } else if(slide.active) {
@@ -88,7 +88,7 @@ auto walking_contact(contact_body const &a, std::span<contact_body const> others
     if(speed > 250) {
       static std::array<int, 4> constexpr scales{400, 800, 1200, 1600};
       auto damage = fixed_multiply(scales.at(slide.difficulty), speed, 10);
-      for(int16_t part = 7; part < 13; ++part) {
+      for(int16_t part{7}; part < 13; ++part) {
         world.component(a.id, part, wrap_word(random.bounded(wrap_word(damage * 3)) + int64_t(damage)));
       }
       world.shake(0);

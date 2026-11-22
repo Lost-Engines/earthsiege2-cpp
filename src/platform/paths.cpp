@@ -57,7 +57,7 @@ bool open_manual(std::filesystem::path const &path) {
   char *arguments[]{command.data(), name.data(), nullptr};
   pid_t process{};
   if(posix_spawnp(&process, command.c_str(), nullptr, nullptr, arguments, environ)) return false;
-  int status{};
+  int status{0};
   pid_t waited{};
   do {
     waited = waitpid(process, &status, 0);

@@ -4,16 +4,21 @@
 #include "resources/binary_writer.h"
 namespace earthsiege2 {
 struct replay_mouse {
-  int32_t x{}, y{};
-  uint16_t buttons{};
-  int32_t timestamp{};
+  int32_t x{0};
+  int32_t y{0};
+  uint16_t buttons{0};
+  int32_t timestamp{0};
   auto operator==(replay_mouse const &) const->bool = default;
 };
 struct replay_frame {
-  int16_t command{};
+  int16_t command{0};
   std::array<int16_t, 4> axes{};
-  int16_t delta{};
-  uint8_t buttons{}, hat{}, raw_buttons{}, trigger{}, reserved{};
+  int16_t delta{0};
+  uint8_t buttons{0};
+  uint8_t hat{0};
+  uint8_t raw_buttons{0};
+  uint8_t trigger{0};
+  uint8_t reserved{0};
   std::vector<replay_mouse> mouse;
   std::vector<int16_t> commands;
 };

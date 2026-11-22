@@ -4,7 +4,11 @@
 namespace earthsiege2 {
 // Status -1 is the objectives panel; 0/1 are the small pause/exit panels.
 struct alert_panel_state {
-  int status{}, count{}, focus{}, close{}, pending{};
+  int status{0};
+  int count{0};
+  int focus{0};
+  int close{0};
+  int pending{0};
   std::array<int, 2> states{};
   std::array<uint32_t, 2> flashes{};
   explicit alert_panel_state(int status);

@@ -14,9 +14,9 @@ auto find_part(model_part const &root, int16_t id)->model_part const * {
           for(auto const &child : part.children) {
             if(auto found = find_part(child, id)) {
               return found;
-        }
-          }
             }
+          }
+        }
         return nullptr;
       },
       root.content);
@@ -33,14 +33,14 @@ void update_footsteps(footstep_state &s, chassis_profile const &type, model_part
   auto placement = rotation_transform(angles);
   placement.translation = position;
   vec3<int32_t> delta;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     delta[i] = wrap_long(int64_t(position[i]) - eye[i]);
   }
   bool near = fast_distance(delta) < 15000;
   int gait = animation.request;
-  size_t cursor{};
-  for(size_t i = 0; i < s.shadows.size(); ++i) {
-    auto &shadow = s.shadows[i];
+  size_t cursor{0};
+  for(size_t i{0}; i < s.shadows.size(); ++i) {
+    auto &shadow{s.shadows[i]};
     if(!shadow.present) {
       continue;
     }
@@ -78,8 +78,9 @@ void update_footsteps(footstep_state &s, chassis_profile const &type, model_part
     }
     bool forward = index != 1;
     auto y = point[1];
-    auto arm = type.field(170 + index * 2), plant = type.field(150 + index * 2);
-    auto &latch = s.latches.at(cursor);
+    auto arm = type.field(170 + index * 2);
+    auto plant = type.field(150 + index * 2);
+    auto &latch{s.latches.at(cursor)};
     if(forward ? y > arm : y < arm) {
       latch = 1;
     }

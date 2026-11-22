@@ -22,9 +22,9 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2FLAT1") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
+  auto word{[&]{return f.integer<int32_t>();}};
   int count = word();
-  for(int i = 0; i < count; ++i) {
+  for(int i{0}; i < count; ++i) {
     int world = word();
     terrain_view view;
     view.projection.perspective_shift = word();
@@ -36,8 +36,8 @@ int main(int argc, char **argv) try {
     for(auto &p : command.points) {
       for(auto &x : p) {
         x = word();
-    }
       }
+    }
     auto expected = f.integer<uint32_t>();
     auto colours = read_palette(resources.read("dpl/world" + std::to_string(world) + ".dpl"));
     auto raw = resources.read("rmp/world" + std::to_string(world) + ".rmp");
