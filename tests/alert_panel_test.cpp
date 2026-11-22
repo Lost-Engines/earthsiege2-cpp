@@ -1,17 +1,25 @@
-#include "render/alert_panel.h"
+#include <cstdlib>
 #include <iostream>
-using namespace earthsiege2;
+#include "render/alert_panel.h"
+using earthsiege2::alert_art;
+using earthsiege2::alert_panel_state;
+using earthsiege2::binary_reader;
+using earthsiege2::framebuffer;
+using earthsiege2::read_file;
+using earthsiege2::resource_store;
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"data and fixture required"};
+  }
   resource_store resources{argv[1]};
   alert_art art{resources};
   auto raw = read_file(argv[2]);
   binary_reader f{raw};
   auto magic = f.take(8);
-  if(std::string(magic.begin(), magic.end()) != "ES2ALRT1")
+  if(std::string(magic.begin(), magic.end()) != "ES2ALRT1") {
     throw std::runtime_error{"bad fixture"};
-  auto word = [&] { return f.integer<int32_t>(); };
+  }
+  auto word = [&]{ return f.integer<int32_t>(); };
   int cases = word(), observations{};
   for(int c = 0; c < cases; ++c) {
     int status = word(), lines = word();
@@ -25,14 +33,15 @@ int main(int argc, char **argv) try {
     }
     alert_panel_state s{status};
     auto r = art.bounds(status);
-    auto check = [&](int actual, std::string const &name) {
+    auto check = [&](int actual, std::string const &name){
       int expected = word();
-      if(actual != expected)
+      if(actual != expected) {
         throw std::runtime_error{"case " + std::to_string(c) + " observation " +
                                  std::to_string(observations) + " " + name + ": " + std::to_string(actual) +
                                  " != " + std::to_string(expected)};
+      }
     };
-    auto snapshot = [&] {
+    auto snapshot = [&]{
       check(r.left, "left");
       check(r.top, "top");
       check(r.right, "right");
@@ -78,26 +87,30 @@ int main(int argc, char **argv) try {
       auto v = f.integer<uint8_t>();
       expected.insert(expected.end(), n, v);
     }
-    if(expected.size() != frame.pixels().size())
+    if(expected.size() != frame.pixels().size()) {
       throw std::runtime_error{"bad raster extent"};
+    }
     size_t different{}, first{};
-    for(size_t i = 0; i < expected.size(); ++i)
+    for(size_t i = 0; i < expected.size(); ++i) {
       if(expected[i] != frame.pixels()[i]) {
-        if(!different)
+        if(!different) {
           first = i;
+        }
         ++different;
       }
-    if(different)
+    }
+    if(different) {
       throw std::runtime_error{"case " + std::to_string(c) + " raster: " + std::to_string(different) +
                                " different pixels, first " + std::to_string(first % 640) + "," +
                                std::to_string(first / 640) + " expected " + std::to_string(expected[first]) +
                                " actual " + std::to_string(frame.pixels()[first])};
+    }
   }
   f.require_end();
   std::cout << cases << " original alert rasters and " << observations
             << " layout/input/close observations match\n";
-  return 0;
+  return EXIT_SUCCESS;
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

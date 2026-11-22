@@ -46,7 +46,9 @@ private:
   std::array<vec3<int32_t>, 4> texture_points{};
 
 public:
-  auto texture_state()->texture_workspace & { return workspace; }
+  auto texture_state()->texture_workspace & {
+    return workspace;
+  }
   void draw(framebuffer &target, model_part const &model, model_instance const &instance,
             model_transform const &placement, model_view const &view, model_environment const &environment,
             model_textures const &textures = {}, std::span<model_attachment const> attachments = {});

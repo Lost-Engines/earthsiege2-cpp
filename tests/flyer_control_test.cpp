@@ -1,18 +1,29 @@
+#include <cstdlib>
+#include <iostream>
 #include "simulation/flyer_control.h"
 #include "support/native_fixture.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::flyer_altitude;
+using earthsiege2::flyer_attack;
+using earthsiege2::flyer_controls;
+using earthsiege2::flyer_formation_throttle;
+using earthsiege2::flyer_pitch;
+using earthsiege2::flyer_steer;
+using earthsiege2::flyer_target;
+using earthsiege2::read_file;
+using earthsiege2::shot_kind;
 int main(int argc, char **argv) {
   try {
-    if(argc != 2)
+    if(argc != 2) {
       throw std::runtime_error{"expected original flyer-control fixture"};
+    }
     auto raw = read_file(argv[1]);
     binary_reader f{raw};
     f.take(8);
     auto count = f.integer<uint32_t>();
     size_t shots{};
     for(unsigned i = 0; i < count; ++i) {
-      fixture::native_capture check{f, std::to_string(i)};
+      earthsiege2::fixture::native_capture check{f, std::to_string(i)};
       auto op = f.integer<uint8_t>();
       flyer_controls s;
       s.angles = check.vector<int16_t>();
@@ -38,11 +49,13 @@ int main(int argc, char **argv) {
       t.feedforward = f.integer<int16_t>();
       f.integer<uint8_t>();
       std::vector<int> args(f.integer<uint8_t>());
-      for(auto &v : args)
+      for(auto &v : args) {
         v = f.integer<int32_t>();
-      auto axes = [&](auto const &a) {
-        for(auto v : a)
+      }
+      auto axes = [&](auto const &a){
+        for(auto v : a) {
           check.check(v, f.integer<int32_t>(), "axis");
+        }
         check.check(s.ground, f.integer<int32_t>(), "ground");
       };
       switch(op) {
@@ -61,17 +74,20 @@ int main(int argc, char **argv) {
         break;
       case 4: {
         auto result = flyer_attack(s, t, 4500);
-        for(auto v : {s.phase, s.missile, s.refire, s.formation_throttle})
+        for(auto v : {s.phase, s.missile, s.refire, s.formation_throttle}) {
           check.check(v, f.integer<int16_t>(), "state");
+        }
         axes(result.axes);
         check.check(result.shots.size(), f.integer<uint8_t>(), "shots");
         for(auto const &r : result.shots) {
           check.check(r.kind == shot_kind::rocket, f.integer<uint8_t>(), "shot kind");
           check.check(r.subtype, f.integer<int16_t>(), "shot type");
-          for(auto v : r.frame.translation)
+          for(auto v : r.frame.translation) {
             check.check(v, f.integer<int32_t>(), "muzzle");
-          for(auto v : r.angles)
+          }
+          for(auto v : r.angles) {
             check.check(v, f.integer<int16_t>(), "shot angles");
+          }
           check.check(r.speed, f.integer<int16_t>(), "speed");
           ++shots;
         }
@@ -85,6 +101,6 @@ int main(int argc, char **argv) {
     std::cout << count << " original aircraft decisions and " << shots << " shots match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

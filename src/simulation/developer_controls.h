@@ -1,6 +1,6 @@
 #pragma once
-#include "resources/model.h"
 #include <span>
+#include "resources/model.h"
 namespace earthsiege2 {
 struct developer_subject {
   int id{};
@@ -22,5 +22,5 @@ struct developer_action {
 };
 // Subjects retain the original live-object order. Damage is delivered by the caller.
 auto developer_command(developer_state &state, int key, bool enabled, bool playback, bool recording,
-                       std::span<developer_subject> subjects, int player, int viewed) -> developer_action;
+                       std::span<developer_subject> subjects, int player, int viewed)->developer_action;
 } // namespace earthsiege2

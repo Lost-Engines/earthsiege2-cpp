@@ -5,8 +5,8 @@ struct mfd_mode {
   int selected{3};
   int16_t saved{}, holding{-1};
   bool armed{true};
-  auto select(int value) -> bool;
-  auto synchronize(bool electro_optical) -> bool;
+  auto select(int value)->bool;
+  auto synchronize(bool electro_optical)->bool;
 };
 struct missile_camera_input {
   uint32_t now{};
@@ -17,7 +17,7 @@ struct missile_camera_input {
 enum class missile_picture { flash, world, ready, empty };
 struct missile_camera_picture {
   missile_picture kind{};
-  int background{}, lock_font{}, lock_background{}; // Logical colours, not palette indices.
+  int background{}, lock_font{}, lock_background{};                            // Logical colours, not palette indices.
   vec3<int32_t> position{};
   vec3<int16_t> angles{};
 };
@@ -26,7 +26,7 @@ struct missile_camera_state {
   uint32_t deadline{};
   uint8_t dirty{};
   // 0 retains the previous bitmap; 1 paints it; 2 only flushes that bitmap.
-  auto update(bool tracked, bool enabled, bool locked) -> int;
-  auto paint(missile_camera_input &input) -> missile_camera_picture;
+  auto update(bool tracked, bool enabled, bool locked)->int;
+  auto paint(missile_camera_input &input)->missile_camera_picture;
 };
 } // namespace earthsiege2

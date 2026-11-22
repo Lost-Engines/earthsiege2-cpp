@@ -43,7 +43,7 @@ auto model_cosine(int32_t angle)->int16_t {
 
 auto direction_angle(int32_t x, int32_t y)->int16_t {
   auto const a{std::abs(static_cast<int64_t>(x))}, b{std::abs(static_cast<int64_t>(y))};
-  auto angle{[](int64_t small, int64_t large) {
+  auto angle{[](int64_t small, int64_t large){
     auto const q{((small << 9) + (large >> 1)) / large};
     return q ? (q << 2) + arctangent_table[q] : 0;
   }};

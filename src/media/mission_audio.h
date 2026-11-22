@@ -1,9 +1,9 @@
 #pragma once
+#include <functional>
+#include <map>
 #include "media/audio_mixer.h"
 #include "simulation/mission_combat.h"
 #include "simulation/sound_catalog.h"
-#include <functional>
-#include <map>
 namespace earthsiege2 {
 // Catalog resource handles retain only the most recent playback handle, just
 // like SFX. Older overlapping copies run independently until their sample ends.
@@ -28,7 +28,7 @@ class mission_audio {
   std::vector<uint64_t> owned;
   std::map<std::string, audio_clip> cache;
   model_transform listener{rotation_transform({})};
-  auto sample(std::string const &name) -> audio_clip;
+  auto sample(std::string const &name)->audio_clip;
   void apply(std::span<sound_request const> requests);
   void start(int id);
 
@@ -37,18 +37,20 @@ public:
                 std::function<audio_clip(std::string const &)> loader);
   ~mission_audio();
   mission_audio(mission_audio const &) = delete;
-  auto operator=(mission_audio const &) -> mission_audio & = delete;
+  auto operator=(mission_audio const &)->mission_audio & = delete;
   void settings(bool music, bool effects);
   void camera(model_transform const &eye) {
     listener = inverse_transform(eye);
   }
-  auto listener_transform() const -> model_transform const & { return listener; }
+  auto listener_transform() const->model_transform const & {
+    return listener;
+  }
   void play(int id, std::optional<vec3<int32_t>> point = {});
   void position(int id, vec3<int32_t> const &point);
   void pitch(int id, uint32_t value);
   void stop(int id);
-  auto playing(int id) -> bool;
-  auto speak(std::string const &name, uint32_t tick) -> int;
+  auto playing(int id)->bool;
+  auto speak(std::string const &name, uint32_t tick)->int;
   void handle(combat_event const &event);
   void suspend();
   void resume();

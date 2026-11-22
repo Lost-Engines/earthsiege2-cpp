@@ -1,26 +1,45 @@
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include "render/scene_renderer.h"
 #include "shell/frontend.h"
 #include "simulation/mission_runtime.h"
-#include <algorithm>
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::crc32;
+using earthsiege2::export_squad;
+using earthsiege2::framebuffer;
+using earthsiege2::mission_runtime;
+using earthsiege2::read_file;
+using earthsiege2::read_save;
+using earthsiege2::resource_store;
+using earthsiege2::restore_stock_order;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
+using earthsiege2::shell_action;
+using earthsiege2::shell_frontend;
+using earthsiege2::shell_page;
+using earthsiege2::write_mission_script;
+using earthsiege2::write_results;
+using earthsiege2::write_save;
 namespace {
 void require(bool value, std::string const &why) {
-  if(!value)
+  if(!value) {
     throw std::runtime_error{why};
+  }
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and scratch output directory"};
+    }
     resource_store resources{argv[1]};
     std::filesystem::path root{argv[2]};
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root);
     shell_frontend ui{resources, root};
     framebuffer frame;
-    auto click = [&](int x, int y) {
+    auto click = [&](int x, int y){
       ui.paint(frame);
       ui.move(x, y);
       ui.mouse(x, y, true);
@@ -28,11 +47,11 @@ int main(int argc, char **argv) {
       ui.mouse(x, y, false);
       ui.paint(frame);
     };
-    auto save = [&](std::string const &name) {
+    auto save = [&](std::string const &name){
       ui.paint(frame);
       frame.save(root / (name + ".ppm"), ui.colours());
     };
-    auto fly = [&](bool killed, int counter) {
+    auto fly = [&](bool killed, int counter){
       require(ui.take_action() == shell_action::mission, "mission was not launched");
       auto squad = export_squad(ui.current_game());
       auto const &script = ui.current_mission().script;
@@ -41,7 +60,7 @@ int main(int argc, char **argv) {
       scene_renderer renderer{resources, scene};
       auto rigs = renderer.rigs(scene);
       mission_runtime world{
-          resources, script, scene, rigs, squad.members, ui.mission_flags(), [&](size_t id) {
+          resources, script, scene, rigs, squad.members, ui.mission_flags(), [&](size_t id){
             return renderer.replace_model(scene, id);
           }};
       for(int i = 0; i < 1000; ++i) {
@@ -49,8 +68,9 @@ int main(int argc, char **argv) {
         require(world.flags[i] == (cleared ? 0 : ui.mission_flags()[i]), "wrong mission counter reset");
       }
       auto &h = *world.combat().herc(world.player());
-      if(killed)
+      if(killed) {
         h.health.components.internals[9] = -1;
+      }
       world.flags[999] = counter;
       world.flags[10] = 3;
       world.flags[22] = 7;
@@ -63,8 +83,9 @@ int main(int argc, char **argv) {
       require(read_file(root / "results.dat") == bytes, "results.dat differs from live result");
       auto flags = read_file(root / "mission.var");
       binary_reader counters{flags};
-      for(auto expected : world.flags)
+      for(auto expected : world.flags) {
         require(counters.integer<int16_t>() == expected, "mission.var differs from live counters");
+      }
       return results;
     };
     click(220, 230);
@@ -126,6 +147,6 @@ int main(int argc, char **argv) {
         << "Live results, next briefing, death, replay counters, terminal save and training return pass\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

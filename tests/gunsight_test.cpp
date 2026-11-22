@@ -1,18 +1,29 @@
-#include "render/gunsight.h"
+#include <cstdlib>
 #include <iostream>
-using namespace earthsiege2;
+#include "render/gunsight.h"
+using earthsiege2::binary_reader;
+using earthsiege2::display_speed;
+using earthsiege2::hud_clock;
+using earthsiege2::make_waypoint_indicator;
+using earthsiege2::nav_marker;
+using earthsiege2::read_file;
+using earthsiege2::rectangle;
+using earthsiege2::vec3;
 int main(int argc, char **argv) try {
-  if(argc != 2)
+  if(argc != 2) {
     throw std::runtime_error{"gunsight fixture required"};
+  }
   auto data = read_file(argv[1]);
   binary_reader f{data};
   auto magic = f.take(8);
-  if(std::string(magic.begin(), magic.end()) != "ES2GUNS1")
+  if(std::string(magic.begin(), magic.end()) != "ES2GUNS1") {
     throw std::runtime_error{"bad fixture"};
-  auto word = [&] { return f.integer<int32_t>(); };
-  auto read = [&](auto &v) {
-    for(auto &x : v)
+  }
+  auto word = [&]{ return f.integer<int32_t>(); };
+  auto read = [&](auto &v){
+    for(auto &x : v) {
       x = word();
+    }
   };
   int count = word();
   for(int i = 0; i < count; ++i) {
@@ -37,8 +48,9 @@ int main(int argc, char **argv) try {
     if(present) {
       auto w = make_waypoint_indicator(pos, point, heading, r, shift, marker, cursor);
       std::vector<int32_t> row{1, w.colour, 1};
-      for(auto p : w.points)
+      for(auto p : w.points) {
         row.insert(row.end(), p.begin(), p.end());
+      }
       actual.push_back(row);
       caption = w.caption;
     }
@@ -56,8 +68,9 @@ int main(int argc, char **argv) try {
     auto t = f.take(5);
     std::string expected(t.begin(), t.end());
     c.tick(now);
-    if(c.text() != expected || c.deadline != deadline)
+    if(c.text() != expected || c.deadline != deadline) {
       throw std::runtime_error{"clock mismatch " + std::to_string(i)};
+    }
   }
   int speeds = word();
   for(int i = 0; i < speeds; ++i) {
@@ -78,13 +91,14 @@ int main(int argc, char **argv) try {
     bool present = word(), armed = word();
     int message = word();
     bool posted = marker.tick(pos);
-    if(marker.present != present || marker.armed != armed || (posted ? 29 : -1) != message)
+    if(marker.present != present || marker.armed != armed || (posted ? 29 : -1) != message) {
       throw std::runtime_error{"marker mismatch " + std::to_string(i)};
+    }
   }
   f.require_end();
   std::cout << count << " waypoint frames, " << clocks << " clock updates and " << speeds
             << " speed readouts match original code\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

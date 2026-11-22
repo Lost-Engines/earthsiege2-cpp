@@ -25,18 +25,18 @@ public:
   std::function<bool(queued_message const &)> show;
   std::function<bool()> erase;
   void post(int subject, std::string text, std::span<uint8_t const> attributes, uint32_t now);
-  auto withdraw(int id, int subject) -> bool;
+  auto withdraw(int id, int subject)->bool;
   void tick(uint32_t now, bool disabled = false);
-  auto queued() const -> std::list<queued_message> const & {
+  auto queued() const->std::list<queued_message> const & {
     return queue_;
   }
-  auto current() const -> queued_message const * {
+  auto current() const->queued_message const * {
     return current_;
   }
 };
 class computer_messages {
-  auto show(queued_message const &message) -> bool;
-  auto erase() -> bool;
+  auto show(queued_message const &message)->bool;
+  auto erase()->bool;
   uint32_t now_{};
 
 public:
@@ -49,7 +49,7 @@ public:
   std::function<void(int)> tone, speak;
   computer_messages();
   computer_messages(computer_messages const &) = delete;
-  auto operator=(computer_messages const &) -> computer_messages & = delete;
+  auto operator=(computer_messages const &)->computer_messages & = delete;
   void update(uint32_t now);
 };
 } // namespace earthsiege2

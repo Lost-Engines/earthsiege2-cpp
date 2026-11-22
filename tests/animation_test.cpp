@@ -3,11 +3,20 @@
 #include <stdexcept>
 #include "resources/resource_store.h"
 #include "simulation/animation_thread.h"
-#include "simulation/model_instance.h"
 #include "simulation/fixed_math.h"
+#include "simulation/model_instance.h"
 
 namespace {
-using namespace earthsiege2;
+using earthsiege2::animation_state;
+using earthsiege2::animation_thread;
+using earthsiege2::binary_reader;
+using earthsiege2::model_instance;
+using earthsiege2::model_transform;
+using earthsiege2::read_file;
+using earthsiege2::read_model;
+using earthsiege2::resource_store;
+using earthsiege2::shape_part;
+using earthsiege2::wrap_word;
 
 auto read_transform(binary_reader &file, bool wide = false)->model_transform {
   model_transform result;
@@ -28,7 +37,7 @@ auto fields(animation_state const &s)->std::array<int16_t, 23> {
     static_cast<int16_t>(s.ground), s.movement.translation[0], s.movement.translation[1], s.movement.translation[2],
     wrap_word(s.movement.rotation[0]), wrap_word(s.movement.rotation[1]), wrap_word(s.movement.rotation[2]), s.rate, s.flags};
 }
-}
+} // anonymous namespace
 
 int main(int argc, char **argv) {
   try {
@@ -36,7 +45,7 @@ int main(int argc, char **argv) {
     resource_store resources{argv[1]};
     auto const bytes{read_file(argv[2])};
     binary_reader file{bytes};
-    auto const integer{[&] { return file.integer<int32_t>(); }};
+    auto const integer{[&]{ return file.integer<int32_t>(); }};
     auto const count{file.integer<uint32_t>()};
     size_t snapshots{};
     for(unsigned int i{}; i < count; ++i) {

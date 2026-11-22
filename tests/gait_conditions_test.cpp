@@ -1,11 +1,25 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/fixed_math.h"
 #include "simulation/locomotion.h"
 #include "simulation/model_math.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::animation_state;
+using earthsiege2::binary_reader;
+using earthsiege2::gait_context;
+using earthsiege2::gait_effects;
+using earthsiege2::model_transform;
+using earthsiege2::read_chassis_profile;
+using earthsiege2::read_file;
+using earthsiege2::read_model;
+using earthsiege2::resource_store;
+using earthsiege2::rotation_transform;
+using earthsiege2::shape_part;
+using earthsiege2::vec2;
+using earthsiege2::walking_controller;
+using earthsiege2::wrap_word;
 namespace {
-auto fields(animation_state const &s) -> std::array<int16_t, 23> {
+auto fields(animation_state const &s)->std::array<int16_t, 23> {
   return {s.sequence,
           s.frame,
           s.next_sequence,
@@ -32,16 +46,19 @@ auto fields(animation_state const &s) -> std::array<int16_t, 23> {
 }
 void transform(binary_reader &f, model_transform const &t, std::string const &label) {
   model_transform expected;
-  for(auto &v : expected.basis)
+  for(auto &v : expected.basis) {
     v = f.integer<int16_t>();
+  }
   expected.type = f.integer<uint8_t>();
   expected.flags = f.integer<uint8_t>();
-  for(auto &v : expected.translation)
+  for(auto &v : expected.translation) {
     v = f.integer<int32_t>();
-  if(expected.basis != t.basis || expected.type != t.type || expected.translation != t.translation)
+  }
+  if(expected.basis != t.basis || expected.type != t.type || expected.translation != t.translation) {
     f.fail(label + " transform");
+  }
 }
-} // namespace
+} // anonymous namespace
 namespace {
 struct effects : gait_effects {
   vec2<int16_t> output{};
@@ -58,17 +75,19 @@ struct effects : gait_effects {
     events.push_back({2, int16_t(id)});
   }
 };
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and original gait conditions"};
+    }
     resource_store resources{argv[1]};
     auto raw = read_file(argv[2]);
     binary_reader f{raw, "gait conditions"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2GAC01")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2GAC01") {
       f.fail("magic");
+    }
     auto profiles = f.integer<uint32_t>();
     size_t steps{}, events{};
     for(uint32_t p = 0; p < profiles; ++p) {
@@ -93,16 +112,19 @@ int main(int argc, char **argv) {
         context.backoff = f.integer<int32_t>();
         for(auto field : {&context.player, &context.immobile, &context.legs_damaged, &context.legs_crippled,
                           &context.reactor_degraded, &context.reactor_critical, &context.backing,
-                          &context.collapsed, &context.turbo_engaged})
+                          &context.collapsed, &context.turbo_engaged}) {
           *field = f.integer<uint8_t>();
+        }
         context.turbo_damage = f.integer<int16_t>();
         if(f.integer<uint8_t>()) {
           context.normal.emplace();
-          for(auto &x : *context.normal)
+          for(auto &x : *context.normal) {
             x = f.integer<int16_t>();
+          }
         }
-        for(auto &x : e.output)
+        for(auto &x : e.output) {
           x = f.integer<int16_t>();
+        }
         auto n = f.integer<uint16_t>();
         for(uint16_t j = 0; j < n; ++j) {
           auto turn = f.integer<int16_t>(), desired = f.integer<int16_t>(), delta = f.integer<int16_t>();
@@ -112,10 +134,11 @@ int main(int argc, char **argv) {
           control.control(turn, desired, delta, context, e, ignore);
           control.advance_animation(delta);
           auto label = key + " case " + std::to_string(c) + " tick " + std::to_string(j);
-          auto check = [&]<typename T>(T value, std::string const &field) {
+          auto check = [&]<typename T>(T value, std::string const &field){
             auto expected = f.integer<T>();
-            if(value != expected)
+            if(value != expected) {
               f.fail(label + " " + field + ": " + std::to_string(value) + " != " + std::to_string(expected));
+            }
           };
           check(state.speed, "speed");
           check(state.heading, "heading");
@@ -125,8 +148,9 @@ int main(int argc, char **argv) {
           check(uint8_t(context.backing), "backing");
           check(uint8_t(context.collapsed), "collapsed");
           auto ts = fields(control.playback().state());
-          for(size_t k = 0; k < ts.size(); ++k)
+          for(size_t k = 0; k < ts.size(); ++k) {
             check(ts[k], "thread " + std::to_string(k));
+          }
           transform(f, control.playback().state().root, label + " root");
           transform(f, control.playback().world(), label + " world");
           check(int32_t(control.playback().elapsed()), "elapsed");
@@ -134,10 +158,12 @@ int main(int argc, char **argv) {
           for(auto const &actual : e.events) {
             auto kind = f.integer<uint8_t>();
             std::vector<int16_t> expected{kind};
-            for(int k = 0; k < (kind == 0 ? 3 : kind == 1 ? 2 : 1); ++k)
+            for(int k = 0; k < (kind == 0 ? 3 : kind == 1 ? 2 : 1); ++k) {
               expected.push_back(f.integer<int16_t>());
-            if(expected != actual)
+            }
+            if(expected != actual) {
               f.fail(label + " event");
+            }
             ++events;
           }
           ++steps;
@@ -148,6 +174,6 @@ int main(int argc, char **argv) {
     std::cout << steps << " original gait-condition snapshots and " << events << " ordered effects match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

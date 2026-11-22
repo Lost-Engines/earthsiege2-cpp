@@ -1,11 +1,13 @@
-#include "media/audio_mixer.h"
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
-using namespace earthsiege2;
+#include "media/audio_mixer.h"
+using earthsiege2::audio_mixer;
 void require(bool b, char const *s) {
-  if(!b)
+  if(!b) {
     throw std::runtime_error{s};
+  }
 }
 int main() try {
   auto clip =
@@ -14,8 +16,9 @@ int main() try {
   std::array<int16_t, 24> out{};
   auto id = m.start(clip, 5);
   m.mix(out);
-  for(int i = 0; i < 10; ++i)
+  for(int i = 0; i < 10; ++i) {
     require(out[i * 2] == (i % 2 ? 2000 : 1000) && out[i * 2 + 1] == -out[i * 2], "finite repeats");
+  }
   require(!m.playing(id) && out[20] == 0 && out[22] == 0, "finite loop end");
   id = m.start(clip, 0, 100, 0, 32768);
   std::array<int16_t, 8> small;
@@ -44,5 +47,5 @@ int main() try {
   std::cout << "PCM repeats, pan, pitch, live changes, overlap and movie mixing pass\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

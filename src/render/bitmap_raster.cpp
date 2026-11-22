@@ -10,8 +10,8 @@ void draw_bitmap_polygon(framebuffer &target, std::span<vec2<int32_t> const> poi
   if(points.size() != coordinates.size()) throw std::invalid_argument{"bitmap polygon coordinate count"};
   if(points.size() < 3) return;
   if(!translation.empty() && translation.size() < 256) throw std::invalid_argument{"bitmap translation table is too short"};
-  auto const top{static_cast<size_t>(std::ranges::min_element(points, {}, [](auto const &p) { return p[1]; }) - points.begin())};
-  auto const bottom{static_cast<size_t>(std::ranges::max_element(points, {}, [](auto const &p) { return p[1]; }) - points.begin())};
+  auto const top{static_cast<size_t>(std::ranges::min_element(points, {}, [](auto const &p){ return p[1]; }) - points.begin())};
+  auto const bottom{static_cast<size_t>(std::ranges::max_element(points, {}, [](auto const &p){ return p[1]; }) - points.begin())};
   int const first{std::max({points[top][1], bounds.top, 0})}, last{std::min({points[bottom][1], bounds.bottom + 1, target.height()})};
   if(last <= first) return;
   using edge = std::array<int64_t, 3>;

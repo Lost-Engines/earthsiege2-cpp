@@ -1,10 +1,10 @@
 // Loading/merge rules adapted from Herculan's MissionGenerator.cs (MIT).
 // See licenses/HERCULAN-LICENSE.txt; native VSHELL captures verify the output.
-#include "mission.h"
 #include <algorithm>
 #include <bit>
 #include <stdexcept>
 #include <utility>
+#include "mission.h"
 #include "simulation/fixed_math.h"
 
 namespace earthsiege2 {
@@ -57,7 +57,7 @@ private:
   std::vector<std::pair<int16_t, std::string>> strings;
 
   auto gate(int16_t id) const->bool {
-    return id == -1 || std::ranges::any_of(kept[0], [id](auto const &r) { return r[0] == id; });
+    return id == -1 || std::ranges::any_of(kept[0], [id](auto const &r){ return r[0] == id; });
   }
 
   void conditions() {
@@ -194,7 +194,7 @@ private:
       if(!gate(condition)) continue;
       auto const end{std::ranges::find(bytes, uint8_t{})};
       std::string text{bytes.begin(), end};
-      auto const old{std::ranges::find_if(strings, [id](auto const &s) { return id != -1 && s.first == id; })};
+      auto const old{std::ranges::find_if(strings, [id](auto const &s){ return id != -1 && s.first == id; })};
       if(old == strings.end()) strings.emplace_back(id, std::move(text));
       else old->second = std::move(text);
     }
@@ -294,7 +294,7 @@ private:
       auto const a{reference(kept[5], r[5], false)}, b{reference(kept[5], r[7], false)};
       if(a < 0 || b < 0) throw std::runtime_error{"mission sum point has unresolved operands"};
       for(size_t at{5}; at < 11; at += 2) {
-        auto const number{[at](record const &point) {
+        auto const number{[at](record const &point){
           return static_cast<uint32_t>(static_cast<uint16_t>(point[at])) | (static_cast<uint32_t>(static_cast<uint16_t>(point[at + 1])) << 16);
         }};
         auto const sum{number(kept[5][a]) + number(kept[5][b])};
@@ -326,8 +326,8 @@ private:
       for(auto const &r : kept[which]) {
         if(which != 16 && r[0] == -1) continue;
         record out;
-        auto const words{[&](size_t first, size_t count) { out.insert(out.end(), r.begin() + first, r.begin() + first + count); }};
-        auto const pairs{[&](size_t first) {
+        auto const words{[&](size_t first, size_t count){ out.insert(out.end(), r.begin() + first, r.begin() + first + count); }};
+        auto const pairs{[&](size_t first){
           for(size_t column{}; column < 2; ++column) {
             for(size_t i{}; i < 10; ++i) out.push_back(r[first + i * 2 + column]);
           }
@@ -384,7 +384,7 @@ public:
     export_rows(result.script);
     if(result.text_package) {
       auto const &p{*result.text_package};
-      auto const count{std::count_if(p.begin() + 1, p.begin() + 11, [](auto value) { return value != -1; })};
+      auto const count{std::count_if(p.begin() + 1, p.begin() + 11, [](auto value){ return value != -1; })};
       for(int i{}; i < count; ++i) result.script.tables[12].push_back({p[1 + i]});
     }
     result.text = text_lines();

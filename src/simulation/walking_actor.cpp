@@ -23,7 +23,7 @@ void walking_actor::move(model_instance &pose, int16_t delta, random_state &rand
   gait.state().animation_rate = motion.rate;
   gait.state().heading = motion.angles[2];
 }
-auto walking_actor::ram_move(model_instance &pose, int16_t delta, walking_contacts &contacts) -> bool {
+auto walking_actor::ram_move(model_instance &pose, int16_t delta, walking_contacts &contacts)->bool {
   auto hit = ram_step(motion, gait.playback(), pose, gait.profile(), delta, contacts);
   gait.state().speed = motion.speed;
   gait.state().animation_rate = motion.rate;

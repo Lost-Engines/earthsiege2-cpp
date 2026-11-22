@@ -1,31 +1,34 @@
 #include "structure_weapons.h"
+#include <algorithm>
 #include "simulation/fixed_math.h"
 #include "simulation/projectile_motion.h"
-#include <algorithm>
 namespace earthsiege2 {
 namespace {
-auto difference(vec3<int32_t> const &a, vec3<int32_t> const &b) -> vec3<int32_t> {
+auto difference(vec3<int32_t> const &a, vec3<int32_t> const &b)->vec3<int32_t> {
   vec3<int32_t> r;
-  for(size_t i = 0; i < 3; ++i)
+  for(size_t i = 0; i < 3; ++i) {
     r[i] = wrap_long(int64_t(a[i]) - b[i]);
+  }
   return r;
 }
-auto aim_point(structure_target const &t) -> vec3<int32_t> {
+auto aim_point(structure_target const &t)->vec3<int32_t> {
   vec3<int32_t> r;
-  for(size_t i = 0; i < 3; ++i)
+  for(size_t i = 0; i < 3; ++i) {
     r[i] = wrap_long(int64_t(t.position[i]) + t.aim[i]);
+  }
   return r;
 }
-} // namespace
-auto read_transport_weapons(bytes data) -> std::vector<transport_weapon> {
+} // anonymous namespace
+auto read_transport_weapons(bytes data)->std::vector<transport_weapon> {
   binary_reader file{data, "transport weapons"};
   std::vector<transport_weapon> result(file.integer<uint16_t>());
   for(auto &w : result) {
     w.pitch = file.integer<int16_t>();
     w.yaw = file.integer<int16_t>();
     w.range = file.integer<int32_t>();
-    for(auto &v : w.offset)
+    for(auto &v : w.offset) {
       v = file.integer<int32_t>();
+    }
     w.refire = file.integer<int16_t>();
   }
   file.require_end();
@@ -33,7 +36,7 @@ auto read_transport_weapons(bytes data) -> std::vector<transport_weapon> {
 }
 void seek_tower(tower_state &s, vec3<int16_t> const &error, structure_weapon_world &world) {
   std::array inputs{std::clamp(int(error[0]) >> 3, -256, 256), -std::clamp(int(error[2]) >> 3, -256, 256)};
-  constexpr std::array gain{2000, 2500}, limit{200, 800}, low{-4000, -32768}, high{4000, 32767};
+  std::array constexpr gain{2000, 2500}, limit{200, 800}, low{-4000, -32768}, high{4000, 32767};
   for(size_t i = 0; i < 2; ++i) {
     auto v = inputs[i];
     auto goal = fixed_multiply(fixed_multiply(std::abs(v), v, 8), gain[i], 8);
@@ -44,7 +47,7 @@ void seek_tower(tower_state &s, vec3<int16_t> const &error, structure_weapon_wor
   world.pose();
 }
 void tick_tower(tower_state &s, tower_context const &c, random_state &random, structure_weapon_world &world) {
-  auto select = [&](int id) {
+  auto select = [&](int id){
     if(s.target != id) {
       s.target = id;
       world.select(id);
@@ -56,11 +59,13 @@ void tick_tower(tower_state &s, tower_context const &c, random_state &random, st
     s.retarget = 10000;
   }
   structure_target t;
-  if(s.target >= 0)
+  if(s.target >= 0) {
     t = world.target(s.target);
+  }
   auto range = s.target < 0 ? 0 : fast_distance(difference(c.world.translation, t.position));
-  if(range > 60000)
+  if(range > 60000) {
     select(-1);
+  }
   if(s.flash_timer) {
     s.flash_timer = countdown(s.flash_timer, c.delta);
     if(!s.flash_timer) {
@@ -68,8 +73,9 @@ void tick_tower(tower_state &s, tower_context const &c, random_state &random, st
       s.flash_timer = s.cell ? c.flash_interval : 0;
     }
   }
-  if(s.target < 0)
+  if(s.target < 0) {
     return;
+  }
   auto point = aim_point(t);
   if(range < 40000 && c.armament != 2 && c.projectile_speed > 0 && t.speed) {
     auto distance =
@@ -94,15 +100,17 @@ void tick_tower(tower_state &s, tower_context const &c, random_state &random, st
   }
   s.refire = countdown(s.refire, c.delta);
   if(s.refire || !s.open || error[0] < -1000 || error[0] >= 1000 || error[2] < -1000 || error[2] >= 1000 ||
-     range >= 40000)
+     range >= 40000) {
     return;
+  }
   std::array<int, 2> barrels{300, -300};
   size_t count = 2;
   if(c.armament == 2) {
     count = 1;
     if((random.next() & 31) != 0) {
-      if((random.next() & 31) != 0)
+      if((random.next() & 31) != 0) {
         return;
+      }
       barrels[0] = -300;
     }
   }
@@ -122,12 +130,15 @@ void tick_tower(tower_state &s, tower_context const &c, random_state &random, st
 }
 void tick_transport(transport_state &s, transport_context const &c, random_state &random,
                     structure_weapon_world &world) {
-  if(s.disarmed)
+  if(s.disarmed) {
     return;
+  }
   s.disarmed = true;
-  for(size_t i = 1; i < c.damage.size(); ++i)
-    if(c.damage[i] < c.maxima[i])
+  for(size_t i = 1; i < c.damage.size(); ++i) {
+    if(c.damage[i] < c.maxima[i]) {
       s.disarmed = false;
+  }
+    }
   // A newly disarmed transport still completes this tick's station walk.
   for(size_t i = 0; i < 3; ++i) {
     auto &station = s.stations[i];
@@ -138,18 +149,21 @@ void tick_transport(transport_state &s, transport_context const &c, random_state
       station.target = world.acquire(0x10, 0x3000, angles[2]);
       station.retarget = 10000;
     }
-    if(station.target < 0)
+    if(station.target < 0) {
       continue;
+    }
     auto t = world.target(station.target);
     auto point = aim_point(t);
     auto range = fast_distance(difference(c.position, t.position));
     auto error = aim_angles(c.position, point);
-    for(size_t axis = 0; axis < 3; ++axis)
+    for(size_t axis = 0; axis < 3; ++axis) {
       error[axis] = wrap_word(error[axis] - angles[axis]);
+    }
     for(size_t j = 0; j < 3; ++j) {
       auto part = 1 + 2 * i + (j != 0);
-      if(c.damage[part] == c.maxima[part])
+      if(c.damage[part] == c.maxima[part]) {
         continue;
+      }
       auto &slot = station.slots[j];
       auto const &w = c.weapons[j];
       slot.window = countdown(slot.window, c.delta);
@@ -159,11 +173,13 @@ void tick_transport(transport_state &s, transport_context const &c, random_state
       }
       slot.refire = countdown(slot.refire, c.delta);
       if(slot.refire || !slot.open || error[2] < -w.yaw || error[2] >= w.yaw || error[0] < -w.pitch ||
-         error[0] >= w.pitch || range >= w.range)
+         error[0] >= w.pitch || range >= w.range) {
         continue;
+      }
       auto position = rotate_vector(w.offset, rotation_transform({0, 0, angles[2]}));
-      for(size_t axis = 0; axis < 3; ++axis)
+      for(size_t axis = 0; axis < 3; ++axis) {
         position[axis] = wrap_long(int64_t(position[axis]) + c.position[axis]);
+      }
       shot_request shot;
       shot.kind = j ? shot_kind::beam : shot_kind::rocket;
       shot.subtype = 3;

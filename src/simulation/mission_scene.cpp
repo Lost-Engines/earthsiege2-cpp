@@ -1,7 +1,7 @@
 #include "mission_scene.h"
 #include <algorithm>
-#include <stdexcept>
 #include <numeric>
+#include <stdexcept>
 #include <tuple>
 #include "simulation/fixed_math.h"
 #include "simulation/model_math.h"
@@ -13,7 +13,7 @@ auto names(bytes data)->std::vector<std::string> {
   binary_reader file{data, "model names"}; std::vector<std::string> result;
   while(file.remaining()) {
     auto const tail{data.subspan(file.position())};
-    if(std::ranges::all_of(tail, [](uint8_t v) { return v == 10 || v == 13 || v == 32 || v == 9; })) break;
+    if(std::ranges::all_of(tail, [](uint8_t v){ return v == 10 || v == 13 || v == 32 || v == 9; })) break;
     auto name{file.cstring()}; if(!name.empty()) result.push_back(normalise_path(name));
   }
   return result;
@@ -21,10 +21,10 @@ auto names(bytes data)->std::vector<std::string> {
 
 } // anonymous namespace
 
-auto mission_object_order(mission_scene const &scene) -> std::vector<size_t> {
+auto mission_object_order(mission_scene const &scene)->std::vector<size_t> {
   std::vector<size_t> order(scene.actors.size());
   std::iota(order.begin(), order.end(), 0);
-  std::ranges::stable_sort(order, [&](size_t a, size_t b) {
+  std::ranges::stable_sort(order, [&](size_t a, size_t b){
     auto const &x = scene.actors[a], &y = scene.actors[b];
     return std::tuple{x.kind, x.group == 0, x.roster} < std::tuple{y.kind, y.group == 0, y.roster};
   });
@@ -64,8 +64,7 @@ void scene_loader::identify(scene_actor &actor) {
     actor.root = type.shape;
     actor.bank = std::string{"dba/"} + (type.vehicle ? actor.type == 52 ? "razortex" : "vehtex" : "basetex") + ".dba";
     if(!actor.condition) {
-      if(type.hulk >= 0) { actor.model = "dgs/bhulks.dgs"; actor.root = type.hulk; }
-      else for(auto const &c : type.components) if(c.cell_sequence >= 0) actor.cells.push_back({c.cell_sequence, 1});
+      if(type.hulk >= 0) { actor.model = "dgs/bhulks.dgs"; actor.root = type.hulk; } else for(auto const &c : type.components) if(c.cell_sequence >= 0) actor.cells.push_back({c.cell_sequence, 1});
     }
   }
   actor.radius = shape(actor.model, actor.root).header.radius;
@@ -76,7 +75,7 @@ auto scene_loader::load(mission_script const &script, std::span<squad_member con
   auto const images{read_bitmaps(resources.read("dba/" + stem + ".dba"))}; random_state random;
   mission_scene scene{terrain{resources.read("dat/" + stem + ".dat"), images.at(0), materials.materials, random}, script.header[0] * 2 + script.header[9], zone, {}, {}, random};
   std::map<std::pair<actor_kind, int16_t>, size_t> claims;
-  auto const heading{[&](int ref) { return wrap_word(script.table(mission_block::headings).at(ref).at(0) * 182); }};
+  auto const heading{[&](int ref){ return wrap_word(script.table(mission_block::headings).at(ref).at(0) * 182); }};
   auto const &groups{script.table(mission_block::groups)};
   for(size_t gi{}; gi < groups.size(); ++gi) {
     auto const &g{groups[gi]}; scene_group group;
@@ -118,8 +117,9 @@ auto scene_loader::load(mission_script const &script, std::span<squad_member con
       int position{-1}, angle{-1};
       if(!gi) {
         auto const &player{players[ref]}; actor.type = player.chassis; actor.condition = player.condition[0];
-        for(size_t w{}; w < player.weapons.size(); ++w) if(player.weapons[w] > 0)
+        for(size_t w{}; w < player.weapons.size(); ++w) if(player.weapons[w] > 0) {
           actor.weapons.push_back({static_cast<int16_t>(w), player.weapons[w], player.condition[0], player.ammunition.at(w)});
+        }
       } else {
         auto const block{std::array{mission_block::hercs, mission_block::flyers, mission_block::bases}[g[20]]};
         auto const &row{script.table(block).at(ref)};
@@ -138,8 +138,7 @@ auto scene_loader::load(mission_script const &script, std::span<squad_member con
       if(actor.kind != actor_kind::flyer) actor.position[2] = scene.ground.height_at(actor.position[0], actor.position[1]) + actor.ride;
       if(position < 0 && slot) {
         vec3<int32_t> offset;
-        if(base) { auto const &m{base->members.at(slot - 1)}; offset = {m.x, m.y, 0}; }
-        else offset = (actor.kind == actor_kind::flyer ? flyer_formations : herc_formations).at(group.formation).at(slot - 1);
+        if(base) { auto const &m{base->members.at(slot - 1)}; offset = {m.x, m.y, 0}; } else offset = (actor.kind == actor_kind::flyer ? flyer_formations : herc_formations).at(group.formation).at(slot - 1);
         auto const leader_angle{group.actors.empty() ? group.heading : scene.actors[group.actors.front()].heading};
         auto delta{rotate_vector(offset, rotation_transform({0, 0, leader_angle}))}; delta[2] = offset[2];
         for(size_t axis{}; axis < 3; ++axis) actor.position[axis] += delta[axis];
@@ -158,9 +157,11 @@ auto scene_loader::load(mission_script const &script, std::span<squad_member con
   scene.ground.flatten();
   // Sim_InitMissionSession stands every HERC on the final flattened terrain,
   // including undeployed roster entries and the Razor's authored ride height.
-  for(auto &actor : scene.actors)
-    if(actor.kind != actor_kind::flyer)
+  for(auto &actor : scene.actors) {
+    if(actor.kind != actor_kind::flyer) {
       actor.position[2] = scene.ground.height_at(actor.position[0], actor.position[1]) + actor.ride;
+  }
+    }
   return scene;
 }
 

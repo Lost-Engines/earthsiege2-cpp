@@ -4,7 +4,7 @@
 namespace earthsiege2 {
 
 // Base_Construct selects GroundVehicle for these catalogue entries.
-constexpr auto ground_vehicle_type(int type) -> bool {
+constexpr auto ground_vehicle_type(int type)->bool {
   return (type >= 45 && type <= 52) || (type >= 55 && type <= 61);
 }
 

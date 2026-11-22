@@ -2,13 +2,14 @@
 namespace earthsiege2 {
 void shell_frontend::paint_crew(framebuffer &frame, shell_painter &ui) {
   using align = text_alignment;
-  constexpr rectangle box{241, 43, 632, 473};
+  rectangle constexpr box{241, 43, 632, 473};
   ui.titled(box, 0x27, 0x25, 0x10, 19, 126, 264, true);
   ui.text({241, 43, 632, 62}, caption(0xa8), align::centre);
-  auto portrait = [&](rectangle r, bitmap const *image, int offset, uint8_t colour) {
+  auto portrait = [&](rectangle r, bitmap const *image, int offset, uint8_t colour){
     clip_scope clip{frame, r};
-    if(image)
+    if(image) {
       frame.image(*image, r.left + offset, r.top + offset, true);
+    }
     ui.panel(r, colour, false);
   };
   auto const &pilots = art("dba/c_pilots.dba");

@@ -11,7 +11,7 @@ struct alert_panel_state {
   void click(int row);
   void press(int row, uint32_t now);
   // Returns the joystick button to latch, or -1 for keyboard input.
-  auto event(uint16_t command, bool trigger, bool second, uint32_t now) -> int;
+  auto event(uint16_t command, bool trigger, bool second, uint32_t now)->int;
   void present(uint32_t now);
 };
 } // namespace earthsiege2

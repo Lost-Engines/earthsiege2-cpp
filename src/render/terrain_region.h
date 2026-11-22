@@ -1,6 +1,6 @@
 #pragma once
-#include "render/projection.h"
 #include "render/framebuffer.h"
+#include "render/projection.h"
 
 namespace earthsiege2 {
 

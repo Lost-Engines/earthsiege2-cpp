@@ -1,9 +1,9 @@
-#include "frontend.h"
 #include <algorithm>
+#include "frontend.h"
 namespace earthsiege2 {
 void shell_frontend::paint_armory(framebuffer &frame, shell_painter &ui) {
   using align = text_alignment;
-  constexpr rectangle box{0, 45, 639, 473};
+  rectangle constexpr box{0, 45, 639, 473};
   ui.titled(box, 0x27, 0x25, 0x10, 19, 241, 396, true);
   ui.text({0, 45, 639, 64}, caption(0xcf), align::centre);
   auto list = inside(box, {13, 26, 279, 419}), picture = inside(box, {289, 26, 626, 243}),
@@ -16,30 +16,34 @@ void shell_frontend::paint_armory(framebuffer &frame, shell_painter &ui) {
                                    {180, 37, 220, 49},
                                    {220, 25, 257, 37},
                                    {220, 37, 257, 49}}};
-  for(int i = 0; i < 6; ++i)
+  for(int i = 0; i < 6; ++i) {
     ui.text(inside(list, labels[i]), caption(0xd7 + i), i < 4 ? align::left : align::right);
+  }
   for(int i = 0; i < 26; ++i) {
     int id = pictures.weapons.at(i).id;
     auto r = inside(list, {8, 60 + 12 * i, 248, 72 + 12 * i});
     frame.fill(inside(r, {1, 1, 239, 11}), 0x10);
     int queued = std::count_if(game.build_queue.begin(), game.build_queue.end(),
-                               [&](auto const &q) { return q[1] == id; });
+                               [&](auto const &q){ return q[1] == id; });
     std::array<std::string, 4> text{queued ? "[ " + std::to_string(queued) + " ]" : "[   ]",
                                     weapon_names.at(id), std::to_string(game.inventory[id].units.size()),
                                     std::to_string(economy.weapon_price(id) / 1000)};
-    constexpr int cuts[]{2, 50, 180, 201, 238};
+    int constexpr cuts[]{2, 50, 180, 201, 238};
     uint8_t colour = !game.inventory[id].unlocked ? 0x10 : i == armory_row ? 0x29 : 0x27;
-    for(int j = 0; j < 4; ++j)
+    for(int j = 0; j < 4; ++j) {
       ui.text(inside(r, {cuts[j], 0, cuts[j + 1], 12}), text[j], j < 2 ? align::left : align::right, colour);
-    if(game.inventory[id].unlocked)
+    }
+    if(game.inventory[id].unlocked) {
       hits.push_back({900 + i, r});
+    }
   }
   ui.divider(picture, 0x15, 15, 119);
   pictures.weapon(frame, picture, pictures.weapons[armory_row].id);
-  constexpr int tops[]{138, 150, 162, 174, 188}, bottoms[]{150, 162, 174, 188, 200};
-  for(int i = 0; i < 5; ++i)
+  int constexpr tops[]{138, 150, 162, 174, 188}, bottoms[]{150, 162, 174, 188, 200};
+  for(int i = 0; i < 5; ++i) {
     ui.text(inside(picture, {0, tops[i], picture.right - picture.left, bottoms[i]}),
             weapon_information.at(armory_row * 5 + i), align::centre, 0x29, 15);
+  }
   ui.framed(details, 0x15, 15, true);
   for(int i = 0; i < 2; ++i) {
     ui.text(inside(details, {74, 9 + 12 * i, 220, 21 + 12 * i}), caption(0xd3 + i), align::left);

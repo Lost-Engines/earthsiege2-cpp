@@ -1,16 +1,25 @@
-#include "render/damage_detail.h"
+#include <cstdlib>
 #include <iostream>
-using namespace earthsiege2;
+#include "render/damage_detail.h"
+using earthsiege2::binary_reader;
+using earthsiege2::damage_detail;
+using earthsiege2::damage_detail_subject;
+using earthsiege2::framebuffer;
+using earthsiege2::read_file;
+using earthsiege2::read_palette;
+using earthsiege2::rectangle;
+using earthsiege2::resource_store;
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"game and fixture required"};
+  }
   resource_store resources{argv[1]};
   damage_detail paint{resources};
   auto bytes = read_file(argv[2]);
   binary_reader r{bytes};
   r.take(8);
-  auto integer = [&] { return r.integer<int32_t>(); };
-  auto string = [&] {
+  auto integer = [&]{ return r.integer<int32_t>(); };
+  auto string = [&]{
     auto b = r.take(integer());
     return std::string(reinterpret_cast<char const *>(b.data()), b.size());
   };
@@ -20,10 +29,11 @@ int main(int argc, char **argv) try {
     subject.stem = string();
     subject.flyer = subject.stem == "razor";
     int category = integer(), slot = integer();
-    auto rect = [&] { return rectangle{integer(), integer(), integer(), integer()}; };
+    auto rect = [&]{ return rectangle{integer(), integer(), integer(), integer()}; };
     auto screen = rect(), column = rect();
-    for(auto &x : subject.readings)
+    for(auto &x : subject.readings) {
       x = int16_t(integer());
+    }
     int mounts = integer();
     for(int i = 0; i < mounts; ++i) {
       int s = integer(), icon = integer();
@@ -41,12 +51,14 @@ int main(int argc, char **argv) try {
     paint.draw(f, screen, column, category, subject.stem.empty() ? nullptr : &subject, slot,
                std::array{"YOU", "BRUTUS", "BUTCHER", "RIGGS", "TARGET"}[slot]);
     size_t errors = 0, first = 0;
-    for(size_t i = 0; i < expected.size(); ++i)
+    for(size_t i = 0; i < expected.size(); ++i) {
       if(expected[i] != f.pixels()[i]) {
-        if(!errors)
+        if(!errors) {
           first = i;
+        }
         ++errors;
       }
+    }
     if(errors) {
       auto colours = read_palette(resources.read("dpl/world0.dpl"));
       f.save("hdd-actual.ppm", colours);
@@ -62,5 +74,5 @@ int main(int argc, char **argv) try {
   std::cout << count << " original heads-down damage pages match pixel for pixel\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

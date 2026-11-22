@@ -1,6 +1,6 @@
 #include "campaign_catalog.h"
-#include "resources/strings.h"
 #include <stdexcept>
+#include "resources/strings.h"
 
 namespace earthsiege2 {
 namespace {
@@ -8,7 +8,7 @@ auto catalog_unit(binary_reader &f)->weapon_unit {
   auto u{new_weapon_unit(f.integer<int16_t>())}; u.condition = f.integer<int16_t>(); u.ammunition = f.integer<int16_t>(); return u;
 }
 auto catalog_machine(binary_reader &f)->hangar_machine {
-  static constexpr std::array<int16_t, 9> capacities{3,5,5,8,9,9,10,4,7};
+  static std::array<int16_t, 9> constexpr capacities{3,5,5,8,9,9,10,4,7};
   hangar_machine h; h.type = h.index = f.integer<int16_t>();
   if(h.type < 0 || h.type >= 9) f.fail("invalid chassis type");
   h.condition.fill(100); h.progress = f.integer<int16_t>(); h.build_missions = f.integer<int16_t>();
@@ -20,9 +20,13 @@ auto catalog_machine(binary_reader &f)->hangar_machine {
   }
   return h;
 }
+} // anonymous namespace
+auto weapon_category(int16_t id)->int16_t {
+  return id >= 0 && id < 19 ? id : id >= 22 && id < 33 ? id - 3 : -1;
 }
-auto weapon_category(int16_t id)->int16_t { return id >= 0 && id < 19 ? id : id >= 22 && id < 33 ? id - 3 : -1; }
-auto new_weapon_unit(int16_t id, int16_t condition)->weapon_unit { return {id, weapon_category(id), condition, 100, 5}; }
+auto new_weapon_unit(int16_t id, int16_t condition)->weapon_unit {
+  return {id, weapon_category(id), condition, 100, 5};
+}
 
 campaign_catalog::campaign_catalog(resource_store const &resources) {
   binary_reader w{resources.read("gam/weapons.dat", program::shell), "weapon catalog"};
@@ -31,7 +35,7 @@ campaign_catalog::campaign_catalog(resource_store const &resources) {
   for(size_t i{}; i < weapons.size(); ++i) {
     auto id{w.integer<uint16_t>()}; if(id >= weapons.size() || seen[id]) w.fail("invalid weapon catalog id"); seen[id] = true;
     auto code{w.take(w.integer<uint16_t>())}; if(code.empty() || code.back()) w.fail("invalid weapon code");
-    auto &entry{weapons[id]}; entry.code.assign(reinterpret_cast<char const *>(code.data()), code.size()-1);
+    auto &entry{weapons[id]}; entry.code.assign(reinterpret_cast<char const *>(code.data()), code.size() - 1);
     entry.price_tons = w.integer<int16_t>(); entry.unlocked = w.integer<uint8_t>(); entry.rank = w.integer<int16_t>();
   }
   auto count{w.integer<uint16_t>()}; for(unsigned i{}; i < count; ++i) initial_stock.push_back(catalog_unit(w)); w.require_end();
@@ -54,7 +58,7 @@ campaign_catalog::campaign_catalog(resource_store const &resources) {
   names = read_indexed_strings(resources.read("eng/esnames.bin", program::shell));
   auto paths{read_indexed_strings(resources.read("eng/missions.bin", program::shell))};
   binary_reader table{resources.read("gam/career.dat", program::shell), "career stages"}; count = table.integer<uint16_t>();
-  if(count > table.remaining()/4) table.fail("invalid career stage count");
+  if(count > table.remaining() / 4) table.fail("invalid career stage count");
   stages.resize(count);
   for(auto &stage : stages) {
     stage.world = table.integer<int16_t>(); auto missions{table.integer<uint16_t>()};

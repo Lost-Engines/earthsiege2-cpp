@@ -14,7 +14,7 @@ template<size_t N> auto shuffle_slots(random_state &random)->std::array<int16_t,
   }
   return slots;
 }
-}
+} // anonymous namespace
 
 auto start_career(campaign_catalog const &catalog, std::string name, int16_t skill, random_state &random)->saved_game {
   if(name.size() >= 30 || skill < 0 || skill > 3) throw std::invalid_argument{"invalid pilot registration"};
@@ -47,15 +47,15 @@ auto load_career_mission(resource_store const &resources, campaign_catalog const
   mission_compile_state state; state.flags = g.flags; state.random = random;
   state.flags[1] = g.career.stage; state.flags[2] = g.career.mission; state.flags[3] = 0;
   for(int i{4}; i < 7; ++i) state.flags[i] = state.random.bounded(12);
-  auto result{compile_mission(read_mission_source(resources.read(path, program::shell)), resources.read(path.substr(0,path.size()-4)+".eng", program::shell), state)};
+  auto result{compile_mission(read_mission_source(resources.read(path, program::shell)), resources.read(path.substr(0,path.size() - 4) + ".eng", program::shell), state)};
   auto &header{result.script.header}; header[0] = stage.world; header[5] = header[6] = 0; header[7] = g.player.skill;
   if(result.text_package) {
     auto const &p{*result.text_package}; if(p.size() != 72) throw std::runtime_error{"invalid briefing package"};
-    auto &c{g.career}; std::copy_n(p.begin()+1, 10, c.objectives.begin()); std::copy_n(p.begin()+11, 30, c.briefing.begin());
-    std::copy_n(p.begin()+41, 30, c.intelligence.begin()); c.movie = p.back();
-    c.objective_count = std::ranges::count_if(c.objectives, [](auto v) { return v != -1; });
-    c.briefing_count = std::ranges::count_if(c.briefing, [](auto v) { return v != -1; });
-    c.intelligence_count = std::ranges::count_if(c.intelligence, [](auto v) { return v != -1; });
+    auto &c{g.career}; std::copy_n(p.begin() + 1, 10, c.objectives.begin()); std::copy_n(p.begin() + 11, 30, c.briefing.begin());
+    std::copy_n(p.begin() + 41, 30, c.intelligence.begin()); c.movie = p.back();
+    c.objective_count = std::ranges::count_if(c.objectives, [](auto v){ return v != -1; });
+    c.briefing_count = std::ranges::count_if(c.briefing, [](auto v){ return v != -1; });
+    c.intelligence_count = std::ranges::count_if(c.intelligence, [](auto v){ return v != -1; });
   }
   auto const &group{result.script.table(mission_block::groups).at(0)};
   g.positions = 1;
@@ -93,9 +93,9 @@ auto grant_weapons(saved_game &g)->int {
   }
   // Flags 43..49 overrun the original 22-entry table. No shipped mission writes
   // them; do not turn adjacent executable data into invalid armory indices.
-  constexpr std::array<int, 22> weapons{18,3,4,5,10,11,12,15,27,26,17,7,6,24,23,22,25,28,29,30,31,32};
+  std::array<int, 22> constexpr weapons{18,3,4,5,10,11,12,15,27,26,17,7,6,24,23,22,25,28,29,30,31,32};
   int granted{};
-  for(size_t i{}; i < weapons.size(); ++i) for(int j{}; j < g.flags[21+i]; ++j) {
+  for(size_t i{}; i < weapons.size(); ++i) for(int j{}; j < g.flags[21 + i]; ++j) {
     auto &stock{g.inventory[weapons[i]].units}; stock.insert(stock.begin(), new_weapon_unit(weapons[i])); ++granted;
   }
   return granted;

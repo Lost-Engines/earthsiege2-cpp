@@ -16,55 +16,61 @@ template <class T, size_t Capacity> class effect_pool {
 
 public:
   effect_pool() {
-    for(size_t i = Capacity; i; --i)
+    for(size_t i = Capacity; i; --i) {
       free.push_back(i - 1);
+    }
   }
-  auto available() const -> bool {
+  auto available() const->bool {
     return !free.empty();
   }
-  auto size() const -> size_t {
+  auto size() const->size_t {
     return Capacity - free.size();
   }
-  auto oldest() const -> std::optional<size_t> {
+  auto oldest() const->std::optional<size_t> {
     return first;
   }
-  auto newer(size_t id) const -> std::optional<size_t> {
+  auto newer(size_t id) const->std::optional<size_t> {
     return slots.at(id)->next;
   }
-  auto get(size_t id) -> T & {
+  auto get(size_t id)->T & {
     return slots.at(id)->value;
   }
-  auto get(size_t id) const -> T const & {
+  auto get(size_t id) const->T const & {
     return slots.at(id)->value;
   }
-  auto pending(size_t id) const -> bool {
+  auto pending(size_t id) const->bool {
     return slots.at(id)->pending;
   }
   void defer(size_t id) {
     slots.at(id)->pending = true;
   }
-  auto allocate() -> std::optional<size_t> {
-    if(free.empty())
+  auto allocate()->std::optional<size_t> {
+    if(free.empty()) {
       return {};
+    }
     auto id = free.back();
     free.pop_back();
     slots[id] = node{{}, last, {}, false};
-    if(last)
+    if(last) {
       slots[*last]->next = id;
-    else
+    } else {
       first = id;
+    }
     last = id;
     return id;
   }
   // Ties retain the oldest entry, as in FireEffect_AcquireSlot.
-  template <class Less> auto allocate_or_replace(Less const &less) -> size_t {
+  template <class Less> auto allocate_or_replace(Less const &less)->size_t {
     static_assert(Capacity > 0);
-    if(auto id = allocate())
+    if(auto id = allocate()) {
       return *id;
+    }
     auto selected = *first;
-    for(auto id = newer(selected); id; id = newer(*id))
-      if(less(get(*id), get(selected)))
+    for(auto id = newer(selected); id; id = newer(*id)) {
+      if(less(get(*id), get(selected))) {
         selected = *id;
+    }
+      }
     replace(selected);
     return selected;
   }
@@ -75,14 +81,16 @@ public:
   }
   void release(size_t id) {
     auto const &n = slots.at(id).value();
-    if(n.previous)
+    if(n.previous) {
       slots[*n.previous]->next = n.next;
-    else
+    } else {
       first = n.next;
-    if(n.next)
+    }
+    if(n.next) {
       slots[*n.next]->previous = n.previous;
-    else
+    } else {
       last = n.previous;
+    }
     slots[id].reset();
     free.push_back(id);
   }
@@ -97,7 +105,7 @@ public:
     }
   }
   void flush() {
-    flush([](T const &) {});
+    flush([](T const &){});
   }
 };
 } // namespace earthsiege2

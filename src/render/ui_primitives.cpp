@@ -1,12 +1,13 @@
 #include "ui_primitives.h"
+#include <algorithm>
 #include "render/bitmap_raster.h"
 #include "simulation/fixed_math.h"
 #include "simulation/model_math.h"
-#include <algorithm>
 namespace earthsiege2 {
 void draw_ellipse(framebuffer &f, vec2<int> c, int a, int b, uint8_t colour, bool filled) {
-  if(a < 0 || b < 0)
+  if(a < 0 || b < 0) {
     throw std::invalid_argument{"negative ellipse radius"};
+  }
   if(!a || !b) {
     f.fill({c[0] - a, c[1] - b, c[0] + a, c[1] + b}, colour);
     return;
@@ -16,13 +17,13 @@ void draw_ellipse(framebuffer &f, vec2<int> c, int a, int b, uint8_t colour, boo
   int64_t a2 = int64_t(a) * a, b2 = int64_t(b) * b, x = 0, inner = 0, d = b2 - a2 * b + (a2 >> 2), dx = 0,
           dy = 2 * a2 * b;
   int y = b;
-  auto emit = [&] {
+  auto emit = [&]{
     if(forward <= backward) {
       rows[forward++] = {int(x), int(inner)};
       rows[backward--] = {int(x), int(inner)};
     }
   };
-  if(dy > 0)
+  if(dy > 0) {
     do {
       if(d > 0) {
         emit();
@@ -35,6 +36,7 @@ void draw_ellipse(framebuffer &f, vec2<int> c, int a, int b, uint8_t colour, boo
       dx += 2 * b2;
       d += b2 + dx;
     } while(dx < dy);
+  }
   d += (((a2 - b2) * 3) / 2 - (dx + dy)) / 2;
   for(; y > 0; --y) {
     emit();
@@ -50,9 +52,9 @@ void draw_ellipse(framebuffer &f, vec2<int> c, int a, int b, uint8_t colour, boo
   for(size_t i = 0; i < rows.size(); ++i) {
     auto [outer, in] = rows[i];
     int sy = c[1] - b + int(i);
-    if(filled)
+    if(filled) {
       f.fill({c[0] - outer, sy, c[0] + outer, sy}, colour);
-    else if(outer >= in) {
+    } else if(outer >= in) {
       f.fill({c[0] - outer, sy, c[0] - in, sy}, colour);
       f.fill({c[0] + in, sy, c[0] + outer, sy}, colour);
     }

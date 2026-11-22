@@ -1,11 +1,12 @@
 #include "damage.h"
 namespace earthsiege2 {
-auto read_damage_table(bytes source) -> damage_table {
+auto read_damage_table(bytes source)->damage_table {
   binary_reader f{source, "damage table"};
   damage_table t;
   t.internals.resize(f.integer<uint16_t>());
-  for(auto &x : t.internals)
+  for(auto &x : t.internals) {
     x = f.integer<int16_t>();
+  }
   t.pieces.resize(f.integer<uint16_t>());
   for(auto &p : t.pieces) {
     p.armour = f.integer<int16_t>();
@@ -16,11 +17,13 @@ auto read_damage_table(bytes source) -> damage_table {
     p.dependents.resize(f.integer<uint16_t>());
     for(auto &d : p.dependents) {
       d = {f.integer<int16_t>(), f.integer<int16_t>()};
-      if(d[0] < 0 || d[1] < 0 || size_t(d[1]) >= t.internals.size())
+      if(d[0] < 0 || d[1] < 0 || size_t(d[1]) >= t.internals.size()) {
         f.fail("invalid dependent");
+      }
     }
-    if(p.parent < -1 || (p.parent >= 0 && size_t(p.parent) >= t.pieces.size()))
+    if(p.parent < -1 || (p.parent >= 0 && size_t(p.parent) >= t.pieces.size())) {
       f.fail("invalid parent");
+    }
   }
   f.require_end();
   return t;

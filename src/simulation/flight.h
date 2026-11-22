@@ -7,7 +7,7 @@ struct flight_parameters {
   int32_t ceiling_slope{}, angular_damping{}, pitch_level_shift{}, roll_level_shift{}, bank_heading_shift{},
       max_altitude{}, idle_altitude{}, max_speed{}, idle_speed{}, drag{};
 };
-auto read_flight_parameters(bytes data) -> flight_parameters;
+auto read_flight_parameters(bytes data)->flight_parameters;
 struct flight_state {
   vec3<int32_t> body{}, world{};
   vec3<int16_t> rates{};
@@ -26,13 +26,13 @@ public:
                     vec3<int32_t> const &position, int32_t speed, int16_t throttle);
   void control(std::array<int32_t, 4> const &axes, std::array<bool, 4> const &damage, int16_t delta,
                bool lever = false, int32_t ground = 0);
-  auto parameters() const -> flight_parameters const & {
+  auto parameters() const->flight_parameters const & {
     return p;
   }
-  auto state() -> flight_state & {
+  auto state()->flight_state & {
     return s;
   }
-  auto state() const -> flight_state const & {
+  auto state() const->flight_state const & {
     return s;
   }
 };

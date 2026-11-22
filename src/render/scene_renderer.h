@@ -1,4 +1,5 @@
 #pragma once
+#include <memory>
 #include "render/distance_shading.h"
 #include "render/effect_lighting.h"
 #include "render/scene_order.h"
@@ -7,7 +8,6 @@
 #include "simulation/herc_model.h"
 #include "simulation/mission_scene.h"
 #include "simulation/model_rig.h"
-#include <memory>
 
 namespace earthsiege2 {
 
@@ -43,8 +43,8 @@ class scene_renderer {
   std::array<light, 1> sun{default_world_light()};
   unsigned int fog_bias{};
   effect_lighting effect_lights;
-  auto objects(mission_scene const &scene) -> std::vector<scene_object>;
-  auto make_visual(scene_actor const &actor) -> std::unique_ptr<visual>;
+  auto objects(mission_scene const &scene)->std::vector<scene_object>;
+  auto make_visual(scene_actor const &actor)->std::unique_ptr<visual>;
   void draw_actor(framebuffer &target, scene_actor const &actor, size_t id, model_view const &view,
                   std::span<light const> lights);
 
@@ -52,17 +52,19 @@ public:
   scene_renderer(resource_store const &resources, mission_scene const &scene);
   ~scene_renderer();
   scene_renderer(scene_renderer const &) = delete;
-  auto operator=(scene_renderer const &) -> scene_renderer & = delete;
-  auto rigs(mission_scene const &scene) -> std::vector<model_rig>;
-  auto replace_model(mission_scene const &scene, size_t id) -> model_rig;
+  auto operator=(scene_renderer const &)->scene_renderer & = delete;
+  auto rigs(mission_scene const &scene)->std::vector<model_rig>;
+  auto replace_model(mission_scene const &scene, size_t id)->model_rig;
   void weapon_cell(size_t actor, size_t slot, uint16_t frame, bool visible = true);
-  auto colours() const -> palette const &;
-  auto textures(std::string const &name) -> model_textures { return texture_banks.get(name); }
+  auto colours() const->palette const &;
+  auto textures(std::string const &name)->model_textures {
+    return texture_banks.get(name);
+  }
   using extra_draw = std::function<void(size_t, model_renderer &, framebuffer &, model_view const &,
                                         model_environment const &)>;
   auto draw(framebuffer &target, mission_scene const &scene, scene_view const &view,
             std::span<scene_object const> extras = {}, extra_draw const &draw_extra = {},
-            std::span<effect_light_source const> lights = {}) -> scene_render_counts;
+            std::span<effect_light_source const> lights = {})->scene_render_counts;
 };
 
 } // namespace earthsiege2

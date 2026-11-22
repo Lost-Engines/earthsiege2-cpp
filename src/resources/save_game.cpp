@@ -1,7 +1,7 @@
 #include "save_game.h"
-#include "resources/binary_writer.h"
 #include <algorithm>
 #include <stdexcept>
+#include "resources/binary_writer.h"
 
 namespace earthsiege2 {
 namespace {
@@ -36,7 +36,7 @@ void write_pilot(binary_writer &f, pilot_record const &p) {
   for(auto v : {p.skill, p.position, p.rank, p.condition, p.herc_kills, p.flyer_kills,
                 p.base_kills, p.career_herc_kills, p.career_flyer_kills, p.career_base_kills, p.missions}) f.integer(v);
 }
-}
+} // anonymous namespace
 
 auto read_save(bytes data)->saved_game {
   binary_reader f{data, "saved career"}; saved_game g;
@@ -82,12 +82,12 @@ auto write_save(saved_game const &g)->std::vector<uint8_t> {
   f.integer(c.intelligence_count); write_array(f, c.intelligence); f.integer(c.movie);
   for(auto const &p : g.roster) write_pilot(f, p);
   write_array(f, g.members); f.integer(g.positions); f.integer(g.strength); write_pilot(f, g.player);
-  f.integer<uint16_t>(std::ranges::count_if(g.hangar, [](auto const &h) { return h.has_value(); }));
+  f.integer<uint16_t>(std::ranges::count_if(g.hangar, [](auto const &h){ return h.has_value(); }));
   for(size_t i{}; i < g.hangar.size(); ++i) if(g.hangar[i]) {
     auto const &h{*g.hangar[i]}; if(h.mounts.size() > 10) throw std::invalid_argument{"invalid hardpoint capacity"};
     f.integer<int16_t>(i); f.integer(h.type); f.integer(h.index); write_array(f, h.condition);
     f.integer(h.progress); f.integer(h.build_missions); f.integer<int16_t>(h.mounts.size());
-    f.integer<int16_t>(std::ranges::count_if(h.mounts, [](auto const &m) { return m.has_value(); }));
+    f.integer<int16_t>(std::ranges::count_if(h.mounts, [](auto const &m){ return m.has_value(); }));
     for(size_t j{}; j < h.mounts.size(); ++j) if(h.mounts[j]) { f.integer<int16_t>(j); write_unit(f, *h.mounts[j]); }
   }
   write_array(f, g.availability); f.integer(g.salvage); write_array(f, g.flags); f.integer(g.state);
@@ -100,7 +100,7 @@ void restore_stock_order(saved_game &g) {
 
 auto export_squad(saved_game const &g)->squad_data {
   squad_data squad;
-  auto add = [&](pilot_record const &p) {
+  auto add = [&](pilot_record const &p){
     if(p.bay < 0 || static_cast<size_t>(p.bay) >= g.hangar.size() || !g.hangar[p.bay]) throw std::runtime_error{"pilot has no assigned HERC"};
     auto const &h{*g.hangar[p.bay]}; squad_member m; m.pilot = p.name_index; m.skill = p.skill; m.chassis = h.type;
     for(auto const &u : h.mounts) { m.weapons.push_back(u ? u->weapon : 0); m.ammunition.push_back(u ? u->ammunition : 5); }

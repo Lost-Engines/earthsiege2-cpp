@@ -12,5 +12,5 @@ struct debrief_report {
 auto process_debrief(resource_store const &resources, campaign_catalog const &catalog,
                      campaign_economy const &economy, saved_game &game, mission_results const &results,
                      bool campaign, int repair_mode, bool manual_build, random_state &random)
-    -> debrief_report;
+->debrief_report;
 } // namespace earthsiege2

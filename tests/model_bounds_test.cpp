@@ -1,7 +1,13 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/model_bounds.h"
 #include "resources/archive.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::camera_projection;
+using earthsiege2::model_visibility;
+using earthsiege2::read_file;
+using earthsiege2::rectangle;
+using earthsiege2::vec3;
 int main(int argc, char **argv) try {
   if(argc != 2) throw std::runtime_error{"expected original bounds fixture"};
   auto data = read_file(argv[1]);
@@ -26,5 +32,5 @@ int main(int argc, char **argv) try {
   std::cout << count << " original model visibility results match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

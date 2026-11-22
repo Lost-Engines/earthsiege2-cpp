@@ -23,10 +23,10 @@ void shell_frontend::paint_saves(shell_painter &ui, uint32_t ticks) {
   control(ui, inside(p, {9, 273, 107, 288}), 514, caption(0x1f), !renaming);
   saved_game const *s =
       selected_slot >= 0 && slot_games[selected_slot] ? &*slot_games[selected_slot] : nullptr;
-  auto label = [&](rectangle r, int id, align alignment = align::right) {
+  auto label = [&](rectangle r, int id, align alignment = align::right){
     ui.text(inside(detail, r), caption(id), alignment, 0x1a);
   };
-  auto value = [&](rectangle r, std::string const &v, align alignment = align::left) {
+  auto value = [&](rectangle r, std::string const &v, align alignment = align::left){
     ui.text(inside(detail, r), v, alignment, 0x29);
   };
   label({14, 6, 54, 18}, 0x24);

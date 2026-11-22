@@ -1,10 +1,10 @@
 #pragma once
+#include <map>
 #include "render/cockpit_instruments.h"
 #include "render/flash_comm.h"
 #include "render/mfd_status.h"
 #include "render/missile_camera.h"
 #include "render/navigation_map.h"
-#include <map>
 namespace earthsiege2 {
 class mfd_display {
   struct diagram_asset {
@@ -38,8 +38,8 @@ class mfd_display {
   std::array<status_latch, 2> latches;
   std::array<status_page, 2> pages;
   std::array<std::string, 2> painted_stems;
-  auto read_subject(int id, mission_scene const &scene, mission_combat const &combat) const -> status_subject;
-  auto diagram(std::string const &stem) -> diagram_asset const &;
+  auto read_subject(int id, mission_scene const &scene, mission_combat const &combat) const->status_subject;
+  auto diagram(std::string const &stem)->diagram_asset const &;
 
 public:
   std::optional<int> target_component;
@@ -49,12 +49,12 @@ public:
   void synchronize(bool eo) {
     changed = selection.synchronize(eo) || changed;
   }
-  auto holds_missile() const -> bool {
+  auto holds_missile() const->bool {
     return selection.holding != -1;
   }
   mfd_display(resource_store const &resources, mission_script const &script, mission_scene const &scene,
               std::span<squad_member const> squad, size_t player);
-  auto mode() const -> int {
+  auto mode() const->int {
     return selection.selected;
   }
   void set_mode(int value);

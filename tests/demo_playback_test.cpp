@@ -1,11 +1,23 @@
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/demo_playback.h"
-#include <algorithm>
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::default_options;
+using earthsiege2::demo_mouse_scope;
+using earthsiege2::demo_playback;
+using earthsiege2::prepare_demo;
+using earthsiege2::read_file;
+using earthsiege2::read_replay;
+using earthsiege2::recorded_mouse;
+using earthsiege2::replay_frame;
+using earthsiege2::replay_tape;
+using earthsiege2::resource_store;
 void require(bool ok, char const *why) {
-  if(!ok)
+  if(!ok) {
     throw std::runtime_error{why};
+  }
 }
 int main(int argc, char **argv) {
   try {
@@ -31,12 +43,13 @@ int main(int argc, char **argv) {
         require(start.options[n] == (inherited ? live[n] : tape.files[3][n]), "exact seven live preferences");
       }
       binary_reader flags{tape.files[2]};
-      for(auto f : start.flags)
+      for(auto f : start.flags) {
         require(f == flags.integer<int16_t>(), "recorded campaign flags");
+      }
       demo_playback player{tape};
       size_t command_count = 0, mouse_count = 0;
-      player.command = [&](uint16_t) { ++command_count; };
-      player.mouse = [&](recorded_mouse const &) { ++mouse_count; };
+      player.command = [&](uint16_t){ ++command_count; };
+      player.mouse = [&](recorded_mouse const &){ ++mouse_count; };
       size_t wanted_commands = 0, wanted_mouse = 0;
       for(auto const &frame : tape.frames) {
         auto device = player.poll(false, {});
@@ -71,13 +84,14 @@ int main(int argc, char **argv) {
     demo_playback player{tape};
     int outer = 0, inner = 0;
     bool twice = false;
-    player.mouse = [&](recorded_mouse const &) { ++outer; };
+    player.mouse = [&](recorded_mouse const &){ ++outer; };
     auto saved = player.poll(false, {});
     {
-      demo_mouse_scope modal{&player, [&](recorded_mouse const &m) {
+      demo_mouse_scope modal{&player, [&](recorded_mouse const &m){
                                ++inner;
-                               if(m.up)
+                               if(m.up) {
                                  twice = m.twice;
+                               }
                              }};
       player.poll(false, {});
       auto latched = player.poll(true, {true, true});
@@ -92,6 +106,6 @@ int main(int argc, char **argv) {
               << " recorded input packets; bundle inheritance, queues and nested modal playback pass\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

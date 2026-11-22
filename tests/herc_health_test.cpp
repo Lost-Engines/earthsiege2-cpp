@@ -1,8 +1,24 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/herc_health.h"
 #include "support/combat_fixture.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::behaviour;
+using earthsiege2::behaviour_family;
+using earthsiege2::binary_reader;
+using earthsiege2::damage_herc;
+using earthsiege2::fit_weapon_damage;
+using earthsiege2::herc_damage_context;
+using earthsiege2::herc_damage_effects;
+using earthsiege2::herc_health_state;
+using earthsiege2::herc_state;
+using earthsiege2::random_state;
+using earthsiege2::read_chassis_profile;
+using earthsiege2::read_damage_table;
+using earthsiege2::read_file;
+using earthsiege2::read_weapon_templates;
+using earthsiege2::resource_store;
+using earthsiege2::shield_state;
 namespace {
 struct effects : herc_damage_effects {
   std::vector<std::vector<int16_t>> events;
@@ -42,30 +58,35 @@ struct effects : herc_damage_effects {
   }
 };
 void load(binary_reader &f, std::vector<int16_t> &v) {
-  for(auto &x : v)
+  for(auto &x : v) {
     x = f.integer<int16_t>();
+  }
 }
 void check(binary_reader &f, std::vector<int16_t> const &v, std::string const &label) {
-  for(auto x : v)
-    if(x != f.integer<int16_t>())
+  for(auto x : v) {
+    if(x != f.integer<int16_t>()) {
       f.fail(label + " health array");
+  }
+    }
 }
-auto shield(binary_reader &f) -> shield_state {
+auto shield(binary_reader &f)->shield_state {
   return {f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>(),
           f.integer<int16_t>()};
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and original HERC health fixture"};
+    }
     resource_store resources{argv[1]};
     auto weapons = read_weapon_templates(resources.read("dat/weapons.dat"));
     auto raw = read_file(argv[2]);
     binary_reader f{raw, "HERC health"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2HLT01")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2HLT01") {
       f.fail("magic");
+    }
     auto models = f.integer<uint16_t>();
     size_t hits{}, events{}, pieces{};
     for(size_t m = 0; m < models; ++m) {
@@ -88,19 +109,23 @@ int main(int argc, char **argv) {
         c.mounts.resize(mounts);
         load(f, c.mounts);
         auto pod = f.integer<int16_t>();
-        if(pod >= 0)
+        if(pod >= 0) {
           c.shield_pod = pod;
+        }
         h.shields = shield(f);
         h.shadow_count = f.integer<uint8_t>();
         h.shadows.resize(4);
-        for(int j = 0; j < h.shadow_count; ++j)
+        for(int j = 0; j < h.shadow_count; ++j) {
           h.shadows[j] = f.integer<uint8_t>();
-        for(auto *v : {&c.player, &c.invulnerable, &c.action, &c.attacker_player, &c.selected})
+        }
+        for(auto *v : {&c.player, &c.invulnerable, &c.action, &c.attacker_player, &c.selected}) {
           *v = f.integer<uint8_t>();
+        }
         h.target = f.integer<uint8_t>() ? 1 : -1;
         for(auto *v : {&h.immobile, &h.destroyed, &h.leg_damage, &h.structural, &h.engine_damage,
-                       &h.engine_critical, &h.radar})
+                       &h.engine_critical, &h.radar}) {
           *v = f.integer<uint8_t>();
+        }
         h.state = herc_state(f.integer<int16_t>());
         auto index = f.integer<int16_t>(), amount = f.integer<int16_t>();
         int attacker = f.integer<uint8_t>() ? 2 : -1;
@@ -114,42 +139,54 @@ int main(int argc, char **argv) {
         check(f, h.components.internals, label);
         check(f, h.components.active, label);
         for(bool v : {h.immobile, h.destroyed, h.leg_damage, h.structural, h.engine_damage, h.engine_critical,
-                      h.radar, h.changed, h.hidden})
-          if(v != bool(f.integer<uint8_t>()))
+                      h.radar, h.changed, h.hidden}) {
+          if(v != bool(f.integer<uint8_t>())) {
             f.fail(label + " flags");
+        }
+          }
         bool target = f.integer<uint8_t>();
         auto holders = f.integer<int16_t>(), state = f.integer<int16_t>();
         auto shields = shield(f);
         auto shadows = f.integer<int16_t>();
         if(target != (h.target != -1) || e.holders != holders || int16_t(h.state) != state ||
-           e.ai.index != state || h.shields != shields || h.shadow_count != shadows)
+           e.ai.index != state || h.shields != shields || h.shadow_count != shadows) {
           f.fail(label + " consequences");
-        for(auto v : h.shadows)
-          if(v != bool(f.integer<uint8_t>()))
+        }
+        for(auto v : h.shadows) {
+          if(v != bool(f.integer<uint8_t>())) {
             f.fail(label + " shadows");
-        for(auto v : h.position)
-          if(v != f.integer<int32_t>())
+        }
+          }
+        for(auto v : h.position) {
+          if(v != f.integer<int32_t>()) {
             f.fail(label + " position");
+        }
+          }
         auto n = f.integer<uint16_t>();
-        if(e.events.size() != n)
+        if(e.events.size() != n) {
           f.fail(label + " event count");
+        }
         for(size_t j = 0; j < n; ++j) {
           auto kind = f.integer<uint8_t>(), args = f.integer<uint8_t>();
           std::vector<int16_t> expected{kind};
-          for(int k = 0; k < args; ++k)
+          for(int k = 0; k < args; ++k) {
             expected.push_back(f.integer<int16_t>());
-          if(e.events[j] != expected)
+          }
+          if(e.events[j] != expected) {
             f.fail(label + " event " + std::to_string(j));
+          }
         }
         events += n;
         n = f.integer<uint16_t>();
-        if(n != e.components.size())
+        if(n != e.components.size()) {
           f.fail(label + " destruction count");
+        }
         check(f, e.components, label);
         pieces += n;
-        fixture::random_matches(f, random);
-        if(e.jitter != f.integer<uint16_t>())
+        earthsiege2::fixture::random_matches(f, random);
+        if(e.jitter != f.integer<uint16_t>()) {
           f.fail(label + " state-install jitter");
+        }
         ++hits;
       }
     }
@@ -158,6 +195,6 @@ int main(int argc, char **argv) {
               << " component destructions match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

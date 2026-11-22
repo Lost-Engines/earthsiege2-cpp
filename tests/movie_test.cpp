@@ -1,13 +1,17 @@
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
 #include "media/movie.h"
 #include "resources/binary_reader.h"
 #include "resources/binary_writer.h"
-#include <fstream>
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_writer;
+using earthsiege2::crc32;
+using earthsiege2::movie_decoder;
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected AVI directory and comparison manifest"};
+    }
     std::ifstream manifest{argv[2]};
     std::string name;
     int width, height, frames;
@@ -19,13 +23,15 @@ int main(int argc, char **argv) {
       binary_writer checksums, pcm;
       int count{};
       double last = -1;
-      auto append_sound = [&] {
-        for(auto sample : movie.take_audio())
+      auto append_sound = [&]{
+        for(auto sample : movie.take_audio()) {
           pcm.integer(sample);
+        }
       };
       while(movie.next()) {
-        if(movie.width() != width || movie.height() != height || movie.time() < last)
+        if(movie.width() != width || movie.height() != height || movie.time() < last) {
           throw std::runtime_error{name + ": frame dimensions or clock"};
+        }
         last = movie.time();
         std::vector<uint8_t> rgb;
         rgb.reserve(movie.pixels().size() * 3);
@@ -45,17 +51,18 @@ int main(int argc, char **argv) {
         std::cerr << name << ": frames " << count << '/' << frames << ", RGB " << crc32(video) << '/'
                   << video_crc << ", PCM bytes " << sound.size() << '/' << audio_bytes << ", PCM "
                   << crc32(sound) << '/' << audio_crc << '\n';
-        return 1;
+        return EXIT_FAILURE;
       }
       ++tested;
       total_frames += count;
     }
-    if(!tested)
+    if(!tested) {
       throw std::runtime_error{"empty movie fixture"};
+    }
     std::cout << tested << " original AVIs, " << total_frames
               << " RGB frames and complete stereo PCM match FFmpeg captures\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

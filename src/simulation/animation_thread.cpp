@@ -209,8 +209,7 @@ void animation_thread::step(int16_t delta) {
         frame_ground();
       }
       commit(true);
-      if(-offset > current.duration) { current.offset = 0; offset = wrap_word(offset + current.duration); }
-      else { current.offset = wrap_word(offset + current.duration); offset = 0; }
+      if(-offset > current.duration) { current.offset = 0; offset = wrap_word(offset + current.duration); } else { current.offset = wrap_word(offset + current.duration); offset = 0; }
       if(arrival()) current.offset = offset = 0;
     }
     return;

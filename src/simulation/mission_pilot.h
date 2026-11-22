@@ -26,11 +26,11 @@ public:
   int16_t throttle_mode{};
   mission_pilot(mission_scene &scene, mission_motion &motion, size_t actor, model_rig const &rig,
                 herc_combat &combat);
-  auto input(pilot_controls const &controls, int16_t delta, bool unlimited = false) -> trigger_result;
-  auto body() const -> model_transform;
-  auto camera_node() const -> model_transform;
-  auto eye() const -> model_transform;
-  auto turret() const -> torso_state const & {
+  auto input(pilot_controls const &controls, int16_t delta, bool unlimited = false)->trigger_result;
+  auto body() const->model_transform;
+  auto camera_node() const->model_transform;
+  auto eye() const->model_transform;
+  auto turret() const->torso_state const & {
     return torso.state;
   }
   void converge(int32_t range);

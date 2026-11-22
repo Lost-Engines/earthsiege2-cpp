@@ -6,12 +6,12 @@
 #include <vector>
 namespace earthsiege2 {
 using game_options = std::array<uint8_t, 54>;
-auto default_options() -> game_options;
+auto default_options()->game_options;
 auto load_options(std::filesystem::path const &file, game_options fallback = default_options())
-    -> game_options;
+->game_options;
 void save_selected_options(std::filesystem::path const &file, game_options const &options,
                            std::span<int const> indices);
-inline constexpr std::array preference_indices{0, 1, 2, 3, 7, 8, 9, 10, 11};
+inline std::array constexpr preference_indices{0, 1, 2, 3, 7, 8, 9, 10, 11};
 struct joystick_capabilities {
   bool present{};
   int buttons{};
@@ -29,7 +29,7 @@ public:
   void click(int row, bool right = false);
   void controls_returned();
 };
-auto button_actions(bool razor, int button) -> std::span<uint8_t const>;
+auto button_actions(bool razor, int button)->std::span<uint8_t const>;
 class controls_panel_state {
   game_options &options;
   joystick_capabilities capabilities;
@@ -42,12 +42,12 @@ public:
   int focus{}, selected{-1};
   bool done{};
   controls_panel_state(game_options &values, bool flyer, joystick_capabilities device);
-  auto base() const -> int {
+  auto base() const->int {
     return razor ? 25 : 13;
   }
-  auto available(int row) const -> bool;
+  auto available(int row) const->bool;
   void click(int row, bool right = false);
   void button(int index);
-  auto saved_indices() const -> std::vector<int>;
+  auto saved_indices() const->std::vector<int>;
 };
 } // namespace earthsiege2

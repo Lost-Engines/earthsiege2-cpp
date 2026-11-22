@@ -1,6 +1,6 @@
 #pragma once
-#include "resources/squad.h"
 #include <optional>
+#include "resources/squad.h"
 
 namespace earthsiege2 {
 

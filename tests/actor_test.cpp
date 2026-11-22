@@ -1,21 +1,40 @@
-#include "simulation/animation_thread.h"
-#include "simulation/herc_model.h"
-#include "simulation/model_math.h"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include "simulation/animation_thread.h"
+#include "simulation/herc_model.h"
+#include "simulation/model_math.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::animation_thread;
+  using earthsiege2::binary_reader;
+  using earthsiege2::bytes;
+  using earthsiege2::crc32;
+  using earthsiege2::default_world_light;
+  using earthsiege2::framebuffer;
+  using earthsiege2::herc_model;
+  using earthsiege2::inverse_transform;
+  using earthsiege2::light;
+  using earthsiege2::loadout_slot;
+  using earthsiege2::model_environment;
+  using earthsiege2::model_renderer;
+  using earthsiege2::model_transform;
+  using earthsiege2::model_view;
+  using earthsiege2::read_file;
+  using earthsiege2::read_palette;
+  using earthsiege2::resource_store;
+  using earthsiege2::rotation_transform;
+  using earthsiege2::vec3;
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and actor fixtures"};
+    }
     resource_store resources{argv[1]};
     auto const data{read_file(argv[2])};
     binary_reader file{data};
     auto const groups{file.integer<uint32_t>()};
-    auto const text{[&] {
+    auto const text{[&]{
       binary_reader name{file.take(file.integer<uint32_t>())};
       return name.cstring();
     }};
@@ -46,12 +65,14 @@ int main(int argc, char **argv) {
         view.actor_detail.bias = file.integer<int32_t>();
         view.texture_mode = file.integer<int32_t>();
         model_transform camera;
-        for(auto &v : camera.translation)
+        for(auto &v : camera.translation) {
           v = file.integer<int32_t>();
+        }
         view.camera = inverse_transform(camera);
         vec3<int16_t> angles;
-        for(auto &v : angles)
+        for(auto &v : angles) {
           v = file.integer<int32_t>();
+        }
         auto const lod{file.integer<int32_t>()};
         auto const expected{file.integer<uint32_t>()};
         target.clear(123);
@@ -76,21 +97,25 @@ int main(int argc, char **argv) {
           framebuffer reference{320, 240};
           reference.clear(123);
           bare.draw(renderer, reference, rotation_transform(angles), view, environment);
-          for(auto const &slot : slots)
+          for(auto const &slot : slots) {
             model.weapon_cell(slot.slot, 0, false);
+          }
           target.clear(123);
           model.draw(renderer, target, rotation_transform(angles), view, environment);
-          if(crc32(target.pixels()) != crc32(reference.pixels()))
+          if(crc32(target.pixels()) != crc32(reference.pixels())) {
             throw std::runtime_error{stem + " removed weapons left geometry or hardpoint placeholders"};
-          for(auto const &slot : slots)
+          }
+          for(auto const &slot : slots) {
             model.weapon_cell(slot.slot, 0, true);
+          }
         }
       }
     }
     file.require_end();
-    if(failures)
+    if(failures) {
       throw std::runtime_error{std::to_string(failures) + " of " + std::to_string(count) +
                                " original actor frames differ"};
+    }
     std::cout << count << " complete equipped/bare actor frames match\n";
     return EXIT_SUCCESS;
   } catch(std::exception const &error) {

@@ -1,7 +1,7 @@
 #pragma once
-#include "simulation/model_math.h"
 #include <functional>
 #include <optional>
+#include "simulation/model_math.h"
 namespace earthsiege2 {
 struct camera_pose {
   vec3<int32_t> position{};
@@ -13,7 +13,7 @@ struct camera_trail {
   int cursor{};
   void prime(camera_pose const &pose);
   void record(camera_pose const &pose, int16_t delta);
-  auto delayed() const -> camera_pose;
+  auto delayed() const->camera_pose;
 };
 struct view_camera : camera_pose {
   int16_t mode{1}, distance{}, speed{};

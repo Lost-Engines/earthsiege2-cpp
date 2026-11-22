@@ -1,11 +1,3 @@
-#include "platform/paths.h"
-#include "platform/audio_output.h"
-#include "platform/mission_preview.h"
-#include "platform/mission_window.h"
-#include "platform/shell_runtime.h"
-#include "platform/window.h"
-#include "resources/resource_store.h"
-#include "simulation/demo_playback.h"
 #include <charconv>
 #include <cstdlib>
 #include <filesystem>
@@ -13,18 +5,27 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
+#include "platform/audio_output.h"
+#include "platform/mission_preview.h"
+#include "platform/mission_window.h"
+#include "platform/paths.h"
+#include "platform/shell_runtime.h"
+#include "platform/window.h"
+#include "resources/resource_store.h"
+#include "simulation/demo_playback.h"
 
 namespace earthsiege2 {
 
-auto number(std::string const &text) -> unsigned int {
+auto number(std::string const &text)->unsigned int {
   unsigned int value{};
   auto const [end, error]{std::from_chars(text.data(), text.data() + text.size(), value)};
-  if(error != std::errc{} || end != text.data() + text.size())
+  if(error != std::errc{} || end != text.data() + text.size()) {
     throw std::runtime_error{"invalid number: " + text};
+  }
   return value;
 }
 
-auto run(int argc, char **argv) -> int {
+auto run(int argc, char **argv)->int {
   std::filesystem::path data{ES2_DEFAULT_DATA}, screenshot, script_path, squad_path, demo_path;
   unsigned int scale{}, frames{};
   bool inspect{}, preview{};
@@ -32,40 +33,41 @@ auto run(int argc, char **argv) -> int {
   options.manual = ES2_DEFAULT_MANUAL;
   for(int i{1}; i < argc; ++i) {
     std::string const argument{argv[i]};
-    auto next{[&]() -> std::string {
-      if(++i == argc)
+    auto next{[&]()->std::string {
+      if(++i == argc) {
         throw std::runtime_error{"missing value after " + argument};
+      }
       return argv[i];
     }};
-    if(argument == "--data")
+    if(argument == "--data") {
       data = next();
-    else if(argument == "--scale")
+    } else if(argument == "--scale") {
       scale = number(next());
-    else if(argument == "--frames")
+    } else if(argument == "--frames") {
       frames = number(next());
-    else if(argument == "--screenshot")
+    } else if(argument == "--screenshot") {
       screenshot = next();
-    else if(argument == "--demo")
+    } else if(argument == "--demo") {
       demo_path = next();
-    else if(argument == "--script")
+    } else if(argument == "--script") {
       script_path = next();
-    else if(argument == "--squad")
+    } else if(argument == "--squad") {
       squad_path = next();
-    else if(argument == "--preview")
+    } else if(argument == "--preview") {
       preview = true;
-    else if(argument == "--inspect")
+    } else if(argument == "--inspect") {
       inspect = true;
-    else if(argument == "--save-dir")
+    } else if(argument == "--save-dir") {
       options.saves = next();
-    else if(argument == "--skip-intro")
+    } else if(argument == "--skip-intro") {
       options.skip_intro = true;
-    else if(argument == "--no-movies")
+    } else if(argument == "--no-movies") {
       options.no_movies = true;
-    else if(argument == "--developer" || argument == "-SPRUNKNOWN")
+    } else if(argument == "--developer" || argument == "-SPRUNKNOWN") {
       options.developer = !options.developer;
-    else if(argument == "--no-audio")
+    } else if(argument == "--no-audio") {
       options.no_audio = true;
-    else if(argument == "--help") {
+    } else if(argument == "--help") {
       std::cout
           << "Earthsiege 2 C++\n  --data DIRECTORY  Original installation or VOL directory\n  --scale N      "
              "   Integer window scale (default: fit desktop)\n  --frames N        Exit after N frames "
@@ -78,8 +80,9 @@ auto run(int argc, char **argv) -> int {
              "all AVI presentations\n  --developer       Enable original developer camera keys\n  --no-audio "
              "       Run without opening an audio device\n";
       return EXIT_SUCCESS;
-    } else
+    } else {
       throw std::runtime_error{"unknown option: " + argument};
+    }
   }
   resource_store resources{data};
   if(inspect) {
@@ -92,8 +95,9 @@ auto run(int argc, char **argv) -> int {
     return EXIT_SUCCESS;
   }
   if(!demo_path.empty()) {
-    if(!script_path.empty() || !squad_path.empty() || preview)
+    if(!script_path.empty() || !squad_path.empty() || preview) {
       throw std::runtime_error{"--demo cannot be combined with --script, --squad or --preview"};
+    }
     window display{scale};
     audio_output audio{!options.no_audio};
     if(options.saves.empty()) {
@@ -110,9 +114,9 @@ auto run(int argc, char **argv) -> int {
   if(!script_path.empty()) {
     auto const script{read_mission_script(read_file(script_path))};
     auto const squad{squad_path.empty() ? squad_data{} : read_squad(read_file(squad_path))};
-    if(preview || squad.members.empty())
+    if(preview || squad.members.empty()) {
       preview_mission(resources, script, squad.members, scale, frames, screenshot);
-    else {
+    } else {
       window display{scale};
       std::array<int16_t, 1000> flags{};
       audio_output audio{!options.no_audio};

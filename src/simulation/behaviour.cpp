@@ -1,11 +1,11 @@
 #include "behaviour.h"
-#include "fixed_math.h"
 #include <stdexcept>
+#include "fixed_math.h"
 namespace earthsiege2 {
 namespace {
 #include "behaviour_tables.inc"
 }
-auto descriptor(behaviour_family family, int16_t index) -> behaviour_descriptor const & {
+auto descriptor(behaviour_family family, int16_t index)->behaviour_descriptor const & {
   return family == behaviour_family::herc ? mech_states.at(index) : flyer_states.at(index);
 }
 void behaviour::install(behaviour_family kind, int16_t state, uint16_t &jitter) {
@@ -20,31 +20,37 @@ void behaviour::install(behaviour_family kind, int16_t state, uint16_t &jitter) 
   first = true;
 }
 void behaviour::count_tick() {
-  if(first)
+  if(first) {
     first = false;
-  else {
+  } else {
     counted = true;
     elapsed = wrap_long(int64_t(elapsed) + 1);
   }
 }
 void tick_behaviour(behaviour &state, bool &suppress, int16_t delta, behaviour_driver &driver) {
-  if(state.index < 0)
+  if(state.index < 0) {
     return;
-  if(!state.countdown && descriptor(state.family, state.index).reassess)
+  }
+  if(!state.countdown && descriptor(state.family, state.index).reassess) {
     driver.reassess(state);
-  if(state.index >= 0 && !(descriptor(state.family, state.index).mask & 1))
+  }
+  if(state.index >= 0 && !(descriptor(state.family, state.index).mask & 1)) {
     state.countdown = countdown_long(state.countdown, delta);
-  if(state.index >= 0 && descriptor(state.family, state.index).move)
+  }
+  if(state.index >= 0 && descriptor(state.family, state.index).move) {
     driver.move(state);
-  if(!suppress && state.index >= 0 && descriptor(state.family, state.index).think && driver.think(state))
+  }
+  if(!suppress && state.index >= 0 && descriptor(state.family, state.index).think && driver.think(state)) {
     state.countdown = 0;
+  }
   suppress = false;
   state.count_tick();
 }
 auto initial_herc_state(bool player, bool flyer, bool player_led, int16_t standing, int16_t order,
-                        int16_t turret_limit) -> std::optional<herc_state> {
-  if(player)
+                        int16_t turret_limit)->std::optional<herc_state> {
+  if(player) {
     return flyer ? herc_state::player_fly : herc_state::player;
+  }
   if(player_led && standing) {
     switch(standing) {
     case 1:
@@ -75,7 +81,7 @@ auto initial_herc_state(bool player, bool flyer, bool player_led, int16_t standi
     return {};
   }
 }
-auto initial_aircraft_state(int16_t order, bool &out) -> std::optional<aircraft_state> {
+auto initial_aircraft_state(int16_t order, bool &out)->std::optional<aircraft_state> {
   switch(order) {
   case 0:
     return aircraft_state::search_destroy;

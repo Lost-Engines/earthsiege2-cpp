@@ -9,6 +9,6 @@ class mission_visuals {
 public:
   explicit mission_visuals(resource_store const &resources);
   auto draw(framebuffer &target, scene_renderer &renderer, mission_scene const &scene, mission_runtime &world,
-            scene_view const &view) -> scene_render_counts;
+            scene_view const &view)->scene_render_counts;
 };
 } // namespace earthsiege2

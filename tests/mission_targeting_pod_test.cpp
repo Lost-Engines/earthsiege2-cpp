@@ -1,22 +1,39 @@
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include "render/mfd_display.h"
 #include "render/mission_visuals.h"
-#include <algorithm>
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::cockpit_instruments;
+using earthsiege2::cockpit_renderer;
+using earthsiege2::compile_mission;
+using earthsiege2::framebuffer;
+using earthsiege2::mfd_display;
+using earthsiege2::mission_compile_state;
+using earthsiege2::mission_runtime;
+using earthsiege2::program;
+using earthsiege2::read_file;
+using earthsiege2::read_mission_source;
+using earthsiege2::read_squad;
+using earthsiege2::resource_store;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
 namespace {
 void require(bool v, std::string const &s) {
-  if(!v)
+  if(!v) {
     throw std::runtime_error{s};
+  }
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) try {
-  if(argc != 4)
+  if(argc != 4) {
     throw std::runtime_error{"game, squad fixture and capture directory required"};
+  }
   resource_store r{argv[1]};
   auto raw = read_file(argv[2]);
   binary_reader f{raw};
   f.take(8);
-  auto blob = [&] { return f.take(f.integer<uint32_t>()); };
+  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
   blob();
   auto squad = read_squad(blob());
   mission_compile_state compilation;
@@ -26,14 +43,14 @@ int main(int argc, char **argv) try {
   auto scene = loader.load(c.script, squad.members);
   scene_renderer renderer{r, scene};
   auto rigs = renderer.rigs(scene);
-  mission_runtime world{r, c.script, scene, rigs, squad.members, compilation.flags, [&](size_t id) {
+  mission_runtime world{r, c.script, scene, rigs, squad.members, compilation.flags, [&](size_t id){
                           return renderer.replace_model(scene, id);
                         }};
   auto player = world.player();
   auto &combat = world.combat();
   auto &h = *combat.herc(player);
   auto at = std::ranges::find_if(combat.ordered_units(),
-                                 [&](auto const &u) { return u.side == 1 && combat.herc(u.id); });
+                                 [&](auto const &u){ return u.side == 1 && combat.herc(u.id); });
   require(at != combat.ordered_units().end(), "no hostile HERC");
   int target = int(at->id);
   auto &other = *combat.herc(target);
@@ -50,7 +67,7 @@ int main(int argc, char **argv) try {
   world.timing.frozen = true;
   // Select through the cockpit and complete its publication pass. Directly
   // changing the HERC target bypasses the independently retained UI selection.
-  auto select = [&](int id) {
+  auto select = [&](int id){
     world.select_player_target(id);
     world.step({});
     world.prepare_draw();
@@ -68,7 +85,7 @@ int main(int argc, char **argv) try {
     require(world.target_component().has_value(), "cycle lost intact lock");
     visited.push_back(*world.target_component());
   }
-  require(std::ranges::any_of(visited, [&](int v) { return v != selected; }), "Tab did not change component");
+  require(std::ranges::any_of(visited, [&](int v){ return v != selected; }), "Tab did not change component");
   auto origin = scene.actors[player].position;
   scene.actors[target].position = origin;
   scene.actors[target].position[1] += 30000;
@@ -129,5 +146,5 @@ int main(int argc, char **argv) try {
   std::cout << "live pod cycling, strict range, part loss, damage decay, reselection and MFD paint pass\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

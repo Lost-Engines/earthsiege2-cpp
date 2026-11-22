@@ -1,10 +1,20 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/fixed_math.h"
 #include "simulation/locomotion.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::animation_state;
+using earthsiege2::binary_reader;
+using earthsiege2::model_transform;
+using earthsiege2::read_chassis_profile;
+using earthsiege2::read_file;
+using earthsiege2::read_model;
+using earthsiege2::resource_store;
+using earthsiege2::shape_part;
+using earthsiege2::walking_controller;
+using earthsiege2::wrap_word;
 namespace {
-auto fields(animation_state const &s) -> std::array<int16_t, 23> {
+auto fields(animation_state const &s)->std::array<int16_t, 23> {
   return {s.sequence,
           s.frame,
           s.next_sequence,
@@ -31,26 +41,31 @@ auto fields(animation_state const &s) -> std::array<int16_t, 23> {
 }
 void transform(binary_reader &f, model_transform const &t, std::string const &label) {
   model_transform expected;
-  for(auto &v : expected.basis)
+  for(auto &v : expected.basis) {
     v = f.integer<int16_t>();
+  }
   expected.type = f.integer<uint8_t>();
   expected.flags = f.integer<uint8_t>();
-  for(auto &v : expected.translation)
+  for(auto &v : expected.translation) {
     v = f.integer<int32_t>();
-  if(expected.basis != t.basis || expected.type != t.type || expected.translation != t.translation)
+  }
+  if(expected.basis != t.basis || expected.type != t.type || expected.translation != t.translation) {
     f.fail(label + " transform");
+  }
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and native gait fixture"};
+    }
     resource_store resources{argv[1]};
     auto raw = read_file(argv[2]);
     binary_reader f{raw, "gaits"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2GAI01")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2GAI01") {
       f.fail("magic");
+    }
     auto count = f.integer<uint32_t>();
     size_t steps{};
     for(uint32_t i = 0; i < count; ++i) {
@@ -70,21 +85,24 @@ int main(int argc, char **argv) {
         auto label = key + " tick " + std::to_string(tick);
         for(size_t j = 0; j < actual.size(); ++j) {
           auto expected = f.integer<int16_t>();
-          if(expected != actual[j])
+          if(expected != actual[j]) {
             f.fail(label + " control " + std::to_string(j) + ": " + std::to_string(actual[j]) +
                    " != " + std::to_string(expected));
+          }
         }
         auto state = fields(control.playback().state());
         for(size_t j = 0; j < state.size(); ++j) {
           auto expected = f.integer<int16_t>();
-          if(expected != state[j])
+          if(expected != state[j]) {
             f.fail(label + " thread " + std::to_string(j) + ": " + std::to_string(state[j]) +
                    " != " + std::to_string(expected));
+          }
         }
         transform(f, control.playback().state().root, label + " root");
         transform(f, control.playback().world(), label + " world");
-        if(f.integer<int32_t>() != control.playback().elapsed())
+        if(f.integer<int32_t>() != control.playback().elapsed()) {
           f.fail(label + " elapsed");
+        }
         ++steps;
       }
     }
@@ -92,6 +110,6 @@ int main(int argc, char **argv) {
     std::cout << steps << " original gait snapshots across " << count << " walking chassis match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

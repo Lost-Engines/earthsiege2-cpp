@@ -1,32 +1,46 @@
-#include "campaign/debrief.h"
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
-using namespace earthsiege2;
+#include "campaign/debrief.h"
+using earthsiege2::binary_reader;
+using earthsiege2::bytes;
+using earthsiege2::campaign_catalog;
+using earthsiege2::campaign_economy;
+using earthsiege2::process_debrief;
+using earthsiege2::random_state;
+using earthsiege2::read_file;
+using earthsiege2::read_results;
+using earthsiege2::read_save;
+using earthsiege2::resource_store;
+using earthsiege2::write_save;
 namespace {
-auto blob(binary_reader &f) -> bytes {
+auto blob(binary_reader &f)->bytes {
   return f.take(f.integer<uint32_t>());
 }
-auto random_capture(binary_reader &f) -> random_state::state {
+auto random_capture(binary_reader &f)->random_state::state {
   random_state::state s;
-  for(auto &word : s.words)
+  for(auto &word : s.words) {
     word = f.integer<uint16_t>();
+  }
   s.first = f.integer<uint8_t>();
   s.second = f.integer<uint8_t>();
   return s;
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"expected resources and played debrief fixture"};
+  }
   resource_store resources{argv[1]};
   campaign_catalog catalog{resources};
   campaign_economy economy{resources, catalog};
   auto raw = read_file(argv[2]);
   binary_reader f{raw, "original played debriefs"};
   auto magic = f.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2POST2")
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2POST2") {
     f.fail("magic");
+  }
   auto count = f.integer<uint32_t>();
   for(uint32_t i = 0; i < count; ++i) {
     auto label = blob(f);
@@ -36,8 +50,9 @@ int main(int argc, char **argv) try {
     bool campaign = f.integer<uint8_t>() != 0;
     auto game = read_save(blob(f));
     random_state random{random_capture(f)};
-    for(auto &flag : game.flags)
+    for(auto &flag : game.flags) {
       flag = f.integer<int16_t>();
+    }
     auto results = read_results(blob(f), game.strength);
     auto expected = blob(f);
     auto expected_random = random_capture(f);
@@ -53,12 +68,13 @@ int main(int argc, char **argv) try {
       f.fail(name + " save differs at byte " + std::to_string(a - actual.begin()));
     }
     auto const &s = random.snapshot();
-    if(s.words != expected_random.words || s.first != expected_random.first || s.second != expected_random.second)
+    if(s.words != expected_random.words || s.first != expected_random.first || s.second != expected_random.second) {
       f.fail(name + " random state differs");
+    }
   }
   f.require_end();
   std::cout << count << " actual battle outcomes match original shell saves and RNG\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

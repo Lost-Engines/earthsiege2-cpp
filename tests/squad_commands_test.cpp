@@ -1,6 +1,19 @@
-#include "simulation/squad_commands.h"
+#include <cstdlib>
 #include <iostream>
-using namespace earthsiege2;
+#include "simulation/squad_commands.h"
+using earthsiege2::behaviour_family;
+using earthsiege2::binary_reader;
+using earthsiege2::broadcast_squad_command;
+using earthsiege2::combatant;
+using earthsiege2::herc_policy_state;
+using earthsiege2::herc_state;
+using earthsiege2::policy_health;
+using earthsiege2::read_file;
+using earthsiege2::receive_squad_command;
+using earthsiege2::squad_command;
+using earthsiege2::squad_command_state;
+using earthsiege2::squad_command_world;
+using earthsiege2::vec3;
 struct test_world : squad_command_world {
   std::array<combatant, 6> units{};
   std::array<herc_policy_state, 6> policies{};
@@ -10,25 +23,25 @@ struct test_world : squad_command_world {
   int acquired{}, guarded{}, selected{};
   uint16_t jitter{};
   std::vector<std::vector<int32_t>> events;
-  auto actors() const -> std::span<size_t const> override {
+  auto actors() const->std::span<size_t const> override {
     return ids;
   }
-  auto members(size_t) const -> std::span<size_t const> override {
+  auto members(size_t) const->std::span<size_t const> override {
     return group;
   }
-  auto unit(size_t id) -> combatant & override {
+  auto unit(size_t id)->combatant & override {
     return units.at(id);
   }
-  auto policy(size_t id) -> herc_policy_state & override {
+  auto policy(size_t id)->herc_policy_state & override {
     return policies.at(id);
   }
-  auto squad_state(size_t id) -> squad_command_state & override {
+  auto squad_state(size_t id)->squad_command_state & override {
     return squads.at(id);
   }
-  auto player_selection() const -> int override {
+  auto player_selection() const->int override {
     return selected;
   }
-  auto health(size_t) const -> policy_health override {
+  auto health(size_t) const->policy_health override {
     return {};
   }
   void install(size_t id, herc_state state) override {
@@ -46,14 +59,14 @@ struct test_world : squad_command_world {
   void ordered(size_t id, int target) override {
     events.push_back({1, int(id), target});
   }
-  auto acquire(size_t id, int16_t mask, int16_t cone) -> int override {
+  auto acquire(size_t id, int16_t mask, int16_t cone)->int override {
     events.push_back({2, int(id), mask, cone});
     return acquired;
   }
-  auto goal(size_t) -> vec3<int32_t> override {
+  auto goal(size_t)->vec3<int32_t> override {
     throw std::runtime_error{"unexpected goal"};
   }
-  auto defence(size_t, vec3<int32_t> const &) -> int override {
+  auto defence(size_t, vec3<int32_t> const &)->int override {
     throw std::runtime_error{"unexpected defence"};
   }
   void contact(size_t, int) override {
@@ -62,26 +75,29 @@ struct test_world : squad_command_world {
   void message(size_t id, int value) override {
     events.push_back({3, int(id), value, 0});
   }
-  auto guarded_unit(size_t) -> int override {
+  auto guarded_unit(size_t)->int override {
     events.push_back({4});
     return guarded;
   }
 };
 int main(int argc, char **argv) try {
-  if(argc != 2)
+  if(argc != 2) {
     throw std::runtime_error{"squad fixture required"};
+  }
   auto data = read_file(argv[1]);
   binary_reader f{data};
   auto m = f.take(8);
-  if(std::string(m.begin(), m.end()) != "ES2SQD01")
+  if(std::string(m.begin(), m.end()) != "ES2SQD01") {
     throw std::runtime_error{"bad squad fixture"};
-  auto word = [&] { return f.integer<int32_t>(); };
-  auto inputs = [&](test_world &w) {
+  }
+  auto word = [&]{ return f.integer<int32_t>(); };
+  auto inputs = [&](test_world &w){
     for(int i = 0; i < 6; ++i) {
       auto &u = w.units[i];
       u.id = i;
-      for(auto &p : u.position)
+      for(auto &p : u.position) {
         p = word();
+      }
       w.install(i, herc_state(word()));
       u.target = word();
       u.destroyed = word();
@@ -108,8 +124,9 @@ int main(int argc, char **argv) try {
     s.guard_target = word();
     squad_command order;
     order.issuer = 3;
-    for(auto &v : order.point)
+    for(auto &v : order.point) {
       v = word();
+    }
     order.subject = word();
     int prior = word();
     order.verb = word();
@@ -128,47 +145,54 @@ int main(int argc, char **argv) try {
                                    p.radar_enabled,  p.accumulated};
     for(size_t j = 0; j < actual.size(); ++j) {
       int expected = word();
-      if(actual[j] != expected)
+      if(actual[j] != expected) {
         throw std::runtime_error{"receiver case " + std::to_string(i) + " verb " +
                                  std::to_string(order.verb) + " field " + std::to_string(j) + " actual " +
                                  std::to_string(actual[j]) + " expected " + std::to_string(expected)};
+      }
     }
     int count = word();
     std::vector<std::vector<int32_t>> events;
     for(int j = 0; j < count; ++j) {
       std::vector<int32_t> e{word()};
       int n = word();
-      for(int k = 0; k < n; ++k)
+      for(int k = 0; k < n; ++k) {
         e.push_back(word());
+      }
       events.push_back(e);
     }
-    if(events != w.events)
+    if(events != w.events) {
       throw std::runtime_error{"receiver callbacks differ in case " + std::to_string(i)};
+    }
   }
   int broadcasts = word();
   for(int i = 0; i < broadcasts; ++i) {
     test_world w;
     auto [order, prior] = inputs(w);
     std::array<int, 6> replies;
-    for(auto &r : replies)
+    for(auto &r : replies) {
       r = word();
+    }
     std::vector<std::array<int, 2>> delivered;
-    bool answer = broadcast_squad_command(w.group, order, w, [&](size_t id, int p) {
+    bool answer = broadcast_squad_command(w.group, order, w, [&](size_t id, int p){
       delivered.push_back({int(id), p});
       return replies.at(id);
     });
-    if(answer != bool(word()))
+    if(answer != bool(word())) {
       throw std::runtime_error{"broadcast return differs"};
+    }
     int count = word();
     std::vector<std::array<int, 2>> expected;
-    for(int j = 0; j < count; ++j)
+    for(int j = 0; j < count; ++j) {
       expected.push_back({word(), word()});
-    if(expected != delivered)
+    }
+    if(expected != delivered) {
       throw std::runtime_error{"broadcast ranking differs in case " + std::to_string(i)};
+    }
   }
   f.require_end();
   std::cout << cases << " original command receivers and " << broadcasts << " broadcast orders match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

@@ -1,12 +1,25 @@
-#include "media/mission_audio.h"
-#include "resources/resource_store.h"
+#include <cstdlib>
 #include <format>
 #include <iostream>
 #include <set>
-using namespace earthsiege2;
+#include "media/mission_audio.h"
+#include "resources/resource_store.h"
+using earthsiege2::audio_clip;
+using earthsiege2::audio_mixer;
+using earthsiege2::binary_reader;
+using earthsiege2::combat_event_kind;
+using earthsiege2::mission_audio;
+using earthsiege2::random_state;
+using earthsiege2::read_file;
+using earthsiege2::read_string_groups;
+using earthsiege2::resource_store;
+using earthsiege2::rotation_transform;
+using earthsiege2::sample_output;
+using earthsiege2::vec3;
 void require(bool ok, char const *message) {
-  if(!ok)
+  if(!ok) {
     throw std::runtime_error{message};
+  }
 }
 struct output : sample_output {
   audio_mixer pcm;
@@ -15,7 +28,7 @@ struct output : sample_output {
   uint32_t pitch_value{};
   std::vector<uint64_t> stopped;
   auto start(audio_clip clip, int n = 1, int g = 100, int p = 32768, uint32_t rate = 65536)
-      -> uint64_t override {
+->uint64_t override {
     ++starts;
     loops = n;
     gain = g;
@@ -33,24 +46,26 @@ struct output : sample_output {
     pcm.pitch(id, n);
   }
   void stop(uint64_t id) override {
-    if(id)
+    if(id) {
       stopped.push_back(id);
+    }
     pcm.stop(id);
   }
-  auto playing(uint64_t id) -> bool override {
+  auto playing(uint64_t id)->bool override {
     return pcm.playing(id);
   }
 };
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"game and native speech fixture required"};
+  }
   resource_store r{argv[1]};
   auto rows = read_string_groups(r.read("str/sounds.str")).at(0);
   output sink;
   random_state rng;
   std::vector<std::string> loaded;
   auto clip = std::make_shared<std::vector<int16_t>>(2, 10000);
-  auto load = [&](std::string const &name) -> audio_clip {
+  auto load = [&](std::string const &name)->audio_clip {
     loaded.push_back(name);
     return clip;
   };
@@ -103,7 +118,7 @@ int main(int argc, char **argv) try {
   binary_reader f{raw};
   auto signature = f.take(8);
   require(std::string(signature.begin(), signature.end()) == "ES2VOI01", "speech fixture signature");
-  auto integer = [&] { return f.integer<uint32_t>(); };
+  auto integer = [&]{ return f.integer<uint32_t>(); };
   auto histories = integer(), steps = integer();
   for(unsigned h = 0; h < histories; ++h) {
     output backend;
@@ -120,8 +135,9 @@ int main(int argc, char **argv) try {
       unsigned plays{};
       for(unsigned k = 0; k < count; ++k) {
         auto op = integer(), id = integer();
-        if(op == 1)
+        if(op == 1) {
           stops.push_back(latest.at(id));
+        }
         if(op == 2) {
           ++plays;
           latest[id] = backend.last;
@@ -140,5 +156,5 @@ int main(int argc, char **argv) try {
             << " native speech requests; mission mixing, focus, categories and positioning pass\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

@@ -1,30 +1,58 @@
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include "render/mfd_display.h"
 #include "render/mission_visuals.h"
-#include <algorithm>
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::ammunition_kind;
+using earthsiege2::binary_reader;
+using earthsiege2::cockpit_instruments;
+using earthsiege2::cockpit_renderer;
+using earthsiege2::compile_mission;
+using earthsiege2::framebuffer;
+using earthsiege2::mfd_display;
+using earthsiege2::missile_camera_picture;
+using earthsiege2::mission_compile_state;
+using earthsiege2::mission_runtime;
+using earthsiege2::mission_visuals;
+using earthsiege2::pilot_controls;
+using earthsiege2::program;
+using earthsiege2::read_file;
+using earthsiege2::read_mission_source;
+using earthsiege2::read_squad;
+using earthsiege2::resource_store;
+using earthsiege2::rocket_input;
+using earthsiege2::rocket_state;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
+using earthsiege2::scene_view;
+using earthsiege2::shot_kind;
+using earthsiege2::shot_request;
+using earthsiege2::transform_angles;
 namespace {
 void require(bool ok, std::string const &why) {
-  if(!ok)
+  if(!ok) {
     throw std::runtime_error{why};
+  }
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) try {
-  if(argc != 4)
+  if(argc != 4) {
     throw std::runtime_error{"game, squad fixture and capture directory required"};
+  }
   resource_store resources{argv[1]};
   auto bytes = read_file(argv[2]);
   binary_reader f{bytes};
   f.take(8);
-  auto blob = [&] { return f.take(f.integer<uint32_t>()); };
+  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
   blob();
   auto squad = read_squad(blob());
   auto &member = squad.members.front();
-  for(size_t i = 0; i < member.weapons.size(); ++i)
+  for(size_t i = 0; i < member.weapons.size(); ++i) {
     if(member.weapons[i] > 0 && member.weapons[i] != 27) {
       member.weapons[i] = 13;
       member.ammunition[i] = 3;
     }
+  }
   mission_compile_state compilation;
   auto compiled = compile_mission(read_mission_source(resources.read("msn/train8.msn", program::shell)),
                                   resources.read("msn/train8.eng", program::shell), compilation);
@@ -33,7 +61,7 @@ int main(int argc, char **argv) try {
   scene_renderer renderer{resources, scene};
   auto rigs = renderer.rigs(scene);
   mission_runtime world{
-      resources, compiled.script, scene, rigs, squad.members, compilation.flags, [&](size_t id) {
+      resources, compiled.script, scene, rigs, squad.members, compilation.flags, [&](size_t id){
         return renderer.replace_model(scene, id);
       }};
   auto player = world.player();
@@ -47,7 +75,7 @@ int main(int argc, char **argv) try {
   cockpit_instruments instruments{resources};
   mfd_display mfd{resources, compiled.script, scene, squad.members, player};
   mission_visuals visuals{resources};
-  mfd.render_missile = [&](framebuffer &target, missile_camera_picture const &p) {
+  mfd.render_missile = [&](framebuffer &target, missile_camera_picture const &p){
     scene_view view;
     view.position = p.position;
     view.angles = p.angles;
@@ -57,7 +85,7 @@ int main(int argc, char **argv) try {
     visuals.draw(target, renderer, scene, world, view);
   };
   std::filesystem::create_directories(argv[3]);
-  auto capture = [&](std::string const &name) {
+  auto capture = [&](std::string const &name){
     world.prepare_draw();
     framebuffer frame;
     scene_view v;
@@ -85,8 +113,9 @@ int main(int argc, char **argv) try {
     mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
              uint32_t(world.elapsed()) >> 5);
     ordnance.missile_strike = mfd.missile.strike;
-    if(!mfd.missile.tracked)
+    if(!mfd.missile.tracked) {
       ordnance.release_camera();
+    }
     frame.save(std::filesystem::path(argv[3]) / (name + ".ppm"), colours);
   };
   capture("ready");
@@ -180,5 +209,5 @@ int main(int argc, char **argv) try {
                "restoration pass\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

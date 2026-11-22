@@ -1,7 +1,7 @@
 #pragma once
+#include <map>
 #include "render/model_renderer.h"
 #include "resources/resource_store.h"
-#include <map>
 
 namespace earthsiege2 {
 
@@ -20,8 +20,10 @@ class scene_textures {
 
 public:
   scene_textures(resource_store const &resources, std::string const &terrain);
-  auto get(std::string const &name) -> model_textures;
-  auto pages() const -> texture_atlas const & { return atlas; }
+  auto get(std::string const &name)->model_textures;
+  auto pages() const->texture_atlas const & {
+    return atlas;
+  }
 };
 
 } // namespace earthsiege2

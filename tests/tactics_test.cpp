@@ -1,41 +1,55 @@
+#include <cstdlib>
+#include <iostream>
 #include "simulation/tactics.h"
 #include "support/combat_fixture.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::combat_tactic;
+using earthsiege2::combatant;
+using earthsiege2::finish_combat;
+using earthsiege2::read_file;
+using earthsiege2::steering_command;
+using earthsiege2::tactical_geometry;
+using earthsiege2::tactical_state;
+using earthsiege2::tactical_unit;
+using earthsiege2::think_combat;
 namespace {
-auto unit(binary_reader &f) -> tactical_unit {
+auto unit(binary_reader &f)->tactical_unit {
   tactical_unit a;
-  static_cast<combatant &>(a) = fixture::combat_unit(f);
-  for(auto *x : {&a.standing, &a.required_tier, &a.tier, &a.armament})
+  static_cast<combatant &>(a) = earthsiege2::fixture::combat_unit(f);
+  for(auto *x : {&a.standing, &a.required_tier, &a.tier, &a.armament}) {
     *x = f.integer<int16_t>();
+  }
   a.standing_target = f.integer<int16_t>();
   a.recent_damage = f.integer<int32_t>();
   return a;
 }
-auto state(binary_reader &f) -> tactical_state {
+auto state(binary_reader &f)->tactical_state {
   return {f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>(),
           bool(f.integer<uint8_t>())};
 }
-auto geometry(binary_reader &f) -> tactical_geometry {
+auto geometry(binary_reader &f)->tactical_geometry {
   tactical_geometry g;
-  for(auto *x : {&g.bearing, &g.error, &g.absolute, &g.aspect, &g.absolute_aspect})
+  for(auto *x : {&g.bearing, &g.error, &g.absolute, &g.aspect, &g.absolute_aspect}) {
     *x = f.integer<int16_t>();
+  }
   g.range = f.integer<int32_t>();
   g.approach = f.integer<int16_t>();
   g.near = f.integer<int32_t>();
   g.far = f.integer<int32_t>();
   return g;
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 2)
+    if(argc != 2) {
       throw std::runtime_error{"expected original tactical fixture"};
+    }
     auto raw = read_file(argv[1]);
     binary_reader f{raw, "tactics"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2TAC02")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2TAC02") {
       f.fail("magic");
+    }
     auto count = f.integer<uint32_t>();
     for(uint32_t i = 0; i < count; ++i) {
       auto kind = combat_tactic(f.integer<uint8_t>());
@@ -78,16 +92,18 @@ int main(int argc, char **argv) {
         f.fail("case " + std::to_string(i) + " tactic " + std::to_string(int(kind)));
       }
       auto aims = f.integer<uint8_t>();
-      if(aims != 1)
+      if(aims != 1) {
         f.fail("aim count");
+      }
       auto aspect = f.integer<int16_t>(), target = f.integer<int16_t>();
-      if(result.aim_aspect != aspect || target != -1)
+      if(result.aim_aspect != aspect || target != -1) {
         f.fail("aim command");
+      }
     }
     f.require_end();
     std::cout << count << " original combat-state decisions, timers and aim commands match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

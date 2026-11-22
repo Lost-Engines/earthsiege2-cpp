@@ -6,8 +6,8 @@
 namespace earthsiege2 {
 
 auto clip_line_rectangle(vec2<int32_t> &a, vec2<int32_t> &b, rectangle const bounds)->bool {
-  auto const edge{[&](size_t axis, int limit, bool maximum) {
-    auto const outside{[&](auto const &p) { return maximum ? p[axis] > limit : p[axis] < limit; }};
+  auto const edge{[&](size_t axis, int limit, bool maximum){
+    auto const outside{[&](auto const &p){ return maximum ? p[axis] > limit : p[axis] < limit; }};
     if(!outside(a)) {
       if(!outside(b)) return true;
       std::swap(a, b);

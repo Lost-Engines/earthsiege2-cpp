@@ -1,19 +1,28 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/binary_reader.h"
 #include "simulation/view_camera.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::camera_pose;
+using earthsiege2::camera_trail;
+using earthsiege2::read_file;
+using earthsiege2::vec3;
+using earthsiege2::view_camera;
 int main(int argc, char **argv) try {
-  if(argc != 2)
+  if(argc != 2) {
     throw std::runtime_error{"fixture required"};
+  }
   auto raw = read_file(argv[1]);
   binary_reader f{raw};
   auto m = f.take(8);
-  if(std::string(m.begin(), m.end()) != "ES2CAM01")
+  if(std::string(m.begin(), m.end()) != "ES2CAM01") {
     throw std::runtime_error{"bad fixture"};
-  auto word = [&] { return f.integer<int32_t>(); };
-  auto read = [&](auto &v) {
-    for(auto &x : v)
+  }
+  auto word = [&]{ return f.integer<int32_t>(); };
+  auto read = [&](auto &v){
+    for(auto &x : v) {
       x = word();
+    }
   };
   int histories = word(), steps = word();
   for(int i = 0; i < histories; ++i) {
@@ -45,38 +54,45 @@ int main(int argc, char **argv) try {
       trail.record(subject, delta);
       c.update(
           subject, trail,
-          [&](auto p) {
+          [&](auto p){
             queries.push_back({0, p[0], p[1]});
             return floor;
           },
-          [&](auto p) -> std::optional<vec3<int16_t>> {
+          [&](auto p)->std::optional<vec3<int16_t>> {
             queries.push_back({1, p[0], p[1]});
             return normal;
           });
       std::vector<int> actual;
-      for(auto x : c.position)
+      for(auto x : c.position) {
         actual.push_back(x);
-      for(auto x : c.angles)
+      }
+      for(auto x : c.angles) {
         actual.push_back(x);
+      }
       actual.push_back(c.distance);
       actual.push_back(c.speed);
-      for(auto x : c.orbit)
+      for(auto x : c.orbit) {
         actual.push_back(x);
-      for(auto x : c.rates)
+      }
+      for(auto x : c.rates) {
         actual.push_back(x);
+      }
       actual.push_back(trail.cursor);
       for(size_t k = 0; k < actual.size(); ++k) {
         int expected = word();
-        if(actual[k] != expected)
+        if(actual[k] != expected) {
           throw std::runtime_error{"history " + std::to_string(i) + " step " + std::to_string(j) + " field " +
                                    std::to_string(k) + ": " + std::to_string(actual[k]) +
                                    " != " + std::to_string(expected)};
+        }
       }
       int count = word();
-      for(int k = 0; k < count; ++k)
+      for(int k = 0; k < count; ++k) {
         expected_queries.push_back({word(), word(), word()});
-      if(queries != expected_queries)
+      }
+      if(queries != expected_queries) {
         throw std::runtime_error{"terrain query mismatch"};
+      }
     }
   }
   f.require_end();
@@ -84,5 +100,5 @@ int main(int argc, char **argv) try {
             << " original free/orbit/chase camera updates match both retail executables\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

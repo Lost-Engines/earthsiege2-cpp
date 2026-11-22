@@ -1,24 +1,25 @@
 #pragma once
-#include "simulation/mission_runtime.h"
-#include "simulation/alert_panel.h"
 #include <algorithm>
+#include "simulation/alert_panel.h"
+#include "simulation/mission_runtime.h"
 namespace earthsiege2::fixture {
 // Match the original probe's Tab/Enter choice to leave an ending dialog.
-inline constexpr std::array<int, 20> ending_buttons{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
-inline auto accept_mission_ending(int status) -> int {
+inline std::array<int, 20> constexpr ending_buttons{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
+inline auto accept_mission_ending(int status)->int {
   // A one-button warning cannot select the non-existent second button.
   return std::min(ending_buttons.at(size_t(status)), alert_panel_state{status}.count - 1);
 }
 // Headless captures have no mission_window to switch to the automatic outside
 // view. Apply its widget gate at the same post-tick, pre-draw boundary.
 inline void prepare_mission_frame(mission_runtime &world) {
-  if(world.combat().unit(world.player()).destroyed && !world.timing.frozen)
+  if(world.combat().unit(world.player()).destroyed && !world.timing.frozen) {
     world.cockpit_visible = false;
+  }
   world.prepare_draw();
 }
 // Device command subset used by process captures. These call the same live
 // operations as mission_window's key bindings, during the primary input pass.
-inline auto mission_command(mission_runtime &world, int code, pilot_controls &input) -> bool {
+inline auto mission_command(mission_runtime &world, int code, pilot_controls &input)->bool {
   auto player = world.player();
   auto &h = *world.combat().herc(player);
   switch(code) {
@@ -47,11 +48,13 @@ inline auto mission_command(mission_runtime &world, int code, pilot_controls &in
     }
     break;
   case 0x14:
-    if(world.aircraft().flies(player))
+    if(world.aircraft().flies(player)) {
       break;
+    }
     h.auto_track = !h.auto_track;
-    if(!h.auto_track)
+    if(!h.auto_track) {
       input.centre = true;
+    }
     break;
   default:
     throw std::runtime_error{"unsupported original-process input command " + std::to_string(code)};

@@ -1,11 +1,11 @@
 #pragma once
+#include <functional>
+#include <memory>
 #include "simulation/footsteps.h"
 #include "simulation/mission_scene.h"
 #include "simulation/model_rig.h"
 #include "simulation/walk_contacts.h"
 #include "simulation/walking_actor.h"
-#include <functional>
-#include <memory>
 namespace earthsiege2 {
 class motion_effects {
 public:
@@ -34,14 +34,14 @@ class mission_motion {
   std::optional<size_t> player_id;
   vec3<int32_t> camera_position{};
   void sync(size_t id);
-  auto contacts() const -> std::vector<contact_body>;
-  auto volume(size_t id, bool movement) const -> collision_heightfield const *;
+  auto contacts() const->std::vector<contact_body>;
+  auto volume(size_t id, bool movement) const->collision_heightfield const *;
 
 public:
   void firing_line(std::vector<vec2<int32_t>> points) {
     firing_line_ = std::move(points);
   }
-  auto firing_line() const -> std::span<vec2<int32_t> const> {
+  auto firing_line() const->std::span<vec2<int32_t> const> {
     return firing_line_;
   }
   void bind_animation(size_t actor, std::function<void(model_instance &)> animate);
@@ -49,28 +49,28 @@ public:
                  motion_effects &effects);
   ~mission_motion();
   mission_motion(mission_motion const &) = delete;
-  auto operator=(mission_motion const &) -> mission_motion & = delete;
-  auto player() const -> std::optional<size_t> {
+  auto operator=(mission_motion const &)->mission_motion & = delete;
+  auto player() const->std::optional<size_t> {
     return player_id;
   }
-  auto walker(size_t id) -> walking_actor *;
-  auto walker(size_t id) const -> walking_actor const *;
+  auto walker(size_t id)->walking_actor *;
+  auto walker(size_t id) const->walking_actor const *;
   void place(size_t actor, vec3<int32_t> const &position, std::optional<int16_t> heading = {});
   void replace_rig(size_t id, model_rig rig);
-  auto feet(size_t id) -> footstep_state &;
+  auto feet(size_t id)->footstep_state &;
   void camera(vec3<int32_t> const &position) {
     camera_position = position;
   }
-  auto blocked_by_structure(vec3<int32_t> const &point, int excluded = -1) const -> bool;
-  auto vehicle_blocked(size_t actor) -> bool;
+  auto blocked_by_structure(vec3<int32_t> const &point, int excluded = -1) const->bool;
+  auto vehicle_blocked(size_t actor)->bool;
   auto shape_hit(vec3<int32_t> const &start, vec3<int32_t> const &end) const
-      -> std::optional<std::pair<size_t, int32_t>>;
-  auto shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &end) const -> std::optional<int32_t>;
-  auto ram_move(size_t id, int16_t delta, unsigned int difficulty = 1) -> bool;
+->std::optional<std::pair<size_t, int32_t>>;
+  auto shape_ray(vec3<int32_t> const &start, vec3<int32_t> const &end) const->std::optional<int32_t>;
+  auto ram_move(size_t id, int16_t delta, unsigned int difficulty = 1)->bool;
   void move(size_t id, int16_t delta, unsigned int difficulty = 1);
   auto drive(size_t id, int16_t turn, int16_t desired, int16_t delta, gait_context context,
-             bool ignore_obstacles = false) -> gait_context;
+             bool ignore_obstacles = false)->gait_context;
   auto pilot(size_t id, int16_t turn, int16_t axis, int16_t delta, gait_context context,
-             bool incremental = true, int16_t direction = 0) -> gait_context;
+             bool incremental = true, int16_t direction = 0)->gait_context;
 };
 } // namespace earthsiege2

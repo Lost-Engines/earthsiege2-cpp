@@ -12,18 +12,20 @@ void show_mission_preferences(window &display, resource_store const &resources, 
   framebuffer frame;
   palette colours;
   auto original_pointer = display.pointer_position();
-  auto focus = [&](int row, bool controls) {
+  auto focus = [&](int row, bool controls){
     auto r = controls ? art.control_button(row) : art.preference_button(row);
     display.move_pointer((r.left + r.right) / 2, (r.top + r.bottom) / 2);
   };
-  auto events = [&](auto &state, bool controls, int &down, std::array<uint64_t, 14> &flashes) {
-    demo_mouse_scope mouse{demo, [&](recorded_mouse const &e) {
+  auto events = [&](auto &state, bool controls, int &down, std::array<uint64_t, 14> &flashes){
+    demo_mouse_scope mouse{demo, [&](recorded_mouse const &e){
                              display.move_pointer(e.position[0], e.position[1]);
                              int row = art.hit(e.position[0], e.position[1], controls);
-                             if(row >= 0 && state.states[row] == 2)
+                             if(row >= 0 && state.states[row] == 2) {
                                row = -1;
-                             if(e.down & 1)
+                             }
+                             if(e.down & 1) {
                                down = row;
+                             }
                              if(e.up & 3) {
                                if(row >= 0 && (row == down || (e.up & 2))) {
                                  state.click(row, e.up & 2);
@@ -32,7 +34,7 @@ void show_mission_preferences(window &display, resource_store const &resources, 
                                down = -1;
                              }
                            }};
-    auto key_press = [&](uint16_t code) {
+    auto key_press = [&](uint16_t code){
       code &= 0x47ff;
       if(code == 15 || code == 0x52) {
         state.focus = (state.focus + 1) % int(state.states.size());
@@ -50,8 +52,9 @@ void show_mission_preferences(window &display, resource_store const &resources, 
     window_event event;
     while(display.poll(event)) {
       if(demo) {
-        if(event.type == event_type::close || event.type == event_type::key_down)
+        if(event.type == event_type::close || event.type == event_type::key_down) {
           demo->cancel();
+        }
         continue;
       }
       if(event.type == event_type::close) {
@@ -76,8 +79,9 @@ void show_mission_preferences(window &display, resource_store const &resources, 
       if(event.type == event_type::button_down && event.button == GLFW_MOUSE_BUTTON_LEFT) {
         auto p = display.pointer_position();
         down = art.hit(p[0], p[1], controls);
-        if(down >= 0 && state.states[down] == 2)
+        if(down >= 0 && state.states[down] == 2) {
           down = -1;
+        }
       }
       if(event.type == event_type::button_up &&
          (event.button == GLFW_MOUSE_BUTTON_LEFT || event.button == GLFW_MOUSE_BUTTON_RIGHT)) {
@@ -89,26 +93,30 @@ void show_mission_preferences(window &display, resource_store const &resources, 
         }
         down = -1;
       }
-      if(state.done)
+      if(state.done) {
         break;
+      }
     }
     if(poll_input && !state.done) {
       auto device = poll_input();
       if(demo) {
-        if(demo->stopped())
+        if(demo->stopped()) {
           return;
+        }
         key_press(device.command);
       }
       int press = -1;
       if(controls) {
         device.buttons[0] = device.trigger;
-        for(int i = 0; i < 8; ++i)
+        for(int i = 0; i < 8; ++i) {
           if(device.buttons[i]) {
-            if(i < capabilities.buttons)
+            if(i < capabilities.buttons) {
               press = i + 4;
+            }
             latch(i);
             break;
           }
+        }
       } else if(device.trigger) {
         press = state.focus;
         latch(0);
@@ -124,20 +132,22 @@ void show_mission_preferences(window &display, resource_store const &resources, 
         apply();
       }
     }
-    for(size_t i = 0; i < state.states.size(); ++i)
+    for(size_t i = 0; i < state.states.size(); ++i) {
       if(flashes[i] && ticks() >= flashes[i]) {
         // The original timer writes normal state, even if another row now owns the highlight.
         state.states[i] = 0;
         flashes[i] = 0;
       }
+    }
   };
   focus(0, false);
   int down = -1;
   std::array<uint64_t, 14> flashes{};
   while(!closed && !prefs.done && !(demo && demo->stopped())) {
     events(prefs, false, down, flashes);
-    if(closed || prefs.done)
+    if(closed || prefs.done) {
       break;
+    }
     background(frame, colours);
     auto p = display.pointer_position();
     art.paint(frame, options, prefs, art.hit(p[0], p[1], false) == down ? down : -1);
@@ -145,13 +155,16 @@ void show_mission_preferences(window &display, resource_store const &resources, 
       auto frozen = frame;
       auto saved_pointer = display.pointer_position();
       controls_panel_state controls{options, razor, capabilities};
-      if(latch)
-        for(int i = 0; i < 4; ++i)
+      if(latch) {
+        for(int i = 0; i < 4; ++i) {
           latch(i);
+      }
+        }
       int child_down = -1;
       std::array<uint64_t, 14> child_flashes{};
-      if(demo && poll_input)
-        (void)poll_input();
+      if(demo && poll_input) {
+        static_cast<void>(poll_input());
+      }
       focus(0, true);
       while(!closed && !controls.done && !(demo && demo->stopped())) {
         events(controls, true, child_down, child_flashes);
@@ -159,20 +172,24 @@ void show_mission_preferences(window &display, resource_store const &resources, 
         auto p = display.pointer_position();
         art.paint(frame, options, controls, art.hit(p[0], p[1], true) == child_down ? child_down : -1);
         display.present(frame, colours);
-        if(!demo)
+        if(!demo) {
           sleep_ms(8);
+        }
       }
       auto indices = controls.saved_indices();
-      if(!indices.empty())
+      if(!indices.empty()) {
         save_selected_options(file, options, indices);
+      }
       display.move_pointer(saved_pointer[0], saved_pointer[1]);
       prefs.controls_returned();
       focus(10, false);
       down = -1;
-    } else
+    } else {
       display.present(frame, colours);
-    if(!demo)
+    }
+    if(!demo) {
       sleep_ms(8);
+    }
   }
   save_selected_options(file, options, preference_indices);
   apply();

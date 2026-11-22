@@ -6,19 +6,19 @@ mission_pilot::mission_pilot(mission_scene &s, mission_motion &m, size_t a, mode
                              herc_combat &c)
     : scene{s}, motion{m}, rig{r}, actor{a}, torso{r}, combat{c} {
   // Input seeks the parked channels; the next movement pass evaluates them.
-  motion.bind_animation(actor, [this](model_instance &pose) { torso.pose(pose); });
+  motion.bind_animation(actor, [this](model_instance &pose){ torso.pose(pose); });
 }
-auto mission_pilot::body() const -> model_transform {
+auto mission_pilot::body() const->model_transform {
   auto const &a = scene.actors.at(actor);
   auto frame = rotation_transform({a.pitch, a.roll, a.heading});
   frame.translation = a.position;
   return frame;
 }
-auto mission_pilot::camera_node() const -> model_transform {
+auto mission_pilot::camera_node() const->model_transform {
   auto node = model_part_node(*rig.root, rig.profile->field(10));
   return node >= 0 ? compose_transforms(rig.pose->transforms().at(node), body()) : body();
 }
-auto mission_pilot::eye() const -> model_transform {
+auto mission_pilot::eye() const->model_transform {
   auto frame = camera_node();
   frame.translation = transform_point({0, rig.profile->field(98), rig.profile->field(100)}, frame);
   return frame;
@@ -35,10 +35,12 @@ void mission_pilot::update_tracking(bool target_changed, bool selected, int16_t 
   // Expiry requests centring on the next input, even while the pilot is
   // twisting manually; a selected but destroyed target does not arm it.
   if(combat.auto_track && !selected) {
-    if(target_changed)
+    if(target_changed) {
       track_idle = 4500;
-    if(!(track_idle = countdown(track_idle, delta)))
+    }
+    if(!(track_idle = countdown(track_idle, delta))) {
       centring = true;
+    }
   }
 }
 void mission_pilot::centre_body() {
@@ -46,12 +48,14 @@ void mission_pilot::centre_body() {
   body_centring = true;
   centring = false;
 }
-auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool unlimited) -> trigger_result {
+auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool unlimited)->trigger_result {
   auto walker = motion.walker(actor);
-  if(!walker)
+  if(!walker) {
     throw std::runtime_error{"walking pilot requires walking chassis"};
-  if(controls.stop)
+  }
+  if(controls.stop) {
     walker->state().throttle = 0;
+  }
   if(controls.centre) {
     centring = true;
     body_centring = false;
@@ -75,19 +79,21 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
   c.reactor_degraded = h.engine_damage;
   c.reactor_critical = h.engine_critical;
   c.collapsed = combat.collapsed;
-  for(auto const &w : combat.weapons)
+  for(auto const &w : combat.weapons) {
     if(w.id == 31) {
       c.turbo_engaged = w.turbo_engaged;
       c.turbo_damage = w.cached_damage;
       break;
     }
+  }
   c = motion.pilot(actor, turn, controls.throttle, delta, c, controls.camera || !throttle_mode,
                    throttle_mode);
   combat.collapsed = c.collapsed;
   combat.travel_speed = world_travel_speed(walker->state().speed, false);
   h.position = scene.actors[actor].position;
-  if(controls.twist || controls.pitch)
+  if(controls.twist || controls.pitch) {
     centring = false;
+  }
   bool tracked = false;
   if(!centring_body && !controls.twist && !controls.pitch && combat.auto_track) {
     if(target_point) {
@@ -100,14 +106,15 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
       tracked = true;
     }
   }
-  if(centring && !centring_body)
+  if(centring && !centring_body) {
     torso.centre(delta);
-  else if(!tracked) {
+  } else if(!tracked) {
     torso.twist(twist, delta);
     torso.pitch(controls.pitch, delta);
   }
-  if(!tracked)
+  if(!tracked) {
     converge(target_range);
+  }
   return controls.camera ? trigger_result{} : combat.shoot(controls.fire, unlimited, int(actor), body());
 }
 } // namespace earthsiege2

@@ -1,12 +1,35 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/scene_renderer.h"
 #include "simulation/mission_drop_pods.h"
 #include "simulation/mission_herc_ai.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::combat_event;
+using earthsiege2::combat_events;
+using earthsiege2::compile_mission;
+using earthsiege2::herc_state;
+using earthsiege2::mission_combat;
+using earthsiege2::mission_compile_state;
+using earthsiege2::mission_drop_pods;
+using earthsiege2::mission_herc_ai;
+using earthsiege2::mission_motion;
+using earthsiege2::mission_ordnance;
+using earthsiege2::mission_rule_events;
+using earthsiege2::mission_rules;
+using earthsiege2::program;
+using earthsiege2::read_file;
+using earthsiege2::read_mission_source;
+using earthsiege2::read_squad;
+using earthsiege2::resource_store;
+using earthsiege2::rocket_input;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
+using earthsiege2::vec3;
 namespace {
 void require(bool b, std::string const &label) {
-  if(!b)
+  if(!b) {
     throw std::runtime_error{label};
+  }
 }
 struct output : combat_events, mission_rule_events {
   mission_rules *rules{};
@@ -15,31 +38,36 @@ struct output : combat_events, mission_rule_events {
   std::vector<combat_event> events;
   void emit(combat_event const &e) override {
     events.push_back(e);
-    if(rules)
+    if(rules) {
       rules->handle(e);
-    if(ai)
+    }
+    if(ai) {
       ai->handle(e);
+    }
   }
   void mission_message(int, bool) override {}
   void order_changed(size_t g) override {
-    if(ai)
+    if(ai) {
       ai->orders_changed(g);
+    }
   }
   void launch_drop_pod(size_t g, vec3<int32_t> const &p) override {
-    if(pods)
+    if(pods) {
       pods->launch(g, p);
+    }
   }
 };
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and captured squad"};
+    }
     resource_store resources{argv[1]};
     auto bytes = read_file(argv[2]);
     binary_reader f{bytes};
     f.take(8);
-    auto blob = [&] { return f.take(f.integer<uint32_t>()); };
+    auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
     blob();
     auto squad = read_squad(blob());
     mission_compile_state compilation;
@@ -52,10 +80,11 @@ int main(int argc, char **argv) {
     auto rigs = renderer.rigs(scene);
     output out;
     mission_motion *moving{};
-    mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id) {
+    mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id){
                             auto rig = renderer.replace_model(scene, id);
-                            if(moving)
+                            if(moving) {
                               moving->replace_rig(id, rig);
+                            }
                             return rig;
                           }};
     mission_motion motion{resources, scene, rigs, combat};
@@ -71,29 +100,33 @@ int main(int argc, char **argv) {
     auto start = scene.actors[enemy].position;
     rocket_input controls;
     size_t decisions{}, max_rounds{};
-    auto projectile_step = [&](int tick) {
-      for(auto id = ordnance.oldest(); id; id = ordnance.newer(*id))
-        if(ordnance.tick(*id, 81, 1, controls, scene.actors[player].position))
+    auto projectile_step = [&](int tick){
+      for(auto id = ordnance.oldest(); id; id = ordnance.newer(*id)) {
+        if(ordnance.tick(*id, 81, 1, controls, scene.actors[player].position)) {
           ordnance.defer_remove(*id);
+      }
+        }
       ordnance.flush();
-      for(auto const &u : combat.ordered_units())
+      for(auto const &u : combat.ordered_units()) {
         if(combat.herc(u.id) && !u.waiting && !u.destroyed) {
-          combat.tick_systems(u.id, 81, tick * 81, [&](auto shots) { ordnance.fire(shots); });
+          combat.tick_systems(u.id, 81, tick * 81, [&](auto shots){ ordnance.fire(shots); });
           ai.systems(u.id, 81);
         }
+      }
     };
     // First follow the authored opening, without supplying targets to the AI.
     for(int tick = 0; tick < 220; ++tick) {
       for(size_t g = 0; g < scene.groups.size(); ++g) {
-        if(scene.groups[g].deployment >= 0)
+        if(scene.groups[g].deployment >= 0) {
           rules.tick_deployment(g);
-        else {
+        } else {
           rules.tick_orders(g);
-          for(auto id : scene.groups[g].actors)
+          for(auto id : scene.groups[g].actors) {
             if(combat.herc(id)) {
               ai.tick(id, 81);
               ++decisions;
             }
+          }
         }
       }
       rules.tick_timers(81);
@@ -107,8 +140,9 @@ int main(int argc, char **argv) {
     // Isolate two real loaded HERCs on the mission terrain to exercise the complete
     // acquisition -> torso -> muzzle -> projectile -> shield/damage connection.
 
-    for(auto &a : scene.actors)
+    for(auto &a : scene.actors) {
       a.waiting = true;
+    }
     scene.actors[player].waiting = scene.actors[enemy].waiting = false;
     motion.place(
         enemy,
@@ -144,9 +178,10 @@ int main(int argc, char **argv) {
                 << ',' << scene.actors[player].position[1] << ',' << scene.actors[player].position[2]
                 << " max rounds=" << max_rounds << " shields=" << p.health.shields.front << ','
                 << p.health.shields.rear << '\n';
-      for(auto const &w : combat.herc(enemy)->weapons)
+      for(auto const &w : combat.herc(enemy)->weapons) {
         std::cerr << "weapon " << w.id << " rounds=" << w.rounds << " charge=" << w.charge
                   << " refire=" << w.refire << '\n';
+      }
     }
     require(p.health.components.main != damage, "AI projectiles never reached posed target health");
     require(combat.unit(enemy).engaged, "firing did not mark shooter engaged");
@@ -173,6 +208,6 @@ int main(int argc, char **argv) {
               << " authored HERC updates; joined AI aiming and projectiles damage the live target\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

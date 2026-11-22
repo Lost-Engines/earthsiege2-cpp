@@ -5,7 +5,12 @@
 #include "resources/resource_store.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::crc32;
+  using earthsiege2::read_bitmaps;
+  using earthsiege2::read_file;
+  using earthsiege2::resource_store;
+  using earthsiege2::texture_atlas;
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and atlas fixtures"};
     resource_store resources{argv[1]};

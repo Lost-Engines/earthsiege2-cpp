@@ -26,20 +26,20 @@ public:
   void paint_pad(vec2<int32_t> const &position, base_formation const &formation,
                  std::span<terrain_material const> materials);
   void flatten();
-  auto width() const -> unsigned int;
-  auto height() const -> unsigned int;
-  auto cell_shift() const -> unsigned int;
-  auto height_scale() const -> int32_t;
-  auto highest_height() const -> int32_t;
-  auto valid(int x, int y) const -> bool;
-  auto cell(unsigned int x, unsigned int y) const -> terrain_cell const &;
-  auto surface_data() const -> std::span<terrain_cell const>;
-  auto footprint_marks() const -> bytes;
-  auto blocks_movement_at(int32_t x, int32_t y) const -> bool;
-  auto normal_at(int32_t x, int32_t y) const -> std::optional<vec3<int16_t>>;
+  auto width() const->unsigned int;
+  auto height() const->unsigned int;
+  auto cell_shift() const->unsigned int;
+  auto height_scale() const->int32_t;
+  auto highest_height() const->int32_t;
+  auto valid(int x, int y) const->bool;
+  auto cell(unsigned int x, unsigned int y) const->terrain_cell const &;
+  auto surface_data() const->std::span<terrain_cell const>;
+  auto footprint_marks() const->bytes;
+  auto blocks_movement_at(int32_t x, int32_t y) const->bool;
+  auto normal_at(int32_t x, int32_t y) const->std::optional<vec3<int16_t>>;
   auto ray(vec3<int32_t> const &start, vec3<int32_t> const &end, bool slope_probe = false) const
-      -> std::optional<vec3<int32_t>>;
-  auto height_at(int32_t x, int32_t y) const -> int32_t;
+->std::optional<vec3<int32_t>>;
+  auto height_at(int32_t x, int32_t y) const->int32_t;
 };
 
 } // namespace earthsiege2

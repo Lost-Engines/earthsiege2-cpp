@@ -1,30 +1,32 @@
 #include "hud_target.h"
+#include <algorithm>
 #include "render/polygon_raster.h"
 #include "simulation/fixed_math.h"
 #include "simulation/model_math.h"
-#include <algorithm>
 namespace earthsiege2 {
 auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites, uint8_t unlocked,
-                      uint8_t locked) -> std::vector<hud_target_draw> {
+                      uint8_t locked)->std::vector<hud_target_draw> {
   std::vector<hud_target_draw> commands;
-  auto blit = [&](int sprite, int x, int y, int flags, bool canvas) {
+  auto blit = [&](int sprite, int x, int y, int flags, bool canvas){
     commands.push_back({sprite, flags, 0, canvas, {{x, y}}});
   };
-  auto centred = [&](int sprite, vec2<int32_t> p, bool canvas) {
+  auto centred = [&](int sprite, vec2<int32_t> p, bool canvas){
     auto const &b = sprites[sprite];
     blit(sprite, p[0] - int(b.width) / 2, p[1] - int(b.height) / 2, 0, canvas);
   };
   auto v = c.view_point;
   bool front = v[1] >= c.projection.near_distance;
-  if(!v[1])
+  if(!v[1]) {
     v[1] = 1;
+  }
   auto p = c.selected ? project_point(v, c.projection, projection_source::model) : c.reticle;
   int tolerance = 5 << c.coordinate_shift;
   bool aligned = std::abs(int64_t(p[0]) - c.reticle[0]) <= tolerance &&
                  std::abs(int64_t(p[1]) - c.reticle[1]) <= tolerance;
   centred(c.selected && front && aligned ? (c.locked ? 1 : 2) : 0, c.reticle, true);
-  if(!c.selected || !c.armed)
+  if(!c.selected || !c.armed) {
     return commands;
+  }
   if(front && !aligned) {
     // The original box uses ground distance, independently of the arrow's 3D range.
     int distance = std::max(fast_distance_2d(c.player_delta[0], c.player_delta[1]), 1);
@@ -57,8 +59,9 @@ auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites
       blit(first + 2, left - int(sprites[first + 2].width), p[1], 0, false);
     }
   }
-  if(front && c.area.contains(p[0], p[1]))
+  if(front && c.area.contains(p[0], p[1])) {
     return commands;
+  }
   int magnitude = fast_distance(c.world_delta);
   if(!front || c.view_point[2] > magnitude || c.view_point[2] < -magnitude) {
     p = project_point({c.view_point[0] > 0 ? 10000 : -10000, 1024, 0}, c.projection,
@@ -66,15 +69,17 @@ auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites
     p[1] = c.reticle[1];
   }
   int dx = p[0] - c.reticle[0], dy = p[1] - c.reticle[1];
-  if(!dx)
+  if(!dx) {
     dx = 1;
-  if(!dy)
+  }
+  if(!dy) {
     dy = 1;
+  }
   int x = (p[0] < c.reticle[0] ? c.area.left : c.area.right) - c.reticle[0];
   int crossing = wrap_long(int64_t(x) * dy) / dx + c.reticle[1], y;
-  if(crossing > c.area.top && crossing < c.area.bottom)
+  if(crossing > c.area.top && crossing < c.area.bottom) {
     y = crossing - c.reticle[1];
-  else {
+  } else {
     y = (crossing < c.reticle[1] ? c.area.top : c.area.bottom) - c.reticle[1];
     x = wrap_long(int64_t(y) * dx) / dy;
   }
@@ -98,18 +103,22 @@ void draw_target_indicator(framebuffer &frame, std::span<hud_target_draw const> 
       continue;
     }
     auto const &b = sprites[command.sprite];
-    for(int y = 0; y < int(b.height); ++y)
+    for(int y = 0; y < int(b.height); ++y) {
       for(int x = 0; x < int(b.width); ++x) {
         int px = command.points[0][0] + x, py = command.points[0][1] + y;
-        if(!frame.clip().contains(px, py) || px < 0 || py < 0 || px >= frame.width() || py >= frame.height())
+        if(!frame.clip().contains(px, py) || px < 0 || py < 0 || px >= frame.width() || py >= frame.height()) {
           continue;
-        if(!command.canvas && !mask[size_t(py) * frame.width() + px])
+        }
+        if(!command.canvas && !mask[size_t(py) * frame.width() + px]) {
           continue;
+        }
         int sy = command.flags & 1 ? int(b.height) - 1 - y : y;
         int sx = command.flags & 2 ? int(b.width) - 1 - x : x;
-        if(auto colour = b.pixels[size_t(sy) * b.width + sx])
+        if(auto colour = b.pixels[size_t(sy) * b.width + sx]) {
           frame.pixel(px, py, colour);
+        }
       }
+    }
   }
 }
 } // namespace earthsiege2

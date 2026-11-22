@@ -1,8 +1,8 @@
 #include "presentation.h"
 #include <array>
 namespace earthsiege2 {
-auto movie_name(int id) -> std::string_view {
-  constexpr std::array<std::string_view, 86> names{
+auto movie_name(int id)->std::string_view {
+  std::array<std::string_view, 86> constexpr names{
       "PT1",   "PT2",   "PT3",     "PT4",     "PT5",     "PT6",      "RC1",      "RC2",  "RC3",
       "RC4",   "RC5",   "AS1",     "AS2",     "AS3",     "AS4",      "AS5",      "AS6",  "AS7",
       "ES1",   "ES2",   "ES3",     "ES4",     "RS1",     "RS2",      "RS3",      "RS4",  "SC1",

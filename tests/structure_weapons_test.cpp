@@ -1,28 +1,49 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/fixed_math.h"
 #include "simulation/structure_weapons.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::model_transform;
+using earthsiege2::random_state;
+using earthsiege2::read_file;
+using earthsiege2::rotation_transform;
+using earthsiege2::shot_kind;
+using earthsiege2::shot_request;
+using earthsiege2::structure_target;
+using earthsiege2::structure_weapon_world;
+using earthsiege2::tick_tower;
+using earthsiege2::tick_transport;
+using earthsiege2::tower_context;
+using earthsiege2::tower_state;
+using earthsiege2::transport_context;
+using earthsiege2::transport_state;
+using earthsiege2::transport_weapon;
+using earthsiege2::vec3;
+using earthsiege2::wrap_word;
 namespace {
 using words = std::vector<int32_t>;
 void require(bool value, std::string const &message) {
-  if(!value)
+  if(!value) {
     throw std::runtime_error{message};
+  }
 }
-auto integer(binary_reader &f) -> int32_t {
+auto integer(binary_reader &f)->int32_t {
   return f.integer<int32_t>();
 }
 template <class T, size_t N> void read(binary_reader &f, std::array<T, N> &v) {
-  for(auto &x : v)
+  for(auto &x : v) {
     x = T(integer(f));
+  }
 }
-auto read_words(binary_reader &f, size_t count) -> words {
+auto read_words(binary_reader &f, size_t count)->words {
   words v(count);
-  for(auto &x : v)
+  for(auto &x : v) {
     x = integer(f);
+  }
   return v;
 }
-auto tower(binary_reader &f) -> tower_state {
+auto tower(binary_reader &f)->tower_state {
   tower_state s;
   s.target = integer(f);
   s.retarget = integer(f);
@@ -35,11 +56,11 @@ auto tower(binary_reader &f) -> tower_state {
   read(f, s.rates);
   return s;
 }
-auto pack(tower_state const &s) -> words {
+auto pack(tower_state const &s)->words {
   return {s.target, s.retarget,  s.window,    s.refire,   s.flash_timer, s.open,
           s.cell,   s.angles[0], s.angles[1], s.rates[0], s.rates[1]};
 }
-auto transport(binary_reader &f) -> transport_state {
+auto transport(binary_reader &f)->transport_state {
   transport_state s;
   s.disarmed = integer(f);
   for(auto &z : s.stations) {
@@ -53,25 +74,29 @@ auto transport(binary_reader &f) -> transport_state {
   }
   return s;
 }
-auto pack(transport_state const &s) -> words {
+auto pack(transport_state const &s)->words {
   words r{int(s.disarmed)};
   for(auto const &z : s.stations) {
     r.push_back(z.retarget);
     r.push_back(z.target);
-    for(auto const &q : z.slots)
+    for(auto const &q : z.slots) {
       r.insert(r.end(), {q.refire, q.window, q.open});
+    }
   }
   return r;
 }
 void same(words const &a, words const &b, std::string const &label) {
-  if(a == b)
+  if(a == b) {
     return;
+  }
   std::cerr << label << "\nactual:";
-  for(auto x : a)
+  for(auto x : a) {
     std::cerr << ' ' << x;
+  }
   std::cerr << "\nexpected:";
-  for(auto x : b)
+  for(auto x : b) {
     std::cerr << ' ' << x;
+  }
   std::cerr << '\n';
   throw std::runtime_error{label};
 }
@@ -96,29 +121,36 @@ struct world : structure_weapon_world {
       holders[i] = integer(f);
     }
   }
-  auto acquire(int16_t mask, int16_t cone, int16_t angle) -> int override {
+  auto acquire(int16_t mask, int16_t cone, int16_t angle)->int override {
     words e{2, mask, cone};
-    if(transport)
+    if(transport) {
       e.push_back(angle);
+    }
     events.push_back(e);
-    if(!transport)
+    if(!transport) {
       return candidate;
-    for(size_t i = 0; i < 3; ++i)
-      if(wrap_word(heading + 0x1555 + int(i) * 0x5554) == angle)
+    }
+    for(size_t i = 0; i < 3; ++i) {
+      if(wrap_word(heading + 0x1555 + int(i) * 0x5554) == angle) {
         return candidates[i];
+    }
+      }
     throw std::runtime_error{"unknown transport station"};
   }
-  auto target(int id) -> structure_target override {
+  auto target(int id)->structure_target override {
     return objects.at(id);
   }
   void select(int id) override {
-    if(id == selected)
+    if(id == selected) {
       return;
-    if(selected >= 0)
+    }
+    if(selected >= 0) {
       --holders.at(selected);
+    }
     selected = id;
-    if(id >= 0)
+    if(id >= 0) {
       ++holders.at(id);
+    }
     changed = true;
   }
   void seek(int seq, uint16_t fraction) override {
@@ -127,7 +159,7 @@ struct world : structure_weapon_world {
   void pose() override {
     events.push_back({1, 100});
   }
-  auto turret_frame() -> model_transform override {
+  auto turret_frame()->model_transform override {
     return bone;
   }
   void fire(shot_request const &s, int target) override {
@@ -155,16 +187,18 @@ struct world : structure_weapon_world {
     require(changed == bool(integer(f)), label + " target change");
     auto count = integer(f);
     require(size_t(count) == events.size(), label + " event count");
-    for(int i = 0; i < count; ++i)
+    for(int i = 0; i < count; ++i) {
       same(events[i], read_words(f, integer(f)), label + " event " + std::to_string(i));
-    for(auto word : random.snapshot().words)
+    }
+    for(auto word : random.snapshot().words) {
       require(word == f.integer<uint16_t>(), label + " RNG word");
+    }
     require(random.snapshot().first == f.integer<uint8_t>() &&
                 random.snapshot().second == f.integer<uint8_t>(),
             label + " RNG position");
   }
 };
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
     require(argc == 2, "expected fixture path");
@@ -195,8 +229,9 @@ int main(int argc, char **argv) {
       auto s = tower(f);
       w.selected = s.target;
       w.read_objects(f);
-      if(!dead)
+      if(!dead) {
         tick_tower(s, c, random, w);
+      }
       same(pack(s), pack(tower(f)), label + " state");
       w.check(f, random, label);
     }
@@ -228,8 +263,9 @@ int main(int argc, char **argv) {
       read(f, w.candidates);
       auto s = transport(f);
       w.read_objects(f);
-      if(!dead)
+      if(!dead) {
         tick_transport(s, c, random, w);
+      }
       same(pack(s), pack(transport(f)), label + " state");
       w.check(f, random, label);
     }
@@ -237,6 +273,6 @@ int main(int argc, char **argv) {
     std::cout << tower_count << " tower and " << transport_count << " transport original ticks match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

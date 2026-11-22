@@ -28,31 +28,35 @@ void draw_sky(framebuffer &target, world_settings const &world, sky_view const &
   a[1] += sky[7] >> 1; b[1] += sky[7] >> 1;
   int colour{sky[1] + sky[3] - 1}, band_height{sky[2]}, half_width{sky[0] >> 1};
   auto saved_mask = target.mask();
-  auto const rect{[&](rectangle r, int index) {
-    auto paint = [&](rectangle clip) {
+  auto const rect{[&](rectangle r, int index){
+    auto paint = [&](rectangle clip){
       target.fill({std::max(r.left, clip.left), std::max(r.top, clip.top),
                    std::min(r.right, clip.right), std::min(r.bottom, clip.bottom)}, uint8_t(index));
     };
-    if(view.regions)
+    if(view.regions) {
       target.mask(view.regions->spans);
+    }
     paint(view.bounds);
     if(view.regions) {
       target.mask({});
-      for(auto i = view.regions->rectangles.rbegin(); i != view.regions->rectangles.rend(); ++i)
+      for(auto i = view.regions->rectangles.rbegin(); i != view.regions->rectangles.rend(); ++i) {
         paint(*i);
+      }
     }
   }};
-  auto const polygon{[&](std::vector<vec2<int32_t>> p, int index, bool reverse = false) {
+  auto const polygon{[&](std::vector<vec2<int32_t>> p, int index, bool reverse = false){
     if(reverse) std::ranges::reverse(p);
-    if(view.regions)
+    if(view.regions) {
       target.mask(view.regions->spans);
+    }
     draw_solid_polygon(target, p, view.bounds, uint8_t(index), polygon_winding::preserve);
     if(view.regions) {
       // Raster_DrawPolygon clips rectangular regions before edge generation.
       // Flattening them into a final mask changes the edge-rounding pixels.
       target.mask({});
-      for(auto i = view.regions->rectangles.rbegin(); i != view.regions->rectangles.rend(); ++i)
+      for(auto i = view.regions->rectangles.rbegin(); i != view.regions->rectangles.rend(); ++i) {
         draw_solid_polygon(target, p, *i, uint8_t(index), polygon_winding::preserve);
+      }
     }
   }};
   if(!view.roll) {

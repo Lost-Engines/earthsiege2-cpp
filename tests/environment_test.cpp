@@ -2,11 +2,23 @@
 #include <iostream>
 #include <stdexcept>
 #include "render/environment.h"
-#include "resources/resource_store.h"
 #include "resources/binary_writer.h"
+#include "resources/resource_store.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::binary_writer;
+  using earthsiege2::crc32;
+  using earthsiege2::draw_sky;
+  using earthsiege2::fog_slice;
+  using earthsiege2::framebuffer;
+  using earthsiege2::palette_ranges;
+  using earthsiege2::read_file;
+  using earthsiege2::read_palette;
+  using earthsiege2::read_world_settings;
+  using earthsiege2::resource_store;
+  using earthsiege2::sky_view;
+  using earthsiege2::world_settings;
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and environment fixtures"};
     resource_store resources{argv[1]};

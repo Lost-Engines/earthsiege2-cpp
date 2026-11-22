@@ -1,20 +1,34 @@
-#include "render/cockpit_renderer.h"
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
-using namespace earthsiege2;
+#include "render/cockpit_renderer.h"
+using earthsiege2::binary_reader;
+using earthsiege2::cockpit_renderer;
+using earthsiege2::crc32;
+using earthsiege2::draw_energy_meter;
+using earthsiege2::framebuffer;
+using earthsiege2::heading_position;
+using earthsiege2::read_file;
+using earthsiege2::read_palette;
+using earthsiege2::rectangle;
+using earthsiege2::resource_store;
+using earthsiege2::shield_colours;
+using earthsiege2::throttle_bottom;
 namespace {
 void require(bool v, std::string const &message) {
-  if(!v)
+  if(!v) {
     throw std::runtime_error{message};
+  }
 }
-auto rect(binary_reader &r) -> rectangle {
+auto rect(binary_reader &r)->rectangle {
   return {r.integer<int32_t>(), r.integer<int32_t>(), r.integer<int32_t>(), r.integer<int32_t>()};
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected game resources and gauge fixture"};
+    }
     auto data = read_file(argv[2]);
     binary_reader r{data, "native cockpit captures"};
     auto magic = r.take(8);
@@ -43,9 +57,11 @@ int main(int argc, char **argv) {
       auto want = r.take(18);
       auto actual = shield_colours(front, rear);
       size_t at{};
-      for(auto c : actual)
-        for(auto v : c)
+      for(auto c : actual) {
+        for(auto v : c) {
           require(v == want[at++], "shield palette " + std::to_string(i));
+      }
+        }
     }
     auto compasses = r.integer<uint32_t>();
     for(unsigned i = 0; i < compasses; ++i) {
@@ -74,6 +90,6 @@ int main(int argc, char **argv) {
               << " shield palettes, " << compasses << " compass positions; all nine cockpits loaded\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

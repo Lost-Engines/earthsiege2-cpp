@@ -61,7 +61,7 @@ void terrain::rebuild_surfaces() {
 }
 
 void terrain::mark_footprint(vec2<int32_t> const &position, int16_t radius) {
-  auto const mark{[&](int x, int y) {
+  auto const mark{[&](int x, int y){
     if(valid(x, y)) marks[y * columns + x] |= 1;
   }};
   auto const [px, py]{position};
@@ -113,27 +113,43 @@ void terrain::flatten() {
   rebuild_surfaces();
 }
 
-auto terrain::width() const->unsigned int { return columns; }
-auto terrain::height() const->unsigned int { return rows; }
-auto terrain::cell_shift() const->unsigned int { return shift; }
-auto terrain::height_scale() const->int32_t { return scale; }
-auto terrain::highest_height() const->int32_t { return highest; }
-auto terrain::valid(int x, int y) const->bool { return x >= 0 && y >= 0 && static_cast<unsigned int>(x) < columns && static_cast<unsigned int>(y) < rows; }
+auto terrain::width() const->unsigned int {
+  return columns;
+}
+auto terrain::height() const->unsigned int {
+  return rows;
+}
+auto terrain::cell_shift() const->unsigned int {
+  return shift;
+}
+auto terrain::height_scale() const->int32_t {
+  return scale;
+}
+auto terrain::highest_height() const->int32_t {
+  return highest;
+}
+auto terrain::valid(int x, int y) const->bool {
+  return x >= 0 && y >= 0 && static_cast<unsigned int>(x) < columns && static_cast<unsigned int>(y) < rows;
+}
 auto terrain::cell(unsigned int x, unsigned int y) const->terrain_cell const & {
   if(x >= columns || y >= rows) throw std::out_of_range{"terrain cell"};
   return cells.at(y * columns + x);
 }
-auto terrain::surface_data() const->std::span<terrain_cell const> { return cells; }
-auto terrain::footprint_marks() const->bytes { return marks; }
+auto terrain::surface_data() const->std::span<terrain_cell const> {
+  return cells;
+}
+auto terrain::footprint_marks() const->bytes {
+  return marks;
+}
 
 auto terrain::height_at(int32_t x, int32_t y) const->int32_t {
   int const cx{x >> shift}, cy{y >> shift};
   if(!valid(cx, cy)) return 0;
   size_t const a{static_cast<size_t>(cy) * columns + cx}, b{a + 1}, c{a + columns}, d{c + 1};
-  if(d >= cells.size()) return 0; // The original checks flattened indices, including the last-column wrap.
+  if(d >= cells.size()) return 0;                                              // The original checks flattened indices, including the last-column wrap.
   int const size{1 << shift}, fx{x - cx * size}, fy{y - cy * size};
   int32_t const ha{cells[a].height * scale}, hb{cells[b].height * scale}, hc{cells[c].height * scale}, hd{cells[d].height * scale};
-  auto const product{[&](int32_t h, int32_t f) { return wrap_long(static_cast<int64_t>(h) * f) >> shift; }};
+  auto const product{[&](int32_t h, int32_t f){ return wrap_long(static_cast<int64_t>(h) * f) >> shift; }};
   if(cells[a].diagonal == 2) {
     if(fy < fx) return product(ha - hb, size - fx) + hb + product(hd - hb, fy);
     return product(ha - hc, size - fy) + hc + product(hd - hc, fx);

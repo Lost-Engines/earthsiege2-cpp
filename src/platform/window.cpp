@@ -34,7 +34,7 @@ auto utf8(unsigned int character)->std::string {
 
 glfw_context::glfw_context() {
   if(!contexts) {
-    glfwSetErrorCallback([](int code, char const *message) {
+    glfwSetErrorCallback([](int code, char const *message){
       std::cerr << "GLFW " << code << ": " << message << '\n';
     });
     glfwInitHint(GLFW_JOYSTICK_HAT_BUTTONS, GLFW_FALSE);
@@ -98,10 +98,10 @@ window::window(unsigned int scale, bool headless) {
   glEnable(GL_TEXTURE_2D);
   glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_REPLACE);
   glfwSetWindowUserPointer(handle.get(), this);
-  glfwSetWindowCloseCallback(handle.get(), [](GLFWwindow *w) {
+  glfwSetWindowCloseCallback(handle.get(), [](GLFWwindow *w){
     self(w).post_event({.type = event_type::close});
   });
-  glfwSetWindowFocusCallback(handle.get(), [](GLFWwindow *w, int focus) {
+  glfwSetWindowFocusCallback(handle.get(), [](GLFWwindow *w, int focus){
     auto &owner{self(w)};
     owner.active = focus != 0;
     if(!owner.active) {
@@ -111,17 +111,17 @@ window::window(unsigned int scale, bool headless) {
     }
     owner.post_event({.type = event_type::focus, .focused = focus != 0});
   });
-  glfwSetKeyCallback(handle.get(), [](GLFWwindow *w, int key, int, int action, int modifiers) {
+  glfwSetKeyCallback(handle.get(), [](GLFWwindow *w, int key, int, int action, int modifiers){
     self(w).post_event({.type = action == GLFW_RELEASE ? event_type::key_up : event_type::key_down,
                        .key = key, .modifiers = modifiers, .repeat = action == GLFW_REPEAT});
   });
-  glfwSetCharCallback(handle.get(), [](GLFWwindow *w, unsigned int character) {
+  glfwSetCharCallback(handle.get(), [](GLFWwindow *w, unsigned int character){
     self(w).post_event({.type = event_type::text, .text = utf8(character)});
   });
-  glfwSetCursorPosCallback(handle.get(), [](GLFWwindow *w, double x, double y) {
+  glfwSetCursorPosCallback(handle.get(), [](GLFWwindow *w, double x, double y){
     self(w).cursor_moved(x, y);
   });
-  glfwSetMouseButtonCallback(handle.get(), [](GLFWwindow *w, int button, int action, int modifiers) {
+  glfwSetMouseButtonCallback(handle.get(), [](GLFWwindow *w, int button, int action, int modifiers){
     self(w).mouse_button(button, action, modifiers);
   });
   active = glfwGetWindowAttrib(handle.get(), GLFW_FOCUSED) != 0;

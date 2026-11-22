@@ -63,7 +63,7 @@ private:
     scalar(p.kind);
     if(p.kind == earthsiege2::model_kind::null) return;
     scalar(p.header.transform); scalar(p.header.id); scalar(p.header.radius); fields(p.header.centre);
-    std::visit([&](auto const &v) {
+    std::visit([&](auto const &v){
       using T = std::remove_cvref_t<decltype(v)>;
       if constexpr(requires { v.children; }) children(v.children);
       if constexpr(std::is_same_v<T, earthsiege2::shape_part>) {

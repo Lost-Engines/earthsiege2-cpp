@@ -1,9 +1,10 @@
 #include "missile_camera.h"
 #include "simulation/fixed_math.h"
 namespace earthsiege2 {
-auto mfd_mode::select(int value) -> bool {
-  if(value < 0 || value > 5 || value == selected)
+auto mfd_mode::select(int value)->bool {
+  if(value < 0 || value > 5 || value == selected) {
     return false;
+  }
   selected = value;
   if(holding != -1) {
     armed = false;
@@ -11,7 +12,7 @@ auto mfd_mode::select(int value) -> bool {
   }
   return true;
 }
-auto mfd_mode::synchronize(bool eo) -> bool {
+auto mfd_mode::synchronize(bool eo)->bool {
   if(holding == -1 && eo) {
     if(armed) {
       saved = int16_t(selected);
@@ -28,9 +29,10 @@ auto mfd_mode::synchronize(bool eo) -> bool {
   }
   return false;
 }
-auto missile_camera_state::update(bool tracked, bool enabled, bool locked) -> int {
-  if(tracked || enabled || locked)
+auto missile_camera_state::update(bool tracked, bool enabled, bool locked)->int {
+  if(tracked || enabled || locked) {
     dirty = 2;
+  }
   if(dirty == 2) {
     --dirty;
     return 1;
@@ -41,7 +43,7 @@ auto missile_camera_state::update(bool tracked, bool enabled, bool locked) -> in
   }
   return 0;
 }
-auto missile_camera_state::paint(missile_camera_input &in) -> missile_camera_picture {
+auto missile_camera_state::paint(missile_camera_input &in)->missile_camera_picture {
   missile_camera_picture out;
   if(in.strike) {
     if(in.strike != previous_strike) {

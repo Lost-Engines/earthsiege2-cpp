@@ -6,17 +6,26 @@
 #include "simulation/mission_scene.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::binary_writer;
+  using earthsiege2::crc32;
+  using earthsiege2::read_file;
+  using earthsiege2::read_mission_script;
+  using earthsiege2::read_squad;
+  using earthsiege2::resource_store;
+  using earthsiege2::scene_loader;
+  using earthsiege2::squad_data;
+  using earthsiege2::write_squad;
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and scene fixtures"};
     resource_store resources{argv[1]}; scene_loader loader{resources};
     auto const data{read_file(argv[2])}; binary_reader file{data};
-    auto const blob{[&] { return file.take(file.integer<uint32_t>()); }};
-    auto const string{[&] { binary_reader value{blob()}; return value.cstring(); }};
+    auto const blob{[&]{ return file.take(file.integer<uint32_t>()); }};
+    auto const string{[&]{ binary_reader value{blob()}; return value.cstring(); }};
     auto const count{file.integer<uint32_t>()}; size_t actors{};
     for(unsigned int i{}; i < count; ++i) {
       auto const name{string()};
-      auto const check{[&](int64_t actual, char const *field) {
+      auto const check{[&](int64_t actual, char const *field){
         auto const expected{file.integer<int32_t>()};
         if(actual != expected) throw std::runtime_error{name + ": " + field + " differs (" + std::to_string(actual) + " vs " + std::to_string(expected) + ")"};
       }};

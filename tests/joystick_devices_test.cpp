@@ -1,18 +1,19 @@
-#include "platform/joystick.h"
-#include <GLFW/glfw3.h>
 #include <iostream>
 #include <stdexcept>
+#include <GLFW/glfw3.h>
+#include "platform/joystick.h"
 namespace earthsiege2 {
 namespace {
 void require(bool value, char const *message) {
-  if(!value)
+  if(!value) {
     throw std::runtime_error{message};
+  }
 }
-} // namespace
+} // anonymous namespace
 int run_test() try {
   {
     std::vector<host_joystick> hardware;
-    joystick_device device{[&] { return hardware; }};
+    joystick_device device{[&]{ return hardware; }};
     require(!device.capabilities().present, "test requires no physical joystick");
     hardware = {{.id = 0, .axes = {0, 0}, .buttons = {0, 0}, .hats = {0}},
                 {.id = 1, .axes = {0, 0}, .buttons = {0, 0, 0, 0}}};

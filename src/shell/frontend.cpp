@@ -1,18 +1,18 @@
 #include "frontend.h"
-#include "simulation/preferences.h"
-#include "resources/binary_writer.h"
-#include "resources/strings.h"
 #include <algorithm>
 #include <format>
 #include <fstream>
 #include <stdexcept>
 #include <utility>
+#include "resources/binary_writer.h"
+#include "resources/strings.h"
+#include "simulation/preferences.h"
 namespace earthsiege2 {
 namespace {
 using align = text_alignment;
-constexpr rectangle main_panel{144, 173, 482, 312}, registration_panel{206, 198, 434, 324},
+rectangle constexpr main_panel{144, 173, 482, 312}, registration_panel{206, 198, 434, 324},
     practice_panel{77, 162, 562, 368};
-constexpr rectangle registration_box{209, 221, 431, 292}, name_box{216, 241, 424, 259},
+rectangle constexpr registration_box{209, 221, 431, 292}, name_box{216, 241, 424, 259},
     name_field{217, 242, 423, 258};
 void write_file(std::filesystem::path const &path, std::span<uint8_t const> data) {
   std::filesystem::create_directories(path.parent_path());
@@ -21,19 +21,22 @@ void write_file(std::filesystem::path const &path, std::span<uint8_t const> data
   std::ofstream stream{temporary, std::ios::binary | std::ios::trunc};
   stream.write(reinterpret_cast<char const *>(data.data()), static_cast<std::streamsize>(data.size()));
   stream.close();
-  if(!stream)
+  if(!stream) {
     throw std::runtime_error{"cannot write " + temporary.string()};
+  }
   std::filesystem::rename(temporary, path);
 }
-auto read_text(bytes data) -> std::vector<std::string> {
+auto read_text(bytes data)->std::vector<std::string> {
   auto groups = read_string_groups(data);
   std::vector<std::string> result;
-  if(!groups.empty())
-    for(auto &value : groups[0])
+  if(!groups.empty()) {
+    for(auto &value : groups[0]) {
       result.push_back(std::move(value.text));
+  }
+    }
   return result;
 }
-} // namespace
+} // anonymous namespace
 shell_frontend::shell_frontend(resource_store const &source, std::filesystem::path destination, int16_t seed)
     : resources{source}, catalog{source}, economy{source, catalog}, pictures{source}, random{seed},
       directory{std::move(destination)}, face{read_font(source.read("dfn/font2.dfn", program::shell))},
@@ -44,7 +47,7 @@ shell_frontend::shell_frontend(resource_store const &source, std::filesystem::pa
   weapon_information = read_indexed_strings(resources.read("eng/wpn_info.bin", program::shell));
   weapon_names = read_indexed_strings(resources.read("eng/weapons.bin", program::shell));
   // Untouched DATA/PREFS.CFG from the v1.1 disc. Practice starts with both aids on.
-  preferences=load_options(directory / "prefs.cfg");
+  preferences = load_options(directory / "prefs.cfg");
   practice.skill = std::min<int>(preferences[39], 3);
   practice.night = preferences[41] != 0;
   practice.unlimited = preferences[37] != 0;
@@ -52,8 +55,9 @@ shell_frontend::shell_frontend(resource_store const &source, std::filesystem::pa
   for(int i = 0; i < 10; ++i) {
     slot_labels[i] = std::format("{:2}. EMPTY", i + 1);
     auto path = directory / "sav" / ("game_" + std::to_string(i) + ".sav");
-    if(std::filesystem::exists(path))
+    if(std::filesystem::exists(path)) {
       slot_games[i] = read_save(read_file(path));
+    }
   }
   slot_labels[10] = "RESUME";
   slot_labels[11] = "TRAINING";
@@ -63,27 +67,30 @@ shell_frontend::shell_frontend(resource_store const &source, std::filesystem::pa
     file.integer<uint32_t>();
     for(int group = 0; group < 2; ++group) {
       auto count = file.integer<uint16_t>();
-      if(count != 12)
+      if(count != 12) {
         file.fail("expected twelve slots");
+      }
       for(int i = 0; i < 12; ++i) {
         binary_reader value{file.take(file.integer<uint16_t>()), "slot label"};
         auto name = value.cstring();
         file.integer<uint8_t>();
-        if(group)
+        if(group) {
           slot_labels[i] = std::move(name);
+        }
       }
     }
   }
   have_autosave = std::filesystem::exists(directory / "sav/game_r.sav") &&
                   std::filesystem::exists(directory / "sav/script10.dat");
 }
-auto shell_frontend::art(std::string const &name) -> std::vector<bitmap> const & {
+auto shell_frontend::art(std::string const &name)->std::vector<bitmap> const & {
   auto it = images.find(name);
-  if(it == images.end())
+  if(it == images.end()) {
     it = images.emplace(name, read_bitmaps(resources.read(name, program::shell))).first;
+  }
   return it->second;
 }
-auto shell_frontend::caption(size_t id) const -> std::string const & {
+auto shell_frontend::caption(size_t id) const->std::string const & {
   return strings.at(id);
 }
 void shell_frontend::change_page(shell_page value) {
@@ -101,8 +108,9 @@ void shell_frontend::change_page(shell_page value) {
 void shell_frontend::control(shell_painter &ui, rectangle r, int id, std::string_view label, bool enabled,
                              uint8_t border, uint8_t colour) {
   ui.button(r, enabled ? border : 0x26, label, enabled ? colour : 0x26, enabled && pressed == id);
-  if(enabled)
+  if(enabled) {
     hits.push_back({id, r});
+  }
 }
 void shell_frontend::readout(shell_painter &ui, rectangle r, std::string_view value) {
   // Refresh handlers repaint the embedded Text with its own baseline.
@@ -116,12 +124,13 @@ void shell_frontend::heading(shell_painter &ui, rectangle r, size_t title, int f
 }
 void shell_frontend::paint_main(shell_painter &ui) {
   heading(ui, main_panel, 2, 110, 228);
-  constexpr int ids[2][5] = {{3, 4, 5, 6, 15}, {7, 10, 11, 13, 14}};
-  for(int column = 0; column < 2; ++column)
+  int constexpr ids[2][5] = {{3, 4, 5, 6, 15}, {7, 10, 11, 13, 14}};
+  for(int column = 0; column < 2; ++column) {
     for(int row = 0; row < 5; ++row) {
       int x = column ? 173 : 11, y = 28 + 22 * row, id = ids[column][row];
       control(ui, inside(main_panel, {x, y, x + 153, y + 15}), id, caption(id), id != 5 || have_autosave);
     }
+  }
 }
 void shell_frontend::paint_registration(shell_painter &ui, uint32_t ticks) {
   heading(ui, registration_panel, 0x30, 63, 166, 0x27);
@@ -134,28 +143,32 @@ void shell_frontend::paint_registration(shell_painter &ui, uint32_t ticks) {
   control(ui, inside(registration_box, {7, 44, 105, 59}), 101, caption(0x32));
   control(ui, inside(registration_panel, {10, 102, 108, 117}), 102, caption(0x33));
   auto accept = inside(registration_panel, {118, 102, 216, 117});
-  if(!name_changed && pilot_name.empty())
+  if(!name_changed && pilot_name.empty()) {
     ui.button(accept, 0x22, caption(0x34), 0x26);
-  else
+  } else {
     control(ui, accept, 103, caption(0x34), !pilot_name.empty());
+  }
 }
 void shell_frontend::paint_practice(shell_painter &ui) {
   heading(ui, practice_panel, 0xf0, 170, 314);
   auto list = inside(practice_panel, {6, 26, 207, 173});
   ui.framed(list, 0x15, 0x10);
   ui.text(inside(list, {40, 4, 162, 16}), caption(0xf1), align::centre, 0x1a, 0x10);
-  auto row = [&](int i) {
+  auto row = [&](int i){
     auto r = inside(list, {14, 21 + 12 * i, 200, 33 + 12 * i});
     ui.panel(r, 0x10);
     ui.text({r.left + 2, r.top, r.right, r.bottom}, caption(0xf2 + i), align::left,
             i == practice.mission ? 0x29 : 0x27, 0x10);
   };
-  for(int i = 0; i < 8; ++i)
-    if(i != practice.mission)
+  for(int i = 0; i < 8; ++i) {
+    if(i != practice.mission) {
       row(i);
+  }
+    }
   row(practice.mission);
-  for(int i = 0; i < 8; ++i)
+  for(int i = 0; i < 8; ++i) {
     hits.push_back({200 + i, inside(list, {14, 21 + 12 * i, 200, 33 + 12 * i})});
+  }
   auto box = inside(practice_panel, {212, 26, 479, 173});
   ui.framed(box, 0x15, 0x0f);
   ui.text(inside(box, {73, 6, 207, 18}), caption(0xfa), align::centre, 0x1a);
@@ -191,7 +204,7 @@ void shell_frontend::paint_preferences(framebuffer &frame, shell_painter &ui) {
     ui.framed(b, 0x15, 15);
     ui.text(inside(b, entry.title), caption(entry.caption), g == 0 ? align::centre : align::left);
     for(size_t row = 0; row < entry.labels.size(); ++row) {
-      constexpr int tops[]{28, 50, 72};
+      int constexpr tops[]{28, 50, 72};
       int y = tops[row];
       rectangle label{5, row == 1 && g != 3 ? 51 : y, 170, y + 14}, box{175, y, 193, y + 16};
       if(g == 4) {
@@ -212,16 +225,18 @@ void shell_frontend::paint_preferences(framebuffer &frame, shell_painter &ui) {
   control(ui, inside(p, {318, 206, 414, 221}), 321, caption(0x10c));
 }
 void shell_frontend::paint(framebuffer &frame, uint32_t ticks) {
-  if(page != shell_page::mission)
+  if(page != shell_page::mission) {
     current_palette = read_palette(resources.read("dpl/palette.dpl", program::shell));
+  }
   hits.clear();
   frame.image(art("dbm/bay2a_84.dbm").at(0), 0, 0);
   shell_painter ui{frame, face};
   switch(page) {
   case shell_page::main:
     paint_main(ui);
-    if(end_of_game)
+    if(end_of_game) {
       paint_end_of_game(ui);
+    }
     break;
   case shell_page::replay:
     paint_replay(ui);
@@ -237,8 +252,9 @@ void shell_frontend::paint(framebuffer &frame, uint32_t ticks) {
     break;
   case shell_page::mission:
     paint_mission(frame, ui);
-    if(launch_refusal >= 0)
+    if(launch_refusal >= 0) {
       paint_launch_refusal(ui);
+    }
     break;
   case shell_page::weapons:
   case shell_page::repair:
@@ -253,20 +269,27 @@ void shell_frontend::paint(framebuffer &frame, uint32_t ticks) {
     current_palette =
         read_palette(resources.read(tab == 3 ? "dpl/palette.dpl" : "dpl/arming.dpl", program::shell));
     paint_tabs(frame, tab);
-    if(tab != 5)
+    if(tab != 5) {
       paint_squad(frame, ui);
-    if(tab == 2)
+    }
+    if(tab == 2) {
       paint_weapons(frame, ui);
-    if(tab == 3)
+    }
+    if(tab == 3) {
       paint_repair(frame, ui);
-    if(tab == 4)
+    }
+    if(tab == 4) {
       paint_build(frame, ui);
-    if(tab == 5)
+    }
+    if(tab == 5) {
       paint_armory(frame, ui);
-    if(tab == 6)
+    }
+    if(tab == 6) {
       paint_crew(frame, ui);
-    if(scrap_dialog)
+    }
+    if(scrap_dialog) {
       paint_scrap(ui);
+    }
     break;
   }
   case shell_page::saves:
@@ -274,29 +297,34 @@ void shell_frontend::paint(framebuffer &frame, uint32_t ticks) {
     break;
   }
 }
-auto shell_frontend::hit_at(int x, int y) const -> int {
-  for(auto i = hits.rbegin(); i != hits.rend(); ++i)
-    if(i->rect.contains(x, y))
+auto shell_frontend::hit_at(int x, int y) const->int {
+  for(auto i = hits.rbegin(); i != hits.rend(); ++i) {
+    if(i->rect.contains(x, y)) {
       return i->id;
+  }
+    }
   return -1;
 }
 void shell_frontend::move(int x, int y) {
-  if(pressed != hit_at(x, y))
+  if(pressed != hit_at(x, y)) {
     pressed = -1;
+  }
 }
 void shell_frontend::mouse(int x, int y, bool down, bool right) {
   int id = hit_at(x, y);
   if(down) {
-    if((name_focus || save_focus) && right)
+    if((name_focus || save_focus) && right) {
       return;
+    }
     if(!right) {
       name_focus = false;
       save_focus = false;
     }
     pressed = id;
-    auto it = std::find_if(hits.begin(), hits.end(), [&](auto const &h) { return h.id == id; });
-    if(it != hits.end() && !it->press_action)
+    auto it = std::find_if(hits.begin(), hits.end(), [&](auto const &h){ return h.id == id; });
+    if(it != hits.end() && !it->press_action) {
       sounds.push_back(false);
+    }
     if(it != hits.end() && it->press_action && !right) {
       fire(id, right);
       pressed = -1;
@@ -304,42 +332,52 @@ void shell_frontend::mouse(int x, int y, bool down, bool right) {
   } else {
     int before = pressed;
     pressed = -1;
-    if(before >= 0 && id == before)
+    if(before >= 0 && id == before) {
       fire(id, right);
+    }
   }
 }
 void shell_frontend::type(std::string_view value) {
   if(page == shell_page::saves && renaming && save_focus) {
     for(unsigned char c : value) {
-      if(c >= 'a' && c <= 'z')
+      if(c >= 'a' && c <= 'z') {
         c -= 32;
-      if(!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == '^'))
+      }
+      if(!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ' || c == '^')) {
         continue;
+      }
       auto next = save_name + char(c);
-      if(next.size() < 90 && face.text_width(next) + 6 < 327)
+      if(next.size() < 90 && face.text_width(next) + 6 < 327) {
         save_name = std::move(next);
+      }
     }
     return;
   }
-  if(page != shell_page::registration || !name_focus)
+  if(page != shell_page::registration || !name_focus) {
     return;
+  }
   for(unsigned char c : value) {
-    if(c >= 'a' && c <= 'z')
+    if(c >= 'a' && c <= 'z') {
       c -= 32;
-    if(!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' '))
+    }
+    if(!((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == ' ')) {
       continue;
+    }
     auto next = pilot_name + char(c);
-    if(next.size() < 30 && face.text_width(next) + 6 < name_field.right - name_field.left)
+    if(next.size() < 30 && face.text_width(next) + 6 < name_field.right - name_field.left) {
       pilot_name = std::move(next);
+    }
   }
   name_changed = true;
 }
 void shell_frontend::erase() {
-  if(page == shell_page::saves && renaming && save_focus && save_name.size() > 4)
+  if(page == shell_page::saves && renaming && save_focus && save_name.size() > 4) {
     save_name.pop_back();
+  }
   if(page == shell_page::registration && name_focus) {
-    if(!pilot_name.empty())
+    if(!pilot_name.empty()) {
       pilot_name.pop_back();
+    }
     name_changed = true;
   }
 }
@@ -347,62 +385,66 @@ void shell_frontend::enter() {
   name_focus = false;
   save_focus = false;
 }
-auto shell_frontend::take_action() -> shell_action {
+auto shell_frontend::take_action()->shell_action {
   auto a = pending;
   pending = shell_action::none;
   return a;
 }
-auto shell_frontend::colours() const -> palette const & {
+auto shell_frontend::colours() const->palette const & {
   return current_palette;
 }
-auto shell_frontend::current_page() const -> shell_page {
+auto shell_frontend::current_page() const->shell_page {
   return page;
 }
-auto shell_frontend::current_game() const -> saved_game const & {
+auto shell_frontend::current_game() const->saved_game const & {
   return game;
 }
-auto shell_frontend::current_mission() const -> mission_compilation const & {
-  if(!mission)
+auto shell_frontend::current_mission() const->mission_compilation const & {
+  if(!mission) {
     throw std::runtime_error{"no current mission"};
+  }
   return *mission;
 }
 void shell_frontend::persist() {
-  if(mission)
+  if(mission) {
     save_slot(game.career.stage > 0 ? 10 : 11);
+  }
   save_preferences();
 }
-auto shell_frontend::start_music() -> int {
+auto shell_frontend::start_music()->int {
   int result = preferences[5] ? 1 : 2;
   preferences[5] = preferences[5] ? 0 : 1;
   save_preferences();
   return result;
 }
-auto shell_frontend::options() const -> std::array<uint8_t, 54> const & {
+auto shell_frontend::options() const->std::array<uint8_t, 54> const & {
   return preferences;
 }
-auto shell_frontend::take_movies() -> std::vector<shell_movie> {
+auto shell_frontend::take_movies()->std::vector<shell_movie> {
   return std::exchange(movies, {});
 }
-auto shell_frontend::take_sounds() -> std::vector<bool> {
+auto shell_frontend::take_sounds()->std::vector<bool> {
   return std::exchange(sounds, {});
 }
 void shell_frontend::finish_campaign_map() {
   mission_inactive = true;
   campaign_map = false;
 }
-auto shell_frontend::mission_flags() const -> std::array<int16_t, 1000> const & {
+auto shell_frontend::mission_flags() const->std::array<int16_t, 1000> const & {
   return simulator_flags;
 }
 void shell_frontend::finish_mission(mission_results const &result, std::span<int16_t const, 1000> flags,
                                     bool debrief) {
   std::ranges::copy(flags, simulator_flags.begin());
   binary_writer counters;
-  for(auto value : flags)
+  for(auto value : flags) {
     counters.integer(value);
+  }
   write_file(directory / "mission.var", counters.take());
   write_file(directory / "results.dat", write_results(result));
-  if(!debrief)
+  if(!debrief) {
     return;
+  }
   restore_slot(campaign_mode ? 10 : 11);
   game.flags = simulator_flags;
   auto report = process_debrief(resources, catalog, economy, game, result, campaign_mode, preferences[44],
@@ -432,12 +474,13 @@ void shell_frontend::finish_mission(mission_results const &result, std::span<int
   report_figures[2] = std::to_string(result.recovered_weapons.size() + report.weapons_granted);
   auto const &p = game.player;
   std::array<int, 3> own{p.herc_kills, p.base_kills, p.flyer_kills}, total = own;
-  for(int row = 1; row < game.positions; ++row)
+  for(int row = 1; row < game.positions; ++row) {
     if(auto pilot = pilot_at_position(game, row); pilot && pilot->active) {
       total[0] += pilot->herc_kills;
       total[1] += pilot->base_kills;
       total[2] += pilot->flyer_kills;
     }
+  }
   for(int i = 0; i < 3; ++i) {
     report_figures[3 + i * 2] = std::to_string(own[i]);
     report_figures[4 + i * 2] = std::to_string(total[i]);
@@ -445,11 +488,14 @@ void shell_frontend::finish_mission(mission_results const &result, std::span<int
   report_figures[9] = std::to_string(report.pilots_lost);
   if(report.narrative) {
     auto const &n = *report.narrative;
-    for(auto index : n.lines)
-      if(index >= 0 && size_t(index) < n.text.size())
+    for(auto index : n.lines) {
+      if(index >= 0 && size_t(index) < n.text.size()) {
         debrief_text += n.text[index];
-    if(n.movie >= 0)
+    }
+      }
+    if(n.movie >= 0) {
       movies.push_back({n.movie, {21, 86, 259, 264}});
+    }
   }
   mission = load_career_mission(resources, catalog, game, random);
   last_handoff = export_squad(game);
@@ -457,11 +503,14 @@ void shell_frontend::finish_mission(mission_results const &result, std::span<int
   change_page(shell_page::mission);
 }
 void shell_frontend::queue_briefing() {
-  if(!briefing_seen && game.career.movie >= 0)
+  if(!briefing_seen && game.career.movie >= 0) {
     movies.push_back({game.career.movie, {21, 86, 259, 264}});
+  }
   briefing_seen = true;
 }
-void shell_frontend::reload_options(){preferences=load_options(directory / "prefs.cfg",preferences);}
+void shell_frontend::reload_options(){
+  preferences = load_options(directory / "prefs.cfg",preferences);
+}
 void shell_frontend::save_preferences() {
   write_file(directory / "prefs.cfg", preferences);
 }
@@ -472,19 +521,23 @@ void shell_frontend::restore_current() {
   restore_slot(10);
 }
 void shell_frontend::save_slot(int index) {
-  if(!mission)
+  if(!mission) {
     return;
+  }
   auto number = std::to_string(index);
   auto suffix = index < 10 ? number : index == 10 ? "r" : "t";
   write_file(directory / ("sav/script" + number + ".dat"), write_mission_script(mission->script));
   write_file(directory / ("sav/missn" + number + ".str"), write_mission_text(mission->text));
-  if(last_handoff)
+  if(last_handoff) {
     write_file(directory / ("sav/player" + number + ".mec"), write_squad(*last_handoff));
+  }
   write_file(directory / ("sav/game_" + suffix + ".sav"), write_save(game));
-  if(index < 10)
+  if(index < 10) {
     slot_games[index] = game;
-  if(index == 10)
+  }
+  if(index == 10) {
     have_autosave = true;
+  }
   write_slot_index();
 }
 void shell_frontend::restore_slot(int index) {
@@ -580,14 +633,14 @@ void shell_frontend::fire(int id, bool right) {
   }
   if(id >= 200 && id < 208) {
     practice.mission = id - 200;
-    constexpr int defaults[]{0, 0, 1, 8, 4, 2, 7, 3};
+    int constexpr defaults[]{0, 0, 1, 8, 4, 2, 7, 3};
     practice.chassis = defaults[practice.mission];
     return;
   }
   if(id >= 210 && id <= 214) {
     int16_t *values[]{&practice.invulnerable, &practice.unlimited, &practice.skill, &practice.night,
                       &practice.chassis};
-    constexpr int counts[]{2, 2, 4, 2, 9};
+    int constexpr counts[]{2, 2, 4, 2, 9};
     auto &v = *values[id - 210];
     v = (v + counts[id - 210] + (right ? -1 : 1)) % counts[id - 210];
     return;
@@ -607,25 +660,27 @@ void shell_frontend::fire(int id, bool right) {
   }
   if(id >= 300 && id < 315) {
     int group = (id - 300) / 3, value = (id - 300) % 3;
-    if(group == 0)
+    if(group == 0) {
       preferences[value] = !preferences[value];
-    else {
-      constexpr int options[]{0, 44, 45, 4, 6};
+    } else {
+      int constexpr options[]{0, 44, 45, 4, 6};
       preferences[options[group]] = value;
     }
     return;
   }
   if(id == 320 || id == 321) {
-    if(id == 320)
+    if(id == 320) {
       preferences = prior_preferences;
-    else
+    } else {
       save_preferences();
+    }
     change_page(shell_page::main);
     return;
   }
   if(id >= 500 && id < 510) {
-    if(!renaming)
+    if(!renaming) {
       selected_slot = id - 500;
+    }
     save_focus = renaming;
     return;
   }
@@ -660,8 +715,9 @@ void shell_frontend::fire(int id, bool right) {
     return;
   }
   if(id >= 430 && id < 436) {
-    if(map)
+    if(map) {
       map->move(id - 430);
+    }
     return;
   }
   switch(id) {
@@ -685,8 +741,9 @@ void shell_frontend::fire(int id, bool right) {
   case 5:
     restore_current();
     end_of_game = game.state != 2;
-    if(!end_of_game)
+    if(!end_of_game) {
       change_page(shell_page::mission);
+    }
     break;
   case 6:
     save_return = shell_page::main;
@@ -715,8 +772,9 @@ void shell_frontend::fire(int id, bool right) {
     pending = shell_action::manual;
     break;
   case 400:
-    if(campaign_mode)
+    if(campaign_mode) {
       save_current();
+    }
     change_page(shell_page::main);
     break;
   case 401:

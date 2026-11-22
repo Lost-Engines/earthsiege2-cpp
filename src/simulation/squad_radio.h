@@ -17,14 +17,14 @@ class radio_hooks {
 public:
   virtual ~radio_hooks() = default;
   virtual void service_speech() = 0;
-  virtual auto start_speech(int slot) -> bool = 0;
-  virtual auto speech_frame(int slot) -> int = 0;
+  virtual auto start_speech(int slot)->bool = 0;
+  virtual auto speech_frame(int slot)->int = 0;
   virtual void ready(int token) = 0;
   virtual void cancel(int token) = 0;
-  virtual auto static_playing() -> bool = 0;
+  virtual auto static_playing()->bool = 0;
   virtual void hiss() = 0;
   virtual void idle(int slot) = 0;
-  virtual auto flush(int slot) -> bool = 0;
+  virtual auto flush(int slot)->bool = 0;
   virtual void static_frame(int slot) = 0;
   virtual void portrait(int slot, int frame) = 0;
   virtual void scream(int slot) = 0;

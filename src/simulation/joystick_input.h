@@ -1,19 +1,19 @@
 #pragma once
-#include "simulation/device_input.h"
-#include "simulation/preferences.h"
 #include <optional>
 #include <string_view>
+#include "simulation/device_input.h"
+#include "simulation/preferences.h"
 namespace earthsiege2 {
 struct joystick_sample {
   std::array<int32_t, 4> axes{};
   std::array<uint8_t, 8> buttons{};
   std::array<uint8_t, 4> hat{};
 };
-auto joystick_response(uint16_t raw) -> int16_t;
+auto joystick_response(uint16_t raw)->int16_t;
 struct keyjoy_settings {
   bool tilt{}, backturn{}, missile{}, rudder{};
 };
-auto read_keyjoy(std::string_view text) -> keyjoy_settings;
+auto read_keyjoy(std::string_view text)->keyjoy_settings;
 struct input_context {
   bool razor{}, camera{}, missile{};
   keyjoy_settings reverse;
@@ -28,9 +28,9 @@ public:
   void enter_modal();
   auto build(std::span<bool const, 14> keys, uint8_t keyboard_buttons, joystick_sample stick,
              joystick_capabilities capabilities, game_options const &options, input_context context)
-      -> device_input;
-  auto action(device_input const &input, game_options const &options, bool razor) -> std::optional<int>;
+->device_input;
+  auto action(device_input const &input, game_options const &options, bool razor)->std::optional<int>;
 };
 // Return the exact byte span to save after first-time joystick configuration.
-auto initialise_joystick_options(game_options &options, bool present) -> std::vector<int>;
+auto initialise_joystick_options(game_options &options, bool present)->std::vector<int>;
 } // namespace earthsiege2

@@ -1,12 +1,25 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/herc_combat.h"
 #include "support/native_fixture.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::combat_catalog;
+using earthsiege2::herc_combat;
+using earthsiege2::model_instance;
+using earthsiege2::model_rig;
+using earthsiege2::read_chassis_profile;
+using earthsiege2::read_file;
+using earthsiege2::read_hardpoints;
+using earthsiege2::read_model;
+using earthsiege2::resource_store;
+using earthsiege2::scene_actor;
+using earthsiege2::shape_part;
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and rating fixture"};
+    }
     resource_store resources{argv[1]};
     combat_catalog catalog{resources};
     auto bytes = read_file(argv[2]);
@@ -26,7 +39,7 @@ int main(int argc, char **argv) {
       auto mounts = read_hardpoints(resources.read("gl/" + stem + ".gl"));
       auto cases = f.integer<uint16_t>();
       for(unsigned j = 0; j < cases; ++j) {
-        fixture::native_capture check{f, key + " " + std::to_string(j)};
+        earthsiege2::fixture::native_capture check{f, key + " " + std::to_string(j)};
         auto count = f.integer<uint8_t>();
         check.check(count, mounts.size(), "mounts");
         scene_actor actor;
@@ -44,10 +57,12 @@ int main(int argc, char **argv) {
           h.weapons[k].destroyed = values[k].first;
           h.weapons[k].rounds = values[k].second;
         }
-        for(auto &v : h.health.components.main)
+        for(auto &v : h.health.components.main) {
           v = f.integer<int16_t>();
-        for(auto &v : h.health.components.internals)
+        }
+        for(auto &v : h.health.components.internals) {
           v = f.integer<int16_t>();
+        }
         check.check(h.combat_rating(), f.integer<int16_t>(), "rating");
         ++total;
       }
@@ -56,6 +71,6 @@ int main(int argc, char **argv) {
     std::cout << total << " original combat ratings match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

@@ -1,19 +1,33 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/fixed_math.h"
 #include "simulation/ground_vehicle.h"
 #include "simulation/walk_contacts.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::contact_body;
+using earthsiege2::control_vehicle;
+using earthsiege2::drive_vehicle;
+using earthsiege2::follow_vehicle;
+using earthsiege2::ground_vehicle_state;
+using earthsiege2::move_vehicle;
+using earthsiege2::point_bearing;
+using earthsiege2::read_file;
+using earthsiege2::vec2;
+using earthsiege2::vec3;
+using earthsiege2::vehicle_contact;
+using earthsiege2::wrap_word;
 namespace {
 using words = std::vector<int32_t>;
-auto integer(binary_reader &f) -> int32_t {
+auto integer(binary_reader &f)->int32_t {
   return f.integer<int32_t>();
 }
 template <class T, size_t N> void read(binary_reader &f, std::array<T, N> &v) {
-  for(auto &x : v)
+  for(auto &x : v) {
     x = T(integer(f));
+  }
 }
-auto read_state(binary_reader &f) -> ground_vehicle_state {
+auto read_state(binary_reader &f)->ground_vehicle_state {
   ground_vehicle_state s;
   read(f, s.position);
   read(f, s.angles);
@@ -22,27 +36,31 @@ auto read_state(binary_reader &f) -> ground_vehicle_state {
   s.backing = integer(f);
   return s;
 }
-auto pack(ground_vehicle_state const &s) -> words {
+auto pack(ground_vehicle_state const &s)->words {
   return {s.position[0], s.position[1], s.position[2], s.angles[0], s.angles[1],
           s.angles[2],   s.speed,       s.timer,       s.backing};
 }
 void same(words const &a, words const &b, std::string const &label) {
-  if(a == b)
+  if(a == b) {
     return;
+  }
   std::cerr << label << "\nactual:";
-  for(auto v : a)
+  for(auto v : a) {
     std::cerr << ' ' << v;
+  }
   std::cerr << "\nexpected:";
-  for(auto v : b)
+  for(auto v : b) {
     std::cerr << ' ' << v;
+  }
   std::cerr << '\n';
   throw std::runtime_error{label};
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected vehicle fixtures"};
+    }
     auto data = read_file(argv[1]);
     binary_reader f{data};
     f.take(8);
@@ -60,8 +78,9 @@ int main(int argc, char **argv) {
       read(f, heights);
       auto cursor = integer(f);
       std::vector<vec3<int32_t>> route(integer(f));
-      for(auto &p : route)
+      for(auto &p : route) {
         read(f, p);
+      }
       std::array<vec3<int32_t>, 3> offsets{};
       for(auto &p : offsets) {
         p[0] = integer(f);
@@ -77,38 +96,43 @@ int main(int argc, char **argv) {
       members[id] = s;
       deaths[id] = dead;
       std::vector<words> events;
-      if(first_kind != 3)
+      if(first_kind != 3) {
         events.push_back({0});
-      else {
+      } else {
         events.push_back({armed ? 1 : 0});
-        if(armed && !target)
+        if(armed && !target) {
           events.push_back({2, wrap_word(-turret[0]), turret[1]});
+        }
         if(!dead) {
-          auto navigate = [&](ground_vehicle_state &v) {
+          auto navigate = [&](ground_vehicle_state &v){
             size_t leader{};
-            while(leader < 4 && (deaths[leader] || immobile[leader]))
+            while(leader < 4 && (deaths[leader] || immobile[leader])) {
               ++leader;
-            if(leader == 4)
+            }
+            if(leader == 4) {
               throw std::runtime_error{"no able leader"};
+            }
             if(leader == size_t(id)) {
-              if(size_t(cursor + 1) >= route.size())
+              if(size_t(cursor + 1) >= route.size()) {
                 control_vehicle(v, 0, 0, delta);
-              else if(drive_vehicle(v, route[cursor + 1], point_bearing(route[cursor + 1], route[cursor]), 0,
-                                    delta))
+              } else if(drive_vehicle(v, route[cursor + 1], point_bearing(route[cursor + 1], route[cursor]), 0,
+                                    delta)) {
                 ++cursor;
-            } else
+              }
+            } else {
               follow_vehicle(v, members[leader], members[0].angles, id ? offsets[id - 1] : vec3<int32_t>{},
                              delta);
+            }
           };
           size_t samples{};
           move_vehicle(
               s, int16_t(radius), navigate,
-              [&](vec3<int32_t> const &p) {
+              [&](vec3<int32_t> const &p){
                 auto z = heights.at(samples++);
                 events.push_back({3, p[0], p[1], z});
                 return z;
               },
-              [&](ground_vehicle_state const &v) {
+              [&](ground_vehicle_state const &v){
                 events.push_back({4, v.position[0], v.position[1], v.position[2], v.angles[0], v.angles[1],
                                   v.angles[2], blocked});
                 return blocked;
@@ -123,8 +147,9 @@ int main(int argc, char **argv) {
         int kind = integer(f);
         words e{kind};
         int fields = kind < 2 ? 0 : kind == 2 ? 2 : kind == 3 ? 3 : 7;
-        for(int k = 0; k < fields; ++k)
+        for(int k = 0; k < fields; ++k) {
           e.push_back(integer(f));
+        }
         same(events[j], e, label + " event " + std::to_string(j));
       }
     }
@@ -148,22 +173,24 @@ int main(int argc, char **argv) {
       words bumped;
       std::vector<words> probes;
       bool hit = vehicle_contact(
-          bodies[0], bodies, [&](int id) { bumped.push_back(id); },
-          [&](vec3<int32_t> const &p, int16_t r) {
+          bodies[0], bodies, [&](int id){ bumped.push_back(id); },
+          [&](vec3<int32_t> const &p, int16_t r){
             probes.push_back({p[0], p[1], p[2], r});
             return volume;
           });
       same({hit}, {integer(cf)}, label + " blocked");
       words expected(integer(cf));
-      for(auto &v : expected)
+      for(auto &v : expected) {
         v = integer(cf);
+      }
       same(bumped, expected, label + " bumped");
       int queries = integer(cf);
       same({int(probes.size())}, {queries}, label + " volume count");
       for(int j = 0; j < queries; ++j) {
         words e(4);
-        for(auto &v : e)
+        for(auto &v : e) {
           v = integer(cf);
+        }
         same(probes[j], e, label + " volume probe");
       }
     }
@@ -173,6 +200,6 @@ int main(int argc, char **argv) {
     std::cout << count << " complete original convoy ticks match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

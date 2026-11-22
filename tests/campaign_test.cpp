@@ -1,17 +1,35 @@
-#include "campaign/career.h"
 #include <algorithm>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
-using namespace earthsiege2;
+#include "campaign/career.h"
+using earthsiege2::binary_reader;
+using earthsiege2::bytes;
+using earthsiege2::campaign_catalog;
+using earthsiege2::export_squad;
+using earthsiege2::load_career_mission;
+using earthsiege2::random_state;
+using earthsiege2::read_file;
+using earthsiege2::read_save;
+using earthsiege2::read_squad;
+using earthsiege2::resource_store;
+using earthsiege2::restore_stock_order;
+using earthsiege2::start_career;
+using earthsiege2::write_mission_script;
+using earthsiege2::write_mission_text;
+using earthsiege2::write_save;
+using earthsiege2::write_squad;
 namespace {
-auto block(binary_reader &f)->bytes { return f.take(f.integer<uint32_t>()); }
+auto block(binary_reader &f)->bytes {
+  return f.take(f.integer<uint32_t>());
+}
 void identical(bytes actual, bytes expected, std::string const &label) {
   auto [a,b]{std::ranges::mismatch(actual, expected)};
   if(a == actual.end() && b == expected.end()) return;
   std::ofstream out{"campaign-actual.bin",std::ios::binary}; out.write(reinterpret_cast<char const *>(actual.data()), actual.size());
   std::ofstream ref{"campaign-expected.bin",std::ios::binary}; ref.write(reinterpret_cast<char const *>(expected.data()), expected.size());
-  throw std::runtime_error{label + " differs at byte " + std::to_string(a-actual.begin()) + " (" + std::to_string(actual.size()) + " vs " + std::to_string(expected.size()) + ")"};
+  throw std::runtime_error{label + " differs at byte " + std::to_string(a - actual.begin()) + " (" + std::to_string(actual.size()) + " vs " + std::to_string(expected.size()) + ")"};
 }
 }
 int main(int argc,char **argv) {
@@ -48,5 +66,5 @@ int main(int argc,char **argv) {
     }
     f.require_end();
     std::cout << cases << " original career starts, " << saves << " save restorations and " << exports << " squad exports match\n";
-  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return 1; }
+  } catch(std::exception const &e) { std::cerr << e.what() << '\n'; return EXIT_FAILURE; }
 }

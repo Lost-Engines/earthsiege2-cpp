@@ -1,15 +1,29 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/cockpit_instruments.h"
 #include "render/ui_primitives.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::combat_kind;
+using earthsiege2::crc32;
+using earthsiege2::draw_ellipse;
+using earthsiege2::draw_rotated_bitmap;
+using earthsiege2::framebuffer;
+using earthsiege2::read_bitmaps;
+using earthsiege2::read_file;
+using earthsiege2::resource_store;
+using earthsiege2::scanner_state;
+using earthsiege2::sensor_unit;
+using earthsiege2::update_scanner;
 void require(bool value, std::string const &what) {
-  if(!value)
+  if(!value) {
     throw std::runtime_error{what};
+  }
 }
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected game data and native instruments fixture"};
+    }
     resource_store resources{argv[1]};
     auto bytes = read_file(argv[2]);
     binary_reader r{bytes};
@@ -18,8 +32,9 @@ int main(int argc, char **argv) {
     auto raw = resources.read("dat/colors.dat");
     binary_reader colours{raw};
     std::array<int, 27> lut;
-    for(auto &c : lut)
+    for(auto &c : lut) {
       c = colours.integer<int16_t>();
+    }
     auto count = r.integer<uint32_t>();
     for(unsigned c = 0; c < count; ++c) {
       scanner_state s;
@@ -31,8 +46,9 @@ int main(int argc, char **argv) {
         auto &u = objects[i];
         u.id = i;
         u.kind = combat_kind(r.integer<int32_t>());
-        for(auto &v : u.position)
+        for(auto &v : u.position) {
           v = r.integer<int32_t>();
+        }
         u.heading = r.integer<int32_t>();
         u.side = r.integer<int32_t>();
         u.radar = r.integer<int32_t>();
@@ -78,6 +94,6 @@ int main(int argc, char **argv) {
               << " rotated wedge rasters\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

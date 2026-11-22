@@ -4,8 +4,8 @@
 
 namespace earthsiege2 {
 namespace {
-auto key(std::string name) -> std::string {
-  std::ranges::transform(name, name.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+auto key(std::string name)->std::string {
+  std::ranges::transform(name, name.begin(), [](unsigned char c){ return char(std::tolower(c)); });
   return name;
 }
 }
@@ -15,8 +15,9 @@ scene_textures::scene_textures(resource_store const &r, std::string const &terra
   // groups, World_LoadTheater, then the ground-shape bank. Unused banks still
   // occupy space, and later banks fill holes in earlier pages.
   for(auto name : {"basetex", "vehtex", "bullets", "beamtex", "wpntex", "light", "medium",
-                   "heavy", "enemy", "apocatex", "razortex", "newhercs"})
+                   "heavy", "enemy", "apocatex", "razortex", "newhercs"}) {
     add("dba/" + std::string{name} + ".dba");
+  }
   add("dba/" + terrain + ".dba");
   add("dba/flat2.dba");
 }
@@ -26,7 +27,7 @@ void scene_textures::add(std::string const &name) {
   b.descriptors = atlas.add(b.images);
   b.shared = true;
 }
-auto scene_textures::get(std::string const &name) -> model_textures {
+auto scene_textures::get(std::string const &name)->model_textures {
   if(name.empty()) return {};
   auto [it, inserted] = banks.try_emplace(key(name));
   auto &b = it->second;

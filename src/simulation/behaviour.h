@@ -45,7 +45,7 @@ struct behaviour_descriptor {
   int16_t comm{};
   bool think{}, move{}, reassess{};
 };
-auto descriptor(behaviour_family family, int16_t index) -> behaviour_descriptor const &;
+auto descriptor(behaviour_family family, int16_t index)->behaviour_descriptor const &;
 struct behaviour {
   behaviour_family family{};
   int16_t index{-1};
@@ -62,11 +62,11 @@ public:
   virtual ~behaviour_driver() = default;
   virtual void reassess(behaviour &state) = 0;
   virtual void move(behaviour &state) = 0;
-  virtual auto think(behaviour &state) -> bool = 0;
+  virtual auto think(behaviour &state)->bool = 0;
 };
 void tick_behaviour(behaviour &state, bool &suppress_think, int16_t delta, behaviour_driver &driver);
 // An ordered attack is handled by the combat selector rather than this mapping.
 auto initial_herc_state(bool player, bool flyer, bool player_led, int16_t standing, int16_t order,
-                        int16_t turret_limit) -> std::optional<herc_state>;
-auto initial_aircraft_state(int16_t order, bool &out_of_fight) -> std::optional<aircraft_state>;
+                        int16_t turret_limit)->std::optional<herc_state>;
+auto initial_aircraft_state(int16_t order, bool &out_of_fight)->std::optional<aircraft_state>;
 } // namespace earthsiege2

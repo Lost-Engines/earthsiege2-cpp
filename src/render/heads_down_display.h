@@ -56,14 +56,14 @@ class heads_down_display {
   int page_repaint{2};
   bool map_dirty{true}, map_cached{};
   framebuffer saved_map;
-  auto text(int group, int entry = 0) const -> std::string const &;
+  auto text(int group, int entry = 0) const->std::string const &;
   void select_pilot(int slot);
   void select_order(int verb);
   void transmit();
   void cancel();
   void select_subject(int step);
   void pick_at(vec2<int32_t> p);
-  auto unit_at(vec2<int32_t> p) const -> int;
+  auto unit_at(vec2<int32_t> p) const->int;
   void cycle_unit();
   void map_page(framebuffer &frame, uint32_t now, std::optional<vec3<int32_t>> nav);
   void damage_page(framebuffer &frame);
@@ -74,31 +74,31 @@ public:
   heads_down_display(resource_store const &resources, mission_script const &script,
                      mission_scene const &scene, mission_runtime &world, squad_communications &radio,
                      cockpit_layout const &layout);
-  auto page() const -> int {
+  auto page() const->int {
     return page_;
   }
-  auto category() const -> int {
+  auto category() const->int {
     return category_;
   }
-  auto pilot() const -> int {
+  auto pilot() const->int {
     return selected_pilot;
   }
-  auto order() const -> int {
+  auto order() const->int {
     return selected_order;
   }
-  auto view_state() const -> heads_down_map_state const & {
+  auto view_state() const->heads_down_map_state const & {
     return map;
   }
   void sensor_state(bool value);
   void set_page(int page);
   void activate(int widget);
-  auto hit(vec2<int32_t> point) const -> int;
+  auto hit(vec2<int32_t> point) const->int;
   void press(int widget) {
     pressed = widget;
   }
   void click(vec2<int32_t> point, bool twice = false);
   // Original PC set-1 scancodes, independent of the window library.
-  auto key(int scancode, vec2<int32_t> pointer, uint32_t now = 0) -> bool;
+  auto key(int scancode, vec2<int32_t> pointer, uint32_t now = 0)->bool;
   void draw(framebuffer &frame, uint32_t now, std::optional<vec3<int32_t>> nav = {});
 };
 } // namespace earthsiege2

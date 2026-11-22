@@ -1,45 +1,50 @@
 #include "locomotion.h"
-#include "simulation/fixed_math.h"
-#include "simulation/model_math.h"
 #include <algorithm>
 #include <cstdlib>
 #include <stdexcept>
+#include "simulation/fixed_math.h"
+#include "simulation/model_math.h"
 namespace earthsiege2 {
-auto normalise_chassis(chassis_profile const &stored) -> chassis_profile {
+auto normalise_chassis(chassis_profile const &stored)->chassis_profile {
   auto result = stored;
-  auto put = [&](size_t offset, int64_t value) {
+  auto put = [&](size_t offset, int64_t value){
     uint16_t word = uint16_t(value);
     result.raw[offset] = uint8_t(word);
     result.raw[offset + 1] = uint8_t(word >> 8);
   };
   if(!stored.field(78)) {
-    if(!stored.field(194))
+    if(!stored.field(194)) {
       throw std::runtime_error{"zero chassis stride divisor"};
+    }
     int64_t scale = (int64_t(stored.field(196)) * 400 * 65536) / stored.field(194);
-    for(size_t at : {2, 4, 44, 108})
+    for(size_t at : {2, 4, 44, 108}) {
       put(at, int64_t(stored.field(at)) * scale >> 16);
+    }
     put(192, int(stored.field(4)) * 315 >> 10);
   }
   put(198, stored.field(4));
   return result;
 }
-auto centre_body_axes(int16_t heading, int16_t twist, int16_t target, int16_t speed) -> body_centre_result {
+auto centre_body_axes(int16_t heading, int16_t twist, int16_t target, int16_t speed)->body_centre_result {
   auto body_error = wrap_word(int(heading) - target);
   auto turret_error = wrap_word(int(heading) - twist - target);
   auto a = wrap_word(fixed_multiply(100, body_error, 10));
   auto b = wrap_word(fixed_multiply(70, turret_error, 10));
   int turn = int(a) * a >> 8, counter = int(b) * b >> 8;
   bool done = turn < 30 && counter < 10;
-  if(a < 0)
+  if(a < 0) {
     turn = -turn;
-  if(b < 0)
+  }
+  if(b < 0) {
     counter = -counter;
-  if(speed < 0)
+  }
+  if(speed < 0) {
     turn = -turn;
+  }
   return {wrap_word(turn), wrap_word(counter), done};
 }
 auto apply_throttle(int16_t throttle, int16_t steer, int16_t axis, chassis_profile const &p, bool incremental,
-                    int16_t direction) -> throttle_result {
+                    int16_t direction)->throttle_result {
   bool dirty{};
   if(!incremental && direction) {
     int amount = std::abs(int(axis) - 256) * 2;
@@ -47,19 +52,22 @@ auto apply_throttle(int16_t throttle, int16_t steer, int16_t axis, chassis_profi
     axis = 0;
     dirty = true;
   }
-  if(direction < 0)
+  if(direction < 0) {
     axis = wrap_word(-int(axis));
+  }
   int absolute = std::min(std::abs(int(axis)), 32767);
-  if((absolute > 60 && axis <= 0) || (absolute <= 60 && throttle >= 0))
+  if((absolute > 60 && axis <= 0) || (absolute <= 60 && throttle >= 0)) {
     steer = wrap_word(-int(steer));
+  }
   int16_t step = wrap_word(145 * -int(axis) >> 8);
   if(step) {
     dirty = true;
     int16_t value = wrap_word(int(throttle) + step);
-    if(throttle && ((value < 0) != (throttle < 0)))
+    if(throttle && ((value < 0) != (throttle < 0))) {
       throttle = 0;
-    else
+    } else {
       throttle = int16_t(std::clamp<int>(value, direction > 0 ? 0 : -1024, direction < 0 ? 0 : 1024));
+    }
   }
   int16_t maximum = throttle < 0 ? wrap_word(-int(p.field(2))) : p.field(4);
   return {throttle, steer, int(maximum) * throttle >> 10, dirty};
@@ -68,13 +76,15 @@ walking_controller::walking_controller(chassis_profile const &stored, animation_
     : type{normalise_chassis(stored)}, thread{animation} {
   thread.set(type.field(16));
 }
-auto walking_controller::turn_tent(int speed, bool suppressed) const -> int {
-  if(suppressed || speed < 45)
+auto walking_controller::turn_tent(int speed, bool suppressed) const->int {
+  if(suppressed || speed < 45) {
     return 0;
+  }
   int forward = type.field(4), above = std::min(speed, forward) - 45, half = (forward - 45) >> 1,
       turn = type.field(0);
-  if(half <= 0)
+  if(half <= 0) {
     return 0;
+  }
   return half < above ? turn - turn * (above - half) / ((forward - 45 - half) * 2)
                       : turn * (above + half) / (half * 2);
 }
@@ -101,22 +111,26 @@ void walking_controller::control(int16_t turn, int16_t desired, int16_t delta, g
         auto along = wrap_long(int64_t((*context.normal)[0]) * forward[0] +
                                int64_t((*context.normal)[1]) * forward[1]);
         auto adjustment = wrap_word(along / 2400);
-        if(desired < 0)
+        if(desired < 0) {
           adjustment = wrap_word(-int(adjustment));
+        }
         auto value = wrap_word(int(adjustment) + desired);
         bool flipped = (value < 1 || desired < 1) && (value >= 0 || desired >= 0);
         desired = flipped ? 0 : value;
       }
       desired = std::clamp(desired, type.field(2), type.field(4));
-    } else
+    } else {
       desired = context.backing ? type.field(2) : type.field(4);
-    if(!context.player)
+    }
+    if(!context.player) {
       effects.avoid(turn, desired, ignore_obstacles, context);
+    }
   }
-  if(context.legs_crippled || context.reactor_critical)
+  if(context.legs_crippled || context.reactor_critical) {
     desired = wrap_word(fixed_multiply(400, desired, 10));
-  else if(context.legs_damaged || context.reactor_degraded)
+  } else if(context.legs_damaged || context.reactor_degraded) {
     desired = wrap_word(fixed_multiply(750, desired, 10));
+  }
   if(context.turbo_engaged && current.speed && context.turbo_damage < 225) {
     int scale = 1024 - 204 * (context.turbo_damage / 51);
     auto bonus = fixed_multiply(fixed_multiply(scale, 1000, 10),
@@ -131,15 +145,16 @@ void walking_controller::control(int16_t turn, int16_t desired, int16_t delta, g
   int speed = std::abs(int(current.speed));
   if(speed && speed < 45) {
     speed = 45;
-    if(current.animation_rate && std::abs(int(current.animation_rate)) < 60)
+    if(current.animation_rate && std::abs(int(current.animation_rate)) < 60) {
       current.animation_rate = current.animation_rate < 1 ? -60 : 60;
+    }
   }
   int16_t desired_turn = wrap_word(int(wrap_word(1600 * turn_tent(speed, suppress) >> 10)) * turn >> 8);
   current.turn_rate = approach(current.turn_rate, desired_turn, type.field(8)).first;
   current.heading = wrap_word(int(current.heading) + current.turn_rate);
 }
 auto walking_controller::update_gait(int16_t &turn, int16_t previous, gait_context &context,
-                                     gait_effects &effects) -> bool {
+                                     gait_effects &effects)->bool {
   auto const &a = thread.state();
   int target = a.request, sequence = a.sequence;
   int speed = std::abs(int(current.speed)), old = std::abs(int(previous));
@@ -168,11 +183,13 @@ auto walking_controller::update_gait(int16_t &turn, int16_t previous, gait_conte
       }
     } else {
       if(target != death) {
-        if(sequence == stop_reverse)
+        if(sequence == stop_reverse) {
           thread.set(stop_forward);
+        }
         thread.target(death);
-        if(!context.collapsed)
+        if(!context.collapsed) {
           effects.sound(30);
+        }
       }
       current.animation_rate = 100;
     }
@@ -194,10 +211,12 @@ auto walking_controller::update_gait(int16_t &turn, int16_t previous, gait_conte
       }
     } else if(sequence == walk) {
       current.animation_rate = current.speed;
-      if(target == stop_forward || target == stop_reverse)
+      if(target == stop_forward || target == stop_reverse) {
         thread.clear_target();
-      if(current.speed > threshold && target != run)
+      }
+      if(current.speed > threshold && target != run) {
         thread.target(run);
+      }
     } else {
       thread.clear_target();
       current.animation_rate = current.speed;
@@ -207,8 +226,9 @@ auto walking_controller::update_gait(int16_t &turn, int16_t previous, gait_conte
       if(speed < threshold) {
         current.speed = int16_t(previous < 1 ? reverse : threshold);
         current.animation_rate = current.speed;
-        if(target != walk)
+        if(target != walk) {
           thread.target(walk);
+        }
       } else {
         thread.clear_target();
         current.animation_rate = current.speed;
@@ -218,38 +238,42 @@ auto walking_controller::update_gait(int16_t &turn, int16_t previous, gait_conte
         current.animation_rate = 0;
         if(!stopping) {
           int stop = previous < 1 ? stop_reverse : stop_forward;
-          if(target != stop)
+          if(target != stop) {
             thread.target(stop);
+          }
           current.animation_rate = previous < 1 ? -100 : 100;
           suppress = true;
         }
       } else {
         current.animation_rate = current.speed;
-        if(target == run)
+        if(target == run) {
           thread.clear_target();
+        }
       }
     }
   } else if(!speed) {
     int deflection = std::abs(int(turn));
     if(deflection < 51 || (!stopping && !turning)) {
       if(turning && !stopping) {
-        if(target != stop_forward)
+        if(target != stop_forward) {
           thread.target(stop_forward);
+        }
         // Retail resets the exit rate even when the stop was already requested.
         // Resuming a turn briefly must not leave a slower rate on the next stop.
         current.animation_rate = current.animation_rate < 1 ? -100 : 100;
       }
-    } else if(turning)
+    } else if(turning) {
       current.animation_rate = wrap_word(350 * int(turn) >> 10);
-    else {
+    } else {
       if(target != pivot) {
         thread.set(turn < 0 ? stop_reverse : stop_forward);
         thread.target(pivot);
       }
       current.animation_rate = turn < 0 ? -100 : 100;
     }
-  } else
+  } else {
     current.animation_rate = current.speed;
+  }
   return suppress;
 }
 void walking_controller::advance_animation(int16_t delta) {

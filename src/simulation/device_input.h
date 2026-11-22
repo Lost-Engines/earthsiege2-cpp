@@ -9,14 +9,14 @@ struct device_input {
   std::array<uint8_t, 8> buttons{};
   std::array<uint8_t, 4> hat{};
   int16_t delta{};
-  auto snapshot() const -> std::vector<uint8_t>;
+  auto snapshot() const->std::vector<uint8_t>;
 };
 // Key order: keypad 7,8,9,4,6,1,2,3, then M,J,K,I,keypad minus,plus.
-auto keyboard_axes(std::span<bool const, 14> held) -> std::array<int16_t, 4>;
+auto keyboard_axes(std::span<bool const, 14> held)->std::array<int16_t, 4>;
 struct input_latch {
   bool enabled{}, held{};
 };
-auto tape_input(replay_frame const &frame, bool backturn = false, input_latch latch = {}) -> device_input;
+auto tape_input(replay_frame const &frame, bool backturn = false, input_latch latch = {})->device_input;
 class replay_player {
   replay_tape const &tape;
   size_t cursor{};
@@ -24,14 +24,14 @@ class replay_player {
 
 public:
   replay_player(replay_tape const &source) : tape{source} {}
-  auto next(int16_t live_command = 0, bool demo = false) -> replay_frame const *;
-  auto running() const -> bool {
+  auto next(int16_t live_command = 0, bool demo = false)->replay_frame const *;
+  auto running() const->bool {
     return active;
   }
-  auto abort_requested() const -> bool {
+  auto abort_requested() const->bool {
     return aborted;
   }
-  auto position() const -> size_t {
+  auto position() const->size_t {
     return cursor;
   }
 };

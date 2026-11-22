@@ -1,21 +1,39 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/mission_camera.h"
 #include "render/mission_visuals.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::compile_mission;
+using earthsiege2::framebuffer;
+using earthsiege2::mission_camera;
+using earthsiege2::mission_compile_state;
+using earthsiege2::mission_runtime;
+using earthsiege2::mission_visuals;
+using earthsiege2::pilot_controls;
+using earthsiege2::program;
+using earthsiege2::read_file;
+using earthsiege2::read_mission_source;
+using earthsiege2::read_squad;
+using earthsiege2::resource_store;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
+using earthsiege2::scene_view;
 namespace {
 void require(bool b, std::string const &why) {
-  if(!b)
+  if(!b) {
     throw std::runtime_error{why};
+  }
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) try {
-  if(argc != 4)
+  if(argc != 4) {
     throw std::runtime_error{"game, squad fixture and capture directory required"};
+  }
   resource_store r{argv[1]};
   auto raw = read_file(argv[2]);
   binary_reader f{raw};
   f.take(8);
-  auto blob = [&] { return f.take(f.integer<uint32_t>()); };
+  auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
   blob();
   auto squad = read_squad(blob());
   while(squad.members.size() < 4) {
@@ -30,7 +48,7 @@ int main(int argc, char **argv) try {
   auto scene = loader.load(c.script, squad.members);
   scene_renderer renderer{r, scene};
   auto rigs = renderer.rigs(scene);
-  mission_runtime world{r, c.script, scene, rigs, squad.members, compile.flags, [&](size_t id) {
+  mission_runtime world{r, c.script, scene, rigs, squad.members, compile.flags, [&](size_t id){
                           return renderer.replace_model(scene, id);
                         }};
   mission_camera camera{scene, world};
@@ -59,8 +77,9 @@ int main(int argc, char **argv) try {
   camera.toggle_control();
   require(camera.camera_control(), "another squadmate gained player controls");
   auto mate = camera.viewed();
-  for(int i = 0; i < 4 && camera.viewed() != player; ++i)
+  for(int i = 0; i < 4 && camera.viewed() != player; ++i) {
     camera.next();
+  }
   require(camera.viewed() == player && !camera.camera_control(), "player control preference not retained");
   require(camera.current().orbit == saved.orbit && camera.current().distance == saved.distance,
           "player orbit was reset");
@@ -81,8 +100,9 @@ int main(int argc, char **argv) try {
   auto retained = camera.current();
   auto preview = camera.preferences_camera();
   auto initial_preview = preview;
-  for(int i = 0; i < 12; ++i)
+  for(int i = 0; i < 12; ++i) {
     camera.preview_tick(preview);
+  }
   require(preview.orbit != initial_preview.orbit, "preferences preview did not orbit");
   require(camera.mode() == 3 && camera.viewed() == mate && camera.camera_control(),
           "preferences preview changed view ownership");
@@ -151,5 +171,5 @@ int main(int argc, char **argv) try {
   std::cout << "external camera controls, per-squad retention, free/chase and locked death orbit pass\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

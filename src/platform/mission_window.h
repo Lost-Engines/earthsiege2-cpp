@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include "platform/window.h"
 #include "resources/mission.h"
 #include "resources/resource_store.h"
@@ -6,7 +7,6 @@
 #include "resources/squad.h"
 #include "simulation/device_input.h"
 #include "simulation/preferences.h"
-#include <functional>
 namespace earthsiege2 {
 class audio_output;
 class sample_output;
@@ -42,5 +42,5 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                   std::filesystem::path const &preferences_file = {},
                   std::span<std::string const> mission_text = {}, bool developer = false,
                   int music_launch = 0, demo_playback *demo = nullptr, mission_probe const *probe = nullptr)
-    -> mission_window_result;
+->mission_window_result;
 } // namespace earthsiege2
