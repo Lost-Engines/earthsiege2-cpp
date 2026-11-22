@@ -16,12 +16,15 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2VCH01") {
     throw std::runtime_error{"view-chain fixture signature"};
   }
-  auto integer = [&]{ return f.integer<int32_t>(); };
-  int histories = integer(), steps = integer(), observations{};
-  for(int h = 0; h < histories; ++h) {
-    int count = integer(), n = integer();
+  auto integer{[&]{return f.integer<int32_t>();}};
+  int histories = integer();
+  int steps = integer();
+  int observations{0};
+  for(int h{0}; h < histories; ++h) {
+    int count = integer();
+    int n = integer();
     std::vector<camera_subject> subjects;
-    for(int i = 0; i < n; ++i) {
+    for(int i{0}; i < n; ++i) {
       camera_subject s;
       s.id = integer();
       s.group = integer();
@@ -35,13 +38,13 @@ int main(int argc, char **argv) try {
       subjects.push_back(s);
     }
     view_chain chain{0, size_t(count), subjects[0]};
-    auto check = [&](int step, int pass){
+    auto check{[&](int step, int pass){
       std::vector<int> actual{
-          chain.mode,          chain.control,         chain.preferred,      chain.pending,
-          chain.chosen,        chain.viewed,          chain.follow_chosen,  chain.caption_frames,
+          chain.mode, chain.control, chain.preferred, chain.pending,
+          chain.chosen, chain.viewed, chain.follow_chosen, chain.caption_frames,
           int(chain.active()), chain.caption_subject, chain.caption_control};
       for(auto const &slot : chain.retained()) {
-        auto const &c = slot.camera;
+        auto const &c{slot.camera};
         actual.push_back(slot.subject);
         actual.push_back(c.mode);
         for(auto v : c.position) {
@@ -66,7 +69,7 @@ int main(int argc, char **argv) try {
         }
         actual.push_back(c.locked);
       }
-      for(size_t i = 0; i < actual.size(); ++i) {
+      for(size_t i{0}; i < actual.size(); ++i) {
         int expected = integer();
         if(actual[i] != expected) {
           throw std::runtime_error{"history " + std::to_string(h) + " step " + std::to_string(step) +
@@ -75,9 +78,9 @@ int main(int argc, char **argv) try {
         }
       }
       ++observations;
-    };
-    for(int step = 0; step < steps; ++step) {
-      auto &c = chain.current();
+    }};
+    for(int step{0}; step < steps; ++step) {
+      auto &c{chain.current()};
       for(auto &v : c.position) {
         v = integer();
       }

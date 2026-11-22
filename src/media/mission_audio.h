@@ -9,15 +9,16 @@ namespace earthsiege2 {
 // like SFX. Older overlapping copies run independently until their sample ends.
 class mission_audio {
   struct voice {
-    uint64_t handle{};
-    int gain{}, pan{32768};
+    uint64_t handle{0};
+    int gain{0};
+    int pan{32768};
     uint32_t pitch{65536};
-    bool resume{};
+    bool resume{false};
   };
   struct speech_slot {
     std::string name;
-    uint32_t last_use{};
-    uint64_t handle{};
+    uint32_t last_use{0};
+    uint64_t handle{0};
   };
   sample_output *output;
   random_state &random;

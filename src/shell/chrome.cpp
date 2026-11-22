@@ -5,14 +5,18 @@ namespace earthsiege2 {
 auto inside(rectangle p, rectangle c)->rectangle {
   return {p.left + c.left, p.top + c.top, p.left + c.right, p.top + c.bottom};
 }
-clip_scope::clip_scope(framebuffer &frame, rectangle area) : target{frame}, previous{frame.clip()} {
+clip_scope::clip_scope(framebuffer &frame, rectangle area)
+  : target{frame},
+    previous{frame.clip()} {
   target.clip({std::max(previous.left, area.left), std::max(previous.top, area.top),
                std::min(previous.right, area.right), std::min(previous.bottom, area.bottom)});
 }
 clip_scope::~clip_scope() {
   target.clip(previous);
 }
-shell_painter::shell_painter(framebuffer &frame, font const &font_face) : target{frame}, face{font_face} {}
+shell_painter::shell_painter(framebuffer &frame, font const &font_face)
+  : target{frame},
+    face{font_face} {}
 void shell_painter::corners(rectangle r, uint8_t c) {
   target.pixel(r.left + 1, r.top + 1, c);
   target.pixel(r.right - 1, r.top + 1, c);
@@ -34,8 +38,8 @@ void shell_painter::dither(rectangle r, int first_row, uint8_t c) {
   for(int y = r.top + first_row; y < r.bottom; ++y) {
     for(int x = r.left + 1 + ((y - r.top - first_row) & 1); x < r.right; x += 2) {
       target.pixel(x, y, c);
-  }
     }
+  }
 }
 void shell_painter::framed(rectangle r, uint8_t border, uint8_t colour, bool fill) {
   clip_scope const scope{target, r};
@@ -49,8 +53,8 @@ void shell_painter::titled(rectangle r, uint8_t border, uint8_t colour, uint8_t 
   panel(r, border, fill);
   target.fill({r.left + 1, r.top + 1, r.right - 1, r.top + height - 1}, colour);
   if(hatch) {
-    for(int band = 0; band < 26; ++band) {
-      for(int i = 0; i < 14; ++i) {
+    for(int band{0}; band < 26; ++band) {
+      for(int i{0}; i < 14; ++i) {
         int const x = r.left - 5 + band * 28 + i;
         draw_line(target, {x, r.top + height - 1}, {x + height - 2, r.top + 1}, target.clip(), 13);
       }
@@ -70,7 +74,7 @@ void shell_painter::remap(rectangle r, uint8_t colour) {
   auto pixels = target.pixels();
   for(int y = std::max(r.top, clip.top); y <= std::min(r.bottom, clip.bottom); ++y) {
     for(int x = std::max(r.left, clip.left); x <= std::min(r.right, clip.right); ++x) {
-      auto &pixel = pixels[size_t(y) * target.width() + x];
+      auto &pixel{pixels[size_t(y) * target.width() + x]};
       if(pixel == 0x29) {
         pixel = colour;
       }

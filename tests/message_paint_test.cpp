@@ -37,16 +37,18 @@ int main(int argc, char **argv) try {
   for(auto &c : colours) {
     c = cd.integer<int16_t>();
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
+  auto word{[&]{return f.integer<int32_t>();}};
   int count = word();
-  for(int i = 0; i < count; ++i) {
+  for(int i{0}; i < count; ++i) {
     rectangle rect{word(), word(), word(), word()};
     int id = word();
     computer_messages c;
     c.blink = word();
     int now = word();
     c.scroll_x = word();
-    bool shown = word(), suppressed = word(), transition = word();
+    bool shown = word();
+    bool suppressed = word();
+    bool transition = word();
     auto text = f.take(word());
     c.text = std::string(text.begin(), text.end());
     std::array<uint8_t, 8> a{uint8_t(id), 0, 0, 3, 6, 0, 20, 1};
@@ -57,7 +59,7 @@ int main(int argc, char **argv) try {
     auto actual = computer_message_plan(c, rect, face, colours, now, transition);
     std::vector<std::vector<int32_t>> expected;
     int n = word();
-    for(int j = 0; j < n; ++j) {
+    for(int j{0}; j < n; ++j) {
       int len = word();
       std::vector<int32_t> v;
       while(len--) {

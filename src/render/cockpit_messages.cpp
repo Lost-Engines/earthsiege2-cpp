@@ -28,9 +28,9 @@ cockpit_messages::cockpit_messages(resource_store const &r) : red{read_font(r.re
     for(auto const &s : group) {
       if(!s.attributes.empty()) {
         catalog.try_emplace(s.attributes[0], s);
-  }
-    }
       }
+    }
+  }
   binary_reader data{r.read("dat/colors.dat")};
   for(auto &c : colours) {
     c = uint8_t(data.integer<int16_t>());

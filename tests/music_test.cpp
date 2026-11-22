@@ -23,9 +23,10 @@ int main(int argc, char **argv) try {
   }
   std::ifstream manifest{argv[2]};
   std::string name;
-  size_t length, total{};
+  size_t length;
+  size_t total{0};
   uint32_t checksum;
-  unsigned tracks{};
+  unsigned tracks{0};
   while(manifest >> name >> length >> checksum) {
     audio_decoder decoder{std::filesystem::path{argv[1]} / name};
     binary_writer pcm;
@@ -46,19 +47,19 @@ int main(int argc, char **argv) try {
   }
   require(tracks == 6, "six CD tracks required");
   for(int training : {0, 1, 4}) {
-    for(int launch = 0; launch < 30; ++launch) {
+    for(int launch{0}; launch < 30; ++launch) {
       require(mission_music_track(training, launch) == (training ? 0 : std::array{2, 3, 4, 5, 6}[launch % 5]),
               "mission track rotation/training silence");
-  }
     }
+  }
   std::filesystem::create_directories(argv[3]);
   auto path = std::filesystem::path{argv[3]} / "stream-loop.wav";
   binary_writer wav;
-  auto tag = [&](char const *text){
-    for(int i = 0; i < 4; ++i) {
+  auto tag{[&](char const *text){
+    for(int i{0}; i < 4; ++i) {
       wav.integer(uint8_t(text[i]));
     }
-  };
+  }};
   tag("RIFF");
   wav.integer(uint32_t(36 + 64 * 4));
   tag("WAVE");
@@ -72,7 +73,7 @@ int main(int argc, char **argv) try {
   wav.integer(uint16_t(16));
   tag("data");
   wav.integer(uint32_t(64 * 4));
-  for(int i = 0; i < 64; ++i) {
+  for(int i{0}; i < 64; ++i) {
     wav.integer(int16_t(1000 + i));
     wav.integer(int16_t(-1000 - i));
   }
@@ -83,8 +84,8 @@ int main(int argc, char **argv) try {
   }
   {
     music_stream stream{path};
-    size_t cursor{};
-    auto check = [&]{
+    size_t cursor{0};
+    auto check{[&]{
       auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{5};
       while(stream.buffered() < 32 && std::chrono::steady_clock::now() < deadline) {
         std::this_thread::sleep_for(std::chrono::milliseconds{2});
@@ -92,23 +93,23 @@ int main(int argc, char **argv) try {
       require(stream.error().empty() && stream.buffered() >= 32, "background stream refill");
       std::array<int16_t, 32> block;
       stream.read(block);
-      for(size_t i = 0; i < block.size(); i += 2) {
+      for(size_t i{0}; i < block.size(); i += 2) {
         int sample = 1000 + int(cursor++ % 64);
         require(block[i] == sample && block[i + 1] == -sample, "stream loop sample continuity");
       }
-    };
+    }};
     check();
     stream.enabled(false);
     std::array<int16_t, 32> silence;
     stream.read(silence);
-    require(std::ranges::all_of(silence, [](int s){ return s == 0; }), "music preference mutes");
+    require(std::ranges::all_of(silence, [](int s){return s == 0;}), "music preference mutes");
     stream.enabled(true);
     check();
     stream.paused(true);
     stream.read(silence);
-    require(std::ranges::all_of(silence, [](int s){ return s == 0; }), "focus loss pauses music");
+    require(std::ranges::all_of(silence, [](int s){return s == 0;}), "focus loss pauses music");
     stream.paused(false);
-    for(int i = 0; i < 10; ++i) {
+    for(int i{0}; i < 10; ++i) {
       check();
     }
     stream.paused(true);                                                       // Destruction must wake the waiting decode thread.

@@ -2,7 +2,10 @@
 namespace earthsiege2 {
 mission_drop_pods::mission_drop_pods(resource_store const &r, mission_scene &scene, mission_combat &combat,
                                      mission_rules &rules, combat_events &events)
-    : scene{scene}, combat{combat}, rules{rules}, events{events},
+    : scene{scene},
+      combat{combat},
+      rules{rules},
+      events{events},
       models{read_model(r.read("dts/meteor.dts"))} {
   frame_count = std::get<shape_part>(models.roots.at(1).content).cell_frame_counts.at(0);
   for(size_t i = slots.size(); i; --i) {
@@ -25,7 +28,7 @@ auto mission_drop_pods::launch(size_t group, vec3<int32_t> const &target)->bool 
   return true;
 }
 auto mission_drop_pods::tick(size_t id, int16_t delta, vec3<int32_t> const &camera)->bool {
-  auto &e = slots.at(id).value();
+  auto &e{slots.at(id).value()};
   return !e.pending && tick_drop_pod(e.state, delta, frame_count, camera, *this);
 }
 void mission_drop_pods::defer_remove(size_t id) {
@@ -33,7 +36,7 @@ void mission_drop_pods::defer_remove(size_t id) {
 }
 void mission_drop_pods::flush() {
   for(auto id = first; id;) {
-    auto &e = slots[*id].value();
+    auto &e{slots[*id].value()};
     auto next = e.next;
     if(e.pending) {
       if(e.previous) {

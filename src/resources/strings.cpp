@@ -12,7 +12,7 @@ auto read_indexed_strings(bytes source)->std::vector<std::string> {
   auto const pool{file.take(size)};
   file.require_end();
   std::vector<std::string> result;
-  for(uint32_t i{}; i < count; ++i) {
+  for(uint32_t i{0}; i < count; ++i) {
     binary_reader string{pool, "string pool"};
     string.seek(offsets.integer<uint16_t>());
     result.push_back(string.cstring());
@@ -28,7 +28,7 @@ auto read_string_groups(bytes source)->std::vector<std::vector<attributed_string
   while(file.remaining()) {
     auto const count{file.integer<uint16_t>()};
     std::vector<attributed_string> group;
-    for(unsigned int i{}; i < count; ++i) {
+    for(unsigned int i{0}; i < count; ++i) {
       binary_reader string{file.take(file.integer<uint16_t>()), "attributed string"};
       auto text{string.cstring()};
       string.require_end();

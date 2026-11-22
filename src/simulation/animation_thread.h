@@ -5,12 +5,24 @@ namespace earthsiege2 {
 class model_instance;
 
 struct animation_state {
-  int16_t sequence{}, frame{}, next_sequence{}, next_frame{};
-  int16_t armed_frame{}, destination{}, destination_frame{}, transition_duration{}, transition_key{};
-  int16_t request{}, request_frame{}, request_flags{}, offset{}, duration{};
-  bool ground{};
+  int16_t sequence{0};
+  int16_t frame{0};
+  int16_t next_sequence{0};
+  int16_t next_frame{0};
+  int16_t armed_frame{0};
+  int16_t destination{0};
+  int16_t destination_frame{0};
+  int16_t transition_duration{0};
+  int16_t transition_key{0};
+  int16_t request{0};
+  int16_t request_frame{0};
+  int16_t request_flags{0};
+  int16_t offset{0};
+  int16_t duration{0};
+  bool ground{false};
   animation_pose movement{};
-  int16_t rate{256}, flags{};
+  int16_t rate{256};
+  int16_t flags{0};
   model_transform root;
 };
 

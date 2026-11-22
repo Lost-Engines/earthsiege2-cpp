@@ -10,11 +10,11 @@ void speech_timeline::start(bytes const &source, uint32_t now) {
     }
     auto data = reader.take(size);
     script.assign(data.begin(), data.end());
-    for(size_t i = 0; i < script.size(); i += 2) {
+    for(size_t i{0}; i < script.size(); i += 2) {
       if(script[i] >= 24 || script[i + 1] >= 128) {
         throw std::runtime_error{"invalid SNC frame or duration"};
-    }
       }
+    }
   }
   script.push_back(255);
   deadline = now;

@@ -19,29 +19,31 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2ALRT1") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  int cases = word(), observations{};
-  for(int c = 0; c < cases; ++c) {
-    int status = word(), lines = word();
+  auto word{[&]{return f.integer<int32_t>();}};
+  int cases = word();
+  int observations{0};
+  for(int c{0}; c < cases; ++c) {
+    int status = word();
+    int lines = word();
     std::optional<std::vector<std::string>> text;
     if(lines >= 0) {
       text.emplace();
-      for(int i = 0; i < lines; ++i) {
+      for(int i{0}; i < lines; ++i) {
         auto b = f.take(word());
         text->emplace_back(b.begin(), b.end());
       }
     }
     alert_panel_state s{status};
     auto r = art.bounds(status);
-    auto check = [&](int actual, std::string const &name){
+    auto check{[&](int actual, std::string const &name){
       int expected = word();
       if(actual != expected) {
         throw std::runtime_error{"case " + std::to_string(c) + " observation " +
                                  std::to_string(observations) + " " + name + ": " + std::to_string(actual) +
                                  " != " + std::to_string(expected)};
       }
-    };
-    auto snapshot = [&]{
+    }};
+    auto snapshot{[&]{
       check(r.left, "left");
       check(r.top, "top");
       check(r.right, "right");
@@ -54,7 +56,7 @@ int main(int argc, char **argv) try {
       check((b.left + b.right) / 2, "pointer x");
       check((b.top + b.bottom) / 2, "pointer y");
       check(s.count, "buttons");
-      for(int i = 0; i < s.count; ++i) {
+      for(int i{0}; i < s.count; ++i) {
         auto b = art.button(s, i);
         check(b.left - r.left, "button left");
         check(b.top - r.top, "button top");
@@ -63,13 +65,14 @@ int main(int argc, char **argv) try {
         check(s.states[i], "state");
       }
       ++observations;
-    };
+    }};
     snapshot();
-    uint32_t now = 1000;
+    uint32_t now{1000};
     int steps = word();
-    for(int i = 0; i < steps; ++i) {
+    for(int i{0}; i < steps; ++i) {
       auto command = word();
-      bool trigger = word(), second = word();
+      bool trigger = word();
+      bool second = word();
       int elapsed = word();
       s.event(command, trigger, second, now);
       snapshot();
@@ -82,7 +85,7 @@ int main(int argc, char **argv) try {
     art.paint(frame, s, text);
     std::vector<uint8_t> expected;
     int runs = word();
-    for(int i = 0; i < runs; ++i) {
+    for(int i{0}; i < runs; ++i) {
       int n = word();
       auto v = f.integer<uint8_t>();
       expected.insert(expected.end(), n, v);
@@ -90,8 +93,9 @@ int main(int argc, char **argv) try {
     if(expected.size() != frame.pixels().size()) {
       throw std::runtime_error{"bad raster extent"};
     }
-    size_t different{}, first{};
-    for(size_t i = 0; i < expected.size(); ++i) {
+    size_t different{0};
+    size_t first{0};
+    for(size_t i{0}; i < expected.size(); ++i) {
       if(expected[i] != frame.pixels()[i]) {
         if(!different) {
           first = i;

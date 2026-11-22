@@ -36,11 +36,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   auto write_preferences = demo ? std::filesystem::path{} : preferences_file;
   cockpit_motion motion;
   std::array<int, 2> recorded_pointer{};
-  auto pointer_position = [&]{
+  auto pointer_position{[&]{
     auto p = demo ? recorded_pointer : display.pointer_position();
     p[1] += motion.window_y;
     return p;
-  };
+  }};
   scene_loader loader{resources};
   auto scene = loader.load(script, squad);
   scene_renderer renderer{resources, scene};
@@ -51,9 +51,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                         rigs,
                         squad,
                         flags,
-                        [&](size_t id){return renderer.replace_model(scene,id); }};
+                        [&](size_t id){return renderer.replace_model(scene, id);}};
   auto player = world.player();
-  auto &h = *world.combat().herc(player);
+  auto &h{*world.combat().herc(player)};
   bool razor = world.aircraft().flies(player);
   joystick_device joystick;
   joystick_input live_input;
@@ -73,12 +73,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     auto bytes = read_file(keyjoy_file);
     keyjoy = read_keyjoy(std::string_view{reinterpret_cast<char const *>(bytes.data()), bytes.size()});
   }
-  auto configure_controller = [&](joystick_capabilities cap){
+  auto configure_controller{[&](joystick_capabilities cap){
     world.pilot().throttle_mode =
         cap.present && cap.throttle && options[14] == 1 ? (world.pilot().throttle_mode < 0 ? -1 : 1) : 0;
     world.aircraft().settings(cap.present && cap.throttle && options[26] == 2);
-  };
-  auto read_input = [&](bool camera, bool missile, bool keys_enabled = true){
+  }};
+  auto read_input{[&](bool camera, bool missile, bool keys_enabled = true){
     auto keys = display.keyboard().data();
     auto held = held_axis_keys(keys, razor, keys_enabled);
     auto cap = joystick.capabilities();
@@ -100,7 +100,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     return live_input.build(held, keys_enabled && keys[GLFW_KEY_SPACE] ? 1 : 0, joystick.poll(), cap,
                             options, {razor, camera, missile, keyjoy});
-  };
+  }};
   mission_camera external_camera{scene, world};
   auto camera_font = read_font(resources.read("hfn/green6x8.hfn"));
   auto camera_strings = read_string_groups(resources.read("str/strings0.str"));
@@ -108,8 +108,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   for(auto const &g : read_string_groups(resources.read("str/pilots.str"))) {
     for(auto const &n : g) {
       pilot_names.push_back(n.text);
-  }
     }
+  }
   binary_reader camera_colours{resources.read("dat/colors.dat")};
   camera_colours.seek(38);
   int outside_colour = camera_colours.integer<int16_t>();
@@ -122,18 +122,21 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   random_state presentation_random;
   squad_communications radio{resources, scene, squad, player, script.header[4], &presentation_random};
   cockpit_panels panels{razor};
-  int throttle_gauge{};
+  int throttle_gauge{0};
   auto weapon_gauges = weapon_gauge_pictures(h, 0);
   struct target_picture {
     vec3<int32_t> point{};
-    int radius{};
-    bool component{};
+    int radius{0};
+    bool component{false};
   } saved_target;
   heads_down_display hdd{resources, script, scene, world, radio, cockpit.layout()};
-  int cockpit_view = 0, view_command = -1, view_cooldown = 0, view_destination = -1;
-  auto queue_view = [&](int command){
+  int cockpit_view{0};
+  int view_command{-1};
+  int view_cooldown{0};
+  int view_destination{-1};
+  auto queue_view{[&](int command){
     view_command = queue_cockpit_view(cockpit_view, view_command, command);
-  };
+  }};
   std::vector<attributed_string> catalog_rows;
   for(auto const &group : read_string_groups(resources.read("str/sounds.str"))) {
     catalog_rows.insert(catalog_rows.end(), group.begin(), group.end());
@@ -141,29 +144,29 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   auto sound_sink = probe && probe->audio ? probe->audio :
                     audio && audio->enabled() ? audio : nullptr;
   mission_audio sounds{catalog_rows, presentation_random, sound_sink, [&](std::string const &name)->audio_clip {
-                         if(resources.find(name)) {
-                           return load_game_sample(resources.read(name));
-                         }
-                         if(auto loose = resources.loose_file(name); !loose.empty()) {
-                           return load_game_sample(read_file(loose));
-                         }
-                         return {};
-                       }};
+    if(resources.find(name)) {
+      return load_game_sample(resources.read(name));
+    }
+    if(auto loose = resources.loose_file(name); !loose.empty()) {
+      return load_game_sample(read_file(loose));
+    }
+    return {};
+  }};
   sounds.camera(external_camera.attached_view());
-  auto presentation_time = [&]{ return 1 + (uint32_t(world.elapsed()) >> 5); };
+  auto presentation_time{[&]{return 1 + (uint32_t(world.elapsed()) >> 5);}};
   messages.computer.speak = [&](int clip){
     if(options[2]) {
       sounds.speak(std::format("simvoice/cvm_{:04}.wav", clip), presentation_time());
     }
   };
-  messages.computer.tone = [&](int id){ sounds.play(id); };
+  messages.computer.tone = [&](int id){sounds.play(id);};
   radio.speak = [&](std::string const &name){
     if(options[2]) {
       sounds.speak(name, presentation_time());
     }
   };
   radio.tone = messages.computer.tone;
-  radio.hiss_playing = [&]{ return sounds.playing(28); };
+  radio.hiss_playing = [&]{return sounds.playing(28);};
   std::shared_ptr<music_stream> soundtrack;
   int track = mission_music_track(script.header[4], music_launch);
   if(track && audio && audio->enabled()) {
@@ -182,20 +185,22 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       break;
     }
   }
-  bool music_error_reported{};
+  bool music_error_reported{false};
   bool power_announced = razor;
-  int mfd_pressed = -1;
+  int mfd_pressed{-1};
   gunsight_renderer gunsight{resources};
   alert_art panel{resources};
   // The original cockpit buffer has 640 visible columns in a 1280-byte row.
   // Writes just beyond the view land in padding, not the next visible row.
-  framebuffer frame{640, 480, 1280}, mfd_saved, frame_without_caption;
+  framebuffer frame{640, 480, 1280};
+  framebuffer mfd_saved;
+  framebuffer frame_without_caption;
   framebuffer backing_frame;
-  bool backing_valid{};
+  bool backing_valid{false};
   int painted_view{-1};
-  bool outside_transition_ready{};
+  bool outside_transition_ready{false};
   cockpit.backdrop(frame);
-  int mfd_saved_mode = -1;
+  int mfd_saved_mode{-1};
   palette colours = renderer.colours();
   mission_window_result result;
   scene_view view;
@@ -209,7 +214,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   if(!have_voice) {
     options[2] = options[3] = 0;
   }
-  auto apply_preferences = [&]{
+  auto apply_preferences{[&]{
     radio.mode = options[2];
     messages.computer.mode = options[3];
     world.effects_detail = std::min<int>(options[11], 2);
@@ -223,7 +228,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(soundtrack) {
       soundtrack->enabled(options[0] != 0);
     }
-  };
+  }};
   apply_preferences();
   sounds.play(razor ? 45 : 19);
   if(razor) {
@@ -244,7 +249,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     visuals.draw(target, renderer, scene, world, camera);
   };
   std::array<bool, 2> shield_presses{};
-  auto draw_content = [&]{
+  auto draw_content{[&]{
     // Rendering can run between simulation ticks. Keep the current view until
     // ViewChain_Apply has consumed an external-camera transition.
     bool const external_transition = view_destination >= 0 && (view_destination == 4 || cockpit_view == 4);
@@ -302,22 +307,22 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     // CockpitView_PerFrameUpdate paints the previous slider position before
     // Player_PerFrameCockpitUpdate copies the current throttle into the gauge.
     int painted_throttle = std::exchange(throttle_gauge, throttle);
-    auto shield = [&](int charge){
+    auto shield{[&](int charge){
       return h.health.shields.original > 0 ? charge * 1024 / h.health.shields.original : 0;
-    };
-    auto const &self = world.combat().unit(player);
+    }};
+    auto const &self{world.combat().unit(player)};
     int weapon_range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
     weapon_gauges = weapon_gauge_pictures(h, weapon_range);
     std::array<weapon_panel_input, 10> row_values;
-    for(size_t i = 0; i < h.weapons.size(); ++i) {
-      auto const &w = h.weapons[i];
+    for(size_t i{0}; i < h.weapons.size(); ++i) {
+      auto const &w{h.weapons[i]};
       auto row = h.mounts[i].chain;
       if(!w.id || w.id == 27 || row >= row_values.size()) {
         continue;
       }
-      row_values[row] = {w.id == 31                ? 1
+      row_values[row] = {w.id == 31 ? 1
                          : ammunition_weapon(w.id) ? 2
-                         : equipment_pod(w.id)     ? 3
+                         : equipment_pod(w.id) ? 3
                                                    : 0,
                          painted_weapons[row].charge};
     }
@@ -328,7 +333,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     // Shield_BalanceInputRead runs in Player_PerFrameCockpitUpdate, after
     // simulation recharge. The gauge latches one press per facing; front wins
     // this frame if both are waiting, leaving rear for the following frame.
-    for(int side = 0; side < 2; ++side) {
+    for(int side{0}; side < 2; ++side) {
       if(!shield_presses[side]) {
         continue;
       }
@@ -339,7 +344,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     hdd.sensor_state(panels.hdd_dark);
     if(active_view == 4) {
-      auto const &camera = external_camera.current();
+      auto const &camera{external_camera.current()};
       view.position = camera.position;
       view.angles = camera.angles;
       sound_eye = rotation_transform(view.angles);
@@ -407,32 +412,32 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       mfd.synchronize(h.power.selected >= 0 && ammunition_kind(h.weapons.at(h.power.selected),
                                                                world.combat().catalog.projectiles) == 3);
     }
-    auto &ordnance = world.ordnance();
+    auto &ordnance{world.ordnance()};
     mfd.missile.tracked = ordnance.missile().has_value();
     mfd.missile.live = ordnance.missile_live();
     mfd.missile.strike = ordnance.missile_strike;
     mfd.missile.locked = h.power.lamp;
-    int missiles = 0;
+    int missiles{0};
     for(auto const &w : h.weapons) {
       if(ammunition_kind(w, world.combat().catalog.projectiles) != 5) {
         missiles += w.rounds;
-    }
       }
+    }
     mfd.missile.ammunition = missiles != 0;
     if(mfd.missile.live) {
-      auto const &round = std::get<rocket_state>(ordnance.entry(*ordnance.missile()).state);
+      auto const &round{std::get<rocket_state>(ordnance.entry(*ordnance.missile()).state)};
       mfd.missile.position = round.position;
       mfd.missile.angles = round.angles;
     }
     mfd.target_component = world.target_component();
     auto mfd_area = cockpit.layout().rect(952);
-    auto copy_panel = [&](framebuffer const &source, framebuffer &dest){
+    auto copy_panel{[&](framebuffer const &source, framebuffer &dest){
       for(int y = mfd_area.top; y <= mfd_area.bottom; ++y) {
         for(int x = mfd_area.left; x <= mfd_area.right; ++x) {
           dest.pixel(x, y, source.pixels()[size_t(y) * 640 + x]);
-      }
         }
-    };
+      }
+    }};
     // The MFD owns a clip region matching the scaled GAU panel. Its chrome
     // bitmap extends one pixel beyond the right and bottom of that region.
     auto mfd_clip = frame.clip();
@@ -470,10 +475,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       // Gunsight_SetValues copies the prior aim block to its children before
       // Gunsight_UpdateAndPaint reads the newly published target block.
       auto point = saved_target.point;
-      for(size_t i = 0; i < 3; ++i) {
+      for(size_t i{0}; i < 3; ++i) {
         target.world_delta[i] = wrap_long(int64_t(point[i]) - view.position[i]);
       }
-      for(size_t i = 0; i < 2; ++i) {
+      for(size_t i{0}; i < 2; ++i) {
         target.player_delta[i] = wrap_long(int64_t(point[i]) - scene.actors[player].position[i]);
       }
       // Raster_ModelToView uses the view's rebuilt angle matrix, like the
@@ -490,14 +495,14 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(!panels.hud_dark) {
       cockpit.target(frame, target, 0, projection_y);
     }
-    auto const &actor = scene.actors[player];
+    auto const &actor{scene.actors[player]};
     int speed;
     if(razor) {
-      auto const &flight = *world.aircraft().state(player).flight;
+      auto const &flight{*world.aircraft().state(player).flight};
       speed =
           display_speed(true, flight.state().body[1], h.profile().field(192), flight.parameters().max_speed);
     } else {
-      auto const &walker = *world.motion().walker(player);
+      auto const &walker{*world.motion().walker(player)};
       speed = display_speed(false, walker.state().speed, walker.controller().profile().field(192),
                             walker.controller().profile().field(4));
     }
@@ -516,8 +521,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
     }
     messages.draw(frame, cockpit.layout(), presentation_time(), motion.transitioning);
-  };
-  auto draw = [&]{
+  }};
+  auto draw{[&]{
     // The original changes the display origin while retaining an unscrolled
     // backing surface. Clipped edge strips must retain those source pixels.
     if(backing_valid) {
@@ -532,11 +537,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       cockpit.scroll(frame, motion.window_y, motion.mode);
       cockpit.scroll(frame_without_caption, motion.window_y, motion.mode);
     }
-  };
+  }};
   uint64_t previous = ticks();
-  double accumulator{};
+  double accumulator{0.0};
   int last_alert{-1};
-  auto modal = [&](int status){
+  auto modal{[&](int status){
     last_alert = status;
     if(frames && !demo) {
       return -1;
@@ -548,17 +553,17 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(demo) {
       static_cast<void>(read_input(false, false));
     }
-    auto text = status < 0    ? std::optional{mission_objective_lines(script, mission_text)}
+    auto text = status < 0 ? std::optional{mission_objective_lines(script, mission_text)}
                 : status == 5 ? outstanding_objective_lines(script, mission_text, world.rules().outstanding())
                               : std::nullopt;
     int answer = show_mission_alert(
-        display, panel, frame, colours, status, result.closed, text, [&]{ return read_input(false, false); },
-        [&](int i){ live_input.latch(i); }, demo);
+        display, panel, frame, colours, status, result.closed, text, [&]{return read_input(false, false);},
+        [&](int i){live_input.latch(i);}, demo);
     previous = ticks();
     accumulator = 0;
     return answer;
-  };
-  auto preferences = [&]{
+  }};
+  auto preferences{[&]{
     live_input.enter_modal();
     if(demo) {
       static_cast<void>(read_input(false, false));
@@ -578,19 +583,20 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
           visuals.draw(target, renderer, scene, world, outside);
           p = renderer.colours();
         },
-        apply_preferences, result.closed, joystick.capabilities(), [&]{ return read_input(false, false); },
-        [&](int i){ live_input.latch(i); }, demo);
+        apply_preferences, result.closed, joystick.capabilities(), [&]{return read_input(false, false);},
+        [&](int i){live_input.latch(i);}, demo);
     previous = ticks();
     accumulator = 0;
-  };
+  }};
   world.show_alert = modal;
   display.title("Earthsiege 2 C++");
-  unsigned rendered{};
+  unsigned rendered{0};
   framebuffer transition_source;
-  bool stop{}, centre{};
-  auto choose_target = [&](bool nearest = false){ world.choose_player_target(nearest); };
-  int pressed_widget = -1;
-  auto hit_control = [&](std::array<int, 2> p){
+  bool stop{false};
+  bool centre{false};
+  auto choose_target{[&](bool nearest = false){world.choose_player_target(nearest);}};
+  int pressed_widget{-1};
+  auto hit_control{[&](std::array<int, 2> p){
     if(cockpit_view == 4) {
       return -1;
     }
@@ -601,16 +607,16 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(cockpit_view != 0) {
       return -1;
     }
-    for(int row = 0; row < cockpit.layout().words[4]; ++row) {
+    for(int row{0}; row < cockpit.layout().words[4]; ++row) {
       if(cockpit.layout().rect(20 + 16 * row).contains(p[0], p[1])) {
         return row;
-    }
       }
-    for(int i = 0; i < 3; ++i) {
+    }
+    for(int i{0}; i < 3; ++i) {
       if(cockpit.layout().rect(484 + 16 * i).contains(p[0], p[1])) {
         return 32 + i;
-    }
       }
+    }
     if(mfd.mode() == 1) {
       auto panel = cockpit.layout().rect(952);
       int row = flash_comm::hit(p[0] - panel.left - 36, p[1] - panel.top);
@@ -620,12 +626,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     int button = instruments.mfd_button(cockpit.layout(), p[0], p[1], mfd.mode());
     return button >= 0 ? 64 + button : -1;
-  };
-  auto transmit = [&]{
+  }};
+  auto transmit{[&]{
     bool accepted = world.ai().broadcast_command(int16_t(mfd.comm.verb(mfd.comm.row)));
     mfd.comm.transmitted(accepted);
-  };
-  auto click_control = [&](int widget, bool right, bool twice = false){
+  }};
+  auto click_control{[&](int widget, bool right, bool twice = false){
     if(widget >= 200) {
       // The map and order list accept only left clicks; the buttons accept either.
       if(right && widget >= 215) {
@@ -690,8 +696,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       messages.replace(44, 45, h.health.radar ? 44 : 45, presentation_time());
       world.combat().refresh();
     }
-  };
-  auto button_command = [&](int action){
+  }};
+  auto button_command{[&](int action){
     switch(action) {
     case 2:
       choose_target();
@@ -769,9 +775,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     default:
       break;
     }
-  };
+  }};
   std::array<int, 20> constexpr ending_button{1, 1, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 1};
-  auto dispatch_key = [&](int key, bool alt, bool ctrl){
+  auto dispatch_key{[&](int key, bool alt, bool ctrl){
     if(world.developer_command(input_command(key, alt, ctrl), developer, external_camera.viewed())) {
       return;
     }
@@ -843,7 +849,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         return;
       }
       if(cockpit_view == 1) {
-        int code = 0;
+        int code{0};
         switch(key) {
         case GLFW_KEY_UP:
         case GLFW_KEY_KP_8:
@@ -940,7 +946,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
     }
     if(!ctrl && cockpit_view != 1 && cockpit_view != 4) {
-      int row = -1;
+      int row{-1};
       switch(key) {
       case GLFW_KEY_A:
         row = 0;
@@ -1057,7 +1063,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     if(h.power.selected >= 0 && (key == GLFW_KEY_EQUAL || key == GLFW_KEY_MINUS ||
                                  (!razor && (key == GLFW_KEY_KP_ADD || key == GLFW_KEY_KP_SUBTRACT)))) {
-      auto &w = h.weapons.at(h.power.selected);
+      auto &w{h.weapons.at(h.power.selected)};
       adjust_weapon_power(w, (key == GLFW_KEY_EQUAL || key == GLFW_KEY_KP_ADD) ? 80 : -80);
     }
     if(!razor && (key == GLFW_KEY_LEFT_BRACKET || key == GLFW_KEY_RIGHT_BRACKET)) {
@@ -1076,19 +1082,19 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(key == GLFW_KEY_ENTER || key == GLFW_KEY_APOSTROPHE) {
       choose_target(key == GLFW_KEY_APOSTROPHE);
     }
-  };
+  }};
   device_input device;
   world.player_commands = [&]{
     if(auto action = live_input.action(device, options, razor)) {
       button_command(*action);
     }
   };
-  auto dispatch_code = [&](uint16_t code){
+  auto dispatch_code{[&](uint16_t code){
     auto key = replay_key(code);
     if(key != GLFW_KEY_UNKNOWN) {
       dispatch_key(key, code & 0x200, code & 0x400);
     }
-  };
+  }};
   if(demo) {
     world.timing.playback = true;
     demo->command = dispatch_code;
@@ -1103,23 +1109,23 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     };
   }
   demo_mouse_scope demo_mouse{demo, [&](recorded_mouse const &e){
-                                recorded_pointer = e.position;
-                                if(e.down & 1) {
-                                  pressed_widget = hit_control(recorded_pointer);
-                                  hdd.press(pressed_widget >= 200 ? pressed_widget - 200 : -1);
-                                  mfd_pressed =
+    recorded_pointer = e.position;
+    if(e.down & 1) {
+      pressed_widget = hit_control(recorded_pointer);
+      hdd.press(pressed_widget >= 200 ? pressed_widget - 200 : -1);
+      mfd_pressed =
                                       pressed_widget >= 64 && pressed_widget < 100 ? pressed_widget - 64 : -1;
-                                }
-                                if(e.up & 3) {
-                                  int released = hit_control(recorded_pointer);
-                                  bool right = e.up & 2;
-                                  if(released >= 0 && (right || released == pressed_widget)) {
-                                    click_control(released, right, e.twice);
-                                  }
-                                  pressed_widget = mfd_pressed = -1;
-                                  hdd.press(-1);
-                                }
-                              }};
+    }
+    if(e.up & 3) {
+      int released = hit_control(recorded_pointer);
+      bool right = e.up & 2;
+      if(released >= 0 && (right || released == pressed_widget)) {
+        click_control(released, right, e.twice);
+      }
+      pressed_widget = mfd_pressed = -1;
+      hdd.press(-1);
+    }
+  }};
   if(probe && probe->tick) {
     probe->tick(scene, world, {}, false, last_alert);
   }
@@ -1178,7 +1184,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         continue;
       }
       auto key = event.key;
-      bool alt = event.modifiers & GLFW_MOD_ALT, ctrl = event.modifiers & GLFW_MOD_CONTROL;
+      bool alt = event.modifiers & GLFW_MOD_ALT;
+      bool ctrl = event.modifiers & GLFW_MOD_CONTROL;
       dispatch_key(key, alt, ctrl);
     }
     auto now = ticks();
@@ -1195,7 +1202,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         break;
       }
       int16_t delta = demo ? device.delta : 81;
-      for(int i = 0; i < 4; ++i) {
+      for(int i{0}; i < 4; ++i) {
         if(device.hat[i]) {
           queue_view(std::array{1, 0, 5, 4}[i]);
           break;
@@ -1262,7 +1269,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       if(!power_announced && coarse > 200) {
         auto readouts = h.health.components.readouts(h.table);
         bool damaged = std::any_of(readouts.begin() + 20, readouts.begin() + 30,
-                                   [](int value){ return diagram_condition(value) != 0; });
+                                   [](int value){return diagram_condition(value) != 0;});
         messages.post(damaged ? 34 : 33, coarse);
         power_announced = true;
       }
@@ -1284,17 +1291,23 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(view_destination >= 0 && view_destination < 4 && cockpit_view < 4) {
       auto origin = cockpit.layout().views[cockpit_view].origin;
       auto dest = cockpit.layout().views[view_destination].origin;
-      int dx = (dest[0] - origin[0]) * 2, dy = (dest[1] - origin[1]) * 2;
-      int travel = std::abs(dx ? dx : dy), step = dx ? 20 : 10;
+      int dx = (dest[0] - origin[0]) * 2;
+      int dy = (dest[1] - origin[1]) * 2;
+      int travel = std::abs(dx ? dx : dy);
+      int step = dx ? 20 : 10;
       framebuffer slide;
       // Only message lifecycle updates are gated during the pending transition.
       // The slide redraws an existing caption at a fixed screen position.
       radio.transition = false;
       for(int moved = step; moved < travel + step; moved += step) {
-        int ox = dx ? (dx > 0 ? moved : -moved) : 0, oy = dy ? (dy > 0 ? moved : -moved) : 0;
-        for(int y = 0; y < 480; ++y) {
-          for(int x = 0; x < 640; ++x) {
-            int sx = x + ox, sy = y + oy, tx = sx - dx, ty = sy - dy;
+        int ox = dx ? (dx > 0 ? moved : -moved) : 0;
+        int oy = dy ? (dy > 0 ? moved : -moved) : 0;
+        for(int y{0}; y < 480; ++y) {
+          for(int x{0}; x < 640; ++x) {
+            int sx = x + ox;
+            int sy = y + oy;
+            int tx = sx - dx;
+            int ty = sy - dy;
             bool source = sx >= 0 && sx < 640 && sy >= 0 && sy < 480,
                  target = tx >= 0 && tx < 640 && ty >= 0 && ty < 480;
             slide.pixels()[size_t(y) * 640 + x] = target && (!source || view_destination == 0)
@@ -1328,13 +1341,21 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       --view_cooldown;
     } else if(view_command >= 0) {
       transition_source = frame_without_caption;
-      view_destination = view_command == 2   ? 4
-                         : view_command == 3 ? 0
-                         : view_command == 0 ? 1
-                         : view_command == 1 ? 0
-                         : view_command == 4 ? 2
-                         : view_command == 5 ? 3
-                                             : 0;
+      if(view_command == 2) {
+        view_destination = 4;
+      } else if(view_command == 3) {
+        view_destination = 0;
+      } else if(view_command == 0) {
+        view_destination = 1;
+      } else if(view_command == 1) {
+        view_destination = 0;
+      } else if(view_command == 4) {
+        view_destination = 2;
+      } else if(view_command == 5) {
+        view_destination = 3;
+      } else {
+        view_destination = 0;
+      }
     }
     if(frames && ++rendered >= frames) {
       break;

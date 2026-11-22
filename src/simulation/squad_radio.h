@@ -3,15 +3,19 @@
 #include <cstdint>
 namespace earthsiege2 {
 struct radio_box {
-  bool occupied{}, destroyed{}, comms_out{};
-  int message{}, token{};
-  int phase{}, previous{};
-  uint32_t deadline{};
+  bool occupied{false};
+  bool destroyed{false};
+  bool comms_out{false};
+  int message{0};
+  int token{0};
+  int phase{0};
+  int previous{0};
+  uint32_t deadline{0};
 };
 struct squad_radio {
   std::array<radio_box, 3> boxes;
   int speaker{-1};
-  bool repaint{};
+  bool repaint{false};
 };
 class radio_hooks {
 public:

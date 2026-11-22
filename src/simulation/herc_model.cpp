@@ -15,14 +15,14 @@ template <typename Part, typename Function> void walk(Part &part, Function const
         if constexpr(requires { value.children; }) {
           for(auto &child : value.children) {
             walk(child, function);
-        }
           }
+        }
       },
       part.content);
 }
 
 auto find(model_part const &root, int id)->model_part const * {
-  model_part const *result{};
+  model_part const *result{nullptr};
   walk(root, [&](model_part const &part){
     if(!result && part.header.id == id) {
       result = &part;
@@ -36,8 +36,8 @@ void remap_details(model_resource &resource, std::span<int8_t const> ids) {
   for(auto id : ids) {
     if(auto const *part{find(resource.roots[0], id)}) {
       reference[id] = part->header.transform;
-  }
     }
+  }
   for(size_t root{1}; root < resource.roots.size(); ++root) {
     std::map<int16_t, int16_t> mapping;
     walk(resource.roots[root], [&](model_part const &part){
@@ -79,17 +79,17 @@ void translate_weapon(model_part &shape, vec3<int16_t> const &offset) {
         continue;
       }
       moved.at(p.centre) = true;
-      for(unsigned int i{}; i < p.vertex_count; ++i) {
+      for(unsigned int i{0}; i < p.vertex_count; ++i) {
         moved.at(mesh->indices.at(p.vertex_list + i)) = true;
       }
     }
-    for(size_t i{}; i < moved.size(); ++i) {
+    for(size_t i{0}; i < moved.size(); ++i) {
       if(moved[i]) {
-        for(size_t axis{}; axis < 3; ++axis) {
+        for(size_t axis{0}; axis < 3; ++axis) {
           mesh->points[i][axis] = wrap_word(mesh->points[i][axis] + offset[axis]);
-    }
-      }
         }
+      }
+    }
   });
 }
 
@@ -101,8 +101,8 @@ void stamp_weapon(model_part &shape, int16_t node) {
     if(auto *bsp{std::get_if<bsp_part>(&part.content)}) {
       for(auto &plane : bsp->nodes) {
         plane.transform = node;
-    }
       }
+    }
   });
 }
 

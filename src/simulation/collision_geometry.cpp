@@ -5,16 +5,17 @@
 #include "simulation/model_math.h"
 namespace earthsiege2 {
 auto cluster_bound(std::span<std::array<int16_t, 4> const> spheres)->std::array<int16_t, 4> {
-  vec3<int16_t> low{10000, 10000, 10000}, high{-10000, -10000, -10000};
+  vec3<int16_t> low{10000, 10000, 10000};
+  vec3<int16_t> high{-10000, -10000, -10000};
   for(auto const &s : spheres) {
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       low[i] = std::min(low[i], wrap_word(int(s[i]) - s[3]));
       high[i] = std::max(high[i], wrap_word(int(s[i]) + s[3]));
     }
   }
   std::array<int16_t, 4> result;
   vec3<int32_t> extent;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     result[i] = wrap_word(int(low[i]) + high[i]) >> 1;
     extent[i] = wrap_word(int(high[i]) - result[i]);
   }
@@ -47,13 +48,13 @@ auto collision_geometry::hit(model_part const &shape, std::span<model_transform 
       if(!health.at(size_t(c.source.component))) {
         continue;
       }
-      auto const &b = c.bound;
+      auto const &b{c.bound};
       auto v = transform_point({b[0], b[1], b[2]}, pose);
       if(uint32_t(limit) + uint32_t(b[3]) <= uint32_t(v[1]) ||
          fast_distance_2d(v[0], v[2]) >= int(b[3]) + slack) {
         continue;
       }
-      bool any{};
+      bool any{false};
       for(auto const &s : c.source.spheres) {
         auto p = transform_point({s[0], s[1], s[2]}, pose);
         if(uint32_t(p[1]) >= uint32_t(limit)) {
@@ -77,7 +78,8 @@ auto collision_geometry::hit(model_part const &shape, std::span<model_transform 
 namespace {
 auto height_around(collision_heightfield const &g, vec3<int32_t> const &p, int16_t radius)->int32_t {
   if((1 << (g.cell_shift - 1)) >= radius) {
-    auto x = wrap_word(p[0] >> g.cell_shift), y = wrap_word(p[1] >> g.cell_shift);
+    auto x = wrap_word(p[0] >> g.cell_shift);
+    auto y = wrap_word(p[1] >> g.cell_shift);
     return x >= 0 && x < g.size[0] && y >= 0 && y < g.size[1]
                ? g.heights[g.cells.at(size_t(y) * g.size[0] + x)]
                : 0;
@@ -86,12 +88,12 @@ auto height_around(collision_heightfield const &g, vec3<int32_t> const &p, int16
   int y0 = std::max(0, int(wrap_word(wrap_long(int64_t(p[1]) - radius) >> g.cell_shift)));
   int x1 = std::min(int(g.size[0]) - 1, int(wrap_word(wrap_long(int64_t(p[0]) + radius) >> g.cell_shift)));
   int y1 = std::min(int(g.size[1]) - 1, int(wrap_word(wrap_long(int64_t(p[1]) + radius) >> g.cell_shift)));
-  int32_t best{};
+  int32_t best{0};
   for(int y = y0; y <= y1; ++y) {
     for(int x = x0; x <= x1; ++x) {
       best = std::max(best, g.heights[g.cells.at(size_t(y) * g.size[0] + x)]);
-  }
     }
+  }
   return best;
 }
 auto origin(collision_heightfield const &g)->vec3<int32_t> {
@@ -103,8 +105,9 @@ auto grid_height(collision_heightfield const &g, vec3<int32_t> const &point, int
   if(!g.size[0]) {
     return 0;
   }
-  auto p = point, offset = origin(g);
-  for(size_t i = 0; i < 2; ++i) {
+  auto p = point;
+  auto offset = origin(g);
+  for(size_t i{0}; i < 2; ++i) {
     p[i] = wrap_long(int64_t(p[i]) + offset[i]);
   }
   return height_around(g, p, radius);
@@ -115,8 +118,9 @@ auto grid_ray(collision_heightfield const &g, vec3<int32_t> const &a, vec3<int32
     return {};
   }
   auto offset = origin(g);
-  vec3<int32_t> p, vector;
-  for(size_t i = 0; i < 3; ++i) {
+  vec3<int32_t> p;
+  vec3<int32_t> vector;
+  for(size_t i{0}; i < 3; ++i) {
     p[i] = wrap_long(int64_t(a[i]) + offset[i]);
     vector[i] = wrap_long(int64_t(b[i]) - a[i]);
   }
@@ -128,20 +132,20 @@ auto grid_ray(collision_heightfield const &g, vec3<int32_t> const &a, vec3<int32
   vec3<int32_t> delta{};
   if(magnitude) {
     auto factor = wrap_word(int64_t(step) * 65536 / magnitude);
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       delta[i] = fixed_multiply(vector[i], factor, 16);
     }
   }
   int count = wrap_word(int64_t(magnitude) / step + 1);
-  for(int i = 0; i < count; ++i) {
+  for(int i{0}; i < count; ++i) {
     auto height = height_around(g, p, radius);
     if(height && height > p[2]) {
-      for(size_t j = 0; j < 3; ++j) {
+      for(size_t j{0}; j < 3; ++j) {
         p[j] = wrap_long(int64_t(p[j]) - offset[j]);
       }
       return p;
     }
-    for(size_t j = 0; j < 3; ++j) {
+    for(size_t j{0}; j < 3; ++j) {
       p[j] = wrap_long(int64_t(p[j]) + delta[j]);
     }
   }
@@ -150,13 +154,13 @@ auto grid_ray(collision_heightfield const &g, vec3<int32_t> const &a, vec3<int32
 auto grid_ray_distance(collision_heightfield const &grid, model_transform const &object,
                        int32_t object_radius, model_transform const &ray, int32_t length, int16_t slack)
 ->std::optional<int32_t> {
-  auto difference = [](auto const &a, auto const &b){
+  auto difference{[](auto const &a, auto const &b){
     vec3<int32_t> result;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       result[i] = wrap_long(int64_t(a[i]) - b[i]);
     }
     return result;
-  };
+  }};
   int reach = object_radius + slack;
   if(grid.cells.empty() || fast_distance(difference(object.translation, ray.translation)) > reach + length) {
     return {};

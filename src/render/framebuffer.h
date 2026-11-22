@@ -9,17 +9,19 @@
 namespace earthsiege2 {
 
 struct rectangle {
-  int left{};
-  int top{};
-  int right{};
-  int bottom{};
+  int left{0};
+  int top{0};
+  int right{0};
+  int bottom{0};
   auto contains(int x, int y) const->bool;
 };
 
 // Native mode-2 clipping retains rectangles separately from scanline blocks.
 struct raster_regions {
   std::vector<rectangle> rectangles;
-  std::vector<uint8_t> spans, polygons, all;
+  std::vector<uint8_t> spans;
+  std::vector<uint8_t> polygons;
+  std::vector<uint8_t> all;
 };
 
 class framebuffer {

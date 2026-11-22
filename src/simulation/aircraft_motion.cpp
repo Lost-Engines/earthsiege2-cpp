@@ -9,20 +9,20 @@ void move_aircraft(flight_state &s, aircraft_status &status, int16_t delta, bool
   auto frame = rotation_transform(s.angles);
   frame.translation = s.position;
   status.cached = true;
-  auto kick = [&](size_t axis, int change){
+  auto kick{[&](size_t axis, int change){
     s.rates[axis] = wrap_word(int64_t(s.rates[axis]) + change);
     s.angles[axis] = wrap_word(int(s.angles[axis]) + s.rates[axis]);
     status.cached = false;
-  };
-  auto distance = [&](vec3<int32_t> const &p){
+  }};
+  auto distance{[&](vec3<int32_t> const &p){
     vec3<int32_t> v;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       v[i] = wrap_long(int64_t(s.position[i]) - p[i]);
     }
     return fast_distance(v);
-  };
+  }};
   if(flyer) {
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       s.position[i] = wrap_long(int64_t(s.position[i]) + s.world[i]);
     }
     frame.translation = s.position;
@@ -62,20 +62,21 @@ void move_aircraft(flight_state &s, aircraft_status &status, int16_t delta, bool
   std::array<vec3<int32_t>, 5> constexpr offsets{
       {{1000, -700, -100}, {-1000, -700, -100}, {-450, -500, 0}, {450, -500, 0}, {0, 1000, 0}}};
   std::array<vec3<int32_t>, 5> probes;
-  for(size_t i = 0; i < 5; ++i) {
+  for(size_t i{0}; i < 5; ++i) {
     probes[i] = transform_point(offsets[i], frame);
   }
   if(!status.immobile) {
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       s.position[i] = wrap_long(int64_t(s.position[i]) + integrate(s.world[i], delta));
-  }
     }
-  for(size_t i = 0; i < 5; ++i) {
+  }
+  for(size_t i{0}; i < 5; ++i) {
     auto comp = components[i];
     if(!status.health.at(comp)) {
       continue;
     }
-    bool wing = i < 2, nose = comp == 0;
+    bool wing = i < 2;
+    bool nose = comp == 0;
     auto p = wing || nose ? transform_point(offsets[i], frame) : probes[i];
     auto z = wing || nose ? world.height(p) : 0;
     frame.translation = probes[i];

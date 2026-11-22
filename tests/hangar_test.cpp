@@ -31,9 +31,9 @@ int main(int argc, char **argv) {
     if(version != "ES2HNG01" && version != "ES2HNG02") {
       f.fail("magic");
     }
-    auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+    auto blob{[&]{return f.take(f.integer<uint32_t>());}};
     auto count = f.integer<uint32_t>();
-    for(unsigned i = 0; i < count; ++i) {
+    for(unsigned i{0}; i < count; ++i) {
       auto op = f.integer<int16_t>(), row = f.integer<int16_t>(), member = f.integer<int16_t>(),
            bay = f.integer<int16_t>();
       auto game = read_save(blob());
@@ -49,7 +49,8 @@ int main(int argc, char **argv) {
       }
       auto actual = write_save(game);
       if(!std::ranges::equal(actual, expected)) {
-        std::ofstream a{"hangar-actual.sav", std::ios::binary}, e{"hangar-expected.sav", std::ios::binary};
+        std::ofstream a{"hangar-actual.sav", std::ios::binary};
+        std::ofstream e{"hangar-expected.sav", std::ios::binary};
         a.write(reinterpret_cast<char const *>(actual.data()), actual.size());
         e.write(reinterpret_cast<char const *>(expected.data()), expected.size());
         throw std::runtime_error{"crew case " + std::to_string(i) + " / operation " + std::to_string(op) +
@@ -57,8 +58,10 @@ int main(int argc, char **argv) {
       }
     }
     auto repairs = f.integer<uint32_t>();
-    for(unsigned i = 0; i < repairs; ++i) {
-      auto type = f.integer<int16_t>(), category = f.integer<int16_t>(), index = f.integer<int16_t>();
+    for(unsigned i{0}; i < repairs; ++i) {
+      auto type = f.integer<int16_t>();
+      auto category = f.integer<int16_t>();
+      auto index = f.integer<int16_t>();
       auto h = catalog.practice_fits.at(type);
       for(auto &v : h.condition) {
         v = f.integer<int16_t>();
@@ -78,8 +81,10 @@ int main(int argc, char **argv) {
       }
     }
     auto fittings = version == "ES2HNG02" ? f.integer<uint32_t>() : 0;
-    for(unsigned i = 0; i < fittings; ++i) {
-      auto bay = f.integer<int16_t>(), slot = f.integer<int16_t>(), weapon = f.integer<int16_t>();
+    for(unsigned i{0}; i < fittings; ++i) {
+      auto bay = f.integer<int16_t>();
+      auto slot = f.integer<int16_t>();
+      auto weapon = f.integer<int16_t>();
       auto game = read_save(blob());
       auto expected = blob();
       economy.fit_weapon(game, bay, slot, weapon);

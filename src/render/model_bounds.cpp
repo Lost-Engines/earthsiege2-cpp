@@ -15,7 +15,8 @@ auto model_visibility(vec3<int32_t> centre, int16_t radius,
   auto extent = wrap_long(int64_t(expanded) * focal + (centre[1] >> 1)) / centre[1];
   extent = std::abs(extent);
   auto const xy = project_point(centre, projection, projection_source::model);
-  auto x = xy[0], y = xy[1];
+  auto x = xy[0];
+  auto y = xy[1];
   rectangle box{x - extent - 3, y - extent - 3, x + extent + 3, y + extent + 3};
   if(bounds.left > box.right || bounds.top > box.bottom || bounds.right < box.left || bounds.bottom < box.top) return 0;
   return bounds.left < box.left && bounds.top < box.top && bounds.right > box.right && bounds.bottom > box.bottom ? 2 : 1;

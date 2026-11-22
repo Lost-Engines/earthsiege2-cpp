@@ -3,20 +3,42 @@
 #include "simulation/random_state.h"
 namespace earthsiege2 {
 // Original combat class order differs from the resource-loader actor_kind.
-enum class combat_kind : int16_t { herc, structure, aircraft, other };
+enum class combat_kind : int16_t {
+  herc,
+  structure,
+  aircraft,
+  other
+};
 struct combatant {
-  int id{}, group{};
+  int id{0};
+  int group{0};
   combat_kind kind{};
   vec3<int32_t> position{};
-  int16_t heading{}, twist{}, side{}, rating{}, holders{};
+  int16_t heading{0};
+  int16_t twist{0};
+  int16_t side{0};
+  int16_t rating{0};
+  int16_t holders{0};
   int target{-1};
-  bool radar{}, destroyed{}, immobile{}, collapsed{}, unarmed{}, invulnerable{};
-  bool player{}, courtesy{}, leader_player{}, descriptor{true}, committed{};
+  bool radar{false};
+  bool destroyed{false};
+  bool immobile{false};
+  bool collapsed{false};
+  bool unarmed{false};
+  bool invulnerable{false};
+  bool player{false};
+  bool courtesy{false};
+  bool leader_player{false};
+  bool descriptor{true};
+  bool committed{false};
   // Mission engagement (+0x9e) persists independently of the AI descriptor flag.
-  bool engaged{};
+  bool engaged{false};
   std::vector<int> contacts;
-  int16_t order_verb{}, order_kind{-1};
-  int order_target{-1}, order_group{-1}, resolved_order_target{-1};
+  int16_t order_verb{0};
+  int16_t order_kind{-1};
+  int order_target{-1};
+  int order_group{-1};
+  int resolved_order_target{-1};
 };
 auto combat_distance(combatant const &a, combatant const &b)->int32_t;
 auto known_contact(combatant const &observer, combatant const &target)->bool;
@@ -32,8 +54,9 @@ auto player_shortlist(std::span<combatant const> objects, combatant const &obser
 auto cycle_target(std::span<int const> shortlist, int old_head, int selection)->int;
 auto relative_rating(combatant const &observer, combatant const &target, random_state &random)->int;
 struct target_score {
-  int id{};
-  int16_t tier{}, score{};
+  int id{0};
+  int16_t tier{0};
+  int16_t score{0};
   auto operator==(target_score const &) const->bool = default;
 };
 struct target_acquisition {

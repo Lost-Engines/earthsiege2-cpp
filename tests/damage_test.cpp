@@ -19,8 +19,8 @@ void vector_matches(binary_reader &f, std::vector<int16_t> const &v) {
   for(auto x : v) {
     if(x != f.integer<int16_t>()) {
       f.fail("damage array");
-  }
     }
+  }
 }
 struct effects : damage_effects {
   std::vector<int16_t> components;
@@ -46,22 +46,27 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto adds = f.integer<uint16_t>();
-    for(size_t i = 0; i < adds; ++i) {
-      auto current = f.integer<int16_t>(), max = f.integer<int16_t>(), incoming = f.integer<int16_t>();
+    for(size_t i{0}; i < adds; ++i) {
+      auto current = f.integer<int16_t>();
+      auto max = f.integer<int16_t>();
+      auto incoming = f.integer<int16_t>();
       bool done = add_damage(current, max, incoming);
-      auto expected = f.integer<int16_t>(), left = f.integer<int16_t>();
+      auto expected = f.integer<int16_t>();
+      auto left = f.integer<int16_t>();
       bool destroyed = f.integer<uint8_t>();
       if(current != expected || incoming != left || done != destroyed) {
         f.fail("damage write");
       }
     }
     auto tables = f.integer<uint16_t>();
-    size_t readouts{}, spills{}, hits{};
-    for(size_t t = 0; t < tables; ++t) {
+    size_t readouts{0};
+    size_t spills{0};
+    size_t hits{0};
+    for(size_t t{0}; t < tables; ++t) {
       auto name = f.take(f.integer<uint16_t>());
       std::string key{reinterpret_cast<char const *>(name.data()), name.size()};
       auto table = read_damage_table(resources.read(key));
-      for(int mode = 0; mode < 5; ++mode) {
+      for(int mode{0}; mode < 5; ++mode) {
         component_health health{table};
         for(auto &x : health.main) {
           x = f.integer<int16_t>();
@@ -69,7 +74,7 @@ int main(int argc, char **argv) {
         for(auto &x : health.internals) {
           x = f.integer<int16_t>();
         }
-        for(size_t i = 0; i < table.pieces.size(); ++i) {
+        for(size_t i{0}; i < table.pieces.size(); ++i) {
           auto pct = f.integer<uint16_t>();
           auto max = f.integer<int32_t>();
           bool full = f.integer<uint8_t>();
@@ -81,8 +86,9 @@ int main(int argc, char **argv) {
         }
       }
       auto ns = f.integer<uint16_t>();
-      for(size_t j = 0; j < ns; ++j) {
-        auto index = f.integer<int16_t>(), amount = f.integer<int16_t>();
+      for(size_t j{0}; j < ns; ++j) {
+        auto index = f.integer<int16_t>();
+        auto amount = f.integer<int16_t>();
         bool expected = f.integer<uint8_t>();
         component_health health{table};
         random_state random;
@@ -96,8 +102,9 @@ int main(int argc, char **argv) {
       component_health health{table};
       random_state random;
       auto nh = f.integer<uint16_t>();
-      for(size_t j = 0; j < nh; ++j) {
-        auto index = f.integer<int16_t>(), amount = f.integer<int16_t>();
+      for(size_t j{0}; j < nh; ++j) {
+        auto index = f.integer<int16_t>();
+        auto amount = f.integer<int16_t>();
         bool expected = f.integer<uint8_t>();
         effects e;
         if(health.apply(table, index, amount, random, e) != expected) {
@@ -116,7 +123,7 @@ int main(int argc, char **argv) {
       }
     }
     auto shields = f.integer<uint16_t>();
-    for(size_t i = 0; i < shields; ++i) {
+    for(size_t i{0}; i < shields; ++i) {
       auto kind = f.integer<uint8_t>();
       auto s = shield(f);
       auto amount = f.integer<int16_t>();

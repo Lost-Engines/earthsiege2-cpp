@@ -17,18 +17,20 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2SNC01") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<uint32_t>(); };
+  auto word{[&]{return f.integer<uint32_t>();}};
   auto count = word();
-  size_t checks = 0;
-  for(uint32_t i = 0; i < count; ++i) {
+  size_t checks{0};
+  for(uint32_t i{0}; i < count; ++i) {
     auto n = word();
     auto name = f.take(n);
     std::string path(name.begin(), name.end());
-    auto start = word(), steps = word();
+    auto start = word();
+    auto steps = word();
     speech_timeline s;
     s.start(resources.read(path), start);
-    for(uint32_t j = 0; j < steps; ++j) {
-      auto now = word(), deadline = word();
+    for(uint32_t j{0}; j < steps; ++j) {
+      auto now = word();
+      auto deadline = word();
       int frame = int32_t(word());
       auto cursor = word();
       if(j) {
@@ -41,7 +43,8 @@ int main(int argc, char **argv) try {
     }
   }
   f.require_end();
-  speech_timeline a, b;
+  speech_timeline a;
+  speech_timeline b;
   std::vector<uint8_t> source{4, 0, 0, 0, 1, 10, 2, 10};
   a.start(source, 100);
   b.start(source, 101);

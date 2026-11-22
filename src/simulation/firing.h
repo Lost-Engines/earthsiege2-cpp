@@ -11,24 +11,38 @@ struct firing_state {
   uint8_t mounting{4};
   vec3<int16_t> offset{};
   vec2<int16_t> aim{};
-  bool selectable{true}, flash{}, deferred{}, spinning{}, latched{};
-  uint16_t cell{}, cells{1};
-  int16_t spin_timer{};
+  bool selectable{true};
+  bool flash{false};
+  bool deferred{false};
+  bool spinning{false};
+  bool latched{false};
+  uint16_t cell{0};
+  uint16_t cells{1};
+  int16_t spin_timer{0};
 };
-enum class shot_kind { bullet, powered, rocket, beam };
+enum class shot_kind {
+  bullet,
+  powered,
+  rocket,
+  beam
+};
 struct shot_request {
   shot_kind kind{};
-  int16_t projectile{-1}, subtype{}, power{}, speed{};
-  int owner{};
+  int16_t projectile{-1};
+  int16_t subtype{0};
+  int16_t power{0};
+  int16_t speed{0};
+  int owner{0};
   model_transform frame;
   vec3<int16_t> angles{};
-  int32_t range{};
+  int32_t range{0};
 };
 struct firing_context {
-  model_transform world, bone;
-  int owner{};
-  bool unlimited{};
-  int16_t travel_speed{};
+  model_transform world;
+  model_transform bone;
+  int owner{0};
+  bool unlimited{false};
+  int16_t travel_speed{0};
 };
 auto fire_weapon(weapon_state &weapon, firing_state &state, weapon_template const &type,
                  std::span<projectile_type const> projectiles, firing_context const &context)
@@ -39,7 +53,7 @@ struct trigger_state {
   std::array<int16_t, 2> eo{};
 };
 struct trigger_result {
-  bool fired{};
+  bool fired{false};
   std::vector<shot_request> shots;
 };
 auto trigger_weapon(std::span<weapon_state> weapons, std::span<firing_state> states,

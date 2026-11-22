@@ -41,9 +41,11 @@ int main(int argc, char **argv) {
     std::array<light, 1> lights{default_world_light()};
     model_renderer renderer;
     framebuffer target{320, 240};
-    size_t count{}, failures{};
-    for(unsigned int g{}; g < groups; ++g) {
-      auto const stem{text()}, bank{text()};
+    size_t count{0};
+    size_t failures{0};
+    for(unsigned int g{0}; g < groups; ++g) {
+      auto const stem{text()};
+      auto const bank{text()};
       herc_model model{resources, stem, bank};
       std::vector<loadout_slot> slots(file.integer<uint32_t>());
       for(auto &s : slots) {
@@ -60,7 +62,7 @@ int main(int argc, char **argv) {
       auto const colours{read_palette(resources.read("dpl/world" + std::to_string(world) + ".dpl"))};
       auto const remap{resources.read("rmp/world" + std::to_string(world) + ".rmp")};
       model_environment const environment{colours, bytes{remap}.subspan(8), lights};
-      for(int i{}; i < cases; ++i) {
+      for(int i{0}; i < cases; ++i) {
         model_view view;
         view.actor_detail.bias = file.integer<int32_t>();
         view.texture_mode = file.integer<int32_t>();

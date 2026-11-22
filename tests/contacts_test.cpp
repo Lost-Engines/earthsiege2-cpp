@@ -12,7 +12,7 @@ using earthsiege2::walk_contact_world;
 using earthsiege2::walking_contact;
 namespace {
 struct world : walk_contact_world {
-  bool hit{};
+  bool hit{false};
   std::optional<vec3<int16_t>> slope;
   std::vector<int16_t> bumped;
   std::vector<std::vector<int64_t>> events;
@@ -52,7 +52,7 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    for(uint32_t i = 0; i < count; ++i) {
+    for(uint32_t i{0}; i < count; ++i) {
       random_state random{f.integer<int16_t>()};
       std::vector<contact_body> bodies(f.integer<uint8_t>());
       for(auto &a : bodies) {
@@ -88,12 +88,12 @@ int main(int argc, char **argv) {
       slide.previous_height = f.integer<int32_t>();
       slide.difficulty = f.integer<uint8_t>();
       auto result = walking_contact(bodies[0], bodies, slide, random, w);
-      auto check = [&]<typename T>(T actual, std::string const &label){
+      auto check{[&]<typename T>(T actual, std::string const &label){
         auto expected = f.integer<T>();
         if(expected != actual) {
           f.fail("case " + std::to_string(i) + " " + label);
         }
-      };
+      }};
       check(uint8_t(result.blocked), "blocked");
       check(int16_t(result.building.value_or(-1)), "building");
       check(uint8_t(slide.active), "sliding");
@@ -108,16 +108,16 @@ int main(int argc, char **argv) {
       for(auto const &actual : w.events) {
         auto kind = f.integer<uint8_t>();
         std::vector<int64_t> expected{kind};
-        auto shorts = [&](int n){
+        auto shorts{[&](int n){
           while(n--) {
             expected.push_back(f.integer<int16_t>());
           }
-        };
-        auto longs = [&](int n){
+        }};
+        auto longs{[&](int n){
           while(n--) {
             expected.push_back(f.integer<int32_t>());
           }
-        };
+        }};
         if(kind == 0) {
           longs(3);
           shorts(1);

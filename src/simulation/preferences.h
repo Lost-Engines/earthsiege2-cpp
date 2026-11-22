@@ -13,9 +13,11 @@ void save_selected_options(std::filesystem::path const &file, game_options const
                            std::span<int const> indices);
 inline std::array constexpr preference_indices{0, 1, 2, 3, 7, 8, 9, 10, 11};
 struct joystick_capabilities {
-  bool present{};
-  int buttons{};
-  bool throttle{}, rudder{}, hat{};
+  bool present{false};
+  int buttons{0};
+  bool throttle{false};
+  bool rudder{false};
+  bool hat{false};
 };
 class preference_panel_state {
   game_options &options;
@@ -23,8 +25,10 @@ class preference_panel_state {
 
 public:
   std::array<int, 11> states;
-  int focus{}, selected{-1};
-  bool done{}, controls_requested{};
+  int focus{0};
+  int selected{-1};
+  bool done{false};
+  bool controls_requested{false};
   preference_panel_state(game_options &values, bool sound, bool speech);
   void click(int row, bool right = false);
   void controls_returned();
@@ -39,8 +43,9 @@ class controls_panel_state {
 public:
   bool razor;
   std::array<int, 14> states;
-  int focus{}, selected{-1};
-  bool done{};
+  int focus{0};
+  int selected{-1};
+  bool done{false};
   controls_panel_state(game_options &values, bool flyer, joystick_capabilities device);
   auto base() const->int {
     return razor ? 25 : 13;

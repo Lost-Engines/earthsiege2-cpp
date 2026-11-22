@@ -5,8 +5,8 @@ namespace earthsiege2 {
 struct shadow_anchor {
   bool present{true};
   vec3<int32_t> position{0, 0, -100000};
-  int16_t heading{};
-  bool cached{};
+  int16_t heading{0};
+  bool cached{false};
 };
 struct footstep_state {
   std::array<uint8_t, 8> latches{};

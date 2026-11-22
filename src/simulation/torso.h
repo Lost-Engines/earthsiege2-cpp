@@ -4,12 +4,16 @@
 #include "simulation/model_rig.h"
 namespace earthsiege2 {
 struct torso_state {
-  int16_t twist_rate{}, pitch_rate{}, twist{}, pitch{};
+  int16_t twist_rate{0};
+  int16_t pitch_rate{0};
+  int16_t twist{0};
+  int16_t pitch{0};
   auto operator==(torso_state const &) const->bool = default;
 };
 class torso_controller {
   chassis_profile const &profile;
-  std::unique_ptr<animation_thread> twist_thread, pitch_thread;
+  std::unique_ptr<animation_thread> twist_thread;
+  std::unique_ptr<animation_thread> pitch_thread;
 
 public:
   torso_state state;

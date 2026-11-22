@@ -3,7 +3,11 @@
 #include <stdexcept>
 namespace earthsiege2 {
 view_chain::view_chain(int player, size_t count, camera_subject const &subject)
-    : player_{player}, cameras_(count + 2), active_{count}, chosen{player}, viewed{player} {
+    : player_{player},
+      cameras_(count + 2),
+      active_{count},
+      chosen{player},
+      viewed{player} {
   // Unused native cameras are zero-initialised, including their mode.
   for(auto &c : cameras_) {
     c.camera.mode = 0;
@@ -22,8 +26,8 @@ auto view_chain::find(int id, std::span<camera_subject const> subjects) const->c
 }
 void view_chain::select(int id, std::span<camera_subject const> subjects) {
   size_t next = cameras_.size() - 1;
-  bool attach = true;
-  for(size_t i = 0; i + 2 < cameras_.size(); ++i) {
+  bool attach{true};
+  for(size_t i{0}; i + 2 < cameras_.size(); ++i) {
     if(cameras_[i].subject == id || cameras_[i].subject < 0) {
       next = i;
       attach = cameras_[i].subject != id;
@@ -34,7 +38,7 @@ void view_chain::select(int id, std::span<camera_subject const> subjects) {
     cameras_[next] = cameras_[active_];
     active_ = next;
     if(!current().locked) {
-      auto const &s = find(id, subjects);
+      auto const &s{find(id, subjects)};
       cameras_[active_].subject = id;
       current().eye = s.eye;
       current().attach(s.centre);
@@ -99,8 +103,8 @@ auto view_chain::command(int key, bool developer, std::span<camera_subject const
   }
   auto start = at - subjects.begin();
   auto count = int(subjects.size());
-  for(int i = 1; i <= count; ++i) {
-    auto const &s = subjects[(start + count + (key == 0x419 ? -i : i)) % count];
+  for(int i{1}; i <= count; ++i) {
+    auto const &s{subjects[(start + count + (key == 0x419 ? -i : i)) % count]};
     if(s.height < (squad ? 0 : -99000) || (squad && s.group != find(player_, subjects).group)) {
       continue;
     }
@@ -108,7 +112,7 @@ auto view_chain::command(int key, bool developer, std::span<camera_subject const
       return -1;
     }
     chosen = s.id;
-    int queue = -1;
+    int queue{-1};
     if(mode == 2) {
       pending = 3;
       queue = 2;

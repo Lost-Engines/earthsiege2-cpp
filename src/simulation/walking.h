@@ -4,14 +4,20 @@
 #include "simulation/random_state.h"
 namespace earthsiege2 {
 struct walking_state {
-  vec3<int32_t> position{}, saved_position{};
+  vec3<int32_t> position{};
+  vec3<int32_t> saved_position{};
   vec3<int16_t> angles{};
   model_transform body;
-  bool cached{};
-  int16_t speed{}, throttle{}, rate{};
-  int32_t unstick{};
-  int16_t bias{};
-  bool backing{}, throttle_dirty{}, player{}, sliding{};
+  bool cached{false};
+  int16_t speed{0};
+  int16_t throttle{0};
+  int16_t rate{0};
+  int32_t unstick{0};
+  int16_t bias{0};
+  bool backing{false};
+  bool throttle_dirty{false};
+  bool player{false};
+  bool sliding{false};
   vec2<int32_t> slide_velocity{};
 };
 class walking_contacts {

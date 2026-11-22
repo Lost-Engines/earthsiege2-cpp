@@ -7,36 +7,43 @@
 namespace earthsiege2 {
 
 struct scene_object {
-  size_t id{};
-  int pool{}, tag{};
+  size_t id{0};
+  int pool{0};
+  int tag{0};
   vec3<int32_t> position{};
-  int32_t radius{}, body_radius{};
+  int32_t radius{0};
+  int32_t body_radius{0};
   std::optional<int32_t> aim_height;
-  bool waiting{}, hidden{};
+  bool waiting{false};
+  bool hidden{false};
   std::optional<size_t> owner;
 };
 
 struct scene_order_view {
-  unsigned int cell_shift{};
+  unsigned int cell_shift{0};
   vec2<int32_t> dimensions{};
   vec3<int32_t> camera{};
   rectangle cell_bounds{};
   std::optional<size_t> attached;
-  int32_t visibility{};
+  int32_t visibility{0};
 };
 
 using draw_cell = std::optional<vec2<int32_t>>;
-struct scene_bucket { vec2<int32_t> cell; std::vector<size_t> objects; };
+struct scene_bucket {
+  vec2<int32_t> cell;
+  std::vector<size_t> objects;
+};
 struct scene_submission {
   std::vector<scene_bucket> buckets;
   std::vector<size_t> outside;
   std::vector<std::pair<size_t, draw_cell>> cached;
 };
 struct scene_entry {
-  size_t id{};
-  bool ground{};
+  size_t id{0};
+  bool ground{false};
   vec3<int32_t> position{};
-  int32_t radius{}, distance{};
+  int32_t radius{0};
+  int32_t distance{0};
 };
 
 /// Face visibility is tested at the object's position only when filing moves it.

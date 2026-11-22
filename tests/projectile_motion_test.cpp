@@ -29,15 +29,17 @@ using earthsiege2::tick_rocket;
 using earthsiege2::vec3;
 namespace {
 struct event {
-  int kind{}, id{};
+  int kind{0};
+  int id{0};
   vec3<int32_t> position{};
   projectile_ray ray;
-  int32_t radius{};
-  int16_t damage{};
-  int owner{}, excluded{-1};
+  int32_t radius{0};
+  int16_t damage{0};
+  int owner{0};
+  int excluded{-1};
 };
 struct world final : projectile_world {
-  bool collision{};
+  bool collision{false};
   std::vector<event> events;
   auto hit(projectile_ray const &r)->bool override {
     event e;
@@ -72,7 +74,7 @@ struct world final : projectile_world {
 struct capture {
   binary_reader &f;
   std::string where;
-  size_t events{};
+  size_t events{0};
   void check(int64_t a, int64_t b, std::string const &name) {
     if(a != b) {
       f.fail(where + " " + name + ": got " + std::to_string(a) + " expected " + std::to_string(b));
@@ -128,7 +130,7 @@ struct capture {
     auto e = state<T>();
     check(s.subtype, e.subtype, "subtype");
     check(s.projectile, e.projectile, "projectile");
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       check(s.position[i], e.position[i], "position");
       check(s.angles[i], e.angles[i], "angle");
     }
@@ -166,7 +168,7 @@ struct capture {
           check(v, f.integer<int32_t>(), "sound position");
         }
       } else if(e.kind == 1) {
-        auto const &r = e.ray;
+        auto const &r{e.ray};
         for(auto v : r.frame.basis) {
           check(v, f.integer<int16_t>(), "ray basis");
         }
@@ -222,7 +224,7 @@ int main(int argc, char **argv) {
     auto n = f.integer<uint32_t>();
     capture test{f, {}, 0};
     std::array<size_t, 4> totals{};
-    for(size_t i = 0; i < n; ++i) {
+    for(size_t i{0}; i < n; ++i) {
       auto kind = f.integer<uint8_t>();
       test.where = "record " + std::to_string(i) + " kind " + std::to_string(kind);
       ++totals.at(kind);
@@ -232,12 +234,13 @@ int main(int argc, char **argv) {
         auto pos = test.vec<int32_t>();
         auto angles = test.vec<int16_t>();
         bool powered = f.integer<uint8_t>();
-        auto power = f.integer<int16_t>(), speed = f.integer<int16_t>();
+        auto power = f.integer<int16_t>();
+        auto speed = f.integer<int16_t>();
         bool flyer = f.integer<uint8_t>();
         auto target = f.integer<int16_t>();
         f.integer<int16_t>();
         auto random = test.random();
-        auto const &t = bullets.at(subtype);
+        auto const &t{bullets.at(subtype)};
         auto s =
             spawn_bullet(subtype, pos, angles, powered ? std::optional<int16_t>{power} : std::nullopt, speed,
                          flyer, target, 0, t, projectiles, counts(bullet_model, t.shape), random, w);
@@ -248,9 +251,10 @@ int main(int argc, char **argv) {
         auto s = test.state<bullet_state>();
         auto delta = f.integer<int16_t>();
         w.collision = f.integer<uint8_t>();
-        auto difficulty = f.integer<int16_t>(), side = f.integer<int16_t>();
+        auto difficulty = f.integer<int16_t>();
+        auto side = f.integer<int16_t>();
         projectile_target target{test.vec<int32_t>(), test.vec<int32_t>()};
-        auto const &t = bullets.at(s.subtype);
+        auto const &t{bullets.at(s.subtype)};
         auto done = tick_bullet(s, t, projectiles.at(s.projectile), counts(bullet_model, t.shape), delta,
                                 difficulty, side, target, w);
         test.check(done, f.integer<uint8_t>(), "done");
@@ -261,8 +265,10 @@ int main(int argc, char **argv) {
         auto pos = test.vec<int32_t>();
         auto angles = test.vec<int16_t>();
         auto speed = f.integer<int16_t>();
-        bool player = f.integer<uint8_t>(), lock = f.integer<uint8_t>();
-        auto target = f.integer<int16_t>(), owner_kind = f.integer<int16_t>();
+        bool player = f.integer<uint8_t>();
+        bool lock = f.integer<uint8_t>();
+        auto target = f.integer<int16_t>();
+        auto owner_kind = f.integer<int16_t>();
         std::array<int16_t, 3> recycled;
         for(auto &v : recycled) {
           v = f.integer<int16_t>();
@@ -273,7 +279,7 @@ int main(int argc, char **argv) {
           c.position = test.vec<int32_t>();
         }
         auto component = nearest_rocket_component(pos, angles, components);
-        auto const &t = rockets.at(subtype);
+        auto const &t{rockets.at(subtype)};
         auto s = spawn_rocket(subtype, pos, angles, speed, player, lock, target, owner_kind, 0, t,
                               projectiles, counts(rocket_model, t.shape), component, recycled, w);
         test.matches(s);
@@ -295,7 +301,7 @@ int main(int argc, char **argv) {
         }
         c.camera = test.vec<int32_t>();
         c.aim = test.vec<int32_t>();
-        auto const &t = rockets.at(s.subtype);
+        auto const &t{rockets.at(s.subtype)};
         auto done = tick_rocket(s, t, projectiles.at(s.projectile), counts(rocket_model, t.shape), delta, c,
                                 input, w);
         test.check(done, f.integer<uint8_t>(), "done");

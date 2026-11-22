@@ -3,16 +3,23 @@
 #include "render/projection.h"
 namespace earthsiege2 {
 struct hud_target_input {
-  vec3<int32_t> world_delta{}, view_point{};
+  vec3<int32_t> world_delta{};
+  vec3<int32_t> view_point{};
   vec2<int32_t> player_delta{};
   camera_projection projection;
   vec2<int32_t> reticle{};
   rectangle area;
-  int radius{}, coordinate_shift{1};
-  bool selected{}, armed{}, locked{}, component{};
+  int radius{0};
+  int coordinate_shift{1};
+  bool selected{false};
+  bool armed{false};
+  bool locked{false};
+  bool component{false};
 };
 struct hud_target_draw {
-  int sprite{-1}, flags{}, colour{};
+  int sprite{-1};
+  int flags{0};
+  int colour{0};
   bool canvas{true};
   std::vector<vec2<int32_t>> points;
 };

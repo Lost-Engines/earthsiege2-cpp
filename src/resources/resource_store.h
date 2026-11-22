@@ -9,11 +9,14 @@
 
 namespace earthsiege2 {
 
-enum class program : uint32_t { simulator = 1, shell = 0x100 };
+enum class program : uint32_t {
+  simulator = 1,
+  shell = 0x100
+};
 
 struct resource_reference {
-  archive const *volume{};
-  archive_entry const *entry{};
+  archive const *volume{nullptr};
+  archive_entry const *entry{nullptr};
   std::string archive_name;
 };
 

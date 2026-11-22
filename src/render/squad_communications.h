@@ -8,35 +8,43 @@ auto pilot_caption_plan(std::string_view caption, int slot, rectangle rect, font
                         std::span<uint8_t const, 27> colours, int screen_width = 640)
 ->std::vector<std::vector<int32_t>>;
 struct radio_picture {
-  bitmap const *image{};
+  bitmap const *image{nullptr};
   vec2<int32_t> offset{};
-  int slot{-1}, phase{};
+  int slot{-1};
+  int phase{0};
 };
 class squad_communications : private radio_hooks {
   struct seat {
-    int actor{-1}, pilot{-1}, bank{};
-    std::string name, voice;
+    int actor{-1};
+    int pilot{-1};
+    int bank{0};
+    std::string name;
+    std::string voice;
     radio_picture picture;
     std::vector<bitmap> portraits;
     std::array<vec2<int32_t>, 28> offsets{};
     std::vector<uint8_t> script;
     speech_timeline speech;
-    unsigned static_cursor{};
-    bool scream_static{}, previous_scream{};
+    unsigned static_cursor{0};
+    bool scream_static{false};
+    bool previous_scream{false};
   };
   resource_store const &resources;
   std::array<seat, 3> seats;
   std::map<int, std::vector<attributed_string>> catalogs;
   std::vector<bitmap> static_images;
-  font red, dark, white;
-  int training{};
+  font red;
+  font dark;
+  font white;
+  int training{0};
   training_text instruction;
   std::string headquarters;
   std::array<uint8_t, 27> colours;
   random_state owned_random;
   random_state &random;
-  uint32_t now_{};
-  radio_picture picture, mfd_picture;
+  uint32_t now_{0};
+  radio_picture picture;
+  radio_picture mfd_picture;
   std::string caption;
   int caption_slot{-1};
   void begin(queued_message const &message);
@@ -60,7 +68,9 @@ public:
   message_port port;
   squad_radio radio;
   int mode{2};
-  bool disabled{}, transition{}, heads_down{};
+  bool disabled{false};
+  bool transition{false};
+  bool heads_down{false};
   std::function<void(std::string const &)> speak;
   std::function<void(int)> tone;
   std::function<bool()> hiss_playing;

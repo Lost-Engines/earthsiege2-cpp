@@ -53,7 +53,7 @@ int main(int argc, char **argv) {
     auto raw = read_file(argv[2]);
     binary_reader file{raw};
     file.take(8);
-    auto blob = [&]{ return file.take(file.integer<uint32_t>()); };
+    auto blob{[&]{return file.take(file.integer<uint32_t>());}};
     auto script = read_mission_script(blob());
     auto squad = read_squad(blob());
     scene_loader loader{resources};
@@ -61,21 +61,21 @@ int main(int argc, char **argv) {
     scene_renderer renderer{resources, scene};
     auto rigs = renderer.rigs(scene);
     events out;
-    mission_motion *moving{};
+    mission_motion *moving{nullptr};
     mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id){
-                            auto rig = renderer.replace_model(scene, id);
-                            if(moving) {
-                              moving->replace_rig(id, rig);
-                            }
-                            return rig;
-                          }};
+      auto rig = renderer.replace_model(scene, id);
+      if(moving) {
+        moving->replace_rig(id, rig);
+      }
+      return rig;
+    }};
     mission_motion motion{resources, scene, rigs, combat};
     moving = &motion;
     require(combat.player() == motion.player(), "player mapping differs");
     auto player = combat.player().value();
     mission_pilot pilot{scene, motion, player, rigs[player], *combat.herc(player)};
     auto initial = scene.actors[player].position;
-    for(int tick = 0; tick < 120; ++tick) {
+    for(int tick{0}; tick < 120; ++tick) {
       motion.move(player, 81);
       pilot.input({0, 256}, 81);
       combat.tick_detection(81);
@@ -95,7 +95,7 @@ int main(int argc, char **argv) {
       a.waiting = true;
     }
     target->waiting = false;
-    auto &h = *combat.herc(target_id);
+    auto &h{*combat.herc(target_id)};
     // Place the probe over clear ground. The collision target is obtained from
     // the animated component, rather than a hard-coded guessed torso height.
     target->position = {150000, 150000, scene.ground.highest_height() + 15000};
@@ -140,9 +140,9 @@ int main(int argc, char **argv) {
     require(combat.ray(targeted) > 0, "selected target missed");
     require(combat.unit(player).engaged && !combat.unit(target_id).engaged,
             "hit assigned engagement to the wrong object");
-    auto actions = [&]{
+    auto actions{[&]{
       return std::ranges::count(out.log, combat_event_kind::engagement, &combat_event::kind);
-    };
+    }};
     require(actions() == 0, "held engagement action fired");
     combat.unit(target_id).action_held = false;
     h.power.spoofed = true;
@@ -167,12 +167,12 @@ int main(int argc, char **argv) {
     auto launch = std::get<bullet_state>(rounds.entry(bullet_id).state).position;
     require(launch == bullet.frame.translation, "bullet moved on spawn tick");
     rocket_input rocket_control;
-    for(int tick = 0; tick < 12 && rounds.active_count(); ++tick) {
+    for(int tick{0}; tick < 12 && rounds.active_count(); ++tick) {
       for(auto id = rounds.oldest(); id; id = rounds.newer(*id)) {
         if(rounds.tick(*id, 81, 1, rocket_control, {})) {
           rounds.defer_remove(*id);
-      }
         }
+      }
       rounds.flush();
     }
     require(rounds.active_count() == 0, "bullet passed through target or failed to expire");
@@ -204,12 +204,12 @@ int main(int argc, char **argv) {
     shot.owner = int(player);
     shot.armour = shot.shield = 10000;
     h.health.shields.front = h.health.shields.rear = 0;
-    for(int attempt = 0; attempt < 12 && !h.health.destroyed && !h.health.immobile; ++attempt) {
+    for(int attempt{0}; attempt < 12 && !h.health.destroyed && !h.health.immobile; ++attempt) {
       combat.ray(shot);
     }
     require(h.health.destroyed || h.health.immobile, "owned shot did not neutralise opponent");
     require(combat.herc(player)->score.kills[0] == kills + 1, "neutralisation did not credit player");
-    for(int attempt = 0; attempt < 3; ++attempt) {
+    for(int attempt{0}; attempt < 3; ++attempt) {
       combat.ray(shot);
     }
     require(combat.herc(player)->score.kills[0] == kills + 1, "already disabled opponent scored twice");
@@ -221,12 +221,12 @@ int main(int argc, char **argv) {
     require(building != scene.actors.end(), "fixture needs a wreckable structure");
     size_t bid = size_t(building - scene.actors.begin());
     building->waiting = false;
-    auto const &type = types.at(building->type);
+    auto const &type{types.at(building->type)};
     auto old_model = combat.model(bid).root;
-    for(size_t i = 0; i < type.components.size(); ++i) {
+    for(size_t i{0}; i < type.components.size(); ++i) {
       combat.damage(bid, int16_t(i), type.components[i].maximum_damage);
     }
-    for(int i = 0; i < 100; ++i) {
+    for(int i{0}; i < 100; ++i) {
       combat.tick_building(bid, 81);
     }
     require(combat.structure(bid)->dead && combat.structure(bid)->hulk, "building collapse did not complete");
@@ -248,7 +248,7 @@ int main(int argc, char **argv) {
     renderer.draw(frame, scene, view);
     // All living and initial-wreck building records must construct and survive
     // ordinary idle/collapse ticks without referring to another shape's cells.
-    size_t buildings{};
+    size_t buildings{0};
     for(auto const &entry : combat.snapshot()) {
       if(combat.structure(entry.id)) {
         scene.actors[entry.id].waiting = false;

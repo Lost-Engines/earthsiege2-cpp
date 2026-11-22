@@ -17,7 +17,7 @@ public:
   template<std::integral T>
   void integer(T value) {
     auto const word{std::bit_cast<std::make_unsigned_t<T>>(value)};
-    for(unsigned int i{}; i < sizeof(T); ++i) data.push_back(static_cast<uint8_t>(word >> (i * 8)));
+    for(unsigned int i{0}; i < sizeof(T); ++i) data.push_back(static_cast<uint8_t>(word >> (i * 8)));
   }
 
   void append(bytes input) {

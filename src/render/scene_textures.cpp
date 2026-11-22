@@ -5,7 +5,7 @@
 namespace earthsiege2 {
 namespace {
 auto key(std::string name)->std::string {
-  std::ranges::transform(name, name.begin(), [](unsigned char c){ return char(std::tolower(c)); });
+  std::ranges::transform(name, name.begin(), [](unsigned char c){return char(std::tolower(c));});
   return name;
 }
 }
@@ -22,7 +22,7 @@ scene_textures::scene_textures(resource_store const &r, std::string const &terra
   add("dba/flat2.dba");
 }
 void scene_textures::add(std::string const &name) {
-  auto &b = banks[key(name)];
+  auto &b{banks[key(name)]};
   b.images = read_bitmaps(resources.read(name));
   b.descriptors = atlas.add(b.images);
   b.shared = true;
@@ -30,7 +30,7 @@ void scene_textures::add(std::string const &name) {
 auto scene_textures::get(std::string const &name)->model_textures {
   if(name.empty()) return {};
   auto [it, inserted] = banks.try_emplace(key(name));
-  auto &b = it->second;
+  auto &b{it->second};
   if(inserted) {
     // Raw billboard banks do not join the original polygon atlas. Keep
     // their fallback descriptors separate so effects cannot repack it.

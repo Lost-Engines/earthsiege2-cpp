@@ -36,10 +36,11 @@ int main(int argc, char **argv) {
     auto const data{earthsiege2::read_file(argv[2])};
     earthsiege2::binary_reader file{data, "mission fixtures"};
     auto const count{file.integer<uint32_t>()};
-    for(unsigned int i{}; i < count; ++i) {
+    for(unsigned int i{0}; i < count; ++i) {
       earthsiege2::binary_reader name{block(file)};
       auto const key{name.cstring()};
-      auto const stage{file.integer<int16_t>()}, difficulty{file.integer<int16_t>()};
+      auto const stage{file.integer<int16_t>()};
+      auto const difficulty{file.integer<int16_t>()};
       earthsiege2::mission_compile_state state;
       for(auto &value : state.flags) value = file.integer<int16_t>();
       std::array<int16_t, 1000> flags_after;
@@ -48,10 +49,11 @@ int main(int argc, char **argv) {
       auto const rng_after{random_state(file)};
       earthsiege2::mission_table conditions(file.integer<uint16_t>());
       for(auto &condition : conditions) {
-        for(int n{}; n < 7; ++n) condition.push_back(file.integer<int16_t>());
+        for(int n{0}; n < 7; ++n) condition.push_back(file.integer<int16_t>());
       }
       auto const movie{file.integer<int16_t>()};
-      auto const expected_script{block(file)}, expected_text{block(file)};
+      auto const expected_script{block(file)};
+      auto const expected_text{block(file)};
       auto const source{earthsiege2::read_mission_source(resources.read(key, earthsiege2::program::shell))};
       auto const text{resources.read(key.substr(0, key.size() - 4) + ".eng", earthsiege2::program::shell)};
       auto compiled{earthsiege2::compile_mission(source, text, state)};
@@ -70,10 +72,12 @@ int main(int argc, char **argv) {
         if(earthsiege2::read_mission_text(reused) != std::vector<std::string>{"SHORT"}) {
           throw std::runtime_error{"old mission text was read beyond the new resource extent"};
         }
-        bool truncated = false;
+        bool truncated{false};
         try {
           earthsiege2::read_mission_text(earthsiege2::bytes{replacement}.first(replacement.size() - 1));
-        } catch(std::runtime_error const &) { truncated = true; }
+        } catch(std::runtime_error const &) {
+          truncated = true;
+        }
         if(!truncated) {
           throw std::runtime_error{"truncated mission text was accepted"};
         }
@@ -89,7 +93,7 @@ int main(int argc, char **argv) {
     auto const debrief_data{earthsiege2::read_file(argv[3])};
     earthsiege2::binary_reader debriefs{debrief_data, "debrief fixtures"};
     auto const debrief_count{debriefs.integer<uint32_t>()};
-    for(unsigned int i{}; i < debrief_count; ++i) {
+    for(unsigned int i{0}; i < debrief_count; ++i) {
       earthsiege2::binary_reader name{block(debriefs)};
       auto const key{name.cstring()};
       earthsiege2::mission_compile_state state;
@@ -121,7 +125,7 @@ int main(int argc, char **argv) {
     }
     debriefs.require_end();
     std::cout << debrief_count << " debrief selections and RNG states match original VSHELL\n";
-    bool rejected{};
+    bool rejected{false};
     try {
       earthsiege2::read_mission_source(resources.read("msn/demo2.msn", earthsiege2::program::shell));
     } catch(std::runtime_error const &) {

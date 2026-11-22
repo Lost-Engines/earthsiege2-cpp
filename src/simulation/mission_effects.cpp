@@ -10,27 +10,32 @@ auto shape_frames(model_part const &p, int sequence)->int {
 } // anonymous namespace
 mission_effects::mission_effects(resource_store const &r, mission_scene &s, mission_combat &c,
                                  combat_events &e, bool m)
-    : resources{r}, scene{s}, combat{c}, events{e}, moon{m},
+    : resources{r},
+      scene{s},
+      combat{c},
+      events{e},
+      moon{m},
       explosions{read_explosion_catalog(r.read("dat/explos.dat"))},
-      explosion_models{read_model(r.read("dts/explos.dts"))}, fire_models{read_model(r.read("dts/fire.dts"))},
+      explosion_models{read_model(r.read("dts/explos.dts"))},
+      fire_models{read_model(r.read("dts/fire.dts"))},
       weapon_models{read_model(r.read("dts/mechwpn2.dts"))},
       fire_banks{read_fire_banks(r.read("dat/fire.dat"))} {
   // Flat objects are allocated in HERC construction order, before condition
   // writes remove any lost legs. Razor shadows stay at their initial depth.
   for(auto const &unit : combat.ordered_units()) {
     if(auto h = combat.herc(unit.id)) {
-      for(size_t i = 0; i < h->health.shadows.size(); ++i) {
+      for(size_t i{0}; i < h->health.shadows.size(); ++i) {
         auto slot = ground_pool.allocate();
         if(!slot) {
           throw std::runtime_error{"ground-shape pool is full"};
         }
-        auto &g = ground_pool.get(*slot);
+        auto &g{ground_pool.get(*slot)};
         g.shape = h->profile().raw[112 + i];
         g.actor = unit.id;
         g.shadow = i;
       }
-  }
     }
+  }
   load_database("def_deb");
   load_database("base_deb");
   if(auto p = combat.player()) {
@@ -49,14 +54,14 @@ auto mission_effects::load_database(std::string const &name)->database const & {
 }
 auto mission_effects::owner_database(int actor)->std::pair<database const *, std::string> {
   if(actor >= 0) {
-    auto const &a = scene.actors.at(actor);
+    auto const &a{scene.actors.at(actor)};
     if(a.kind == actor_kind::structure) {
       return {&load_database("base_deb"), "dba/basetex.dba"};
     }
     if(auto h = combat.herc(actor)) {
-      auto const &raw = h->profile().raw;
+      auto const &raw{h->profile().raw};
       std::string name;
-      for(size_t i = 204; i < raw.size() && raw[i]; ++i) {
+      for(size_t i{204}; i < raw.size() && raw[i]; ++i) {
         name += char(std::tolower(raw[i]));
       }
       if(!name.empty() && resources.find("dat/" + name + ".dat")) {
@@ -83,21 +88,21 @@ void mission_effects::impact(int type, vec3<int32_t> const &p, int owner, bool p
   if(!slot) {
     return;
   }
-  auto const &row = explosions.types.at(type);
-  auto &e = explosion_pool.get(*slot);
+  auto const &row{explosions.types.at(type)};
+  auto &e{explosion_pool.get(*slot)};
   e.type = type;
   e.owner = owner;
   e.position = p;
   e.state.timer = row.interval;
   if(row.light_mode) {
-    for(size_t i = 0; i < light_slots.size(); ++i) {
+    for(size_t i{0}; i < light_slots.size(); ++i) {
       if(!light_slots[i]) {
         light_slots[i] = effect_light_source{p, int16_t(uint8_t(row.intensity[0])), false, ++light_serial};
         e.light = int(i);
         break;
       }
-  }
     }
+  }
   if(row.sound >= 0 && play_sound) {
     events.emit({combat_event_kind::presentation_random, -1, -1, 50});
     // Explosion rows index the effects bank after the ten music slots.
@@ -112,7 +117,7 @@ void mission_effects::throw_group(int group, model_transform const &frame, datab
   if(group < 0) {
     return;
   }
-  auto const &standard = load_database("def_deb");
+  auto const &standard{load_database("def_deb")};
   auto db = &standard;
   std::string binding;
   if(size_t(group) >= standard.groups.size()) {
@@ -129,7 +134,7 @@ void mission_effects::throw_group(int group, model_transform const &frame, datab
                        if(!id) {
                          return nullptr;
                        }
-                       auto &e = debris_pool.get(*id);
+                       auto &e{debris_pool.get(*id)};
                        e.shape = &db->models.roots.at(p.shape);
                        e.alternate = alternate;
                        e.bank = binding;
@@ -149,9 +154,9 @@ void mission_effects::create_fire(combat_event const &event) {
     return;
   }
   auto slot = fire_pool.allocate_or_replace(
-      [](auto const &a, auto const &b){ return a.state.loops < b.state.loops; });
+      [](auto const &a, auto const &b){return a.state.loops < b.state.loops;});
   int shape = event.value == -1 ? 0 : event.value == -2 ? 2 : event.value;
-  auto &e = fire_pool.get(slot);
+  auto &e{fire_pool.get(slot)};
   e.shape = shape;
   if(moon && shape != 1 && shape != 3) {
     // FireEffect_Ctor constructs the base shape before rejecting these fires.
@@ -182,7 +187,7 @@ auto mission_effects::update_fire(fire_entry &e)->bool {
   a.local = e.local.value_or(vec3<int16_t>{});
   a.owner = combat.world(e.owner);
   if(e.part >= 0) {
-    auto const &rig = combat.model(e.owner);
+    auto const &rig{combat.model(e.owner)};
     auto node = model_part_node(*rig.root, e.part);
     if(node >= 0) {
       a.bone = rig.pose->transforms()[node];
@@ -197,16 +202,16 @@ auto mission_effects::update_fire(fire_entry &e)->bool {
 }
 void mission_effects::throw_weapon(combat_event const &event) {
   auto h = combat.herc(event.actor);
-  auto const &m = h->mounts.at(event.other);
+  auto const &m{h->mounts.at(event.other)};
   if(m.mounting >= 4) {
     return;
   }
-  auto const &t = combat.catalog.weapons.at(h->weapons.at(event.other).id);
+  auto const &t{combat.catalog.weapons.at(h->weapons.at(event.other).id)};
   auto slot = debris_pool.allocate();
   if(!slot) {
     return;
   }
-  auto &e = debris_pool.get(*slot);
+  auto &e{debris_pool.get(*slot)};
   e.shape = &weapon_models.roots.at(t.models[2]);
   e.bank = "dba/wpntex.dba";
   e.detail_bias = weapon_detail_bias;
@@ -214,7 +219,7 @@ void mission_effects::throw_weapon(combat_event const &event) {
   e.alternate = db;
   e.alternate_bank = bank;
   e.state.radius = e.shape->header.radius;
-  auto const &rig = combat.model(event.actor);
+  auto const &rig{combat.model(event.actor)};
   auto frame = combat.world(event.actor);
   auto node = model_part_node(*rig.root, m.part);
   if(node >= 0) {
@@ -235,19 +240,20 @@ void mission_effects::handle(combat_event const &e) {
   case combat_event_kind::shadow_removed:
     for(auto id = ground_pool.oldest(); id;) {
       auto next = ground_pool.newer(*id);
-      auto const &g = ground_pool.get(*id);
+      auto const &g{ground_pool.get(*id)};
       if(g.actor == size_t(e.actor) && g.shadow == size_t(e.other)) {
         ground_pool.release(*id);
       }
       id = next;
     }
     break;
-  case combat_event_kind::ground_shape: {
+  case combat_event_kind::ground_shape:
+    {
     auto id = ground_pool.allocate();
     if(!id) {
       throw std::runtime_error{"ground-shape pool is full"};
     }
-    auto &g = ground_pool.get(*id);
+    auto &g{ground_pool.get(*id)};
     g.shape = e.value;
     g.position = e.position;
     break;
@@ -255,7 +261,8 @@ void mission_effects::handle(combat_event const &e) {
   case combat_event_kind::impact:
     impact(e.value, e.position, e.actor, e.play_sound);
     break;
-  case combat_event_kind::debris: {
+  case combat_event_kind::debris:
+    {
     auto [db, bank] = owner_database(e.actor);
     auto frame = e.frame.value_or(model_transform{});
     frame.translation = e.position;
@@ -291,7 +298,9 @@ struct mission_effects::debris_callbacks : debris_world {
   database const *alternate;
   std::string bank;
   debris_callbacks(mission_effects &m, debris_entry const &e)
-      : m{m}, alternate{e.alternate}, bank{e.alternate_bank} {}
+      : m{m},
+        alternate{e.alternate},
+        bank{e.alternate_bank} {}
   auto height(vec3<int32_t> const &p)->int32_t override {
     return m.scene.ground.height_at(p[0], p[1]);
   }
@@ -333,13 +342,14 @@ auto mission_effects::newer(actor_pool p, size_t id) const->std::optional<size_t
 }
 auto mission_effects::tick(actor_pool p, size_t id)->bool {
   switch(p) {
-  case actor_pool::explosions: {
+  case actor_pool::explosions:
+    {
     if(explosion_pool.pending(id)) {
       return false;
     }
-    auto &e = explosion_pool.get(id);
-    auto const &t = explosions.types.at(e.type);
-    auto const &s = explosions.shapes.at(t.shape);
+    auto &e{explosion_pool.get(id)};
+    auto const &t{explosions.types.at(e.type)};
+    auto const &s{explosions.shapes.at(t.shape)};
     int old = e.state.frame;
     bool done = tick_explosion(
         e.state, s.sequence, shape_frames(explosion_models.roots.at(t.shape), s.sequence), t.interval, delta);
@@ -348,11 +358,12 @@ auto mission_effects::tick(actor_pool p, size_t id)->bool {
     }
     return done;
   }
-  case actor_pool::debris: {
+  case actor_pool::debris:
+    {
     if(debris_pool.pending(id)) {
       return false;
     }
-    auto &e = debris_pool.get(id);
+    auto &e{debris_pool.get(id)};
     debris_callbacks c{*this, e};
     return tick_debris(e.state, delta, moon, detail, c);
   }
@@ -381,8 +392,8 @@ void mission_effects::flush() {
   for(auto &s : light_slots) {
     if(s && s->pending) {
       s.reset();
-  }
     }
+  }
   explosion_pool.flush([&](explosion_entry const &e){
     if(e.light >= 0) {
       light_slots[e.light]->pending = true;
@@ -408,9 +419,9 @@ auto mission_effects::ground_shapes()->std::vector<ground_shape_state *> {
 auto mission_effects::visuals() const->std::vector<effect_visual> {
   std::vector<effect_visual> result;
   for(auto i = explosion_pool.oldest(); i; i = explosion_pool.newer(*i)) {
-    auto const &e = explosion_pool.get(*i);
-    auto const &t = explosions.types.at(e.type);
-    auto const &s = explosions.shapes.at(t.shape);
+    auto const &e{explosion_pool.get(*i)};
+    auto const &t{explosions.types.at(e.type)};
+    auto const &s{explosions.shapes.at(t.shape)};
     effect_visual v;
     v.shape = &explosion_models.roots.at(t.shape);
     v.bank = "dba/explo" + std::to_string(s.bank) + ".dba";
@@ -428,7 +439,7 @@ auto mission_effects::visuals() const->std::vector<effect_visual> {
     result.push_back(std::move(v));
   }
   for(auto i = debris_pool.oldest(); i; i = debris_pool.newer(*i)) {
-    auto const &e = debris_pool.get(*i);
+    auto const &e{debris_pool.get(*i)};
     effect_visual v;
     v.shape = e.shape;
     v.bank = e.bank;
@@ -440,7 +451,7 @@ auto mission_effects::visuals() const->std::vector<effect_visual> {
     result.push_back(std::move(v));
   }
   for(auto i = fire_pool.oldest(); i; i = fire_pool.newer(*i)) {
-    auto const &e = fire_pool.get(*i);
+    auto const &e{fire_pool.get(*i)};
     effect_visual v;
     v.shape = &fire_models.roots.at(e.shape);
     v.bank = "dba/fire" + std::to_string(fire_banks.at(e.shape)) + ".dba";
@@ -459,8 +470,8 @@ auto mission_effects::lights() const->std::vector<effect_light_source> {
   for(auto const &s : light_slots) {
     if(s) {
       result.push_back(*s);
-  }
     }
+  }
   return result;
 }
 auto mission_effects::debris() const->std::vector<debris_snapshot> {
@@ -473,14 +484,14 @@ auto mission_effects::debris() const->std::vector<debris_snapshot> {
 auto mission_effects::snapshots() const->std::vector<effect_snapshot> {
   std::vector<effect_snapshot> result;
   for(auto id = explosion_pool.oldest(); id; id = explosion_pool.newer(*id)) {
-    auto const &e = explosion_pool.get(*id);
-    auto const &t = explosions.types.at(e.type);
+    auto const &e{explosion_pool.get(*id)};
+    auto const &t{explosions.types.at(e.type)};
     result.push_back({5, e.type, e.owner, t.render_class_flag ? 8 : 2, e.state.frame,
                       e.state.timer, 0, explosion_models.roots.at(t.shape).header.radius,
                       e.position, explosion_pool.pending(*id)});
   }
   for(auto id = fire_pool.oldest(); id; id = fire_pool.newer(*id)) {
-    auto const &e = fire_pool.get(*id);
+    auto const &e{fire_pool.get(*id)};
     result.push_back({8, e.shape, e.owner, e.tag, e.state.frame, e.state.timer, e.state.loops,
                       fire_models.roots.at(e.shape).header.radius, e.state.position,
                       fire_pool.pending(*id)});

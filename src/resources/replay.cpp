@@ -14,15 +14,16 @@ auto read_replay_frame(binary_reader &file)->replay_frame {
   f.raw_buttons = file.integer<uint8_t>();
   f.trigger = file.integer<uint8_t>();
   f.reserved = file.integer<uint8_t>();
-  auto mouse = file.integer<uint32_t>(), commands = file.integer<uint32_t>();
+  auto mouse = file.integer<uint32_t>();
+  auto commands = file.integer<uint32_t>();
   if(uint64_t(mouse) * 14 + uint64_t(commands) * 2 > file.remaining()) {
     file.fail("truncated replay event records");
   }
-  for(uint32_t i = 0; i < mouse; ++i) {
+  for(uint32_t i{0}; i < mouse; ++i) {
     f.mouse.push_back({file.integer<int32_t>(), file.integer<int32_t>(), file.integer<uint16_t>(),
                        file.integer<int32_t>()});
   }
-  for(uint32_t i = 0; i < commands; ++i) {
+  for(uint32_t i{0}; i < commands; ++i) {
     f.commands.push_back(file.integer<int16_t>());
   }
   return f;

@@ -19,20 +19,21 @@ int main(int argc, char **argv) {
     binary_reader f{raw, "torso"};
     f.take(8);
     auto count = f.integer<uint16_t>();
-    size_t total{};
-    for(size_t i = 0; i < count; ++i) {
+    size_t total{0};
+    for(size_t i{0}; i < count; ++i) {
       auto name = f.take(f.integer<uint8_t>());
       std::string key{reinterpret_cast<char const *>(name.data()), name.size()};
       auto profile = read_chassis_profile(resources.read(key));
       auto model = read_model(resources.read("dts/" + key.substr(4, key.size() - 8) + ".dts"));
       torso_controller torso{{&model.roots[0], nullptr, &profile}};
       auto cases = f.integer<uint16_t>();
-      for(size_t j = 0; j < cases; ++j) {
+      for(size_t j{0}; j < cases; ++j) {
         torso.state = {f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>(),
                        f.integer<int16_t>()};
         auto delta = f.integer<int16_t>(), turn = f.integer<int16_t>(), up = f.integer<int16_t>(),
              snap = f.integer<int16_t>();
-        bool enabled = f.integer<uint8_t>(), centre = f.integer<uint8_t>();
+        bool enabled = f.integer<uint8_t>();
+        bool centre = f.integer<uint8_t>();
         if(centre) {
           torso.centre(delta);
         } else {

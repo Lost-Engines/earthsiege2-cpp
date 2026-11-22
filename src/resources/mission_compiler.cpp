@@ -15,7 +15,7 @@ using table = mission_table;
 
 auto reference(table const &rows, int16_t id, bool exported = true)->int16_t {
   if(id == -1) return -1;
-  int index{};
+  int index{0};
   for(auto const &r : rows) {
     if(r[0] == -1) {
       if(!exported) ++index;
@@ -39,13 +39,20 @@ void overlay(record &to, record const &from, size_t first, size_t amount, int16_
 
 auto compare(int16_t value, int16_t operand, int16_t operation)->bool {
   switch(operation) {
-  case 0x119: return value == operand;
-  case 0x11a: return value != operand;
-  case 0x11b: return value < operand;
-  case 0x11c: return value <= operand;
-  case 0x11d: return value > operand;
-  case 0x11e: return value >= operand;
-  default: return false;
+  case 0x119:
+    return value == operand;
+  case 0x11a:
+    return value != operand;
+  case 0x11b:
+    return value < operand;
+  case 0x11c:
+    return value <= operand;
+  case 0x11d:
+    return value > operand;
+  case 0x11e:
+    return value >= operand;
+  default:
+    return false;
   }
 }
 
@@ -57,12 +64,12 @@ private:
   std::vector<std::pair<int16_t, std::string>> strings;
 
   auto gate(int16_t id) const->bool {
-    return id == -1 || std::ranges::any_of(kept[0], [id](auto const &r){ return r[0] == id; });
+    return id == -1 || std::ranges::any_of(kept[0], [id](auto const &r){return r[0] == id;});
   }
 
   void conditions() {
     for(auto r : source.tables[0]) {
-      bool accept{};
+      bool accept{false};
       switch(r[2]) {
       case 0:
         if(gate(r[1])) {
@@ -83,8 +90,11 @@ private:
           if(parent[2] == 1 || parent[2] == 3) break;
         }
         break;
-      case 3: accept = gate(r[1]); break;
-      default: throw std::runtime_error{"unknown mission condition type"};
+      case 3:
+        accept = gate(r[1]);
+        break;
+      default:
+        throw std::runtime_error{"unknown mission condition type"};
       }
       if(accept) kept[0].push_back(std::move(r));
     }
@@ -128,7 +138,11 @@ private:
     }
     auto &old{kept[which][index]};
     switch(which) {
-    case 2: case 5: case 6: case 7: case 8:
+    case 2:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
       old = std::move(r);
       break;
     case 9:
@@ -162,19 +176,22 @@ private:
       overlay(old, r, 8, 22);
       overlay(old, r, 30, 1, 100);
       break;
-    case 14: overlay(old, r, 4, 7); break;
+    case 14:
+      overlay(old, r, 4, 7);
+      break;
     case 15:
       overlay(old, r, 3, 20, 0);
       overlay(old, r, 23, 37);
       overlay(old, r, 61, 21);
       break;
-    default: throw std::runtime_error{"unexpected mission merge table"};
+    default:
+      throw std::runtime_error{"unexpected mission merge table"};
     }
   }
 
   auto text_ref(int16_t id) const->int16_t {
     if(id == -1) return -1;
-    int16_t index{};
+    int16_t index{0};
     for(auto const &[key, value] : strings) {
       if(key == -1) continue;
       if(key == id) return index;
@@ -187,23 +204,27 @@ private:
     if(data.empty()) return;
     binary_reader file{data, "mission language text"};
     auto const count{file.integer<uint16_t>()};
-    for(unsigned int i{}; i < count; ++i) {
-      auto const id{file.integer<int16_t>()}, condition{file.integer<int16_t>()};
+    for(unsigned int i{0}; i < count; ++i) {
+      auto const id{file.integer<int16_t>()};
+      auto const condition{file.integer<int16_t>()};
       file.take(2);
       auto const bytes{file.take(file.integer<uint16_t>())};
       if(!gate(condition)) continue;
       auto const end{std::ranges::find(bytes, uint8_t{})};
       std::string text{bytes.begin(), end};
-      auto const old{std::ranges::find_if(strings, [id](auto const &s){ return id != -1 && s.first == id; })};
-      if(old == strings.end()) strings.emplace_back(id, std::move(text));
-      else old->second = std::move(text);
+      auto const old{std::ranges::find_if(strings, [id](auto const &s){return id != -1 && s.first == id;})};
+      if(old == strings.end()) {
+        strings.emplace_back(id, std::move(text));
+      } else {
+        old->second = std::move(text);
+      }
     }
     file.require_end();
   }
 
   auto text_package(size_t table)->std::optional<record> {
     std::optional<record> slot;
-    bool survived{};
+    bool survived{false};
     for(auto r : source.tables[table]) {
       if(!survived) slot = r;
       if(!gate(r[0])) continue;
@@ -238,9 +259,11 @@ private:
     bool const variant_row{which == 5 || which == 6 || which == 7 || (which >= 11 && which <= 14)};
     if(variant_row && r[2] != -1) {
       auto const &from{*variant(which, r[2])};
-      if(which == 5) copy(r, from, 5, 6);
-      else if(which == 6) r[4] = from[4];
-      else if(which == 7) {
+      if(which == 5) {
+        copy(r, from, 5, 6);
+      } else if(which == 6) {
+        r[4] = from[4];
+      } else if(which == 7) {
         r.resize(from.size());
         copy(r, from, 4, from.size() - 4);
       } else {
@@ -265,33 +288,46 @@ private:
         }
         break;
       case 11:
-        remap(r, 35, 5); remap(r, 36, 6);
-        remap(r, 69, 9); remap(r, 70, 9);
+        remap(r, 35, 5);
+        remap(r, 36, 6);
+        remap(r, 69, 9);
+        remap(r, 70, 9);
         break;
       case 12:
-        remap(r, 24, 5); remap(r, 25, 6);
-        remap(r, 48, 9); remap(r, 49, 9);
+        remap(r, 24, 5);
+        remap(r, 25, 6);
+        remap(r, 48, 9);
+        remap(r, 49, 9);
         break;
       case 13:
-        remap(r, 5, 5); remap(r, 6, 6);
-        remap(r, 28, 9); remap(r, 29, 9);
+        remap(r, 5, 5);
+        remap(r, 6, 6);
+        remap(r, 28, 9);
+        remap(r, 29, 9);
         break;
       case 14:
-        remap(r, 6, 5); remap(r, 7, 7); remap(r, 10, 9);
+        remap(r, 6, 5);
+        remap(r, 7, 7);
+        remap(r, 10, 9);
         r[9] = subject(r[8], r[9], false);
         break;
       case 15:
-        remap(r, 25, 5); remap(r, 26, 6); remap(r, 27, 7); remap(r, 59, 9);
+        remap(r, 25, 5);
+        remap(r, 26, 6);
+        remap(r, 27, 7);
+        remap(r, 59, 9);
         for(size_t i{28}; i < 48; ++i) {
           if(r[23] >= 0 && r[23] <= 2) remap(r, i, 11 + r[23]);
         }
         for(size_t i{48}; i < 58; ++i) remap(r, i, 14);
         break;
-      default: break;
+      default:
+        break;
       }
     }
     if(which == 5 && r[4]) {
-      auto const a{reference(kept[5], r[5], false)}, b{reference(kept[5], r[7], false)};
+      auto const a{reference(kept[5], r[5], false)};
+      auto const b{reference(kept[5], r[7], false)};
       if(a < 0 || b < 0) throw std::runtime_error{"mission sum point has unresolved operands"};
       for(size_t at{5}; at < 11; at += 2) {
         auto const number{[at](record const &point){
@@ -314,7 +350,8 @@ private:
     }
     for(auto r : source.tables[16]) {
       if(!gate(r[0])) continue;
-      remap(r, 5, 5); remap(r, 6, 7);
+      remap(r, 5, 5);
+      remap(r, 6, 7);
       r[7] = text_ref(r[7]);
       r[4] = subject(r[3], r[4]);
       kept[16].push_back(std::move(r));
@@ -326,25 +363,60 @@ private:
       for(auto const &r : kept[which]) {
         if(which != 16 && r[0] == -1) continue;
         record out;
-        auto const words{[&](size_t first, size_t count){ out.insert(out.end(), r.begin() + first, r.begin() + first + count); }};
+        auto const words{[&](size_t first, size_t count){out.insert(out.end(), r.begin() + first, r.begin() + first + count);}};
         auto const pairs{[&](size_t first){
-          for(size_t column{}; column < 2; ++column) {
-            for(size_t i{}; i < 10; ++i) out.push_back(r[first + i * 2 + column]);
+          for(size_t column{0}; column < 2; ++column) {
+            for(size_t i{0}; i < 10; ++i) out.push_back(r[first + i * 2 + column]);
           }
         }};
         switch(which) {
-        case 5: words(5, 6); break;
-        case 6: words(4, 1); break;
-        case 7: words(5, r[4]); break;
-        case 8: words(3, 3); break;
-        case 9: words(3, 10); pairs(14); words(34, 7); break;
-        case 10: words(3, 12); break;
-        case 11: words(4, 33); pairs(38); words(58, 14); break;
-        case 12: words(4, 23); pairs(28); words(48, 3); break;
-        case 13: words(4, 3); pairs(8); words(28, 3); break;
-        case 14: words(4, 7); break;
-        case 15: words(3, 57); pairs(61); words(81, 1); break;
-        case 16: words(1, 7); pairs(9); break;
+        case 5:
+          words(5, 6);
+          break;
+        case 6:
+          words(4, 1);
+          break;
+        case 7:
+          words(5, r[4]);
+          break;
+        case 8:
+          words(3, 3);
+          break;
+        case 9:
+          words(3, 10);
+          pairs(14);
+          words(34, 7);
+          break;
+        case 10:
+          words(3, 12);
+          break;
+        case 11:
+          words(4, 33);
+          pairs(38);
+          words(58, 14);
+          break;
+        case 12:
+          words(4, 23);
+          pairs(28);
+          words(48, 3);
+          break;
+        case 13:
+          words(4, 3);
+          pairs(8);
+          words(28, 3);
+          break;
+        case 14:
+          words(4, 7);
+          break;
+        case 15:
+          words(3, 57);
+          pairs(61);
+          words(81, 1);
+          break;
+        case 16:
+          words(1, 7);
+          pairs(9);
+          break;
         }
         script.tables[which - 5].push_back(std::move(out));
       }
@@ -363,10 +435,10 @@ public:
     result.script.header[0] = 1;
     for(auto const &patch : source.tables[1]) {
       if(!gate(patch[0])) continue;
-      for(size_t i{}; i < 10; ++i) {
+      for(size_t i{0}; i < 10; ++i) {
         if(patch[i + 1] != (i == 0 ? 1 : 0)) result.script.header[i] = patch[i + 1];
       }
-      for(size_t i{}; i < 30; ++i) {
+      for(size_t i{0}; i < 30; ++i) {
         if(patch[i + 11] != -1) state.clear_list[i] = patch[i + 11];
       }
     }
@@ -384,8 +456,8 @@ public:
     export_rows(result.script);
     if(result.text_package) {
       auto const &p{*result.text_package};
-      auto const count{std::count_if(p.begin() + 1, p.begin() + 11, [](auto value){ return value != -1; })};
-      for(int i{}; i < count; ++i) result.script.tables[12].push_back({p[1 + i]});
+      auto const count{std::count_if(p.begin() + 1, p.begin() + 11, [](auto value){return value != -1;})};
+      for(int i{0}; i < count; ++i) result.script.tables[12].push_back({p[1 + i]});
     }
     result.text = text_lines();
     result.conditions = kept[0];

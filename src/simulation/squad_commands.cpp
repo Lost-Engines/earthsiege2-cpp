@@ -15,12 +15,13 @@ auto mask(herc_policy_state const &p)->uint16_t {
 }
 } // anonymous namespace
 auto receive_squad_command(size_t id, squad_command const &order, int prior, squad_command_world &w)->bool {
-  auto &u = w.unit(id);
-  auto &p = w.policy(id);
-  auto &s = w.squad_state(id);
-  int selected = w.player_selection(), said = -1;
-  bool accepted = false;
-  auto engage = [&](int target){
+  auto &u{w.unit(id)};
+  auto &p{w.policy(id)};
+  auto &s{w.squad_state(id)};
+  int selected = w.player_selection();
+  int said{-1};
+  bool accepted{false};
+  auto engage{[&](int target){
     p.standing = 4;
     p.standing_target = target;
     auto flags = mask(w.policy(target));
@@ -28,10 +29,10 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
     w.ordered(id, target);
     p.accumulated = 0;
     accepted = true;
-  };
-  auto neutralised = [&](int target){
+  }};
+  auto neutralised{[&](int target){
     return target < 0 || w.unit(target).destroyed || w.unit(target).immobile;
-  };
+  }};
   switch(order.verb) {
   case 0:
     u.courtesy = false;
@@ -75,14 +76,16 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
       }
     }
     break;
-  case 2: {
+  case 2:
+    {
     if(out(u)) {
       said = 0x1b;
       break;
     }
-    int threat = -1, nearest = 60000;
+    int threat{-1};
+    int nearest = 60000;
     for(auto candidate : w.actors()) {
-      auto const &other = w.unit(candidate);
+      auto const &other{w.unit(candidate)};
       if(other.kind != combat_kind::herc || out(other) || other.target != int(order.issuer)) {
         continue;
       }
@@ -140,7 +143,7 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
       if(!(mask(p) & 2)) {
         int next = w.acquire(id, 1, 0);
         if(next >= 0) {
-          bool hold = false;
+          bool hold{false};
           if(u.order_verb == 2) {
             int post = w.guarded_unit(id);
             hold = post >= 0 && range(u.position, w.unit(post).position) < 100000;
@@ -179,7 +182,8 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
       said = 0x11;
     }
     break;
-  case 12: {
+  case 12:
+    {
     bool same = s.guard_target >= 0 && order.subject >= 0
                     ? s.guard_target == order.subject
                     : s.guard_target < 0 && order.subject < 0 &&
@@ -200,7 +204,8 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
     break;
   }
   case 13:
-  case 14: {
+  case 14:
+    {
     int verb = order.verb == 13 ? 2 : 1;
     if(u.immobile) {
       said = 0x1b;
@@ -225,17 +230,19 @@ auto broadcast_squad_command(std::span<size_t const> members, squad_command cons
                              squad_command_world &w, std::function<bool(size_t, int)> const &receive)
 ->bool {
   std::vector<bool> told(members.size());
-  int prior = 0;
+  int prior{0};
   for(;;) {
-    int best = -1, best_score = -1, best_range = std::numeric_limits<int>::max();
-    for(size_t slot = 0; slot < members.size(); ++slot) {
+    int best{-1};
+    int best_score{-1};
+    int best_range = std::numeric_limits<int>::max();
+    for(size_t slot{0}; slot < members.size(); ++slot) {
       auto id = members[slot];
-      auto const &u = w.unit(id);
-      auto const &p = w.policy(id);
+      auto const &u{w.unit(id)};
+      auto const &p{w.policy(id)};
       if(told[slot] || id == order.issuer || u.destroyed) {
         continue;
       }
-      int score = 0;                                                           // JOIN ON ME leaves this stack word uninitialised in the original.
+      int score{0};                                                            // JOIN ON ME leaves this stack word uninitialised in the original.
       switch(order.verb) {
       case 0:
       case 2:

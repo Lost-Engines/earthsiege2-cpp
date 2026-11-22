@@ -7,15 +7,20 @@ namespace earthsiege2 {
 auto structure_uses_collision_sphere(structure_type const &type, bool dead, int16_t stages)->bool;
 auto structure_uses_collision_volume(structure_type const &type, bool dead, int16_t stages)->bool;
 struct structure_part_state {
-  int16_t damage{}, timer{}, stages{};
+  int16_t damage{0};
+  int16_t timer{0};
+  int16_t stages{0};
   int owner{-1};
 };
 struct structure_health {
   std::vector<structure_part_state> parts;
   std::vector<int16_t> active;
-  bool dead{}, radar{}, hidden{}, hulk{};
+  bool dead{false};
+  bool radar{false};
+  bool hidden{false};
+  bool hulk{false};
   vec3<int32_t> position{};
-  int16_t timer{};
+  int16_t timer{0};
   explicit structure_health(structure_type const &type);
   auto fraction(structure_type const &type) const->int;
   auto every_part_gone(structure_type const &type) const->bool;

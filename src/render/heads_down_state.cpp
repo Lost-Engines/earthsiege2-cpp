@@ -65,7 +65,7 @@ void heads_down_map_state::move(int axis, int direction) {
   }
 }
 void heads_down_map_state::clamp() {
-  for(int axis = 0; axis < 2; ++axis) {
+  for(int axis{0}; axis < 2; ++axis) {
     auto extent = wrap_long(int64_t(half[axis]) * scale) >> 8;
     auto low = (axis ? bounds.top : bounds.left) - 60000 + extent;
     auto high = (axis ? bounds.bottom : bounds.right) + 60000 - extent;
@@ -74,7 +74,7 @@ void heads_down_map_state::clamp() {
   }
 }
 void heads_down_map_state::follow(vec2<int32_t> player) {
-  for(int i = 0; i < 2; ++i) {
+  for(int i{0}; i < 2; ++i) {
     centre[i] = wrap_long(int64_t(player[i]) + pan[i]);
   }
   clamp();
@@ -95,10 +95,10 @@ auto paint_heads_down_marker(heads_down_marker const &m, std::span<bitmap const>
   p[0] -= m.extent / 2;
   p[1] -= m.extent / 2;
   if(m.kind == 0 || m.kind == 2) {
-    int oct = 0;
+    int oct{0};
     if(m.heading > 0x1000 && m.heading < 0xf000) {
       oct = 7;
-      for(unsigned edge = 0x3000; edge < m.heading; edge += 0x2000) {
+      for(unsigned edge{0x3000}; edge < m.heading; edge += 0x2000) {
         --oct;
       }
     }

@@ -25,26 +25,31 @@ int main(int argc, char **argv) try {
   if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2GAU02") {
     f.fail("magic");
   }
-  auto histories = f.integer<uint16_t>(), steps = f.integer<uint16_t>();
-  for(int history = 0; history < histories; ++history) {
-    auto id = f.integer<int16_t>(), target = f.integer<int16_t>();
+  auto histories = f.integer<uint16_t>();
+  auto steps = f.integer<uint16_t>();
+  for(int history{0}; history < histories; ++history) {
+    auto id = f.integer<int16_t>();
+    auto target = f.integer<int16_t>();
     auto w = make_weapon(id, 0, types, projectiles);
     w.target = w.charge = target;
     w.gauge_position = target;
     push_energy_gauge(w);
-    auto check = [&](int step){
-      auto want_target = f.integer<int16_t>(), charge = f.integer<int16_t>();
+    auto check{[&](int step){
+      auto want_target = f.integer<int16_t>();
+      auto charge = f.integer<int16_t>();
       auto gauge = f.integer<int32_t>();
-      bool changed = f.integer<uint8_t>(), next = f.integer<uint8_t>();
+      bool changed = f.integer<uint8_t>();
+      bool next = f.integer<uint8_t>();
       if(w.target != want_target || w.charge != charge || w.gauge_position != gauge ||
          w.power_changed != changed || w.next_power_changed != next) {
         f.fail("history " + std::to_string(history) + " step " + std::to_string(step));
       }
-    };
+    }};
     check(-1);
-    for(int step = 0; step < steps; ++step) {
+    for(int step{0}; step < steps; ++step) {
       auto action = f.integer<uint8_t>();
-      auto change = f.integer<int16_t>(), delta = f.integer<int16_t>();
+      auto change = f.integer<int16_t>();
+      auto delta = f.integer<int16_t>();
       if(action == 1) {
         adjust_weapon_power(w, change);
       }
@@ -61,18 +66,21 @@ int main(int argc, char **argv) try {
       check(step);
     }
   }
-  auto ammo_histories = f.integer<uint16_t>(), ammo_steps = f.integer<uint16_t>();
-  for(int history = 0; history < ammo_histories; ++history) {
-    auto id = f.integer<int16_t>(), rounds = f.integer<int16_t>();
+  auto ammo_histories = f.integer<uint16_t>();
+  auto ammo_steps = f.integer<uint16_t>();
+  for(int history{0}; history < ammo_histories; ++history) {
+    auto id = f.integer<int16_t>();
+    auto rounds = f.integer<int16_t>();
     auto display = f.integer<int32_t>();
     auto w = make_weapon(id, 0, types, projectiles);
     if(w.rounds != rounds || w.remaining_ammo != display) {
       f.fail("ammunition constructor");
     }
-    for(int step = 0; step < ammo_steps; ++step) {
+    for(int step{0}; step < ammo_steps; ++step) {
       w.rounds = f.integer<int16_t>();
       auto delta = f.integer<int16_t>();
-      auto expected = f.integer<int32_t>(), printed = f.integer<int32_t>();
+      auto expected = f.integer<int32_t>();
+      auto printed = f.integer<int32_t>();
       push_ammo_gauge(w, delta);
       if(w.remaining_ammo != expected || (w.remaining_ammo >> 8) != printed) {
         f.fail("ammunition history " + std::to_string(history) + " step " + std::to_string(step));

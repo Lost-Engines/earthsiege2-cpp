@@ -89,24 +89,28 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto profiles = f.integer<uint32_t>();
-    size_t steps{}, events{};
-    for(uint32_t p = 0; p < profiles; ++p) {
+    size_t steps{0};
+    size_t events{0};
+    for(uint32_t p{0}; p < profiles; ++p) {
       binary_reader namefile{f.take(f.integer<uint32_t>())};
       auto key = namefile.cstring();
       auto type = read_chassis_profile(resources.read(key));
       auto model = read_model(resources.read("dts/" + key.substr(4, key.size() - 8) + ".dts"));
-      auto const &animation = *std::get<shape_part>(model.roots[0].content).animation;
+      auto const &animation{*std::get<shape_part>(model.roots[0].content).animation};
       auto cases = f.integer<uint16_t>();
-      for(uint16_t c = 0; c < cases; ++c) {
+      for(uint16_t c{0}; c < cases; ++c) {
         walking_controller control{type, animation};
-        auto seq = f.integer<int16_t>(), frame = f.integer<int16_t>(), offset = f.integer<int16_t>();
+        auto seq = f.integer<int16_t>();
+        auto frame = f.integer<int16_t>();
+        auto offset = f.integer<int16_t>();
         control.playback().set(seq, frame, offset);
-        auto &state = control.state();
+        auto &state{control.state()};
         state.speed = f.integer<int16_t>();
         state.heading = f.integer<int16_t>();
         state.turn_rate = f.integer<int16_t>();
         state.animation_rate = f.integer<int16_t>();
-        auto pitch = f.integer<int16_t>(), roll = f.integer<int16_t>();
+        auto pitch = f.integer<int16_t>();
+        auto roll = f.integer<int16_t>();
         gait_context context;
         effects e;
         context.backoff = f.integer<int32_t>();
@@ -126,20 +130,22 @@ int main(int argc, char **argv) {
           x = f.integer<int16_t>();
         }
         auto n = f.integer<uint16_t>();
-        for(uint16_t j = 0; j < n; ++j) {
-          auto turn = f.integer<int16_t>(), desired = f.integer<int16_t>(), delta = f.integer<int16_t>();
+        for(uint16_t j{0}; j < n; ++j) {
+          auto turn = f.integer<int16_t>();
+          auto desired = f.integer<int16_t>();
+          auto delta = f.integer<int16_t>();
           bool ignore = f.integer<uint8_t>();
           context.body = rotation_transform({pitch, roll, state.heading});
           e.events.clear();
           control.control(turn, desired, delta, context, e, ignore);
           control.advance_animation(delta);
           auto label = key + " case " + std::to_string(c) + " tick " + std::to_string(j);
-          auto check = [&]<typename T>(T value, std::string const &field){
+          auto check{[&]<typename T>(T value, std::string const &field){
             auto expected = f.integer<T>();
             if(value != expected) {
               f.fail(label + " " + field + ": " + std::to_string(value) + " != " + std::to_string(expected));
             }
-          };
+          }};
           check(state.speed, "speed");
           check(state.heading, "heading");
           check(state.turn_rate, "turn rate");
@@ -148,7 +154,7 @@ int main(int argc, char **argv) {
           check(uint8_t(context.backing), "backing");
           check(uint8_t(context.collapsed), "collapsed");
           auto ts = fields(control.playback().state());
-          for(size_t k = 0; k < ts.size(); ++k) {
+          for(size_t k{0}; k < ts.size(); ++k) {
             check(ts[k], "thread " + std::to_string(k));
           }
           transform(f, control.playback().state().root, label + " root");
@@ -158,7 +164,7 @@ int main(int argc, char **argv) {
           for(auto const &actual : e.events) {
             auto kind = f.integer<uint8_t>();
             std::vector<int16_t> expected{kind};
-            for(int k = 0; k < (kind == 0 ? 3 : kind == 1 ? 2 : 1); ++k) {
+            for(int k{0}; k < (kind == 0 ? 3 : kind == 1 ? 2 : 1); ++k) {
               expected.push_back(f.integer<int16_t>());
             }
             if(expected != actual) {

@@ -19,7 +19,7 @@ auto ram_step(walking_state &s, animation_thread &thread, model_instance &pose, 
   s.body.translation = s.position;
   s.position = transform_point(root.translation, s.body);
   auto turn = transform_angles(root);
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     s.angles[i] = wrap_word(int(s.angles[i]) + turn[i]);
   }
   s.cached = false;
@@ -40,14 +40,14 @@ void walk_step(walking_state &s, animation_thread &thread, model_instance &pose,
   auto saved_pose = pose;
   auto position = s.position;
   auto body = s.body;
-  auto restore = [&]{
+  auto restore{[&]{
     thread.restore(saved_thread);
     pose.restore(saved_pose);
     s.position = position;
     s.body = body;
     s.cached = true;
-  };
-  auto advance = [&]{
+  }};
+  auto advance{[&]{
     thread.set_rate(s.rate);
     thread.seed({});
     thread.step(integrate(100, delta));
@@ -61,17 +61,17 @@ void walk_step(walking_state &s, animation_thread &thread, model_instance &pose,
     s.body.translation = s.position;
     s.position = transform_point(root.translation, s.body);
     auto turn = transform_angles(root);
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       s.angles[i] = wrap_word(int(s.angles[i]) + turn[i]);
     }
     s.cached = false;
-  };
+  }};
   advance();
   if(s.player && s.sliding) {
-    for(size_t i = 0; i < 2; ++i) {
+    for(size_t i{0}; i < 2; ++i) {
       s.position[i] = wrap_long(int64_t(s.position[i]) + s.slide_velocity[i]);
-  }
     }
+  }
   s.position[2] = wrap_long(int64_t(contacts.height(s.position)) + type.field(20));
   if(contacts.blocked(s, pose)) {
     restore();

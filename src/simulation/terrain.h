@@ -6,14 +6,21 @@
 namespace earthsiege2 {
 
 struct terrain_cell {
-  uint8_t height{};
-  vec3<int16_t> near_normal{0, 0, 2048}, far_normal{0, 0, 2048};
-  uint8_t near_shade{}, far_shade{}, diagonal{}, material{};
+  uint8_t height{0};
+  vec3<int16_t> near_normal{0, 0, 2048};
+  vec3<int16_t> far_normal{0, 0, 2048};
+  uint8_t near_shade{0};
+  uint8_t far_shade{0};
+  uint8_t diagonal{0};
+  uint8_t material{0};
 };
 
 class terrain {
-  unsigned int columns{}, rows{}, shift{};
-  int32_t scale{}, highest{};
+  unsigned int columns{0};
+  unsigned int rows{0};
+  unsigned int shift{0};
+  int32_t scale{0};
+  int32_t highest{0};
   vec2<int32_t> declared{};
   std::vector<terrain_cell> cells;
   std::vector<uint8_t> marks;

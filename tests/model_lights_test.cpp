@@ -33,17 +33,18 @@ int main(int argc, char **argv) try {
   if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2LIT01") {
     file.fail("magic");
   }
-  auto text = [&]{
+  auto text{[&]{
     auto b = file.take(file.integer<uint8_t>());
     return std::string{b.begin(), b.end()};
-  };
+  }};
   auto colours = read_palette(resources.read("dpl/world0.dpl"));
   auto remap = resources.read("rmp/world0.rmp");
   framebuffer frame{320, 240};
   auto cases = file.integer<uint16_t>();
-  size_t failures{};
-  for(unsigned test = 0; test < cases; ++test) {
-    auto stem = text(), bank = text();
+  size_t failures{0};
+  for(unsigned test{0}; test < cases; ++test) {
+    auto stem = text();
+    auto bank = text();
     herc_model model{resources, stem, "dba/" + bank + ".dba"};
     auto fitted = file.integer<uint8_t>();
     auto heading = file.integer<int16_t>();
@@ -64,7 +65,7 @@ int main(int argc, char **argv) try {
       l.scale = file.integer<int32_t>();
     }
     if(fitted) {
-      std::array<loadout_slot, 3> fit{{{0,3}, {1,10}, {2,17}}};
+      std::array<loadout_slot, 3> fit{{{0, 3}, {1, 10}, {2, 17}}};
       model.equip(fit);
     }
     model_renderer renderer;
@@ -78,8 +79,8 @@ int main(int argc, char **argv) try {
     auto expected = file.take(320 * 240);
     if(!std::ranges::equal(frame.pixels(), expected)) {
       ++failures;
-      size_t pixels{};
-      for(size_t i = 0; i < expected.size(); ++i) pixels += expected[i] != frame.pixels()[i];
+      size_t pixels{0};
+      for(size_t i{0}; i < expected.size(); ++i) pixels += expected[i] != frame.pixels()[i];
       std::cerr << std::format("{} fitted {} heading {} sequence {} lights {}: {} pixels differ\n",
                                stem, fitted, heading, sequence, lights.size(), pixels);
     }

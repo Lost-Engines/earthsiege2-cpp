@@ -5,24 +5,24 @@ namespace earthsiege2 {
 auto arbitrate_power(std::span<weapon_state> mounts, int16_t budget, int16_t selected, bool player,
                      bool unlimited, int16_t delta, weapon_tick_hooks *hooks)->int16_t {
   std::vector<size_t> pending;
-  for(size_t i = 0; i < mounts.size(); ++i) {
+  for(size_t i{0}; i < mounts.size(); ++i) {
     if(mounts[i].id && mounts[i].id != 27) {
       pending.push_back(i);
-  }
     }
+  }
   auto before = budget;
-  bool drain{};
+  bool drain{false};
   while(!pending.empty()) {
     auto at = std::ranges::find(pending, size_t(selected));
     if(at == pending.end()) {
       at = std::ranges::max_element(pending, {}, [&](size_t i){
-        auto const &m = mounts[i];
+        auto const &m{mounts[i]};
         return !ammunition_weapon(m.id) && !equipment_pod(m.id) ? m.charging ? 10000 : int(m.target) : 0;
       });
     }
     auto i = *at;
     pending.erase(at);
-    auto &m = mounts[i];
+    auto &m{mounts[i]};
     if(hooks) {
       hooks->begin(i, m, delta);
     }
@@ -70,8 +70,8 @@ void tick_power_and_locks(std::span<weapon_state> mounts, std::span<projectile_t
   if(!target) {
     return;
   }
-  auto const &b = *target;
-  bool spoof_now{};
+  auto const &b{*target};
+  bool spoof_now{false};
   if(b.kind == combat_kind::herc && c.target_jammer) {
     s.ecm_timer = countdown(s.ecm_timer, delta);
     if(!s.ecm_timer) {
@@ -104,7 +104,7 @@ void tick_power_and_locks(std::span<weapon_state> mounts, std::span<projectile_t
         continue;
       }
       bool reset = kind == 0 || kind == 4 ? !c.active || spoof_now
-                   : kind == 1            ? spoof_now
+                   : kind == 1 ? spoof_now
                                           : !(c.target_active || c.target_jammer);
       if(reset) {
         s.timers[kind] = delay;
@@ -116,7 +116,7 @@ void tick_power_and_locks(std::span<weapon_state> mounts, std::span<projectile_t
   }
   if(c.player) {
     auto kind = s.selected >= 0 ? ammunition_kind(mounts[size_t(s.selected)], projectiles) : 5;
-    s.lamp = kind == 5 ? std::ranges::any_of(s.locks, [](bool v){ return v; }) : s.locks.at(kind);
+    s.lamp = kind == 5 ? std::ranges::any_of(s.locks, [](bool v){return v;}) : s.locks.at(kind);
     if(s.lamp) {
       s.tone_seen = true;
       if(clock & 64) {

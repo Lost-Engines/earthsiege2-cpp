@@ -10,7 +10,7 @@ auto contact(combatant const &a, int id)->bool {
 } // anonymous namespace
 auto combat_distance(combatant const &a, combatant const &b)->int32_t {
   vec3<int32_t> delta{};
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     delta[i] = wrap_long(int64_t(a.position[i]) - b.position[i]);
   }
   return fast_distance(delta);
@@ -50,7 +50,7 @@ auto forward_target(combatant const &a, combatant const &b, bool spectator)->boo
 }
 auto nearest_player_target(std::span<combatant const> objects, combatant const &a, bool short_range)->int {
   auto closest = std::numeric_limits<int32_t>::max();
-  int found = -1;
+  int found{-1};
   for(auto const &b : objects) {
     if((b.kind == combat_kind::herc || b.kind == combat_kind::aircraft) &&
        player_targetable(a, b, short_range)) {
@@ -65,16 +65,16 @@ auto nearest_player_target(std::span<combatant const> objects, combatant const &
 }
 auto player_shortlist(std::span<combatant const> objects, combatant const &a, bool short_range,
                       combatant const *gate_observer, bool spectator)->std::vector<int> {
-  auto const &gate = gate_observer ? *gate_observer : a;
+  auto const &gate{gate_observer ? *gate_observer : a};
   std::array<std::vector<std::pair<int32_t, int>>, 4> buckets;
   for(auto const &b : objects) {
     if(!player_targetable(gate, b, short_range) || !forward_target(gate, b, spectator)) {
       continue;
     }
     auto e = angle_magnitude(point_bearing(b.position, a.position) - a.heading + a.twist);
-    auto &bucket = buckets[std::min(e >> 10, 3)];
+    auto &bucket{buckets[std::min(e >> 10, 3)]};
     auto distance = combat_distance(a, b);
-    auto at = std::ranges::find_if(bucket, [&](auto const &item){ return distance < item.first; });
+    auto at = std::ranges::find_if(bucket, [&](auto const &item){return distance < item.first;});
     bucket.insert(at, {distance, b.id});
     if(bucket.size() > 4) {
       bucket.pop_back();
@@ -85,9 +85,9 @@ auto player_shortlist(std::span<combatant const> objects, combatant const &a, bo
     for(auto const &[distance, id] : bucket) {
       if(result.size() < 4) {
         result.push_back(id);
-  }
-    }
       }
+    }
+  }
   return result;
 }
 auto cycle_target(std::span<int const> list, int old_head, int selection)->int {
@@ -114,7 +114,8 @@ auto relative_rating(combatant const &a, combatant const &b, random_state &rando
 }
 auto acquire_target(std::span<combatant const> objects, combatant const &a, int16_t mask, int16_t limit,
                     random_state &random, int16_t objective, int selected)->target_acquisition {
-  int tier = a.order_verb == 3 ? 0 : 1, best_score = 0;
+  int tier = a.order_verb == 3 ? 0 : 1;
+  int best_score{0};
   target_acquisition result;
   for(auto const &b : objects) {
     if(!ai_targetable(a, b, mask, objective, selected)) {
@@ -136,12 +137,13 @@ auto acquire_target(std::span<combatant const> objects, combatant const &a, int1
     if(!(mask & 32) && limit && angle > limit) {
       continue;
     }
-    auto bscore = 4096 - (angle >> 3), score = (70 * bscore) >> 10;
+    auto bscore = 4096 - (angle >> 3);
+    auto score = (70 * bscore) >> 10;
     if(d < 60000) {
       score = std::max(score, bscore / std::max(d >> 12, 1));
     }
     auto rating = relative_rating(a, b, random);
-    auto mul = [&](int factor){ score = wrap_word((wrap_word(score) * factor) >> 10); };
+    auto mul{[&](int factor){score = wrap_word((wrap_word(score) * factor) >> 10);}};
     if(!(mask & 2) && b.target == a.id) {
       mul(std::array{1500, 2000, 2500}[rating]);
     }

@@ -7,18 +7,29 @@ struct herc_health_state {
   component_health components;
   shield_state shields;
   std::vector<bool> shadows;
-  int16_t shadow_count{};
+  int16_t shadow_count{0};
   vec3<int32_t> position{};
   int target{-1};
   herc_state state{herc_state::deciding};
-  bool immobile{}, destroyed{}, leg_damage{}, structural{}, engine_damage{}, engine_critical{}, radar{};
-  bool changed{}, hidden{};
+  bool immobile{false};
+  bool destroyed{false};
+  bool leg_damage{false};
+  bool structural{false};
+  bool engine_damage{false};
+  bool engine_critical{false};
+  bool radar{false};
+  bool changed{false};
+  bool hidden{false};
   explicit herc_health_state(damage_table const &table) : components(table) {}
 };
 struct herc_damage_context {
   std::vector<int16_t> mounts;
   std::optional<size_t> shield_pod;
-  bool player{}, invulnerable{}, action{}, attacker_player{}, selected{};
+  bool player{false};
+  bool invulnerable{false};
+  bool action{false};
+  bool attacker_player{false};
+  bool selected{false};
 };
 class herc_damage_effects : public damage_effects {
 public:

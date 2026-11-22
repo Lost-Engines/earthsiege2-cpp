@@ -22,20 +22,26 @@ int main(int argc, char **argv) {
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and environment fixtures"};
     resource_store resources{argv[1]};
-    auto const data{read_file(argv[2])}; binary_reader file{data};
+    auto const data{read_file(argv[2])};
+    binary_reader file{data};
     auto const cases{file.integer<uint32_t>()};
     std::vector<world_settings> worlds;
-    for(int i{}; i < 10; ++i) worlds.push_back(read_world_settings(resources.read("wld/world" + std::to_string(i) + ".wld")));
-    for(unsigned int i{}; i < cases; ++i) {
-      auto const width{file.integer<int32_t>()}, height{file.integer<int32_t>()};
+    for(int i{0}; i < 10; ++i) worlds.push_back(read_world_settings(resources.read("wld/world" + std::to_string(i) + ".wld")));
+    for(unsigned int i{0}; i < cases; ++i) {
+      auto const width{file.integer<int32_t>()};
+      auto const height{file.integer<int32_t>()};
       sky_view view;
-      view.scale = file.integer<int32_t>(); auto const world{file.integer<int32_t>()};
+      view.scale = file.integer<int32_t>();
+      auto const world{file.integer<int32_t>()};
       view.projection_shift = 8 + view.scale;
-      view.pitch = file.integer<int32_t>(); view.roll = file.integer<int32_t>();
+      view.pitch = file.integer<int32_t>();
+      view.roll = file.integer<int32_t>();
       for(auto &v : view.centre) v = file.integer<int32_t>();
       for(auto &v : view.origin) v = file.integer<int32_t>();
-      view.bounds.left = file.integer<int32_t>(); view.bounds.top = file.integer<int32_t>();
-      view.bounds.right = file.integer<int32_t>(); view.bounds.bottom = file.integer<int32_t>();
+      view.bounds.left = file.integer<int32_t>();
+      view.bounds.top = file.integer<int32_t>();
+      view.bounds.right = file.integer<int32_t>();
+      view.bounds.bottom = file.integer<int32_t>();
       auto const expected{file.integer<uint32_t>()};
       framebuffer target{width, height};
       draw_sky(target, worlds.at(world), view);
@@ -45,25 +51,36 @@ int main(int argc, char **argv) {
       }
     }
     auto const range_count{file.integer<uint32_t>()};
-    for(unsigned int i{}; i < range_count; ++i) {
-      auto const world{file.integer<uint32_t>()}, columns{file.integer<uint32_t>()}, rows{file.integer<uint32_t>()}, expected{file.integer<uint32_t>()};
+    for(unsigned int i{0}; i < range_count; ++i) {
+      auto const world{file.integer<uint32_t>()};
+      auto const columns{file.integer<uint32_t>()};
+      auto const rows{file.integer<uint32_t>()};
+      auto const expected{file.integer<uint32_t>()};
       auto const ranges{palette_ranges(worlds.at(world))};
       if(ranges.size() != columns) throw std::runtime_error{"palette range columns differ"};
       binary_writer output;
       for(auto const &column : ranges) {
         if(column.size() != rows) throw std::runtime_error{"palette range rows differ"};
-        for(auto const &pair : column) for(auto v : pair) output.integer<int16_t>(v);
+        for(auto const &pair : column) {
+          for(auto v : pair) output.integer<int16_t>(v);
+        }
       }
       if(crc32(output.take()) != expected) throw std::runtime_error{"palette range contents differ"};
     }
     auto const fog_count{file.integer<uint32_t>()};
-    for(unsigned int i{}; i < fog_count; ++i) {
-      auto const distance{file.integer<int32_t>()}, visibility{file.integer<int32_t>()};
-      file.integer<int32_t>(); auto const slices{file.integer<int32_t>()}; file.integer<int32_t>();
+    for(unsigned int i{0}; i < fog_count; ++i) {
+      auto const distance{file.integer<int32_t>()};
+      auto const visibility{file.integer<int32_t>()};
+      file.integer<int32_t>();
+      auto const slices{file.integer<int32_t>()};
+      file.integer<int32_t>();
       if(fog_slice(distance, visibility, slices) != file.integer<uint32_t>()) throw std::runtime_error{"fog slice differs"};
     }
     file.require_end();
     std::cout << cases << " original sky frames, " << range_count << " palette ranges and " << fog_count << " fog selections match\n";
     return EXIT_SUCCESS;
-  } catch(std::exception const &error) { std::cerr << error.what() << '\n'; return EXIT_FAILURE; }
+  } catch(std::exception const &error) {
+    std::cerr << error.what() << '\n';
+    return EXIT_FAILURE;
+  }
 }

@@ -36,14 +36,22 @@ int main(int argc, char **argv) {
     auto const data{read_file(argv[2])};
     binary_reader file{data};
     auto const count{file.integer<uint32_t>()};
-    auto const text{[&]{ binary_reader name{file.take(file.integer<uint32_t>())}; return name.cstring(); }};
+    auto const text{[&]{
+      binary_reader name{file.take(file.integer<uint32_t>())};
+      return name.cstring();
+    }};
     std::array<light, 1> lights{default_world_light()};
     model_renderer renderer;
-    size_t failures{};
-    for(unsigned int i{}; i < count; ++i) {
-      auto const id{text()}, key{text()}, bank{text()};
-      auto const root{file.integer<int32_t>()}, world{file.integer<int32_t>()};
-      auto const width{file.integer<int32_t>()}, height{file.integer<int32_t>()}, shading{file.integer<int32_t>()};
+    size_t failures{0};
+    for(unsigned int i{0}; i < count; ++i) {
+      auto const id{text()};
+      auto const key{text()};
+      auto const bank{text()};
+      auto const root{file.integer<int32_t>()};
+      auto const world{file.integer<int32_t>()};
+      auto const width{file.integer<int32_t>()};
+      auto const height{file.integer<int32_t>()};
+      auto const shading{file.integer<int32_t>()};
       auto const cell{file.integer<int32_t>()};
       vec3<int32_t> position;
       vec3<int16_t> angles;

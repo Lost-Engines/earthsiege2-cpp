@@ -5,13 +5,16 @@
 #include "simulation/preferences.h"
 namespace earthsiege2 {
 class preferences_art {
-  std::vector<bitmap> plates, controls;
-  font title, body;
+  std::vector<bitmap> plates;
+  std::vector<bitmap> controls;
+  font title;
+  font body;
   std::array<font, 4> faces;
-  std::vector<std::vector<attributed_string>> texts, control_texts;
+  std::vector<std::vector<attributed_string>> texts;
+  std::vector<std::vector<attributed_string>> control_texts;
   uint8_t background;
   void label(framebuffer &frame, font const &face, std::string_view text, rectangle rect, bool centred = true,
-             bool fill = false,int margin=0) const;
+             bool fill = false, int margin = 0) const;
 
 public:
   explicit preferences_art(resource_store const &resources);

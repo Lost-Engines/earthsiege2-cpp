@@ -23,24 +23,26 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2MAP01") {
     throw std::runtime_error{"bad map fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  auto rect = [&]{ return rectangle{word(), word(), word(), word()}; };
-  auto point = [&]{ return vec2<int32_t>{word(), word()}; };
-  auto equal = [&](bytes actual, bytes expected, std::string const &label){
+  auto word{[&]{return f.integer<int32_t>();}};
+  auto rect{[&]{return rectangle{word(), word(), word(), word()};}};
+  auto point{[&]{return vec2<int32_t>{word(), word()};}};
+  auto equal{[&](bytes actual, bytes expected, std::string const &label){
     auto mismatch = std::ranges::mismatch(actual, expected);
     if(mismatch.in1 != actual.end() || mismatch.in2 != expected.end()) {
       throw std::runtime_error{label + " mismatch at " + std::to_string(mismatch.in1 - actual.begin())};
     }
-  };
+  }};
   int count = word();
   std::vector<bitmap> maps;
   std::vector<rectangle> bounds;
-  for(int i = 0; i < count; ++i) {
-    int w = word(), shift = word();
+  for(int i{0}; i < count; ++i) {
+    int w = word();
+    int shift = word();
     auto b = rect();
     auto h = f.take(w * w);
     auto actual = build_navigation_map(w, shift, h, b);
-    int width = word(), height = word();
+    int width = word();
+    int height = word();
     if(actual.width != unsigned(width) || actual.height != unsigned(height)) {
       throw std::runtime_error{"map size mismatch"};
     }
@@ -49,7 +51,7 @@ int main(int argc, char **argv) try {
     bounds.push_back(b);
   }
   int placements = word();
-  for(int i = 0; i < placements; ++i) {
+  for(int i{0}; i < placements; ++i) {
     auto b = rect();
     auto p = point();
     int scale = word();
@@ -65,7 +67,7 @@ int main(int argc, char **argv) try {
   }
   int frames = word();
   framebuffer image{194, 120};
-  for(int i = 0; i < frames; ++i) {
+  for(int i{0}; i < frames; ++i) {
     int index = word();
     auto p = point();
     int scale = word();

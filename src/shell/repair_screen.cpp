@@ -5,7 +5,8 @@ void shell_frontend::paint_repair(framebuffer &, shell_painter &ui) {
   rectangle constexpr box{241, 43, 632, 473};
   ui.titled(box, 0x27, 0x25, 0x10, 19, 127, 266, true);
   ui.text({241, 43, 632, 62}, caption(0x3d), align::centre);
-  auto external = inside(box, {4, 26, 229, 261}), internal = inside(box, {4, 267, 229, 419});
+  auto external = inside(box, {4, 26, 229, 261});
+  auto internal = inside(box, {4, 267, 229, 419});
   for(auto [r, id] : {std::pair{external, 0x3e}, std::pair{internal, 0x3f}}) {
     ui.titled(r, 0x27, 0x25, 0x10, 19, 0, 0, true, false);
     ui.text({r.left, r.top, r.right, r.top + 19}, caption(id), align::centre);
@@ -15,7 +16,7 @@ void shell_frontend::paint_repair(framebuffer &, shell_painter &ui) {
       {0x4e, 0x4f, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c},
       {0x4e, 0x5d, 0x5e, 0x5f, 0x60, 0x61, 0x62, 0x63, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c}};
   auto h = selected_machine();
-  auto row = [&](int category, int index){
+  auto row{[&](int category, int index){
     auto panel = category == 1 ? internal : external;
     int y = (category == 2 ? 114 : 28) + 12 * index;
     auto r = inside(panel, {12, y, 213, y + 12});
@@ -24,13 +25,13 @@ void shell_frontend::paint_repair(framebuffer &, shell_painter &ui) {
     int condition = h ? economy.item_condition(*h, category, index) : 100;
     std::string name = caption(names[repair_flyer_names][(category == 1 ? 6 : 0) + index * (category != 2)]),
                 number, pct = std::to_string(condition) + "%";
-    bool live = true;
+    bool live{true};
     if(category == 2) {
       if(!h || size_t(index) >= h->mounts.size()) {
         name = number = pct = " ";
         live = false;
       } else {
-        auto const &unit = h->mounts[index];
+        auto const &unit{h->mounts[index]};
         name = caption(unit ? 0x7e + unit->weapon : 0x7d);
         number = std::to_string(index + 1);
         if(!unit) {
@@ -45,14 +46,14 @@ void shell_frontend::paint_repair(framebuffer &, shell_painter &ui) {
     if(live) {
       hits.push_back({category == 1 ? 820 + index : 800 + (category == 2 ? 6 : 0) + index, r, true});
     }
-  };
+  }};
   for(int c : {0, 2, 1}) {
-    for(int i = 0; i < (c == 0 ? 6 : c == 1 ? 9 : 10); ++i) {
+    for(int i{0}; i < (c == 0 ? 6 : c == 1 ? 9 : 10); ++i) {
       if(c != repair_category || i != repair_index) {
         row(c, i);
-  }
-    }
       }
+    }
+  }
   row(repair_category, repair_index);
   ui.text(inside(box, {239, 26, 377, 38}), caption(0x40), align::centre);
   readout(ui, inside(box, {255, 43, 360, 62}), caption(repair_mode_caption));

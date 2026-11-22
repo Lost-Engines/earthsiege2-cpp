@@ -3,21 +3,27 @@
 #include "resources/model.h"
 namespace earthsiege2 {
 struct developer_subject {
-  int id{};
-  bool herc{};
-  int16_t side{};
-  bool waiting{}, destroyed{};
+  int id{0};
+  bool herc{false};
+  int16_t side{0};
+  bool waiting{false};
+  bool destroyed{false};
   vec3<int32_t> position{};
   vec3<int16_t> angles{};
 };
 struct developer_state {
-  bool frozen{}, step{};
-  int16_t component{}, move_step{2000}, turn_step{2000};
+  bool frozen{false};
+  bool step{false};
+  int16_t component{0};
+  int16_t move_step{2000};
+  int16_t turn_step{2000};
 };
 struct developer_action {
-  bool handled{};
-  int moved{-1}, damaged{-1};
-  int16_t component{}, amount{};
+  bool handled{false};
+  int moved{-1};
+  int damaged{-1};
+  int16_t component{0};
+  int16_t amount{0};
   int attacker{-1};
 };
 // Subjects retain the original live-object order. Damage is delivered by the caller.

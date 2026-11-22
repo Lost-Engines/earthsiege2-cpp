@@ -7,13 +7,13 @@ namespace earthsiege2 {
 auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites, uint8_t unlocked,
                       uint8_t locked)->std::vector<hud_target_draw> {
   std::vector<hud_target_draw> commands;
-  auto blit = [&](int sprite, int x, int y, int flags, bool canvas){
+  auto blit{[&](int sprite, int x, int y, int flags, bool canvas){
     commands.push_back({sprite, flags, 0, canvas, {{x, y}}});
-  };
-  auto centred = [&](int sprite, vec2<int32_t> p, bool canvas){
-    auto const &b = sprites[sprite];
+  }};
+  auto centred{[&](int sprite, vec2<int32_t> p, bool canvas){
+    auto const &b{sprites[sprite]};
     blit(sprite, p[0] - int(b.width) / 2, p[1] - int(b.height) / 2, 0, canvas);
-  };
+  }};
   auto v = c.view_point;
   bool front = v[1] >= c.projection.near_distance;
   if(!v[1]) {
@@ -31,7 +31,9 @@ auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites
     // The original box uses ground distance, independently of the arrow's 3D range.
     int distance = std::max(fast_distance_2d(c.player_delta[0], c.player_delta[1]), 1);
     int half = wrap_long(int64_t(c.radius >> 1) << c.projection.perspective_shift) / distance;
-    int top = p[1] - half, bottom = p[1] + half, height = std::abs(bottom - top);
+    int top = p[1] - half;
+    int bottom = p[1] + half;
+    int height = std::abs(bottom - top);
     if(height < 25) {
       int adjust = wrap_word((25 - height) >> 1);
       top -= adjust;
@@ -43,12 +45,14 @@ auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites
       bottom -= adjust;
       height = 75;
     }
-    int left = p[0] - height / 2, right = p[0] + height / 2;
+    int left = p[0] - height / 2;
+    int right = p[0] + height / 2;
     int first = c.locked ? 7 : 3;
     centred(first, p, false);
     if(!c.component) {
-      auto const &corner = sprites[first + 1];
-      int w = corner.width, h = corner.height;
+      auto const &corner{sprites[first + 1]};
+      int w = corner.width;
+      int h = corner.height;
       blit(first + 1, left, top, 0, false);
       blit(first + 1, right - w, top, 2, false);
       blit(first + 1, left, bottom - h, 1, false);
@@ -68,7 +72,8 @@ auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites
                       projection_source::model);
     p[1] = c.reticle[1];
   }
-  int dx = p[0] - c.reticle[0], dy = p[1] - c.reticle[1];
+  int dx = p[0] - c.reticle[0];
+  int dy = p[1] - c.reticle[1];
   if(!dx) {
     dx = 1;
   }
@@ -76,7 +81,8 @@ auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites
     dy = 1;
   }
   int x = (p[0] < c.reticle[0] ? c.area.left : c.area.right) - c.reticle[0];
-  int crossing = wrap_long(int64_t(x) * dy) / dx + c.reticle[1], y;
+  int crossing = wrap_long(int64_t(x) * dy) / dx + c.reticle[1];
+  int y;
   if(crossing > c.area.top && crossing < c.area.bottom) {
     y = crossing - c.reticle[1];
   } else {
@@ -84,7 +90,8 @@ auto target_indicator(hud_target_input const &c, std::span<bitmap const> sprites
     x = wrap_long(int64_t(y) * dx) / dy;
   }
   auto rotation = rotation_transform({0, 0, wrap_word(direction_angle(x, y) - 16384)});
-  int width = (6 << c.coordinate_shift) >> 1, length = 10 << c.coordinate_shift;
+  int width = (6 << c.coordinate_shift) >> 1;
+  int length = 10 << c.coordinate_shift;
   hud_target_draw arrow{-1, 0, c.locked ? locked : unlocked, true, {}};
   for(auto point :
       {vec3<int32_t>{-width, -length, 0}, vec3<int32_t>{0, 0, 0}, vec3<int32_t>{width, -length, 0}}) {
@@ -102,10 +109,11 @@ void draw_target_indicator(framebuffer &frame, std::span<hud_target_draw const> 
                          polygon_winding::detect);
       continue;
     }
-    auto const &b = sprites[command.sprite];
-    for(int y = 0; y < int(b.height); ++y) {
-      for(int x = 0; x < int(b.width); ++x) {
-        int px = command.points[0][0] + x, py = command.points[0][1] + y;
+    auto const &b{sprites[command.sprite]};
+    for(int y{0}; y < int(b.height); ++y) {
+      for(int x{0}; x < int(b.width); ++x) {
+        int px = command.points[0][0] + x;
+        int py = command.points[0][1] + y;
         if(!frame.clip().contains(px, py) || px < 0 || py < 0 || px >= frame.width() || py >= frame.height()) {
           continue;
         }

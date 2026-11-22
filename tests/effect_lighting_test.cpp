@@ -31,15 +31,15 @@ int main(int argc, char **argv) {
     auto tag = f.take(8);
     require(std::string_view{reinterpret_cast<char const *>(tag.data()), 8} == "ES2EL001", "fixture tag");
     auto count = f.integer<uint32_t>();
-    for(unsigned i = 0; i < count; ++i) {
+    for(unsigned i{0}; i < count; ++i) {
       effect_lighting manager;
       std::array<effect_light_source, 3> sources{};
-      for(size_t j = 0; j < sources.size(); ++j) {
+      for(size_t j{0}; j < sources.size(); ++j) {
         read(f, sources[j].position);
         sources[j].serial = j + 1;
       }
       auto steps = f.integer<uint8_t>();
-      for(int step = 0; step < steps; ++step) {
+      for(int step{0}; step < steps; ++step) {
         for(auto &s : sources) {
           s.intensity = f.integer<int16_t>();
         }
@@ -62,8 +62,9 @@ int main(int argc, char **argv) {
         }
         auto label = "case " + std::to_string(i) + " step " + std::to_string(step);
         require(actual.size() == expected.size(), label + " light count");
-        for(size_t j = 0; j < actual.size(); ++j) {
-          auto const &a = actual[j], &e = expected[j];
+        for(size_t j{0}; j < actual.size(); ++j) {
+          auto const &a{actual[j]};
+          auto const &e{expected[j]};
           require(a.kind == e.kind && a.intensity == e.intensity, label + " light kind/intensity");
           if(e.kind == light_kind::directional) {
             require(a.direction == e.direction, label + " direction");

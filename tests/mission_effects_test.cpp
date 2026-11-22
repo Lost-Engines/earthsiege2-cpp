@@ -38,7 +38,7 @@ struct sink : combat_events {
   }
 };
 auto count(mission_effects const &e, actor_pool p)->size_t {
-  size_t result{};
+  size_t result{0};
   for(auto id = e.oldest(p); id; id = e.newer(p, *id)) {
     ++result;
   }
@@ -48,8 +48,8 @@ void step(mission_effects &e, actor_pool p) {
   for(auto id = e.oldest(p); id; id = e.newer(p, *id)) {
     if(e.tick(p, *id)) {
       e.defer_remove(p, *id);
-  }
     }
+  }
 }
 } // anonymous namespace
 int main(int argc, char **argv) {
@@ -71,8 +71,8 @@ int main(int argc, char **argv) {
     scene_renderer renderer{r, scene};
     auto rigs = renderer.rigs(scene);
     mission_runtime world{r, compiled.script, scene, rigs, squad.members, state.flags, [&](size_t id){
-                            return renderer.replace_model(scene, id);
-                          }};
+      return renderer.replace_model(scene, id);
+    }};
     auto player = world.player();
     auto p = scene.actors[player].position;
     p[2] += 500;
@@ -80,13 +80,13 @@ int main(int argc, char **argv) {
     mission_effects effects{r, scene, world.combat(), events, false};
     effects.context(450, p);
     auto random = scene.random.snapshot();
-    for(int i = 0; i < 50; ++i) {
+    for(int i{0}; i < 50; ++i) {
       effects.impact(7, p);
     }
     require(count(effects, actor_pool::explosions) == 40 && !effects.available(), "explosion pool capacity");
     require(effects.lights().size() == 3, "effect light handle cap");
     require(scene.random.snapshot().words == random.words, "effect sound consumed simulation RNG");
-    for(int tick = 0; tick < 100 && effects.oldest(actor_pool::explosions); ++tick) {
+    for(int tick{0}; tick < 100 && effects.oldest(actor_pool::explosions); ++tick) {
       step(effects, actor_pool::explosions);
       effects.flush();
     }
@@ -94,11 +94,11 @@ int main(int argc, char **argv) {
     require(effects.lights().size() == 3, "last flash did not survive explosion deletion");
     effects.flush();
     require(effects.lights().empty(), "light deletion did not follow next draw");
-    for(int i = 0; i < 80; ++i) {
+    for(int i{0}; i < 80; ++i) {
       effects.handle({combat_event_kind::debris, int(player), -1, 2, p});
     }
     require(count(effects, actor_pool::debris) == 150, "debris capacity");
-    for(int tick = 0; tick < 1000 && effects.oldest(actor_pool::debris); ++tick) {
+    for(int tick{0}; tick < 1000 && effects.oldest(actor_pool::debris); ++tick) {
       step(effects, actor_pool::debris);
       step(effects, actor_pool::explosions);
       effects.flush();
@@ -106,7 +106,7 @@ int main(int argc, char **argv) {
     require(!effects.oldest(actor_pool::debris), "debris never settled/burst");
     combat_event fire{combat_event_kind::fire, int(player), -1, 2, p};
     fire.local = vec3<int16_t>{300, 200, 500};
-    for(int i = 0; i < 11; ++i) {
+    for(int i{0}; i < 11; ++i) {
       effects.handle(fire);
     }
     require(count(effects, actor_pool::fire) == 10, "fire eviction cap");
@@ -123,13 +123,13 @@ int main(int argc, char **argv) {
     for(auto const &e : effects.snapshots()) {
       if(e.pool == 8) {
         require(e.pending, "owner fire was not queued for removal");
-    }
       }
+    }
     effects.flush();
     require(count(effects, actor_pool::fire) == 0, "owner fire release");
     require(std::ranges::any_of(
                 events.entries,
-                [](auto const &e){ return e.kind == combat_event_kind::sound_stop && e.value == 51; }),
+                [](auto const &e){return e.kind == combat_event_kind::sound_stop && e.value == 51;}),
             "fire loop not stopped");
     mission_effects moon{r, scene, world.combat(), events, true};
     moon.context(81, p);
@@ -153,7 +153,7 @@ int main(int argc, char **argv) {
       }
     }
     require(enemy != player, "no target HERC");
-    auto &target = scene.actors[enemy];
+    auto &target{scene.actors[enemy]};
     target.waiting = false;
     target.position = scene.actors[player].position;
     target.position[1] += 6000;
@@ -161,21 +161,21 @@ int main(int argc, char **argv) {
     auto h = world.combat().herc(enemy);
     h->health.shields.front = h->health.shields.rear = 0;
     world.effects().context(81, target.position, 2, 1);
-    for(size_t i = 0; i < h->mounts.size(); ++i) {
+    for(size_t i{0}; i < h->mounts.size(); ++i) {
       if(h->weapons[i].id && h->weapons[i].id != 27) {
         world.combat().damage(enemy, 19 + h->mounts[i].slot, 10000);
-    }
       }
+    }
     auto thrown = world.effects().visuals();
     require(std::ranges::any_of(
-                thrown, [](auto const &v){ return v.bank == "dba/wpntex.dba" && v.detail_bias == 2; }),
+                thrown, [](auto const &v){return v.bank == "dba/wpntex.dba" && v.detail_bias == 2;}),
             "thrown weapons did not retain HERC detail at creation");
     world.effects().context(81, target.position, 2, 4);
     for(auto const &v : world.effects().visuals()) {
       if(v.bank == "dba/wpntex.dba") {
         require(v.detail_bias == 2, "changing detail rewrote existing debris");
-    }
       }
+    }
     world.combat().damage(enemy, 0, 30000);
     require(world.effects().oldest(actor_pool::debris).has_value(), "destruction did not spawn debris");
     scene_view view;
@@ -190,7 +190,7 @@ int main(int argc, char **argv) {
     view.bounds = {0, 0, 639, 479};
     mission_visuals visuals{r};
     framebuffer image;
-    for(int tick = 0; tick < 24; ++tick) {
+    for(int tick{0}; tick < 24; ++tick) {
       world.effects().context(81, view.position);
       for(auto pool : {actor_pool::explosions, actor_pool::debris, actor_pool::fire}) {
         step(world.effects(), pool);

@@ -50,12 +50,12 @@ int main(int argc, char **argv) {
     auto data{read_file(argv[2])};
     binary_reader f{data};
     auto journeys{f.integer<uint32_t>()};
-    unsigned missions{};
-    for(unsigned j{}; j < journeys; ++j) {
+    unsigned missions{0};
+    for(unsigned j{0}; j < journeys; ++j) {
       random_state random;
       auto g{start_career(catalog, "REFERENCE", 0, random)};
       auto count{f.integer<uint32_t>()};
-      for(unsigned m{}; m < count; ++m) {
+      for(unsigned m{0}; m < count; ++m) {
         auto mission{load_career_mission(resources, catalog, g, random)};
         if(g.player.bay < 0) {
           g.player.bay = 0;
@@ -71,16 +71,18 @@ int main(int argc, char **argv) {
     }
     random_state random;
     saved_game g;
-    for(size_t i{}; i < 9; ++i) {
+    for(size_t i{0}; i < 9; ++i) {
       g.availability[i] = catalog.chassis[i][7];
     }
     auto training{f.integer<uint32_t>()};
-    for(unsigned i{}; i < training; ++i) {
+    for(unsigned i{0}; i < training; ++i) {
       practice_options p;
       for(auto v : {&p.mission, &p.chassis, &p.skill, &p.night, &p.unlimited, &p.invulnerable}) {
         *v = f.integer<int16_t>();
       }
-      auto expected{blob(f)}, script{blob(f)}, squad{blob(f)};
+      auto expected{blob(f)};
+      auto script{blob(f)};
+      auto squad{blob(f)};
       auto compiled{start_practice(resources, catalog, g, random, p)};
       identical(write_save(g), expected, "practice " + std::to_string(i) + " state");
       identical(write_mission_script(compiled.script), script, "practice script");

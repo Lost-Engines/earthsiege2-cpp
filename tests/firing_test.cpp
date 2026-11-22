@@ -32,7 +32,7 @@ namespace {
 struct capture {
   binary_reader &f;
   std::string where;
-  size_t shot_count{};
+  size_t shot_count{0};
   void check(int64_t actual, int64_t expected, std::string const &name) {
     if(actual != expected) {
       f.fail(where + " " + name + ": got " + std::to_string(actual) + " expected " +
@@ -41,7 +41,8 @@ struct capture {
   }
   void mount(weapon_state &w, firing_state &s, std::span<weapon_template const> types,
              std::span<projectile_type const> projectiles) {
-    auto id = f.integer<int16_t>(), sub = f.integer<int16_t>();
+    auto id = f.integer<int16_t>();
+    auto sub = f.integer<int16_t>();
     w = make_weapon(id, sub, types, projectiles);
     for(auto *p : {&w.destroyed, &w.recent, &w.next_recent, &w.charging}) {
       *p = f.integer<uint8_t>();
@@ -77,7 +78,8 @@ struct capture {
     return frame;
   }
   void snapshot(weapon_state const &w, firing_state const &s) {
-    auto rounds = f.integer<int16_t>(), charge = f.integer<int16_t>();
+    auto rounds = f.integer<int16_t>();
+    auto charge = f.integer<int16_t>();
     if(rounds != -32768) {
       check(w.rounds, rounds, "rounds");
     }
@@ -133,7 +135,7 @@ struct capture {
       check(v, f.integer<int16_t>(), "EO");
     }
     shots(r.shots);
-    for(size_t i = 0; i < weapons.size(); ++i) {
+    for(size_t i{0}; i < weapons.size(); ++i) {
       snapshot(weapons[i], states[i]);
     }
   }
@@ -172,9 +174,10 @@ int main(int argc, char **argv) {
     binary_reader speeds{speed_bytes, "firing speeds"};
     speeds.take(8);
     auto speed_cases = speeds.integer<uint16_t>();
-    for(size_t i = 0; i < speed_cases; ++i) {
+    for(size_t i{0}; i < speed_cases; ++i) {
       bool flyer = speeds.integer<uint8_t>();
-      auto speed = speeds.integer<int16_t>(), expected = speeds.integer<int16_t>();
+      auto speed = speeds.integer<int16_t>();
+      auto expected = speeds.integer<int16_t>();
       auto w = make_weapon(13, 0, types, projectiles);
       firing_state s;
       s.mounting = 4;
@@ -187,7 +190,7 @@ int main(int argc, char **argv) {
     }
     speeds.require_end();
     auto direct = f.integer<uint16_t>();
-    for(size_t i = 0; i < direct; ++i) {
+    for(size_t i{0}; i < direct; ++i) {
       test.where = "dispatch " + std::to_string(i);
       weapon_state w;
       firing_state s;
@@ -205,22 +208,24 @@ int main(int argc, char **argv) {
     world.translation = {1000, 2000, 3000};
     std::array bones{rotation_transform({0, 0, 0}), rotation_transform({0, 0, 0})};
     auto triggers = f.integer<uint16_t>();
-    for(size_t i = 0; i < triggers; ++i) {
+    for(size_t i{0}; i < triggers; ++i) {
       test.where = "trigger " + std::to_string(i);
       std::array<weapon_state, 2> weapons;
       std::array<firing_state, 2> states;
-      for(size_t j = 0; j < 2; ++j) {
+      for(size_t j{0}; j < 2; ++j) {
         test.mount(weapons[j], states[j], types, projectiles);
       }
-      bool linked = f.integer<uint8_t>(), pressed = f.integer<uint8_t>(), free = f.integer<uint8_t>();
+      bool linked = f.integer<uint8_t>();
+      bool pressed = f.integer<uint8_t>();
+      bool free = f.integer<uint8_t>();
       trigger_state t;
       auto r = trigger_weapon(weapons, states, types, projectiles, bones, world, 0,
                               linked ? std::optional<size_t>{1} : std::nullopt, t, pressed, free, 0, 240);
       test.triggered(r, t, weapons, states);
     }
     auto histories = f.integer<uint16_t>();
-    size_t ticks{};
-    for(size_t i = 0; i < histories; ++i) {
+    size_t ticks{0};
+    for(size_t i{0}; i < histories; ++i) {
       std::array<weapon_state, 1> weapons;
       std::array<firing_state, 1> states;
       test.mount(weapons[0], states[0], types, projectiles);
@@ -233,7 +238,7 @@ int main(int argc, char **argv) {
       hooks.types = types;
       hooks.projectiles = projectiles;
       hooks.context = {world, bones[0], 0, free, 240};
-      for(size_t frame = 0; frame < frames; ++frame) {
+      for(size_t frame{0}; frame < frames; ++frame) {
         test.where = "history " + std::to_string(i) + " frame " + std::to_string(frame);
         bool pressed = f.integer<uint8_t>();
         auto r = trigger_weapon(weapons, states, types, projectiles, bones, world, 0, std::nullopt, t,

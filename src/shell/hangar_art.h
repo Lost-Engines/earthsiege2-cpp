@@ -4,8 +4,13 @@
 #include "shell/chrome.h"
 namespace earthsiege2 {
 struct shell_part {
-  int16_t id{}, frame{}, flags{};
-  int32_t x{}, y{}, outline_x{}, outline_y{};
+  int16_t id{0};
+  int16_t frame{0};
+  int16_t flags{0};
+  int32_t x{0};
+  int32_t y{0};
+  int32_t outline_x{0};
+  int32_t outline_y{0};
 };
 struct shell_layout {
   std::vector<shell_part> body;
@@ -14,8 +19,10 @@ struct shell_layout {
   auto socket(int weapon, int part) const->shell_part const *;
 };
 struct weapon_picture {
-  int16_t id{}, frame{};
-  int32_t x{}, y{};
+  int16_t id{0};
+  int16_t frame{0};
+  int32_t x{0};
+  int32_t y{0};
 };
 auto condition_level(int value)->int;
 auto condition_colour(int value)->uint8_t;
@@ -27,9 +34,12 @@ class hangar_art {
             std::span<std::pair<uint8_t, uint8_t> const> remaps = {});
 
 public:
-  std::array<shell_layout, 9> arming, repair;
-  std::array<std::vector<rectangle>, 9> arm_hotspots, repair_hotspots;
-  std::vector<weapon_picture> weapons, guidance;
+  std::array<shell_layout, 9> arming;
+  std::array<shell_layout, 9> repair;
+  std::array<std::vector<rectangle>, 9> arm_hotspots;
+  std::array<std::vector<rectangle>, 9> repair_hotspots;
+  std::vector<weapon_picture> weapons;
+  std::vector<weapon_picture> guidance;
   explicit hangar_art(resource_store const &resources);
   void bay(framebuffer &frame, shell_painter &ui, hangar_machine const *machine, int hardpoint = -1);
   auto diagram(framebuffer &frame, shell_painter &ui, hangar_machine const *machine, bool internals)

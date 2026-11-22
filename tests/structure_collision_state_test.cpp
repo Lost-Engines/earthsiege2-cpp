@@ -21,7 +21,7 @@ int main(int argc, char **argv) try {
     f.fail("magic");
   }
   auto cases = f.integer<uint32_t>();
-  for(uint32_t i = 0; i < cases; ++i) {
+  for(uint32_t i{0}; i < cases; ++i) {
     auto id = f.integer<int32_t>();
     bool dead = f.integer<int32_t>();
     auto stages = int16_t(f.integer<int32_t>());
@@ -30,7 +30,7 @@ int main(int argc, char **argv) try {
     bool volume = f.integer<int32_t>();
     auto selected = f.integer<int32_t>();
     bool probe = f.integer<int32_t>();
-    auto const &t = types.at(id);
+    auto const &t{types.at(id)};
     auto actual_radius = structure_uses_collision_sphere(t, dead, stages) ? t.hit_radius : 0;
     bool actual_volume = !excluded && structure_uses_collision_volume(t, dead, stages);
     if(actual_radius != radius || actual_volume != volume || int(actual_volume) != selected ||

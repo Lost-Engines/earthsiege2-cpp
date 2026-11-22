@@ -5,21 +5,23 @@ namespace earthsiege2 {
 struct mission_structures::callbacks : structure_weapon_world {
   mission_structures &m;
   size_t id;
-  callbacks(mission_structures &m, size_t id) : m{m}, id{id} {}
+  callbacks(mission_structures &m, size_t id)
+    : m{m},
+      id{id} {}
   auto acquire(int16_t mask, int16_t cone, int16_t heading)->int override {
     std::vector<combatant> objects;
     for(auto const &u : m.combat.ordered_units()) {
       if(!u.waiting) {
         objects.push_back(u);
-    }
       }
+    }
     auto self = m.combat.unit(id);
     self.heading = heading;
     int selected = m.combat.player() ? m.combat.unit(*m.combat.player()).target : -1;
     return acquire_target(objects, self, mask, cone, m.scene.random, 0, selected).winner;
   }
   auto target(int who)->structure_target override {
-    auto const &a = m.scene.actors.at(who);
+    auto const &a{m.scene.actors.at(who)};
     structure_target result{a.position, {}, 0, a.heading};
     if(a.kind == actor_kind::herc) {
       auto h = m.combat.herc(who);
@@ -45,7 +47,7 @@ struct mission_structures::callbacks : structure_weapon_world {
     m.combat.pose_building(id);
   }
   auto turret_frame()->model_transform override {
-    auto const &rig = m.combat.model(id);
+    auto const &rig{m.combat.model(id)};
     auto node = model_part_node(*rig.root, 2);
     return node >= 0 ? rig.pose->transforms().at(node) : model_transform{};
   }
@@ -69,21 +71,27 @@ struct mission_structures::callbacks : structure_weapon_world {
 };
 mission_structures::mission_structures(resource_store const &r, mission_scene &s, mission_combat &c,
                                        mission_motion &m, mission_rules &ru, mission_ordnance &o)
-    : scene{s}, combat{c}, motion{m}, rules{ru}, ordnance{o},
+    : scene{s},
+      combat{c},
+      motion{m},
+      rules{ru},
+      ordnance{o},
       types{read_structure_types(r.read("dat/bases.dat"))},
-      weapons{read_transport_weapons(r.read("dat/lc_wpns.dat"))}, towers(s.actors.size()),
-      transports(s.actors.size()), vehicles(s.actors.size()) {
+      weapons{read_transport_weapons(r.read("dat/lc_wpns.dat"))},
+      towers(s.actors.size()),
+      transports(s.actors.size()),
+      vehicles(s.actors.size()) {
   if(weapons.size() != 3) {
     throw std::runtime_error{"transport requires three weapon slots"};
   }
-  for(size_t id = 0; id < s.actors.size(); ++id) {
+  for(size_t id{0}; id < s.actors.size(); ++id) {
     if(s.actors[id].kind == actor_kind::structure) {
       towers[id].flash_timer = types.at(s.actors[id].type).cell_interval;
-  }
     }
+  }
 }
 void mission_structures::tick(size_t id, int16_t delta) {
-  auto const &a = scene.actors.at(id);
+  auto const &a{scene.actors.at(id)};
   if(a.kind != actor_kind::structure || a.waiting) {
     return;
   }
@@ -91,7 +99,7 @@ void mission_structures::tick(size_t id, int16_t delta) {
   bool mobile_group = vehicle && !scene.groups.at(a.group).actors.empty() &&
                       combat.unit(scene.groups[a.group].actors.front()).kind == combat_kind::other;
   bool tower_type = a.type == 8 || a.type == 11 || a.type == 32 || a.type == 35;
-  auto const &type = types.at(a.type);
+  auto const &type{types.at(a.type)};
   bool armed = tower_type || (mobile_group && type.armament);
   bool transport_type = a.type == 34;
   bool dead = combat.unit(id).destroyed;
@@ -101,10 +109,10 @@ void mission_structures::tick(size_t id, int16_t delta) {
   }
   callbacks cb{*this, id};
   if(armed) {
-    auto &s = towers[id];
-    auto const &rig = combat.model(id);
+    auto &s{towers[id]};
+    auto const &rig{combat.model(id)};
     auto cells = rig.pose->cell_frames();
-    auto const &counts = std::get<shape_part>(rig.root->content).cell_frame_counts;
+    auto const &counts{std::get<shape_part>(rig.root->content).cell_frame_counts};
     s.target = combat.unit(id).target;
     s.cell = type.cell_sequence >= 0 ? cells.at(type.cell_sequence) : 0;
     tower_context c{combat.world(id),
@@ -123,13 +131,14 @@ void mission_structures::tick(size_t id, int16_t delta) {
     }
     combat.unit(id).twist = s.angles[1];
   } else if(transport_type) {
-    auto const &health = *combat.structure(id);
-    std::vector<int16_t> damage, maxima;
-    for(size_t i = 0; i < health.parts.size(); ++i) {
+    auto const &health{*combat.structure(id)};
+    std::vector<int16_t> damage;
+    std::vector<int16_t> maxima;
+    for(size_t i{0}; i < health.parts.size(); ++i) {
       damage.push_back(health.parts[i].damage);
       maxima.push_back(type.components[i].maximum_damage);
     }
-    auto const &beam = combat.catalog.weapons.at(8);
+    auto const &beam{combat.catalog.weapons.at(8)};
     transport_context c{a.position,
                         {a.pitch, a.roll, a.heading},
                         damage,
@@ -146,8 +155,8 @@ void mission_structures::tick(size_t id, int16_t delta) {
   }
 }
 void mission_structures::move(size_t id, int16_t delta) {
-  auto &a = scene.actors.at(id);
-  auto const &members = scene.groups.at(a.group).actors;
+  auto &a{scene.actors.at(id)};
+  auto const &members{scene.groups.at(a.group).actors};
   auto leader = members.end();
   for(auto i = members.begin(); i != members.end() && i - members.begin() < 4; ++i) {
     if(!combat.unit(*i).immobile && !combat.unit(*i).destroyed) {
@@ -158,22 +167,22 @@ void mission_structures::move(size_t id, int16_t delta) {
   if(leader == members.end()) {
     return;
   }
-  auto pull = [&](size_t who)->ground_vehicle_state & {
-    auto const &actor = scene.actors[who];
-    auto &v = vehicles[who];
+  auto pull{[&](size_t who)->ground_vehicle_state & {
+    auto const &actor{scene.actors[who]};
+    auto &v{vehicles[who]};
     v.position = actor.position;
     v.angles = {actor.pitch, actor.roll, actor.heading};
     return v;
-  };
-  auto &v = pull(id);
+  }};
+  auto &v{pull(id)};
   auto lead = pull(*leader);
   auto original_angles = pull(members.front()).angles;
-  auto publish = [&](ground_vehicle_state const &state){
+  auto publish{[&](ground_vehicle_state const &state){
     a.position = state.position;
     a.pitch = state.angles[0];
     a.roll = state.angles[1];
     a.heading = state.angles[2];
-  };
+  }};
   move_vehicle(
       v, combat.model(id).root->header.radius,
       [&](ground_vehicle_state &state){
@@ -190,7 +199,7 @@ void mission_structures::move(size_t id, int16_t delta) {
           rules.advance_route(a.group);
         }
       },
-      [&](vec3<int32_t> const &p){ return scene.ground.height_at(p[0], p[1]); },
+      [&](vec3<int32_t> const &p){return scene.ground.height_at(p[0], p[1]);},
       [&](ground_vehicle_state const &state){
         publish(state);
         return motion.vehicle_blocked(id);

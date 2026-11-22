@@ -17,9 +17,9 @@ int main(int argc, char **argv) try {
   auto data = read_file(argv[2]);
   binary_reader r{data};
   r.take(8);
-  auto word = [&]{ return r.integer<int32_t>(); };
+  auto word{[&]{return r.integer<int32_t>();}};
   int count = word();
-  for(int i = 0; i < count; ++i) {
+  for(int i{0}; i < count; ++i) {
     heads_down_marker m;
     m.frame = word();
     m.kind = word();
@@ -31,9 +31,10 @@ int main(int argc, char **argv) try {
     m.distance = word();
     m.scale = word();
     m.point = {word(), word()};
-    int half = word(), commands = word();
+    int half = word();
+    int commands = word();
     std::vector<std::vector<int>> expected;
-    for(int j = 0; j < commands; ++j) {
+    for(int j{0}; j < commands; ++j) {
       int n = word();
       std::vector<int> c;
       while(n--) {

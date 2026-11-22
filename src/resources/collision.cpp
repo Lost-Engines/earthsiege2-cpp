@@ -12,8 +12,8 @@ auto read(binary_reader &f)->std::vector<collision_node> {
       for(auto &s : c.spheres) {
         for(auto &x : s) {
           x = f.integer<int16_t>();
-      }
         }
+      }
     }
   }
   return result;

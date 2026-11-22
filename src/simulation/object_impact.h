@@ -2,12 +2,21 @@
 #include "simulation/collision_geometry.h"
 #include "simulation/projectile_motion.h"
 namespace earthsiege2 {
-enum class impact_kind { building, flyer };
+enum class impact_kind {
+  building,
+  flyer
+};
 struct object_impact_state {
   vec3<int32_t> position{};
-  int32_t body_radius{}, shape_radius{};
-  int16_t hulk{-1}, stages{}, stash{};
-  bool dead{}, invulnerable{}, spheres{true}, spectator{};
+  int32_t body_radius{0};
+  int32_t shape_radius{0};
+  int16_t hulk{-1};
+  int16_t stages{0};
+  int16_t stash{0};
+  bool dead{false};
+  bool invulnerable{false};
+  bool spheres{true};
+  bool spectator{false};
 };
 class object_impact_world {
 public:

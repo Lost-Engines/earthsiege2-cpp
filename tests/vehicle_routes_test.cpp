@@ -38,7 +38,7 @@ auto read_state(binary_reader &f)->ground_vehicle_state {
 }
 auto pack(ground_vehicle_state const &s)->words {
   return {s.position[0], s.position[1], s.position[2], s.angles[0], s.angles[1],
-          s.angles[2],   s.speed,       s.timer,       s.backing};
+          s.angles[2], s.speed, s.timer, s.backing};
 }
 void same(words const &a, words const &b, std::string const &label) {
   if(a == b) {
@@ -65,14 +65,18 @@ int main(int argc, char **argv) {
     binary_reader f{data};
     f.take(8);
     auto count = integer(f);
-    for(int i = 0; i < count; ++i) {
+    for(int i{0}; i < count; ++i) {
       auto label = "vehicle " + std::to_string(i);
       auto s = read_state(f);
-      auto id = integer(f), first_kind = integer(f);
-      bool armed = integer(f), dead = integer(f), target = integer(f);
+      auto id = integer(f);
+      auto first_kind = integer(f);
+      bool armed = integer(f);
+      bool dead = integer(f);
+      bool target = integer(f);
       vec2<int16_t> turret;
       read(f, turret);
-      auto radius = integer(f), delta = integer(f);
+      auto radius = integer(f);
+      auto delta = integer(f);
       bool blocked = integer(f);
       std::array<int32_t, 4> heights;
       read(f, heights);
@@ -87,8 +91,9 @@ int main(int argc, char **argv) {
         p[1] = integer(f);
       }
       std::array<ground_vehicle_state, 4> members;
-      std::array<bool, 4> deaths, immobile;
-      for(size_t j = 0; j < 4; ++j) {
+      std::array<bool, 4> deaths;
+      std::array<bool, 4> immobile;
+      for(size_t j{0}; j < 4; ++j) {
         members[j] = read_state(f);
         deaths[j] = integer(f);
         immobile[j] = integer(f);
@@ -104,8 +109,8 @@ int main(int argc, char **argv) {
           events.push_back({2, wrap_word(-turret[0]), turret[1]});
         }
         if(!dead) {
-          auto navigate = [&](ground_vehicle_state &v){
-            size_t leader{};
+          auto navigate{[&](ground_vehicle_state &v){
+            size_t leader{0};
             while(leader < 4 && (deaths[leader] || immobile[leader])) {
               ++leader;
             }
@@ -123,8 +128,8 @@ int main(int argc, char **argv) {
               follow_vehicle(v, members[leader], members[0].angles, id ? offsets[id - 1] : vec3<int32_t>{},
                              delta);
             }
-          };
-          size_t samples{};
+          }};
+          size_t samples{0};
           move_vehicle(
               s, int16_t(radius), navigate,
               [&](vec3<int32_t> const &p){
@@ -143,11 +148,11 @@ int main(int argc, char **argv) {
       same({cursor}, {integer(f)}, label + " cursor");
       auto size = integer(f);
       same({int(events.size())}, {size}, label + " events");
-      for(int j = 0; j < size; ++j) {
+      for(int j{0}; j < size; ++j) {
         int kind = integer(f);
         words e{kind};
         int fields = kind < 2 ? 0 : kind == 2 ? 2 : kind == 3 ? 3 : 7;
-        for(int k = 0; k < fields; ++k) {
+        for(int k{0}; k < fields; ++k) {
           e.push_back(integer(f));
         }
         same(events[j], e, label + " event " + std::to_string(j));
@@ -158,7 +163,7 @@ int main(int argc, char **argv) {
     binary_reader cf{contacts_data};
     cf.take(8);
     int cases = integer(cf);
-    for(int i = 0; i < cases; ++i) {
+    for(int i{0}; i < cases; ++i) {
       std::string label = "contact " + std::to_string(i);
       std::vector<contact_body> bodies(integer(cf));
       bool volume = integer(cf);
@@ -173,7 +178,7 @@ int main(int argc, char **argv) {
       words bumped;
       std::vector<words> probes;
       bool hit = vehicle_contact(
-          bodies[0], bodies, [&](int id){ bumped.push_back(id); },
+          bodies[0], bodies, [&](int id){bumped.push_back(id);},
           [&](vec3<int32_t> const &p, int16_t r){
             probes.push_back({p[0], p[1], p[2], r});
             return volume;
@@ -186,7 +191,7 @@ int main(int argc, char **argv) {
       same(bumped, expected, label + " bumped");
       int queries = integer(cf);
       same({int(probes.size())}, {queries}, label + " volume count");
-      for(int j = 0; j < queries; ++j) {
+      for(int j{0}; j < queries; ++j) {
         words e(4);
         for(auto &v : e) {
           v = integer(cf);

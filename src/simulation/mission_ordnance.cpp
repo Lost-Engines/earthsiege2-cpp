@@ -13,7 +13,9 @@ struct mission_ordnance::callbacks : projectile_world {
     }
   } beam;
   mission_ordnance &m;
-  explicit callbacks(mission_ordnance &m) : beam{m}, m{m} {}
+  explicit callbacks(mission_ordnance &m)
+    : beam{m},
+      m{m} {}
   auto hit(projectile_ray const &r)->bool override {
     return m.combat.ray(r) != 0;
   }
@@ -29,13 +31,17 @@ struct mission_ordnance::callbacks : projectile_world {
 };
 mission_ordnance::mission_ordnance(resource_store const &r, mission_scene &s, mission_combat &c,
                                    combat_events &e)
-    : scene{s}, combat{c}, events{e}, bullets{read_bullet_types(r.read("dat/bullets.dat"))},
-      rockets{read_rocket_types(r.read("dat/rockets.dat"))}, beams{read_beam_types(r.read("dat/beam.dat"))},
+    : scene{s},
+      combat{c},
+      events{e},
+      bullets{read_bullet_types(r.read("dat/bullets.dat"))},
+      rockets{read_rocket_types(r.read("dat/rockets.dat"))},
+      beams{read_beam_types(r.read("dat/beam.dat"))},
       bullet_models{read_model(r.read("dts/bullets.dts"))},
       rocket_models{read_model(r.read("dts/rockets.dts"))} {}
 auto mission_ordnance::counts(bool rocket, int16_t subtype) const->std::span<int16_t const> {
-  auto const &part = rocket ? rocket_models.roots.at(rockets.at(subtype).shape)
-                            : bullet_models.roots.at(bullets.at(subtype).shape);
+  auto const &part{rocket ? rocket_models.roots.at(rockets.at(subtype).shape)
+                            : bullet_models.roots.at(bullets.at(subtype).shape)};
   return std::get<shape_part>(part.content).cell_frame_counts;
 }
 void mission_ordnance::sound(int type, vec3<int32_t> const &p) {
@@ -48,7 +54,7 @@ auto mission_ordnance::allocate(ordnance_state state)->size_t {
   } else {
     free.pop_back();
   }
-  auto &e = *slots[id];
+  auto &e{*slots[id]};
   e.state = std::move(state);
   e.pending = false;
   e.serial = sequence++;
@@ -67,8 +73,8 @@ auto mission_ordnance::entries() const->std::vector<size_t> {
   for(auto id = first; id; id = slots[*id]->next) {
     if(!slots[*id]->pending) {
       result.push_back(*id);
-  }
     }
+  }
   return result;
 }
 auto mission_ordnance::active_count() const->size_t {
@@ -88,11 +94,11 @@ void mission_ordnance::fire(std::span<shot_request const> requests) {
         allocate(std::move(tracer));
       }
     } else if(r.kind == shot_kind::rocket) {
-      bool lock = false;
+      bool lock{false};
       if(auto h = r.owner >= 0 ? combat.herc(r.owner) : nullptr) {
         lock = h->power.locks.at(r.subtype);
       }
-      int16_t component = -1;
+      int16_t component{-1};
       if(target >= 0) {
         std::vector<rocket_component> components;
         auto points = combat.rocket_components(target);
@@ -103,7 +109,7 @@ void mission_ordnance::fire(std::span<shot_request const> requests) {
       }
       std::array<int16_t, 3> recycled{};
       if(!free.empty()) {
-        auto const &entry = *slots[free.back()];
+        auto const &entry{*slots[free.back()]};
         recycled[2] = entry.rocket_beep;
         // A bullet stores its target pointer across the rocket timer word.
         // Do not turn those address bits into a new rocket animation delay.
@@ -133,7 +139,7 @@ void mission_ordnance::fire(std::span<shot_request const> requests) {
 }
 auto mission_ordnance::tick(size_t id, int16_t delta, int difficulty, rocket_input &input,
                             vec3<int32_t> const &camera)->bool {
-  auto &e = *slots.at(id);
+  auto &e{*slots.at(id)};
   if(e.pending) {
     return false;
   }
@@ -144,7 +150,7 @@ auto mission_ordnance::tick(size_t id, int16_t delta, int difficulty, rocket_inp
         if constexpr(std::is_same_v<std::decay_t<decltype(s)>, beam_tracer>) {
           return tick_beam(s, delta);
         } else {
-          auto const &p = combat.catalog.projectiles.at(s.projectile);
+          auto const &p{combat.catalog.projectiles.at(s.projectile)};
           if constexpr(std::is_same_v<std::decay_t<decltype(s)>, bullet_state>) {
             projectile_target t;
             if(s.target >= 0) {
@@ -157,7 +163,7 @@ auto mission_ordnance::tick(size_t id, int16_t delta, int difficulty, rocket_inp
             rocket_context c;
             c.camera = camera;
             if(s.owner >= 0) {
-              auto const &u = combat.unit(s.owner);
+              auto const &u{combat.unit(s.owner)};
               c.player = u.player;
               c.selected = u.target;
               if(auto h = combat.herc(s.owner)) {
@@ -191,7 +197,7 @@ void mission_ordnance::defer_remove(size_t id) {
 }
 void mission_ordnance::flush() {
   for(auto id = first; id;) {
-    auto &e = *slots[*id];
+    auto &e{*slots[*id]};
     auto next = e.next;
     if(e.pending) {
       if(e.previous) {

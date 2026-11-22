@@ -36,10 +36,19 @@ int main() try {
   require(es::input_command(GLFW_KEY_UP, false, false) == 0x48, "extended arrows retain keypad commands");
   require(es::input_command(GLFW_KEY_KP_ENTER, false, false) == 28, "keypad enter command");
   es::window display{1, true};
-  display.post_event({.type = es::event_type::key_down, .key = GLFW_KEY_SPACE});
-  display.post_event({.type = es::event_type::key_down, .key = GLFW_KEY_UP});
+  display.post_event({
+    .type = es::event_type::key_down,
+    .key = GLFW_KEY_SPACE
+  });
+  display.post_event({
+    .type = es::event_type::key_down,
+    .key = GLFW_KEY_UP
+  });
   require(display.keyboard()[GLFW_KEY_SPACE] && es::held_axis_keys(display.keyboard().data(), false)[1], "held keyboard state");
-  display.post_event({.type = es::event_type::focus, .focused = false});
+  display.post_event({
+    .type = es::event_type::focus,
+    .focused = false
+  });
   require(!display.keyboard()[GLFW_KEY_SPACE] && !display.keyboard()[GLFW_KEY_UP], "focus loss releases held inputs");
   display.move_pointer(123, 234);
   require(display.pointer_position() == std::array{123, 234}, "headless modal cursor positioning");
@@ -47,8 +56,13 @@ int main() try {
   require(display.poll(event) && event.key == GLFW_KEY_SPACE, "queued event order");
   require(display.poll(event) && event.key == GLFW_KEY_UP, "second queued event");
   require(display.poll(event) && event.type == es::event_type::focus && !display.poll(event), "queue exhaustion");
-  std::vector<es::host_joystick> hardware{{.id = 3, .axes = {0, 0, 1, -1}, .buttons = {0}, .axis_map = {0, 1, 3, 2}}};
-  es::joystick_device device{[&]{ return hardware; }};
+  std::vector<es::host_joystick> hardware{{
+    .id = 3,
+    .axes = {0, 0, 1, -1},
+    .buttons = {0},
+    .axis_map = {0, 1, 3, 2}
+  }};
+  es::joystick_device device{[&]{return hardware;}};
   require(device.poll().axes == std::array<int32_t, 4>{0, 0, -258, 258}, "named throttle and rudder mapping");
   hardware[0].axes[0] = std::numeric_limits<float>::quiet_NaN();
   hardware[0].axes[1] = 2;

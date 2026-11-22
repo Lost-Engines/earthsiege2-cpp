@@ -32,9 +32,9 @@ void require(bool b, std::string const &label) {
   }
 }
 struct output : combat_events, mission_rule_events {
-  mission_rules *rules{};
-  mission_herc_ai *ai{};
-  mission_drop_pods *pods{};
+  mission_rules *rules{nullptr};
+  mission_herc_ai *ai{nullptr};
+  mission_drop_pods *pods{nullptr};
   std::vector<combat_event> events;
   void emit(combat_event const &e) override {
     events.push_back(e);
@@ -67,26 +67,26 @@ int main(int argc, char **argv) {
     auto bytes = read_file(argv[2]);
     binary_reader f{bytes};
     f.take(8);
-    auto blob = [&]{ return f.take(f.integer<uint32_t>()); };
+    auto blob{[&]{return f.take(f.integer<uint32_t>());}};
     blob();
     auto squad = read_squad(blob());
     mission_compile_state compilation;
     auto compiled = compile_mission(read_mission_source(resources.read("msn/train8.msn", program::shell)),
                                     resources.read("msn/train8.eng", program::shell), compilation);
-    auto &script = compiled.script;
+    auto &script{compiled.script};
     scene_loader loader{resources};
     auto scene = loader.load(script, squad.members);
     scene_renderer renderer{resources, scene};
     auto rigs = renderer.rigs(scene);
     output out;
-    mission_motion *moving{};
+    mission_motion *moving{nullptr};
     mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id){
-                            auto rig = renderer.replace_model(scene, id);
-                            if(moving) {
-                              moving->replace_rig(id, rig);
-                            }
-                            return rig;
-                          }};
+      auto rig = renderer.replace_model(scene, id);
+      if(moving) {
+        moving->replace_rig(id, rig);
+      }
+      return rig;
+    }};
     mission_motion motion{resources, scene, rigs, combat};
     moving = &motion;
     mission_rules rules{resources, script, scene, combat, motion, compilation.flags, out};
@@ -96,27 +96,29 @@ int main(int argc, char **argv) {
     out.pods = &pods;
     mission_herc_ai ai{resources, script, scene, combat, motion, rules, ordnance, out};
     out.ai = &ai;
-    auto player = *combat.player(), enemy = scene.groups.at(2).actors.front();
+    auto player = *combat.player();
+    auto enemy = scene.groups.at(2).actors.front();
     auto start = scene.actors[enemy].position;
     rocket_input controls;
-    size_t decisions{}, max_rounds{};
-    auto projectile_step = [&](int tick){
+    size_t decisions{0};
+    size_t max_rounds{0};
+    auto projectile_step{[&](int tick){
       for(auto id = ordnance.oldest(); id; id = ordnance.newer(*id)) {
         if(ordnance.tick(*id, 81, 1, controls, scene.actors[player].position)) {
           ordnance.defer_remove(*id);
-      }
         }
+      }
       ordnance.flush();
       for(auto const &u : combat.ordered_units()) {
         if(combat.herc(u.id) && !u.waiting && !u.destroyed) {
-          combat.tick_systems(u.id, 81, tick * 81, [&](auto shots){ ordnance.fire(shots); });
+          combat.tick_systems(u.id, 81, tick * 81, [&](auto shots){ordnance.fire(shots);});
           ai.systems(u.id, 81);
         }
       }
-    };
+    }};
     // First follow the authored opening, without supplying targets to the AI.
-    for(int tick = 0; tick < 220; ++tick) {
-      for(size_t g = 0; g < scene.groups.size(); ++g) {
+    for(int tick{0}; tick < 220; ++tick) {
+      for(size_t g{0}; g < scene.groups.size(); ++g) {
         if(scene.groups[g].deployment >= 0) {
           rules.tick_deployment(g);
         } else {
@@ -158,18 +160,18 @@ int main(int argc, char **argv) {
     combat.select_target(enemy, int(player));
     ai.state(enemy).policy.keep_target = true;
     ai.reassess(enemy);
-    auto &p = *combat.herc(player);
+    auto &p{*combat.herc(player)};
     p.health.shields.front = p.health.shields.rear = 0;
     auto damage = p.health.components.main;
-    for(int tick = 0; tick < 600 && !combat.unit(player).destroyed; ++tick) {
+    for(int tick{0}; tick < 600 && !combat.unit(player).destroyed; ++tick) {
       ai.tick(enemy, 81);
       max_rounds = std::max(max_rounds, ordnance.active_count());
       projectile_step(220 + tick);
     }
     require(max_rounds > 0, "AI did not launch a projectile");
     if(p.health.components.main == damage) {
-      auto &v = ai.state(enemy);
-      auto &u = combat.unit(enemy);
+      auto &v{ai.state(enemy)};
+      auto &u{combat.unit(enemy)};
       std::cerr << "AI probe model=" << scene.actors[enemy].model << " state=" << v.policy.brain.index
                 << " target=" << u.target << " aim=" << v.policy.aim_component << " radar=" << u.active
                 << " shooter=" << u.position[0] << ',' << u.position[1] << ',' << u.position[2]

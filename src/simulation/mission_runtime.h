@@ -33,9 +33,12 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   vec3<int32_t> target_aim{};
   void synchronize_component_target();
   int difficulty{1};
-  bool unlimited{}, player_invulnerable{}, finished{};
-  int32_t clock{}, death_countdown{-1};
-  uint64_t ticks{};
+  bool unlimited{false};
+  bool player_invulnerable{false};
+  bool finished{false};
+  int32_t clock{0};
+  int32_t death_countdown{-1};
+  uint64_t ticks{0};
   std::optional<uint64_t> prepared_tick;
   std::optional<int> cockpit_selection;
   int shortlist_head{-1};
@@ -78,7 +81,8 @@ public:
   // Return true when the primary command leaves the mission, before control laws.
   std::function<bool(pilot_controls &)> primary_command;
   int final_status{-1};
-  int effects_detail{2}, herc_detail{4};
+  int effects_detail{2};
+  int herc_detail{4};
   bool cockpit_visible{true};
   mission_runtime(resource_store const &resources, mission_script const &script, mission_scene &scene,
                   std::span<model_rig const> rigs, std::span<squad_member const> squad,

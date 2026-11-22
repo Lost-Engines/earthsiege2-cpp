@@ -18,7 +18,8 @@ int main(int argc, char **argv) try {
     throw std::runtime_error{"resources required"};
   }
   resource_store r{argv[1]};
-  size_t speech{}, samples{};
+  size_t speech{0};
+  size_t samples{0};
   for(auto const &[name, source] : r.entries(program::simulator)) {
     if(name.starts_with("simvoice/") && name.ends_with(".wav")) {
       auto clip = load_game_sample(r.read(name));
@@ -28,14 +29,14 @@ int main(int argc, char **argv) try {
       ++speech;
     }
   }
-  size_t training{};
-  for(int mission = 1; mission <= 4; ++mission) {
+  size_t training{0};
+  for(int mission{1}; mission <= 4; ++mission) {
     std::set<int> ids;
     for(auto const &group : read_string_groups(r.read(std::format("str/command{}.str", mission)))) {
       for(auto const &s : group) {
         ids.insert(s.attributes.at(0));
-    }
       }
+    }
     for(int id : ids) {
       auto path = r.loose_file(std::format("SIMVOICE/TM{}_{:04}.WAV", mission, id + 1));
       if(path.empty()) {

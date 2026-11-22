@@ -4,8 +4,9 @@
 namespace earthsiege2 {
 struct drop_pod_entry {
   drop_pod state;
-  std::optional<size_t> previous, next;
-  bool pending{};
+  std::optional<size_t> previous;
+  std::optional<size_t> next;
+  bool pending{false};
 };
 class mission_drop_pods : private drop_pod_world {
   mission_scene &scene;
@@ -15,8 +16,9 @@ class mission_drop_pods : private drop_pod_world {
   model_resource models;
   std::array<std::optional<drop_pod_entry>, 10> slots;
   std::vector<size_t> free;
-  std::optional<size_t> first, last;
-  uint16_t frame_count{};
+  std::optional<size_t> first;
+  std::optional<size_t> last;
+  uint16_t frame_count{0};
   auto ground(vec3<int32_t> const &p)->int32_t override;
   void sound(int id, vec3<int32_t> const &p) override;
   auto blast(vec3<int32_t> const &p, int radius, int16_t damage)->bool override;

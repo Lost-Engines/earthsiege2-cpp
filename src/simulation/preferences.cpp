@@ -41,7 +41,8 @@ void save_selected_options(std::filesystem::path const &file, game_options const
   std::filesystem::rename(temporary, file);
 }
 preference_panel_state::preference_panel_state(game_options &values, bool sound, bool speech)
-    : options{values}, voice{speech} {
+    : options{values},
+      voice{speech} {
   states.fill(3);
   states[9] = states[10] = 0;
   if(!sound) {
@@ -59,7 +60,7 @@ void preference_panel_state::click(int row, bool right) {
     }
     states[row] = 0;
     selected = row;
-    auto &v = options[preference_indices[row]];
+    auto &v{options[preference_indices[row]]};
     if(row == 0 || row == 1 || row == 5) {
       v ^= 1;
     } else if((row != 2 && row != 3) || voice) {
@@ -98,19 +99,21 @@ auto button_actions(bool razor, int button)->std::span<uint8_t const> {
   if(button < 0 || button >= 8) {
     return {};
   }
-  auto const &row = lists[razor][button];
+  auto const &row{lists[razor][button]};
   return {row, std::find(std::begin(row), std::end(row), 0)};
 }
 controls_panel_state::controls_panel_state(game_options &values, bool flyer, joystick_capabilities device)
-    : options{values}, capabilities{device}, razor{flyer} {
+    : options{values},
+      capabilities{device},
+      razor{flyer} {
   states.fill(3);
   states[12] = states[13] = 0;
-  for(int i = 0; i < 12; ++i) {
+  for(int i{0}; i < 12; ++i) {
     if(!available(i)) {
       states[i] = 2;
-  }
     }
-  for(int i = 0; i < 8; ++i) {
+  }
+  for(int i{0}; i < 8; ++i) {
     auto row = button_actions(razor, i);
     auto p = std::ranges::find(row, options[base() + 4 + i]);
     slots[i] = p == row.end() ? 0 : int(p - row.begin());
@@ -144,7 +147,7 @@ void controls_panel_state::click(int row, bool right) {
     return;
   }
   if(row < 4) {
-    auto &v = options[base() + row];
+    auto &v{options[base() + row]};
     v = uint8_t(right ? (v ? int(v) - 1 : 2) : (v + 1 >= 3 ? 0 : v + 1));
     selected = -1;
   } else if(row < 12) {
@@ -159,9 +162,9 @@ void controls_panel_state::click(int row, bool right) {
   } else if(row == 12) {
     std::array<uint8_t, 12> constexpr walk{1, 0, 2, 2, 1, 2, 4, 6, 18, 19, 9, 10},
         fly{1, 0, 2, 2, 1, 2, 13, 14, 18, 19, 9, 10};
-    auto const &rec = razor ? fly : walk;
+    auto const &rec{razor ? fly : walk};
     std::copy_n(rec.begin(), 4, options.begin() + base());
-    for(int i = 0; i < 8; ++i) {
+    for(int i{0}; i < 8; ++i) {
       auto list = button_actions(razor, i);
       auto p = std::ranges::find(list, rec[i + 4]);
       slots[i] = p == list.end() ? 0 : int(p - list.begin());

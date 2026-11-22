@@ -12,7 +12,7 @@
 namespace {
 
 void append(std::vector<uint8_t> &out, uint32_t value, unsigned int size) {
-  for(unsigned int i{}; i < size; ++i) out.push_back(static_cast<uint8_t>(value >> (i * 8)));
+  for(unsigned int i{0}; i < size; ++i) out.push_back(static_cast<uint8_t>(value >> (i * 8)));
 }
 
 void append(std::vector<uint8_t> &out, earthsiege2::bytes data) {
@@ -27,9 +27,19 @@ int main(int argc, char **argv) {
     earthsiege2::resource_store store{argv[1]};
     std::ifstream fixtures{argv[2]};
     if(!fixtures) throw std::runtime_error{"cannot read fixtures"};
-    std::string program, key, archive, kind;
-    uint32_t size{}, raw_crc{}, count{}, decoded_crc{};
-    size_t checked{}, images{}, glyphs{}, models{}, roots{};
+    std::string program;
+    std::string key;
+    std::string archive;
+    std::string kind;
+    uint32_t size{0};
+    uint32_t raw_crc{0};
+    uint32_t count{0};
+    uint32_t decoded_crc{0};
+    size_t checked{0};
+    size_t images{0};
+    size_t glyphs{0};
+    size_t models{0};
+    size_t roots{0};
     while(fixtures >> program >> key >> archive >> size >> raw_crc >> kind >> count >> decoded_crc) {
       auto const target{program == "shell" ? earthsiege2::program::shell : earthsiege2::program::simulator};
       auto const *reference{store.find(key, target)};
@@ -37,7 +47,7 @@ int main(int argc, char **argv) {
       auto const data{store.read(key, target)};
       if(data.size() != size || earthsiege2::crc32(data) != raw_crc) throw std::runtime_error{"raw payload mismatch: " + key};
       std::vector<uint8_t> decoded;
-      size_t decoded_count{};
+      size_t decoded_count{0};
       if(kind == "model") {
         auto const model{earthsiege2::read_model(data)};
         decoded_count = model.roots.size();
@@ -81,7 +91,7 @@ int main(int argc, char **argv) {
         append(decoded, font.height, 4);
         append(decoded, font.baseline, 4);
         append(decoded, font.ink_height, 4);
-        for(unsigned int code{}; code < font.glyphs.size(); ++code) {
+        for(unsigned int code{0}; code < font.glyphs.size(); ++code) {
           if(!font.glyphs[code]) continue;
           auto const &glyph{*font.glyphs[code]};
           ++decoded_count;
@@ -104,8 +114,8 @@ int main(int argc, char **argv) {
     if(!fixtures.eof() || checked != store.entries(earthsiege2::program::shell).size() + store.entries(earthsiege2::program::simulator).size()) {
       throw std::runtime_error{"fixture catalogue is incomplete"};
     }
-    unsigned int rejected{};
-    for(size_t length{}; length < 34; ++length) {
+    unsigned int rejected{0};
+    for(size_t length{0}; length < 34; ++length) {
       auto const data{store.read("dfn/font.dfn", earthsiege2::program::shell)};
       try {
         earthsiege2::read_font(data.first(length));

@@ -6,10 +6,12 @@ auto launch_drop_pod(vec3<int32_t> const &target, int group, random_state &rando
   drop_pod p;
   p.group = group;
   p.heading = wrap_word(random.next());
-  int run = random.bounded(25000) + 70000, ticks = run / 2000, height = ((ticks * ticks) >> 1) * 50;
+  int run = random.bounded(25000) + 70000;
+  int ticks = run / 2000;
+  int height = ((ticks * ticks) >> 1) * 50;
   auto rotation = rotation_transform({0, 0, p.heading});
   auto offset = rotate_vector({0, -run, 0}, rotation);
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     p.position[i] = wrap_long(int64_t(target[i]) + offset[i]);
   }
   p.position[2] = wrap_long(int64_t(target[2]) + height);
@@ -23,7 +25,7 @@ auto tick_drop_pod(drop_pod &p, int16_t delta, uint16_t count, vec3<int32_t> con
   if(!p.landed) {
     auto next = p.position;
     // Flight velocity is per tick; only the opening animation uses delta.
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       next[i] = wrap_long(int64_t(next[i]) + p.velocity[i]);
     }
     p.pitch = direction_angle(2000, p.velocity[2]);

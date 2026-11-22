@@ -23,12 +23,14 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2SND01") {
     throw std::runtime_error{"sound fixture signature"};
   }
-  auto integer = [&]{ return f.integer<int32_t>(); };
-  int histories = integer(), steps = integer();
-  for(int h = 0; h < histories; ++h) {
+  auto integer{[&]{return f.integer<int32_t>();}};
+  int histories = integer();
+  int steps = integer();
+  for(int h{0}; h < histories; ++h) {
     random_state random;
-    for(int j = 0; j < steps; ++j) {
-      int kind = integer(), id = integer();
+    for(int j{0}; j < steps; ++j) {
+      int kind = integer();
+      int id = integer();
       vec3<int32_t> point;
       for(auto &v : point) {
         v = integer();
@@ -47,7 +49,9 @@ int main(int argc, char **argv) try {
         throw std::runtime_error{"sound operation count at " + std::to_string(h) + ":" + std::to_string(j)};
       }
       for(auto const &a : actual) {
-        int op = integer(), who = integer(), value = integer();
+        int op = integer();
+        int who = integer();
+        int value = integer();
         if(int(a.operation) != op || a.id != who || a.value != value) {
           throw std::runtime_error{"sound operation at " + std::to_string(h) + ":" + std::to_string(j) +
                                    " got " + std::to_string(int(a.operation)) + "," + std::to_string(a.id) +
@@ -59,8 +63,8 @@ int main(int argc, char **argv) try {
     for(auto v : random.snapshot().words) {
       if(v != f.integer<uint16_t>()) {
         throw std::runtime_error{"sound RNG table differs"};
-    }
       }
+    }
     if(random.snapshot().first != f.integer<uint8_t>() || random.snapshot().second != f.integer<uint8_t>()) {
       throw std::runtime_error{"sound RNG cursors differ"};
     }

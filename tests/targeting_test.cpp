@@ -26,39 +26,43 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    size_t gates{}, cycles{}, ranks{}, scores{};
-    for(uint32_t i = 0; i < count; ++i) {
+    size_t gates{0};
+    size_t cycles{0};
+    size_t ranks{0};
+    size_t scores{0};
+    for(uint32_t i{0}; i < count; ++i) {
       auto kind = f.integer<uint8_t>();
       std::vector<combatant> units;
       auto n = f.integer<uint16_t>();
-      for(size_t j = 0; j < n; ++j) {
+      for(size_t j{0}; j < n; ++j) {
         units.push_back(earthsiege2::fixture::combat_unit(f));
       }
       bool short_range = f.integer<uint8_t>();
-      auto objective = f.integer<int16_t>(), selected = f.integer<int16_t>();
+      auto objective = f.integer<int16_t>();
+      auto selected = f.integer<int16_t>();
       bool spectator = f.integer<uint8_t>();
-      auto const &a = units[0];
+      auto const &a{units[0]};
       if(kind == 0) {
         auto mask = f.integer<int16_t>();
-        auto const &b = units[1];
+        auto const &b{units[1]};
         std::array<bool, 4> result{known_contact(a, b), player_targetable(a, b, short_range),
                                    ai_targetable(a, b, mask, objective, selected),
                                    forward_target(a, b, spectator)};
-        for(size_t j = 0; j < 4; ++j) {
+        for(size_t j{0}; j < 4; ++j) {
           if(result[j] != bool(f.integer<uint8_t>())) {
             f.fail("case " + std::to_string(i) + " gate " + std::to_string(j));
-        }
           }
+        }
         gates += 4;
       } else if(kind == 1) {
         auto nearest = f.integer<int16_t>();
         if(nearest_player_target(units, a, short_range) != nearest) {
           f.fail("nearest target case " + std::to_string(i));
         }
-        auto old_head = -1;
+        auto old_head{-1};
         int selection = nearest;
         auto presses = f.integer<uint8_t>();
-        for(size_t j = 0; j < presses; ++j) {
+        for(size_t j{0}; j < presses; ++j) {
           auto expected = f.integer<int16_t>();
           std::vector<int> list(f.integer<uint8_t>());
           for(auto &x : list) {

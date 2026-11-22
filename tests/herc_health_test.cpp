@@ -24,7 +24,7 @@ struct effects : herc_damage_effects {
   std::vector<std::vector<int16_t>> events;
   std::vector<int16_t> components;
   behaviour ai;
-  uint16_t jitter{};
+  uint16_t jitter{0};
   int holders{3};
   void destroyed(size_t i, bool &) override {
     components.push_back(int16_t(i));
@@ -66,8 +66,8 @@ void check(binary_reader &f, std::vector<int16_t> const &v, std::string const &l
   for(auto x : v) {
     if(x != f.integer<int16_t>()) {
       f.fail(label + " health array");
-  }
     }
+  }
 }
 auto shield(binary_reader &f)->shield_state {
   return {f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>(),
@@ -88,19 +88,22 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto models = f.integer<uint16_t>();
-    size_t hits{}, events{}, pieces{};
-    for(size_t m = 0; m < models; ++m) {
+    size_t hits{0};
+    size_t events{0};
+    size_t pieces{0};
+    for(size_t m{0}; m < models; ++m) {
       auto key = f.take(f.integer<uint8_t>());
       std::string stem{reinterpret_cast<char const *>(key.data()), key.size()};
       auto profile = read_chassis_profile(resources.read("dat/" + stem + ".dat"));
       auto table = read_damage_table(resources.read("dmg/" + stem + ".dmg"));
       auto mounts = f.integer<uint8_t>();
-      for(size_t i = 0; i < mounts; ++i) {
-        auto slot = f.integer<int16_t>(), weapon = f.integer<int16_t>();
+      for(size_t i{0}; i < mounts; ++i) {
+        auto slot = f.integer<int16_t>();
+        auto weapon = f.integer<int16_t>();
         fit_weapon_damage(table, slot, weapons.at(weapon));
       }
       auto count = f.integer<uint16_t>();
-      for(size_t i = 0; i < count; ++i) {
+      for(size_t i{0}; i < count; ++i) {
         herc_health_state h{table};
         herc_damage_context c;
         load(f, h.components.main);
@@ -115,7 +118,7 @@ int main(int argc, char **argv) {
         h.shields = shield(f);
         h.shadow_count = f.integer<uint8_t>();
         h.shadows.resize(4);
-        for(int j = 0; j < h.shadow_count; ++j) {
+        for(int j{0}; j < h.shadow_count; ++j) {
           h.shadows[j] = f.integer<uint8_t>();
         }
         for(auto *v : {&c.player, &c.invulnerable, &c.action, &c.attacker_player, &c.selected}) {
@@ -127,7 +130,8 @@ int main(int argc, char **argv) {
           *v = f.integer<uint8_t>();
         }
         h.state = herc_state(f.integer<int16_t>());
-        auto index = f.integer<int16_t>(), amount = f.integer<int16_t>();
+        auto index = f.integer<int16_t>();
+        auto amount = f.integer<int16_t>();
         int attacker = f.integer<uint8_t>() ? 2 : -1;
         h.position = {100, 200, 300};
         effects e;
@@ -142,10 +146,11 @@ int main(int argc, char **argv) {
                       h.radar, h.changed, h.hidden}) {
           if(v != bool(f.integer<uint8_t>())) {
             f.fail(label + " flags");
-        }
           }
+        }
         bool target = f.integer<uint8_t>();
-        auto holders = f.integer<int16_t>(), state = f.integer<int16_t>();
+        auto holders = f.integer<int16_t>();
+        auto state = f.integer<int16_t>();
         auto shields = shield(f);
         auto shadows = f.integer<int16_t>();
         if(target != (h.target != -1) || e.holders != holders || int16_t(h.state) != state ||
@@ -155,21 +160,22 @@ int main(int argc, char **argv) {
         for(auto v : h.shadows) {
           if(v != bool(f.integer<uint8_t>())) {
             f.fail(label + " shadows");
-        }
           }
+        }
         for(auto v : h.position) {
           if(v != f.integer<int32_t>()) {
             f.fail(label + " position");
-        }
           }
+        }
         auto n = f.integer<uint16_t>();
         if(e.events.size() != n) {
           f.fail(label + " event count");
         }
-        for(size_t j = 0; j < n; ++j) {
-          auto kind = f.integer<uint8_t>(), args = f.integer<uint8_t>();
+        for(size_t j{0}; j < n; ++j) {
+          auto kind = f.integer<uint8_t>();
+          auto args = f.integer<uint8_t>();
           std::vector<int16_t> expected{kind};
-          for(int k = 0; k < args; ++k) {
+          for(int k{0}; k < args; ++k) {
             expected.push_back(f.integer<int16_t>());
           }
           if(e.events[j] != expected) {

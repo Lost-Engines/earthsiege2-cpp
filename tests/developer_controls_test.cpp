@@ -17,16 +17,17 @@ int main(int argc, char **argv) try {
   if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2DEV01") {
     f.fail("magic");
   }
-  auto integer = [&]{ return f.integer<int32_t>(); };
-  auto histories = integer(), steps = integer();
-  for(int history = 0; history < histories; ++history) {
+  auto integer{[&]{return f.integer<int32_t>();}};
+  auto histories = integer();
+  auto steps = integer();
+  for(int history{0}; history < histories; ++history) {
     auto count = integer();
     developer_state s;
     s.frozen = integer();
     s.step = integer();
     s.component = int16_t(integer());
     std::vector<developer_subject> subjects;
-    for(int i = 0; i < count; ++i) {
+    for(int i{0}; i < count; ++i) {
       developer_subject a;
       a.id = i;
       a.herc = integer();
@@ -41,9 +42,11 @@ int main(int argc, char **argv) try {
       }
       subjects.push_back(a);
     }
-    for(int step = 0; step < steps; ++step) {
+    for(int step{0}; step < steps; ++step) {
       auto key = integer();
-      bool enabled = integer(), playback = integer(), recording = integer();
+      bool enabled = integer();
+      bool playback = integer();
+      bool recording = integer();
       auto viewed = integer();
       auto action = developer_command(s, key, enabled, playback, recording, subjects, 0, viewed);
       std::vector<int32_t> actual{s.frozen, s.step, s.component, s.move_step, s.turn_step,
@@ -52,7 +55,7 @@ int main(int argc, char **argv) try {
         actual.insert(actual.end(), a.position.begin(), a.position.end());
         actual.insert(actual.end(), a.angles.begin(), a.angles.end());
       }
-      for(size_t i = 0; i < actual.size(); ++i) {
+      for(size_t i{0}; i < actual.size(); ++i) {
         auto expected = integer();
         if(actual[i] != expected) {
           f.fail("history " + std::to_string(history) + " step " + std::to_string(step) +

@@ -18,7 +18,10 @@ using earthsiege2::tick_structure;
 using earthsiege2::vec3;
 namespace {
 struct events : structure_effects {
-  bool player{}, selected{}, action{}, available{};
+  bool player{false};
+  bool selected{false};
+  bool action{false};
+  bool available{false};
   std::vector<int> calls;
   void neutralised(int owner, bool was_dead) override {
     if(owner >= 0 && player && selected) {
@@ -58,7 +61,7 @@ auto part(binary_reader &f)->structure_part_state {
 }
 void check(fixture::native_capture &c, structure_health const &s, structure_type const &t,
            std::span<uint16_t const> cells, events const &e, random_state const &random) {
-  auto &f = c.f;
+  auto &f{c.f};
   for(auto const &p : s.parts) {
     auto expected = part(f);
     c.check(p.damage, expected.damage, "damage");
@@ -82,7 +85,7 @@ void check(fixture::native_capture &c, structure_health const &s, structure_type
   c.check(s.fraction(t), f.integer<int32_t>(), "fraction");
   auto count = f.integer<uint16_t>();
   std::vector<int> expected;
-  for(size_t i = 0; i < count; ++i) {
+  for(size_t i{0}; i < count; ++i) {
     int kind = f.integer<uint8_t>();
     expected.push_back(kind);
     if(kind == 0 || kind == 6 || kind == 7) {
@@ -90,12 +93,12 @@ void check(fixture::native_capture &c, structure_health const &s, structure_type
     } else if(kind == 1 || kind == 2) {
       expected.push_back(f.integer<uint8_t>());
     } else if(kind == 4) {
-      for(int j = 0; j < 4; ++j) {
+      for(int j{0}; j < 4; ++j) {
         expected.push_back(f.integer<int16_t>());
-    }
-      } else if(kind == 5) {
+      }
+    } else if(kind == 5) {
       expected.push_back(f.integer<int16_t>());
-      for(int j = 0; j < 3; ++j) {
+      for(int j{0}; j < 3; ++j) {
         expected.push_back(f.integer<int32_t>());
       }
     }
@@ -117,11 +120,13 @@ int main(int argc, char **argv) {
     binary_reader f{raw, "structure health"};
     f.take(8);
     auto types_count = f.integer<uint16_t>();
-    size_t damage{}, ticks{};
-    for(size_t ti = 0; ti < types_count; ++ti) {
-      auto id = f.integer<uint16_t>(), cases = f.integer<uint16_t>();
-      auto const &t = types.at(id);
-      for(size_t i = 0; i < cases; ++i) {
+    size_t damage{0};
+    size_t ticks{0};
+    for(size_t ti{0}; ti < types_count; ++ti) {
+      auto id = f.integer<uint16_t>();
+      auto cases = f.integer<uint16_t>();
+      auto const &t{types.at(id)};
+      for(size_t i{0}; i < cases; ++i) {
         fixture::native_capture c{f, "structure " + std::to_string(id) + " case " + std::to_string(i)};
         structure_health s{t};
         vec3<int16_t> angles;
@@ -140,7 +145,9 @@ int main(int argc, char **argv) {
         e.action = f.integer<uint8_t>();
         int detail = f.integer<uint8_t>();
         e.available = f.integer<uint8_t>();
-        auto delta = f.integer<int16_t>(), index = f.integer<int16_t>(), amount = f.integer<int16_t>();
+        auto delta = f.integer<int16_t>();
+        auto index = f.integer<int16_t>();
+        auto amount = f.integer<int16_t>();
         int owner = f.integer<uint8_t>() ? 1 : -1;
         for(auto &p : s.parts) {
           p = part(f);
@@ -148,7 +155,8 @@ int main(int argc, char **argv) {
         for(auto &v : s.active) {
           v = f.integer<int16_t>();
         }
-        std::array<uint16_t, 16> cells, counts;
+        std::array<uint16_t, 16> cells;
+        std::array<uint16_t, 16> counts;
         for(auto &v : cells) {
           v = f.integer<uint16_t>();
         }
@@ -158,7 +166,7 @@ int main(int argc, char **argv) {
         check(c, s, t, cells, e, random);
         ++damage;
         auto steps = f.integer<uint16_t>();
-        for(size_t j = 0; j < steps; ++j) {
+        for(size_t j{0}; j < steps; ++j) {
           e.calls.clear();
           tick_structure(s, t, cells, counts, angles, delta, detail, random, e);
           check(c, s, t, cells, e, random);

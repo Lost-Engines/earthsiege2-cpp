@@ -3,16 +3,16 @@
 #include "simulation/herc_policy.h"
 namespace earthsiege2 {
 struct squad_command {
-  int16_t verb{};
-  size_t issuer{};
+  int16_t verb{0};
+  size_t issuer{0};
   vec3<int32_t> point{};
   int subject{-1};
 };
 struct squad_command_state {
   vec3<int32_t> destination{};
   int guard_target{-1};
-  int16_t required_tier{};
-  bool fire_at_will{};
+  int16_t required_tier{0};
+  bool fire_at_will{false};
 };
 class squad_command_world : public herc_policy_world {
 public:

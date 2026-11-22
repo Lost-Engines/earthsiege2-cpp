@@ -36,9 +36,13 @@ public:
   std::vector<firing_state> firing;
   trigger_state trigger;
   kill_record score;
-  bool collapsed{}, no_salvage{}, ecm_enabled{}, turbo_enabled{}, auto_track{};
-  int fire_group{};
-  int16_t travel_speed{};
+  bool collapsed{false};
+  bool no_salvage{false};
+  bool ecm_enabled{false};
+  bool turbo_enabled{false};
+  bool auto_track{false};
+  int fire_group{0};
+  int16_t travel_speed{0};
   herc_combat(resource_store const &resources, combat_catalog const &catalog, scene_actor const &actor,
               model_rig const &rig);
   auto context() const->herc_damage_context;

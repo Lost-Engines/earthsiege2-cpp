@@ -8,9 +8,9 @@ class speech_timeline {
   void advance(uint32_t now);
 
 public:
-  uint32_t deadline{};
+  uint32_t deadline{0};
   int frame{-1};
-  size_t cursor{};
+  size_t cursor{0};
   void start(bytes const &source, uint32_t now);
   void service(uint32_t now);
 };

@@ -6,19 +6,23 @@
 #include "simulation/mission_tick.h"
 namespace earthsiege2 {
 struct effect_visual {
-  model_part const *shape{};
+  model_part const *shape{nullptr};
   std::string bank;
   model_transform placement;
-  int sequence{-1}, frame{}, pool{}, tag{}, detail_bias{};
+  int sequence{-1};
+  int frame{0};
+  int pool{0};
+  int tag{0};
+  int detail_bias{0};
   std::optional<size_t> owner;
-  bool hidden{};
+  bool hidden{false};
 };
 struct ground_shape_state {
-  int shape{};
+  int shape{0};
   vec3<int32_t> position{0, 0, -100000};
   vec3<int16_t> angles{};
   std::optional<size_t> actor;
-  size_t shadow{};
+  size_t shadow{0};
 };
 class mission_effects {
   struct database {
@@ -27,19 +31,25 @@ class mission_effects {
   };
   struct debris_entry {
     debris_state state;
-    model_part const *shape{};
-    database const *alternate{};
-    std::string bank, alternate_bank;
-    int detail_bias{};
+    model_part const *shape{nullptr};
+    database const *alternate{nullptr};
+    std::string bank;
+    std::string alternate_bank;
+    int detail_bias{0};
   };
   struct explosion_entry {
     explosion_state state;
-    int type{}, owner{-1}, light{-1};
+    int type{0};
+    int owner{-1};
+    int light{-1};
     vec3<int32_t> position{};
   };
   struct fire_entry {
     fire_state state;
-    int owner{-1}, shape{}, part{-1}, tag{4};
+    int owner{-1};
+    int shape{0};
+    int part{-1};
+    int tag{4};
     std::optional<vec3<int16_t>> local;
   };
   struct debris_callbacks;
@@ -47,14 +57,17 @@ class mission_effects {
   mission_scene &scene;
   mission_combat &combat;
   combat_events &events;
-  bool moon{};
-  int detail{2}, weapon_detail_bias{};
+  bool moon{false};
+  int detail{2};
+  int weapon_detail_bias{0};
   int16_t delta{81};
   vec3<int32_t> camera{};
   int32_t closest_fire{INT32_MAX};
-  uint64_t light_serial{};
+  uint64_t light_serial{0};
   explosion_catalog explosions;
-  model_resource explosion_models, fire_models, weapon_models;
+  model_resource explosion_models;
+  model_resource fire_models;
+  model_resource weapon_models;
   std::vector<uint8_t> fire_banks;
   std::map<std::string, database, std::less<>> databases;
   effect_pool<ground_shape_state, 150> ground_pool;
@@ -92,13 +105,20 @@ public:
   auto lights() const->std::vector<effect_light_source>;
   struct debris_snapshot {
     debris_state state;
-    bool pending{};
+    bool pending{false};
   };
   auto debris() const->std::vector<debris_snapshot>;
   struct effect_snapshot {
-    int pool{}, type{}, owner{-1}, tag{}, frame{}, timer{}, loops{}, radius{};
+    int pool{0};
+    int type{0};
+    int owner{-1};
+    int tag{0};
+    int frame{0};
+    int timer{0};
+    int loops{0};
+    int radius{0};
     vec3<int32_t> position{};
-    bool pending{};
+    bool pending{false};
   };
   auto snapshots() const->std::vector<effect_snapshot>;
 

@@ -21,11 +21,12 @@ inline void prepare_mission_frame(mission_runtime &world) {
 // operations as mission_window's key bindings, during the primary input pass.
 inline auto mission_command(mission_runtime &world, int code, pilot_controls &input)->bool {
   auto player = world.player();
-  auto &h = *world.combat().herc(player);
+  auto &h{*world.combat().herc(player)};
   switch(code) {
   case 0:
     break;
-  case 0x10: {
+  case 0x10:
+    {
     // Q asks for the mission report; the probe selects its ordinary exit button.
     // Sim_PollPlayerInput still completes this tick's control update.
     auto status = world.rules().query();

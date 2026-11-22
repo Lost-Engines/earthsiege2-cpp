@@ -5,7 +5,8 @@
 namespace earthsiege2 {
 struct cockpit_view_geometry {
   rectangle viewport;
-  vec2<int32_t> centre{}, origin{};
+  vec2<int32_t> centre{};
+  vec2<int32_t> origin{};
 };
 struct cockpit_layout {
   std::array<int32_t, 425> words{};

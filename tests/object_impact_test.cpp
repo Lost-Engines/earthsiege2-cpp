@@ -15,8 +15,9 @@ using earthsiege2::vec3;
 namespace {
 using event = std::pair<int, std::vector<int32_t>>;
 struct world final : object_impact_world {
-  object_impact_state *state{};
-  bool kill{}, available{};
+  object_impact_state *state{nullptr};
+  bool kill{false};
+  bool available{false};
   std::optional<int32_t> volume_hit;
   std::vector<vec3<int32_t>> points;
   std::optional<component_hit> selected;
@@ -62,8 +63,8 @@ int main(int argc, char **argv) {
     }
     auto count = f.integer<uint32_t>();
     earthsiege2::fixture::native_capture t{f, {}};
-    size_t calls{};
-    for(size_t i = 0; i < count; ++i) {
+    size_t calls{0};
+    for(size_t i{0}; i < count; ++i) {
       t.where = "impact " + std::to_string(i);
       auto op = f.integer<uint8_t>();
       auto kind = impact_kind(f.integer<uint8_t>());
@@ -81,7 +82,7 @@ int main(int argc, char **argv) {
       }
       auto n = f.integer<uint8_t>();
       std::vector<int16_t> active;
-      for(size_t j = 0; j < n; ++j) {
+      for(size_t j{0}; j < n; ++j) {
         w.points.push_back(t.vector<int32_t>());
         active.push_back(f.integer<int16_t>());
       }

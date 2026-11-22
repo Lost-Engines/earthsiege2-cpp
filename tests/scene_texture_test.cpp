@@ -15,13 +15,14 @@ int main(int argc, char **argv) try {
   auto data = read_file(argv[2]);
   binary_reader file{data};
   auto cases = file.integer<uint32_t>();
-  size_t frames{}, pages{};
-  for(unsigned i = 0; i < cases; ++i) {
+  size_t frames{0};
+  size_t pages{0};
+  for(unsigned i{0}; i < cases; ++i) {
     auto world = file.integer<uint32_t>();
     auto settings = read_world_settings(resources.read("wld/world" + std::to_string(world) + ".wld"));
     scene_textures textures{resources, settings.names[3]};
     auto count = file.integer<uint32_t>();
-    for(unsigned j = 0; j < count; ++j) {
+    for(unsigned j{0}; j < count; ++j) {
       binary_reader name{file.take(file.integer<uint32_t>())};
       auto key = name.cstring();
       auto bank = textures.get(key);
@@ -35,9 +36,9 @@ int main(int argc, char **argv) try {
         ++frames;
       }
     }
-    auto const &atlas = textures.pages();
+    auto const &atlas{textures.pages()};
     if(file.integer<uint32_t>() != atlas.size()) file.fail("page count");
-    for(size_t p = 0; p < atlas.size(); ++p) {
+    for(size_t p{0}; p < atlas.size(); ++p) {
       if(file.integer<uint32_t>() != crc32(atlas.page(p))) file.fail("page pixels");
       ++pages;
     }

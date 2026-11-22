@@ -23,9 +23,12 @@ void require(bool ok, char const *message) {
 }
 struct output : sample_output {
   audio_mixer pcm;
-  uint64_t last{};
-  int starts{}, loops{}, gain{}, pan_value{};
-  uint32_t pitch_value{};
+  uint64_t last{0};
+  int starts{0};
+  int loops{0};
+  int gain{0};
+  int pan_value{0};
+  uint32_t pitch_value{0};
   std::vector<uint64_t> stopped;
   auto start(audio_clip clip, int n = 1, int g = 100, int p = 32768, uint32_t rate = 65536)
 ->uint64_t override {
@@ -65,10 +68,10 @@ int main(int argc, char **argv) try {
   random_state rng;
   std::vector<std::string> loaded;
   auto clip = std::make_shared<std::vector<int16_t>>(2, 10000);
-  auto load = [&](std::string const &name)->audio_clip {
+  auto load{[&](std::string const &name)->audio_clip {
     loaded.push_back(name);
     return clip;
-  };
+  }};
   {
     mission_audio audio{rows, rng, &sink, load};
     audio.play(23);
@@ -118,23 +121,28 @@ int main(int argc, char **argv) try {
   binary_reader f{raw};
   auto signature = f.take(8);
   require(std::string(signature.begin(), signature.end()) == "ES2VOI01", "speech fixture signature");
-  auto integer = [&]{ return f.integer<uint32_t>(); };
-  auto histories = integer(), steps = integer();
-  for(unsigned h = 0; h < histories; ++h) {
+  auto integer{[&]{return f.integer<uint32_t>();}};
+  auto histories = integer();
+  auto steps = integer();
+  for(unsigned h{0}; h < histories; ++h) {
     output backend;
     random_state random;
     mission_audio audio{rows, random, &backend, load};
     std::map<unsigned, uint64_t> latest;
-    for(unsigned j = 0; j < steps; ++j) {
-      auto name = integer(), tick = integer(), slot = integer(), count = integer();
+    for(unsigned j{0}; j < steps; ++j) {
+      auto name = integer();
+      auto tick = integer();
+      auto slot = integer();
+      auto count = integer();
       backend.stopped.clear();
       int starts = backend.starts;
       require(audio.speak(std::format("simvoice/cvm_{:04}.wav", name), tick) == int(slot),
               "native speech LRU slot");
       std::vector<uint64_t> stops;
-      unsigned plays{};
-      for(unsigned k = 0; k < count; ++k) {
-        auto op = integer(), id = integer();
+      unsigned plays{0};
+      for(unsigned k{0}; k < count; ++k) {
+        auto op = integer();
+        auto id = integer();
         if(op == 1) {
           stops.push_back(latest.at(id));
         }

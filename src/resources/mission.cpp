@@ -14,7 +14,7 @@ auto words(binary_reader &file, size_t count)->mission_record {
   if(count > file.remaining() / 2) file.fail("truncated mission record");
   mission_record record;
   record.reserve(count);
-  for(size_t i{}; i < count; ++i) record.push_back(file.integer<int16_t>());
+  for(size_t i{0}; i < count; ++i) record.push_back(file.integer<int16_t>());
   return record;
 }
 
@@ -29,10 +29,10 @@ auto read_mission_source(bytes data)->mission_source {
   binary_reader file{data, "mission source"};
   if(file.integer<int16_t>() != 5) file.fail("expected mission revision 5");
   mission_source source;
-  for(size_t table{}; table < source.tables.size(); ++table) {
+  for(size_t table{0}; table < source.tables.size(); ++table) {
     auto const records{file.integer<uint16_t>()};
     if(records > 10000) file.fail("excessive mission table count");
-    for(unsigned int i{}; i < records; ++i) {
+    for(unsigned int i{0}; i < records; ++i) {
       auto record{words(file, source_widths[table] < 0 ? 5 : source_widths[table])};
       if(table == 7) {
         if(record[4] < 0) file.fail("negative route length");
@@ -50,10 +50,10 @@ auto read_mission_script(bytes data)->mission_script {
   binary_reader file{data, "compiled mission"};
   mission_script script;
   for(auto &value : script.header) value = file.integer<int16_t>();
-  for(size_t table{}; table < script.tables.size(); ++table) {
+  for(size_t table{0}; table < script.tables.size(); ++table) {
     auto const count{file.integer<uint16_t>()};
     if(count > 10000) file.fail("excessive compiled mission table count");
-    for(unsigned int i{}; i < count; ++i) {
+    for(unsigned int i{0}; i < count; ++i) {
       auto const length{script_widths[table] < 0 ? file.integer<uint16_t>() : script_widths[table]};
       script.tables[table].push_back(words(file, length));
     }
@@ -66,11 +66,12 @@ auto read_mission_script(bytes data)->mission_script {
 auto write_mission_script(mission_script const &script)->std::vector<uint8_t> {
   binary_writer file;
   for(auto const value : script.header) file.integer(value);
-  for(size_t table{}; table < script.tables.size(); ++table) {
+  for(size_t table{0}; table < script.tables.size(); ++table) {
     count(file, script.tables[table].size());
     for(auto const &record : script.tables[table]) {
-      if(script_widths[table] < 0) count(file, record.size());
-      else if(record.size() != static_cast<size_t>(script_widths[table])) throw std::runtime_error{"wrong compiled mission record width"};
+      if(script_widths[table] < 0) {
+        count(file, record.size());
+      } else if(record.size() != static_cast<size_t>(script_widths[table])) throw std::runtime_error{"wrong compiled mission record width"};
       for(auto const value : record) file.integer(value);
     }
   }
@@ -84,10 +85,10 @@ auto read_mission_text(bytes data)->std::vector<std::string> {
   binary_reader file{data, "compiled mission text"};
   auto extent = file.integer<uint32_t>();
   file.take(extent);
-  auto groups=read_string_groups(data.first(file.position()));
+  auto groups = read_string_groups(data.first(file.position()));
   if(groups.size() != 1) throw std::runtime_error{"compiled mission text requires one group"};
   std::vector<std::string> result;
-  for(auto &line:groups[0]) result.push_back(std::move(line.text));
+  for(auto &line : groups[0]) result.push_back(std::move(line.text));
   return result;
 }
 
@@ -113,7 +114,7 @@ auto mission_script::table(mission_block block) const->mission_table const & {
 auto mission_script::point(size_t index) const->vec3<int32_t> {
   auto const &record{table(mission_block::points).at(index)};
   vec3<int32_t> point{};
-  for(size_t i{}; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     auto const value{static_cast<uint32_t>(static_cast<uint16_t>(record.at(i * 2))) | (static_cast<uint32_t>(static_cast<uint16_t>(record.at(i * 2 + 1))) << 16)};
     point[i] = std::bit_cast<int32_t>(value);
   }

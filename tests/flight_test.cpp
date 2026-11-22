@@ -21,15 +21,16 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    size_t ticks{};
-    for(uint32_t i = 0; i < count; ++i) {
+    size_t ticks{0};
+    for(uint32_t i{0}; i < count; ++i) {
       binary_reader namefile{f.take(f.integer<uint32_t>())};
       auto key = namefile.cstring();
       vec3<int16_t> angles;
       for(auto &x : angles) {
         x = f.integer<int16_t>();
       }
-      auto altitude = f.integer<int32_t>(), speed = f.integer<int32_t>();
+      auto altitude = f.integer<int32_t>();
+      auto speed = f.integer<int32_t>();
       auto throttle = f.integer<int16_t>();
       std::array<int32_t, 4> axes;
       std::array<bool, 4> damage;
@@ -44,16 +45,16 @@ int main(int argc, char **argv) {
       auto n = f.integer<uint32_t>();
       flight_controller controller{
           read_flight_parameters(resources.read(key)), angles, {0, 0, altitude}, speed, throttle};
-      for(uint32_t j = 0; j < n; ++j) {
+      for(uint32_t j{0}; j < n; ++j) {
         controller.control(axes, damage, delta, lever);
-        auto const &s = controller.state();
-        auto check = [&]<typename T>(T value, std::string const &field){
+        auto const &s{controller.state()};
+        auto check{[&]<typename T>(T value, std::string const &field){
           auto expected = f.integer<T>();
           if(value != expected) {
             f.fail(key + " scenario " + std::to_string(i) + " tick " + std::to_string(j) + " " + field +
                    ": " + std::to_string(value) + " != " + std::to_string(expected));
           }
-        };
+        }};
         for(auto x : s.body) {
           check(x, "body velocity");
         }

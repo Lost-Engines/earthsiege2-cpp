@@ -51,9 +51,10 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    for(uint32_t i = 0; i < count; ++i) {
+    for(uint32_t i{0}; i < count; ++i) {
       auto kind = combat_tactic(f.integer<uint8_t>());
-      auto a = unit(f), b = unit(f);
+      auto a = unit(f);
+      auto b = unit(f);
       auto s = state(f);
       auto delta = f.integer<int16_t>();
       auto effect = f.integer<uint8_t>();
@@ -75,7 +76,8 @@ int main(int argc, char **argv) {
         break;
       }
       auto completed = finish_combat(kind, a, b, result.after.range);
-      auto before = geometry(f), after = geometry(f);
+      auto before = geometry(f);
+      auto after = geometry(f);
       steering_command command{f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>()};
       bool done = f.integer<uint8_t>();
       auto standing = f.integer<int16_t>();
@@ -95,7 +97,8 @@ int main(int argc, char **argv) {
       if(aims != 1) {
         f.fail("aim count");
       }
-      auto aspect = f.integer<int16_t>(), target = f.integer<int16_t>();
+      auto aspect = f.integer<int16_t>();
+      auto target = f.integer<int16_t>();
       if(result.aim_aspect != aspect || target != -1) {
         f.fail("aim command");
       }

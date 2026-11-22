@@ -9,8 +9,8 @@ struct mission_aircraft_state {
   aircraft_status status;
   flyer_controls controls;
   behaviour brain;
-  int16_t sweep{};
-  bool suppressed{};
+  int16_t sweep{0};
+  bool suppressed{false};
 };
 // Both airframe classes share physics, but retain separate movement, damage and AI.
 class mission_aircraft {
@@ -24,7 +24,7 @@ class mission_aircraft {
   std::vector<mission_aircraft_state> states;
   vec3<int32_t> listener{};
   int16_t delta{81};
-  bool lever{};
+  bool lever{false};
   void pull(size_t id);
   void publish(size_t id);
   void select(size_t id);

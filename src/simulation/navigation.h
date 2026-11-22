@@ -2,15 +2,26 @@
 #include "resources/model.h"
 namespace earthsiege2 {
 struct steering_command {
-  int16_t turn{}, speed{}, mode{};
+  int16_t turn{0};
+  int16_t speed{0};
+  int16_t mode{0};
   auto operator==(steering_command const &) const->bool = default;
 };
 struct navigation_unit {
-  vec3<int32_t> position{}, destination{};
-  int16_t heading{}, speed{}, cruise{}, standing{};
-  int16_t pitch{}, roll{};
-  int32_t turbo_charge{};
-  bool turbo_active{}, radar_setting{}, scan_order{}, player{}, radar{};
+  vec3<int32_t> position{};
+  vec3<int32_t> destination{};
+  int16_t heading{0};
+  int16_t speed{0};
+  int16_t cruise{0};
+  int16_t standing{0};
+  int16_t pitch{0};
+  int16_t roll{0};
+  int32_t turbo_charge{0};
+  bool turbo_active{false};
+  bool radar_setting{false};
+  bool scan_order{false};
+  bool player{false};
+  bool radar{false};
 };
 auto point_bearing(vec3<int32_t> const &target, vec3<int32_t> const &observer)->int16_t;
 auto angle_magnitude(int32_t angle)->int;

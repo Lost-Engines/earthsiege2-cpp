@@ -20,7 +20,7 @@ std::vector<vec2<int32_t>> clip_polygon_rectangle(std::span<vec2<int32_t> const>
   for(unsigned int axis{0}; axis != 2 && !clipped.empty(); ++axis) {
     auto const low{limits[axis][0]};
     auto const high{limits[axis][1]};
-    auto const side{[&](vec2<int32_t> const &p){ return p[axis] < low ? -1 : p[axis] > high ? 1 : 0; }};
+    auto const side{[&](vec2<int32_t> const &p){return p[axis] < low ? -1 : p[axis] > high ? 1 : 0;}};
     std::vector<vec2<int32_t>> result;
     result.reserve(clipped.size() + 2);
     auto const crossing{[&](vec2<int32_t> const &from, vec2<int32_t> const &to, int const outside){
@@ -84,7 +84,10 @@ polygon_edges make_polygon_edges(std::span<vec2<int32_t> const> const points) {
   result.first_row = static_cast<int16_t>(first);
   result.spans.resize(static_cast<size_t>(last - first + 1));
   if(first == last) {
-    result.spans[0] = {.left{wrap_word(points[bottom][0])}, .right{wrap_word(points[top][0])}};
+    result.spans[0] = {
+      .left{wrap_word(points[bottom][0])},
+      .right{wrap_word(points[top][0])}
+    };
     return result;
   }
   for(unsigned int side{0}; side != 2; ++side) {
@@ -174,7 +177,8 @@ void draw_solid_polygon(framebuffer &target, std::span<vec2<int32_t> const> cons
   for(size_t row{0}; row != edges.spans.size(); ++row) {
     auto const &span{edges.spans[row]};
     auto const y{edges.first_row + static_cast<int>(row)};
-    int left{span.left}, right{span.right};
+    int left{span.left};
+    int right{span.right};
     if(left <= right) {
       target.fill({left, y, right, y}, colour);
     }

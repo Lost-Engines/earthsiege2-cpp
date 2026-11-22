@@ -27,14 +27,20 @@ struct world : herc_policy_world {
   std::vector<combatant> units;
   std::vector<herc_policy_state> states;
   std::vector<int16_t> arms;
-  std::vector<size_t> ids, group;
+  std::vector<size_t> ids;
+  std::vector<size_t> group;
   damage_table table;
-  component_health own, other;
+  component_health own;
+  component_health other;
   policy_health info;
-  int acquired{-1}, defender{-1};
-  uint16_t jitter{};
+  int acquired{-1};
+  int defender{-1};
+  uint16_t jitter{0};
   std::vector<std::vector<int32_t>> events;
-  explicit world(damage_table t) : table{std::move(t)}, own{table}, other{table} {
+  explicit world(damage_table t)
+    : table{std::move(t)},
+      own{table},
+      other{table} {
     info.table = &table;
     info.components = &own;
   }
@@ -61,7 +67,7 @@ struct world : herc_policy_world {
     units.at(id).committed = descriptor(behaviour_family::herc, int16_t(state)).mask & 2;
   }
   void select(size_t id, int target) override {
-    auto &a = units.at(id);
+    auto &a{units.at(id)};
     if(a.target == target) {
       return;
     }
@@ -116,24 +122,24 @@ int main(int argc, char **argv) {
     }
     std::vector<damage_table> tables;
     auto count = f.integer<uint16_t>();
-    for(int i = 0; i < count; ++i) {
+    for(int i{0}; i < count; ++i) {
       tables.push_back(read_damage_table(f.take(f.integer<uint32_t>())));
     }
     auto cases = f.integer<uint32_t>();
-    size_t callbacks{};
-    for(uint32_t i = 0; i < cases; ++i) {
+    size_t callbacks{0};
+    for(uint32_t i{0}; i < cases; ++i) {
       auto op = f.integer<uint8_t>();
       world w{tables.at(f.integer<uint16_t>())};
       for(auto *v : {&w.own.main, &w.own.internals, &w.other.active}) {
         for(auto &x : *v) {
           x = f.integer<int16_t>();
-      }
         }
+      }
       auto n = f.integer<uint8_t>();
       w.states.resize(n);
       w.ids.resize(n);
       std::iota(w.ids.begin(), w.ids.end(), 0);
-      for(size_t j = 0; j < n; ++j) {
+      for(size_t j{0}; j < n; ++j) {
         w.units.push_back(earthsiege2::fixture::combat_unit(f));
         w.install(j, herc_state(f.integer<int16_t>()));
         w.arms.push_back(f.integer<int16_t>());
@@ -142,8 +148,8 @@ int main(int argc, char **argv) {
       for(auto &x : w.group) {
         x = f.integer<int16_t>();
       }
-      auto &s = w.states[0];
-      auto &a = w.units[0];
+      auto &s{w.states[0]};
+      auto &a{w.units[0]};
       w.info.weapon_count = f.integer<int16_t>();
       auto pod = f.integer<int16_t>();
       if(pod >= 0) {
@@ -165,8 +171,11 @@ int main(int argc, char **argv) {
       random_state random{f.integer<int16_t>()};
       w.acquired = f.integer<int16_t>();
       w.defender = f.integer<int16_t>();
-      auto player = f.integer<int16_t>(), attacker = f.integer<int16_t>(), amount = f.integer<int16_t>();
-      bool expected_return = f.integer<uint8_t>(), actual{};
+      auto player = f.integer<int16_t>();
+      auto attacker = f.integer<int16_t>();
+      auto amount = f.integer<int16_t>();
+      bool expected_return = f.integer<uint8_t>();
+      bool actual{false};
       switch(op) {
       case 0:
         actual = check_retreat(0, w);
@@ -183,12 +192,12 @@ int main(int argc, char **argv) {
       default:
         f.fail("operation");
       }
-      auto check = [&](auto actual, auto expected, std::string const &field){
+      auto check{[&](auto actual, auto expected, std::string const &field){
         if(actual != expected) {
           f.fail("case " + std::to_string(i) + " op " + std::to_string(op) + " " + field + " got " +
                  std::to_string(actual) + " expected " + std::to_string(expected));
         }
-      };
+      }};
       check(actual, expected_return, "return");
       for(auto [value, name] : std::array<std::pair<int, std::string_view>, 4>{
               {{s.brain.index, "state"}, {a.target, "target"}, {s.fear, "fear"}, {s.aim_component, "aim"}}}) {
@@ -209,7 +218,7 @@ int main(int argc, char **argv) {
       for(auto &e : events) {
         e.push_back(f.integer<uint8_t>());
         auto length = f.integer<uint8_t>();
-        for(int j = 0; j < length; ++j) {
+        for(int j{0}; j < length; ++j) {
           e.push_back(f.integer<int32_t>());
         }
       }

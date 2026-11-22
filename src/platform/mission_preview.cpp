@@ -22,14 +22,16 @@ auto preview_mission(window &display, resource_store const &resources, mission_s
     view.angles = {-4096, 0, group.heading};
     view.position[2] = scene.ground.height_at(view.position[0], view.position[1]);
     auto const offset{rotate_vector({0, -6000, 4000}, rotation_transform({0, 0, group.heading}))};
-    for(size_t i{}; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       view.position[i] += offset[i];
     }
   }
   framebuffer frame;
   display.title("Earthsiege 2 C++ - mission inspection: WASD move, Q/E height, drag to look, Esc exits");
-  bool running{true}, captured{}, closed{};
-  unsigned int rendered{};
+  bool running{true};
+  bool captured{false};
+  bool closed{false};
+  unsigned int rendered{0};
   auto previous{ticks()};
   scene_render_counts counts;
   while(running) {
@@ -60,7 +62,8 @@ auto preview_mission(window &display, resource_store const &resources, mission_s
             static_cast<int16_t>(std::clamp<int>(view.angles[0] - event.dy * 32, -16000, 16000));
       }
     }
-    auto const now{ticks()}, elapsed{std::min<uint64_t>(now - previous, 100)};
+    auto const now{ticks()};
+    auto const elapsed{std::min<uint64_t>(now - previous, 100)};
     previous = now;
     auto const *keys{display.keyboard().data()};
     int const speed{static_cast<int>(elapsed) * (keys[GLFW_KEY_LEFT_SHIFT] ? 40 : 8)};
@@ -68,7 +71,7 @@ auto preview_mission(window &display, resource_store const &resources, mission_s
                            (keys[GLFW_KEY_W] - keys[GLFW_KEY_S]) * speed,
                            (keys[GLFW_KEY_E] - keys[GLFW_KEY_Q]) * speed};
     movement = rotate_vector(movement, rotation_transform({0, 0, view.angles[2]}));
-    for(size_t i{}; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       view.position[i] += movement[i];
     }
     counts = renderer.draw(frame, scene, view);

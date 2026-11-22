@@ -22,9 +22,14 @@ struct test_world : herc_impact_world, damage_effects {
   herc_health_state &h;
   damage_table const &table;
   random_state &random;
-  bool available{}, dead{}, model{true};
+  bool available{false};
+  bool dead{false};
+  bool model{true};
   int16_t recovered{-1};
-  test_world(herc_health_state &h, damage_table const &t, random_state &r) : h{h}, table{t}, random{r} {}
+  test_world(herc_health_state &h, damage_table const &t, random_state &r)
+    : h{h},
+      table{t},
+      random{r} {}
   auto component_position(size_t)->vec3<int32_t> override {
     return {};
   }
@@ -65,14 +70,16 @@ int main(int argc, char **argv) {
       throw std::runtime_error{"bad fixture"};
     }
     auto count = f.integer<uint32_t>();
-    for(unsigned i = 0; i < count; ++i) {
-      int id = f.integer<int16_t>(), slot = f.integer<uint8_t>();
+    for(unsigned i{0}; i < count; ++i) {
+      int id = f.integer<int16_t>();
+      int slot = f.integer<uint8_t>();
       herc_impact_context c;
       c.destructible_mounts = f.integer<uint8_t>();
       c.side = f.integer<uint8_t>();
       auto degree = f.integer<int16_t>();
       auto seed = f.integer<uint16_t>();
-      bool dead = f.integer<uint8_t>(), effects = f.integer<uint8_t>();
+      bool dead = f.integer<uint8_t>();
+      bool effects = f.integer<uint8_t>();
       auto amount = f.integer<int16_t>();
       auto table = base;
       fit_weapon_damage(table, slot, weapons.at(id));
@@ -87,20 +94,20 @@ int main(int argc, char **argv) {
       projectile_ray shot;
       shot.armour = amount;
       direct_herc_damage(h, table, c, 19 + slot, {}, shot, random, w);
-      auto require = [&](bool v, std::string const &what){
+      auto require{[&](bool v, std::string const &what){
         if(!v) {
           throw std::runtime_error{"mount case " + std::to_string(i) + " " + what};
         }
-      };
+      }};
       for(auto const *values : {&h.components.main, &h.components.internals, &h.components.active}) {
         for(auto v : *values) {
           require(v == f.integer<int16_t>(), "health");
-      }
         }
+      }
       require(w.dead == bool(f.integer<uint8_t>()), "disabled");
       require(w.model == bool(f.integer<uint8_t>()), "model");
       require(w.recovered == f.integer<int16_t>(), "salvage");
-      auto const &state = random.snapshot();
+      auto const &state{random.snapshot()};
       for(auto v : state.words) {
         require(v == f.integer<uint16_t>(), "random word");
       }

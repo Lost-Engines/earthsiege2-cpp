@@ -16,7 +16,7 @@ void avoid_obstacles(avoidance_state const &self, std::span<avoidance_body const
     frame.translation = self.position;
     // The original flattens both probes at the HERC's own ground height.
     auto ground = world.height(self.position);
-    for(size_t side = 0; side < 2; ++side) {
+    for(size_t side{0}; side < 2; ++side) {
       auto sign = side ? 1 : -1;
       auto start = transform_point({sign * 1500, 0, 0}, frame);
       auto end = transform_point({sign * 10000, 20000, 0}, frame);
@@ -34,7 +34,7 @@ void avoid_obstacles(avoidance_state const &self, std::span<avoidance_body const
         continue;
       }
       vec3<int32_t> delta{};
-      for(size_t i = 0; i < 3; ++i) {
+      for(size_t i{0}; i < 3; ++i) {
         delta[i] = wrap_long(int64_t(self.position[i]) - other.position[i]);
       }
       auto distance = fixed_multiply(2000, fast_distance(delta), 10);

@@ -13,13 +13,22 @@ void require(bool condition, char const *message) {
 auto wave(uint16_t channels, uint16_t bits, uint32_t rate, std::vector<uint8_t> const &samples)->std::vector<uint8_t> {
   std::vector<uint8_t> result;
   auto word{[&](uint32_t value, unsigned int bytes){
-    for(unsigned int i{}; i < bytes; ++i) result.push_back(static_cast<uint8_t>(value >> (8 * i)));
+    for(unsigned int i{0}; i < bytes; ++i) result.push_back(static_cast<uint8_t>(value >> (8 * i)));
   }};
-  auto tag{[&](char const *text){ result.insert(result.end(), text, text + 4); }};
-  tag("RIFF"); word(static_cast<uint32_t>(samples.size()) + 36, 4); tag("WAVE");
-  tag("fmt "); word(16, 4); word(1, 2); word(channels, 2); word(rate, 4);
-  word(rate * channels * bits / 8, 4); word(channels * bits / 8, 2); word(bits, 2);
-  tag("data"); word(static_cast<uint32_t>(samples.size()), 4);
+  auto tag{[&](char const *text){result.insert(result.end(), text, text + 4);}};
+  tag("RIFF");
+  word(static_cast<uint32_t>(samples.size()) + 36, 4);
+  tag("WAVE");
+  tag("fmt ");
+  word(16, 4);
+  word(1, 2);
+  word(channels, 2);
+  word(rate, 4);
+  word(rate * channels * bits / 8, 4);
+  word(channels * bits / 8, 2);
+  word(bits, 2);
+  tag("data");
+  word(static_cast<uint32_t>(samples.size()), 4);
   result.insert(result.end(), samples.begin(), samples.end());
   return result;
 }
@@ -39,7 +48,7 @@ int main() try {
     require(silence->size() == 88200, "resampling changed clip duration");
     for(auto value : *silence) require(value == 0, "resampling introduced DC into silence");
   }
-  bool rejected{};
+  bool rejected{false};
   try {
     es::load_wave(std::array<uint8_t, 4>{'R', 'I', 'F', 'F'});
   } catch(std::runtime_error const &) {

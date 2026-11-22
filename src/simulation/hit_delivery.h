@@ -3,8 +3,10 @@
 #include "simulation/targeting.h"
 namespace earthsiege2 {
 struct hit_body : combatant {
-  bool waiting{}, action{}, action_blocked{};
-  int32_t radius{};
+  bool waiting{false};
+  bool action{false};
+  bool action_blocked{false};
+  int32_t radius{0};
 };
 class hit_world {
 public:
@@ -23,9 +25,9 @@ public:
                             int owner) = 0;
 };
 struct sweep_result {
-  int32_t distance{};
+  int32_t distance{0};
   model_transform inverse;
-  bool engaged{};
+  bool engaged{false};
 };
 // Walks pool order and shortens the ray after each accepted hit. Earlier hits
 // have already received damage, even when a later object is closer.

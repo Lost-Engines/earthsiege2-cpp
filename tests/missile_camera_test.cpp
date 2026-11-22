@@ -17,12 +17,13 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2MIS01") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  int histories = word(), steps = word();
-  for(int h = 0; h < histories; ++h) {
+  auto word{[&]{return f.integer<int32_t>();}};
+  int histories = word();
+  int steps = word();
+  for(int h{0}; h < histories; ++h) {
     mfd_mode m;
     m.selected = word();
-    for(int s = 0; s < steps; ++s) {
+    for(int s{0}; s < steps; ++s) {
       int manual = word();
       bool eo = word();
       if(manual >= 0) {
@@ -33,12 +34,12 @@ int main(int argc, char **argv) try {
       for(auto x : actual) {
         if(x != word()) {
           throw std::runtime_error{"mode history " + std::to_string(h) + " step " + std::to_string(s)};
-      }
         }
+      }
     }
   }
   int paints = word();
-  for(int i = 0; i < paints; ++i) {
+  for(int i{0}; i < paints; ++i) {
     missile_camera_input in;
     missile_camera_state s;
     in.now = word();
@@ -72,7 +73,7 @@ int main(int argc, char **argv) try {
                       int(s.previous_strike),
                       int(s.flash_phase),
                       int(s.deadline)};
-    for(size_t k = 0; k < actual.size(); ++k) {
+    for(size_t k{0}; k < actual.size(); ++k) {
       int expected = word();
       if(actual[k] != expected) {
         throw std::runtime_error{"paint " + std::to_string(i) + " field " + std::to_string(k) + ": " +
@@ -81,11 +82,14 @@ int main(int argc, char **argv) try {
     }
   }
   int updates = word();
-  for(int i = 0; i < updates; ++i) {
-    bool tracked = word(), enabled = word(), locked = word();
+  for(int i{0}; i < updates; ++i) {
+    bool tracked = word();
+    bool enabled = word();
+    bool locked = word();
     missile_camera_state s;
     s.dirty = uint8_t(word());
-    int expected_dirty = word(), expected_event = word();
+    int expected_dirty = word();
+    int expected_event = word();
     int event = s.update(tracked, enabled, locked);
     if(s.dirty != expected_dirty || event != expected_event) {
       throw std::runtime_error{"dirty update"};

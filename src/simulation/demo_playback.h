@@ -14,17 +14,19 @@ struct demo_start {
 auto prepare_demo(replay_tape const &tape, game_options const &live)->demo_start;
 struct recorded_mouse {
   std::array<int32_t, 2> position;
-  uint16_t down{}, up{}, held{};
-  bool twice{};
+  uint16_t down{0};
+  uint16_t up{0};
+  uint16_t held{0};
+  bool twice{false};
 };
 // One cursor is shared by the mission and its nested modal panels. A panel's
 // reads do not advance the simulation clock. Keyboard and pointer queues drain
 // inside the input builder, before the main command is dispatched by the pilot.
 class demo_playback {
   replay_player player;
-  uint16_t buttons{};
+  uint16_t buttons{0};
   std::array<int32_t, 2> release{};
-  bool cancelled{};
+  bool cancelled{false};
 
 public:
   std::function<void(uint16_t)> command;

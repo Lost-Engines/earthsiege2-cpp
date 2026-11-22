@@ -24,8 +24,9 @@ void stretch(framebuffer &frame, bitmap const &image, int x, int y, int width, i
 } // anonymous namespace
 shell_mission_map::shell_mission_map(resource_store const &resources, mission_script const &script,
                                      int members)
-    : icons{read_bitmaps(resources.read("dba/mis_icon.dba", program::shell))}, squad_count{members} {
-  for(size_t i = 0; i < script.table(mission_block::points).size(); ++i) {
+    : icons{read_bitmaps(resources.read("dba/mis_icon.dba", program::shell))},
+      squad_count{members} {
+  for(size_t i{0}; i < script.table(mission_block::points).size(); ++i) {
     auto p = script.point(i);
     points.push_back({p[0], p[1]});
   }
@@ -43,16 +44,17 @@ shell_mission_map::shell_mission_map(resource_store const &resources, mission_sc
   bounds.right += 10000;
   bounds.top -= 10000;
   bounds.bottom += 10000;
-  int half_x = (bounds.right - bounds.left) >> 1, half_y = (bounds.bottom - bounds.top) >> 1;
+  int half_x = (bounds.right - bounds.left) >> 1;
+  int half_y = (bounds.bottom - bounds.top) >> 1;
   altitude_limit = std::max(half_x * 128 / 147, half_y * 128 / 112);
   camera = {bounds.left + half_x, bounds.top + half_y, std::max(1, altitude_limit)};
-  auto point = [&](int index){
+  auto point{[&](int index){
     return index >= 0 && size_t(index) < points.size() ? points[index] : vec2<int32_t>{};
-  };
-  auto const &groups = script.table(mission_block::groups);
-  auto const &orders = script.table(mission_block::orders);
-  auto const &routes = script.table(mission_block::routes);
-  auto const &g = groups.at(0);
+  }};
+  auto const &groups{script.table(mission_block::groups)};
+  auto const &orders{script.table(mission_block::orders)};
+  auto const &routes{script.table(mission_block::routes)};
+  auto const &g{groups.at(0)};
   mission_record const *order = g[45] >= 0 ? &orders.at(g[45]) : nullptr;
   if(order && order->at(3) >= 0) {
     route = routes.at(order->at(3));
@@ -62,12 +64,12 @@ shell_mission_map::shell_mission_map(resource_store const &resources, mission_sc
   }
   for(auto const &owner : groups) {
     if(owner[20] == 2) {
-      for(int i = 0; i < 20; ++i) {
+      for(int i{0}; i < 20; ++i) {
         int member = owner[25 + i];
         if(member < 0 || size_t(member) >= bases.size()) {
           continue;
         }
-        auto &b = bases[member];
+        auto &b{bases[member]};
         b.shown = owner[77];
         if(owner[22] >= 0) {
           b.point = owner[22];
@@ -75,13 +77,14 @@ shell_mission_map::shell_mission_map(resource_store const &resources, mission_sc
           b.point = routes.at(owner[24]).front();
         }
       }
-  }
     }
-  int heading{};
+  }
+  int heading{0};
   if(g[23] >= 0) {
     heading = script.table(mission_block::headings).at(g[23]).at(0);
   } else if(route.size() > 1) {
-    auto a = point(route[0]), b = point(route[1]);
+    auto a = point(route[0]);
+    auto b = point(route[1]);
     heading = wrap_word(direction_angle(b[0] - a[0], b[1] - a[1]) - 16384);
   }
   auto anchor = point(g[22]);
@@ -92,22 +95,23 @@ shell_mission_map::shell_mission_map(resource_store const &resources, mission_sc
   }
   auto forms = read_mobile_formations(resources.read("dat/mforms.dat"), false);
   int form = order ? order->at(1) : -1;
-  int cosine = model_cosine(heading), sine = model_cosine(heading - 16384);
-  for(int i = 0; i < 20; ++i) {
+  int cosine = model_cosine(heading);
+  int sine = model_cosine(heading - 16384);
+  for(int i{0}; i < 20; ++i) {
     squad_refs[i] = g[25 + i];
     if(squad_refs[i] < 0 || size_t(squad_refs[i]) >= script.table(mission_block::hercs).size()) {
       continue;
     }
     squad[i] = anchor;
     if(i && form >= 0 && size_t(form) < forms.size() && size_t(i - 1) < forms[form].size()) {
-      auto const &v = forms[form][i - 1];
+      auto const &v{forms[form][i - 1]};
       squad[i][0] += wrap_word((v[0] * cosine - v[1] * sine + 8192) >> 14);
       squad[i][1] += wrap_word((v[0] * sine + v[1] * cosine + 8192) >> 14);
     }
   }
   // The settled introduction ends on the squad view, clamped to the mission bounds.
   rectangle squad_bounds{squad[0][0], squad[0][1], squad[0][0], squad[0][1]};
-  for(int i = 0; i < std::min(members, 20); ++i) {
+  for(int i{0}; i < std::min(members, 20); ++i) {
     if(squad_refs[i] >= 0) {
       squad_bounds.left = std::min(squad_bounds.left, squad[i][0]);
       squad_bounds.right = std::max(squad_bounds.right, squad[i][0]);
@@ -127,12 +131,14 @@ shell_mission_map::shell_mission_map(resource_store const &resources, mission_sc
   auto height = read_bitmaps(resources.read("dba/" + stem + ".dba")).at(0);
   int x0 = (bounds.left - 100000) >> shift, y0 = (bounds.top - 100000) >> shift,
       x1 = (bounds.right + 100000) >> shift, y1 = (bounds.bottom + 100000) >> shift;
-  int columns = x1 - x0 + 1, rows = y1 - y0 + 1, pixel = std::min(640 / columns, 400 / rows);
+  int columns = x1 - x0 + 1;
+  int rows = y1 - y0 + 1;
+  int pixel = std::min(640 / columns, 400 / rows);
   if(pixel <= 0) {
     throw std::runtime_error{"mission relief exceeds native canvas"};
   }
   framebuffer canvas{columns * pixel, rows * pixel};
-  auto colour = [&](int x, int y)->uint8_t {
+  auto colour{[&](int x, int y)->uint8_t {
     // The original reads the adjacent heap at the last northern row. Keep the
     // missing sample at zero rather than depending on allocation contents.
     int row = int(height.height) - 1 - y;
@@ -140,10 +146,13 @@ shell_mission_map::shell_mission_map(resource_store const &resources, mission_sc
     auto value =
         x >= 0 && y >= 0 && row >= 0 && index < int64_t(height.pixels.size()) ? height.pixels[index] : 0;
     return std::min(int(value), 127) / 5 + 209;
-  };
-  for(int y = y1, top = 0; y > y0; --y, top += pixel) {
-    for(int x = x0, left = 0; x < x1; ++x, left += pixel) {
-      uint8_t a{}, b{}, c{}, d{};
+  }};
+  for(int y = y1, top{0}; y > y0; --y, top += pixel) {
+    for(int x = x0, left{0}; x < x1; ++x, left += pixel) {
+      uint8_t a{0};
+      uint8_t b{0};
+      uint8_t c{0};
+      uint8_t d{0};
       if(y >= 0 && y < int(height.height) && x >= 0 && x < int(height.width)) {
         a = colour(x, y);
         b = colour(x, y + 1);
@@ -163,7 +172,8 @@ shell_mission_map::shell_mission_map(resource_store const &resources, mission_sc
 }
 auto shell_mission_map::clamp(vec3<int32_t> v) const->vec3<int32_t> {
   v[2] = std::min(v[2], altitude_limit);
-  int x = 147 * v[2] >> 7, y = 113 * v[2] >> 7;
+  int x = 147 * v[2] >> 7;
+  int y = 113 * v[2] >> 7;
   v[0] = std::min(std::max(v[0], x + bounds.left - 100000), bounds.right + 100000 - x);
   v[1] = std::min(std::max(v[1], y + bounds.top - 100000), bounds.bottom + 100000 - y);
   return v;
@@ -202,7 +212,7 @@ void shell_mission_map::icon(framebuffer &target, vec2<int32_t> point, int index
                              int world_size, int drawn_size, int threshold) const {
   auto p = project(point);
   int size = world_size * 128 / camera[2];
-  auto const &image = icons.at(index);
+  auto const &image{icons.at(index)};
   if(size < threshold) {
     target.pixel(p[0], p[1], colour);
   } else if(size < int(image.height)) {
@@ -219,20 +229,20 @@ void shell_mission_map::draw(framebuffer &target) const {
   stretch(target, relief, a[0], a[1], b[0] - a[0], b[1] - a[1]);
   auto origin = project({0, 0});
   int spacing = std::abs(project({3200000, 3200000})[0] - origin[0]);
-  auto line = [&](vec2<int32_t> first, vec2<int32_t> last, uint8_t c){
+  auto line{[&](vec2<int32_t> first, vec2<int32_t> last, uint8_t c){
     draw_line(target, first, last, target.clip(), c);
-  };
+  }};
   if(spacing > 0) {
-    for(int i = 0, x = origin[0]; x != 585 && x <= 585; x = origin[0] + (++i * spacing >> 4)) {
+    for(int i{0}, x = origin[0]; x != 585 && x <= 585; x = origin[0] + (++i * spacing >> 4)) {
       line({x, 67}, {x, 293}, 15);
     }
-    for(int i = -1, x = origin[0] - (spacing >> 4); x > 291; x = origin[0] + (--i * spacing >> 4)) {
+    for(int i{-1}, x = origin[0] - (spacing >> 4); x > 291; x = origin[0] + (--i * spacing >> 4)) {
       line({x, 67}, {x, 293}, 15);
     }
-    for(int i = 0, y = origin[1]; y != 293 && y <= 293; y = origin[1] + (++i * spacing >> 4)) {
+    for(int i{0}, y = origin[1]; y != 293 && y <= 293; y = origin[1] + (++i * spacing >> 4)) {
       line({291, y}, {585, y}, 15);
     }
-    for(int i = -1, y = origin[1] - (spacing >> 4); y > 67; y = origin[1] + (--i * spacing >> 4)) {
+    for(int i{-1}, y = origin[1] - (spacing >> 4); y > 67; y = origin[1] + (--i * spacing >> 4)) {
       line({291, y}, {585, y}, 15);
     }
   }
@@ -242,7 +252,7 @@ void shell_mission_map::draw(framebuffer &target) const {
   line({a[0], b[1]}, a, 10);
   line(b, {a[0], b[1]}, 10);
   line({b[0], a[1]}, b, 10);
-  for(size_t i = 1; i < route.size(); ++i) {
+  for(size_t i{1}; i < route.size(); ++i) {
     line(project(points.at(route[i - 1])), project(points.at(route[i])), 14);
   }
   for(auto const &s : bases) {
@@ -250,7 +260,9 @@ void shell_mission_map::draw(framebuffer &target) const {
     if(!(hostile ? s.shown == 1 : s.shown != 0) || s.point < 0) {
       continue;
     }
-    int frame = hostile ? 8 : 10, drawn = 16, threshold = 8;
+    int frame = hostile ? 8 : 10;
+    int drawn{16};
+    int threshold{8};
     if((s.type >= 4 && s.type <= 6) || (s.type >= 8 && s.type <= 11) || s.type == 13 || s.type == 14 ||
        s.type == 16 || (s.type >= 18 && s.type <= 20)) {
       frame = 11;
@@ -270,11 +282,11 @@ void shell_mission_map::draw(framebuffer &target) const {
     }
     icon(target, points.at(s.point), frame, hostile ? 33 : 10, 50000, drawn, threshold);
   }
-  for(size_t i = 1; i < route.size() && i <= 9; ++i) {
+  for(size_t i{1}; i < route.size() && i <= 9; ++i) {
     auto p = project(points.at(route[i]));
     target.image(icons.at(13 + i), p[0] - 6, p[1] - 6, true);
   }
-  for(int i = 0, shown = 0; i < 20 && shown < squad_count; ++i) {
+  for(int i{0}, shown{0}; i < 20 && shown < squad_count; ++i) {
     if(squad_refs[i] >= 0) {
       icon(target, squad[i], squad_refs[i] ? 5 : 3, 33, 100000, 10, 5);
       ++shown;

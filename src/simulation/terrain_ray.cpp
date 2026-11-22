@@ -25,15 +25,17 @@ auto scale(int value, int slope, bool truncate)->int32_t {
 auto plane(vec3<int16_t> const &n, int32_t constant, vec3<int32_t> const &a, vec3<int32_t> const &b)
 ->std::optional<vec3<int32_t>> {
   vec3<int32_t> run;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     run[i] = sub(b[i], a[i]);
   }
-  int64_t d{}, v = constant;
-  for(size_t i = 0; i < 3; ++i) {
+  int64_t d{0};
+  int64_t v = constant;
+  for(size_t i{0}; i < 3; ++i) {
     d += int64_t(n[i]) * run[i];
     v += int64_t(n[i]) * a[i];
   }
-  auto denominator = wrap_long(d), numerator = wrap_long(-v);
+  auto denominator = wrap_long(d);
+  auto numerator = wrap_long(-v);
   if(!denominator) {
     return {};
   }
@@ -42,7 +44,7 @@ auto plane(vec3<int16_t> const &n, int32_t constant, vec3<int32_t> const &a, vec
     return {};
   }
   vec3<int32_t> hit;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     hit[i] = add(wrap_long(int64_t(run[i]) * numerator / denominator), a[i]);
   }
   return hit;
@@ -66,7 +68,8 @@ class ray_walk {
     if(!c) {
       return true;
     }
-    int fx = x & (size - 1), fy = y & (size - 1);
+    int fx = x & (size - 1);
+    int fy = y & (size - 1);
     bool far = c->diagonal == 0 ? fx + fy > size : c->diagonal == 2 && fy <= fx;
     return blocks(far ? c->far_normal : c->near_normal, dir);
   }
@@ -87,7 +90,12 @@ class ray_walk {
     return blocks(far_far ? there->far_normal : there->near_normal, dir) ? 1 : 0;
   }
   auto diagonal(int x, int y, vec3<int32_t> const &a, vec3<int32_t> const &b) const->vec3<int32_t> {
-    int ox = x * size, oy = y * size, ax = a[0] - ox, ay = a[1] - oy, bx = b[0] - ox, by = b[1] - oy;
+    int ox = x * size;
+    int oy = y * size;
+    int ax = a[0] - ox;
+    int ay = a[1] - oy;
+    int bx = b[0] - ox;
+    int by = b[1] - oy;
     bool anti = cell(x, y)->diagonal == 0;
     if(anti) {
       ax = size - ax;
@@ -97,8 +105,9 @@ class ray_walk {
     if((by < bx) == near) {
       return a;
     }
-    int mx{}, my{};
-    for(int i = 0; i < 8; ++i) {
+    int mx{0};
+    int my{0};
+    for(int i{0}; i < 8; ++i) {
       mx = (ax + bx) >> 1;
       my = (ay + by) >> 1;
       if(mx == my) {
@@ -123,7 +132,8 @@ class ray_walk {
     if(!a || !b) {
       return false;
     }
-    int ah = a->height * g.height_scale(), bh = b->height * g.height_scale();
+    int ah = a->height * g.height_scale();
+    int bh = b->height * g.height_scale();
     if(std::min(ah, bh) >= exit[2]) {
       return true;
     }
@@ -138,7 +148,8 @@ class ray_walk {
     if(!c) {
       return {};
     }
-    int ox = x * size, oy = y * size;
+    int ox = x * size;
+    int oy = y * size;
     a[0] = sub(a[0], ox);
     a[1] = sub(a[1], oy);
     b[0] = sub(b[0], ox);
@@ -177,49 +188,63 @@ public:
   auto standing_blocked(int32_t x, int32_t y) const->bool {
     return blocks_at(x, y, {});
   }
-  explicit ray_walk(terrain const &ground) : g{ground}, size{1 << ground.cell_shift()} {}
+  explicit ray_walk(terrain const &ground)
+    : g{ground},
+      size{1 << ground.cell_shift()} {}
   auto run(vec3<int32_t> start, vec3<int32_t> end, bool volume) const->std::optional<vec3<int32_t>> {
     vec3<int32_t> delta;
-    for(size_t i = 0; i < 3; ++i) {
+    for(size_t i{0}; i < 3; ++i) {
       delta[i] = sub(end[i], start[i]);
     }
-    while(std::ranges::any_of(delta, [](int x){ return x > 32000 || x < -32000; })) {
+    while(std::ranges::any_of(delta, [](int x){return x > 32000 || x < -32000;})) {
       for(auto &x : delta) {
         x >>= 1;
-    }
       }
+    }
     vec3<int16_t> dir{};
     if(volume) {
       auto v = delta;
       while(wrap_word(fast_distance(v)) >= 32001) {
         for(auto &x : v) {
           x >>= 1;
-      }
         }
+      }
       auto magnitude = wrap_word(fast_distance(v));
       if(magnitude) {
-        for(size_t i = 0; i < 3; ++i) {
+        for(size_t i{0}; i < 3; ++i) {
           dir[i] = wrap_word(fixed_multiply(v[i], (2048 * 65536) / magnitude, 16));
-      }
         }
+      }
     }
-    auto divide = [](int a, int b){ return b ? wrap_long(int64_t(a) * 65536 / b) : 65536; };
+    auto divide{[](int a, int b){return b ? wrap_long(int64_t(a) * 65536 / b) : 65536;}};
     int syx = divide(delta[1], delta[0]), szx = divide(delta[2], delta[0]), sxy = divide(delta[0], delta[1]),
         szy = divide(delta[2], delta[1]);
     auto oct = octant(delta[0], delta[1]);
     bool major_x = oct == 0 || oct == 3 || oct == 4 || oct == 7;
-    int sx = oct == 0 || oct == 1 || oct == 6 || oct == 7 ? 1 : -1, sy = oct <= 3 ? 1 : -1;
-    int ex = sx > 0 ? 1 : 0, ey = sy > 0 ? 2 : 3;
-    bool truncate_major = oct == 3, truncate_minor = oct == 2 || oct == 3;
-    int cx = start[0] >> g.cell_shift(), cy = start[1] >> g.cell_shift();
+    int sx = oct == 0 || oct == 1 || oct == 6 || oct == 7 ? 1 : -1;
+    int sy = oct <= 3 ? 1 : -1;
+    int ex = sx > 0 ? 1 : 0;
+    int ey = sy > 0 ? 2 : 3;
+    bool truncate_major = oct == 3;
+    bool truncate_minor = oct == 2 || oct == 3;
+    int cx = start[0] >> g.cell_shift();
+    int cy = start[1] >> g.cell_shift();
     if(!g.valid(cx, cy)) {
       return {};
     }
-    int bx = cx * size + (sx > 0 ? size : 0), by = cy * size + (sy > 0 ? size : 0), nx = cx, ny = cy;
+    int bx = cx * size + (sx > 0 ? size : 0);
+    int by = cy * size + (sy > 0 ? size : 0);
+    int nx = cx;
+    int ny = cy;
     auto cur = start;
-    vec3<int32_t> exit{}, saved{};
-    int carry{}, carry_z{};
-    bool second{}, reached{}, first = true, last{};
+    vec3<int32_t> exit{};
+    vec3<int32_t> saved{};
+    int carry{0};
+    int carry_z{0};
+    bool second{false};
+    bool reached{false};
+    bool first{true};
+    bool last{false};
     do {
       if(!g.valid(cx, cy)) {
         return {};
@@ -310,8 +335,8 @@ public:
         if(below(cx, cy, exit, edge)) {
           if(auto hit = surface(cx, cy, cur, exit)) {
             return hit;
-        }
           }
+        }
       } else {
         if(exit[2] <= g.height_at(exit[0], exit[1])) {
           return surface(cx, cy, cur, exit);
@@ -338,12 +363,15 @@ auto terrain::blocks_movement_at(int32_t x, int32_t y) const->bool {
   return ray_walk{*this}.standing_blocked(x, y);
 }
 auto terrain::normal_at(int32_t x, int32_t y) const->std::optional<vec3<int16_t>> {
-  int cx = x >> shift, cy = y >> shift;
+  int cx = x >> shift;
+  int cy = y >> shift;
   if(!valid(cx, cy)) {
     return {};
   }
-  auto const &c = cell(cx, cy);
-  int size = 1 << shift, fx = x - cx * size, fy = y - cy * size;
+  auto const &c{cell(cx, cy)};
+  int size = 1 << shift;
+  int fx = x - cx * size;
+  int fy = y - cy * size;
   return (c.diagonal == 2 ? fy < fx : size - fx < fy) ? c.far_normal : c.near_normal;
 }
 auto terrain::ray(vec3<int32_t> const &start, vec3<int32_t> const &end, bool slope_probe) const

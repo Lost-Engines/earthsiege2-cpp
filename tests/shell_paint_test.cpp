@@ -28,7 +28,7 @@ int main(int argc, char **argv) {
       throw std::runtime_error{"invalid fixture"};
     }
     auto count = file.integer<uint32_t>();
-    for(unsigned int index = 0; index < count; ++index) {
+    for(unsigned int index{0}; index < count; ++index) {
       std::array<int, 18> p{};
       for(auto &v : p) {
         v = file.integer<int32_t>();
@@ -37,11 +37,11 @@ int main(int argc, char **argv) {
       std::string_view caption{reinterpret_cast<char const *>(text.data()), text.size()};
       auto expected = file.integer<uint32_t>();
       framebuffer frame{240, 100};
-      for(int y = 0; y < 100; ++y) {
-        for(int x = 0; x < 240; ++x) {
+      for(int y{0}; y < 100; ++y) {
+        for(int x{0}; x < 240; ++x) {
           frame.pixel(x, y, ((x / 8 + y / 4) % 17) + 20);
-      }
         }
+      }
       shell_painter ui{frame, face};
       rectangle r{p[1], p[2], p[3], p[4]};
       auto backing = p[15] < 0 ? std::optional<uint8_t>{} : std::optional<uint8_t>{uint8_t(p[15])};

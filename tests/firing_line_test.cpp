@@ -16,14 +16,17 @@ int main(int argc, char **argv) try {
     f.fail("magic");
   }
   auto cases = f.integer<uint32_t>();
-  size_t total{};
-  for(uint32_t i = 0; i < cases; ++i) {
-    vec3<int32_t> position, target;
+  size_t total{0};
+  for(uint32_t i{0}; i < cases; ++i) {
+    vec3<int32_t> position;
+    vec3<int32_t> target;
     for(auto &v : position) {
       v = f.integer<int32_t>();
     }
-    auto heading = f.integer<int16_t>(), twist = f.integer<int16_t>();
-    bool selected = f.integer<uint8_t>(), fired = f.integer<uint8_t>();
+    auto heading = f.integer<int16_t>();
+    auto twist = f.integer<int16_t>();
+    bool selected = f.integer<uint8_t>();
+    bool fired = f.integer<uint8_t>();
     for(auto &v : target) {
       v = f.integer<int32_t>();
     }
@@ -37,9 +40,9 @@ int main(int argc, char **argv) try {
       for(auto coordinate : point) {
         if(coordinate != f.integer<int32_t>()) {
           f.fail("point at case " + std::to_string(i));
-    }
-      }
         }
+      }
+    }
     total += count;
   }
   f.require_end();

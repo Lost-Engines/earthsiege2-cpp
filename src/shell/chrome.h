@@ -2,7 +2,11 @@
 #include <optional>
 #include "render/framebuffer.h"
 namespace earthsiege2 {
-enum class text_alignment { left, right, centre };
+enum class text_alignment {
+  left,
+  right,
+  centre
+};
 auto inside(rectangle parent, rectangle child)->rectangle;
 class clip_scope {
   framebuffer &target;

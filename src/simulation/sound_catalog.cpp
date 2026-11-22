@@ -6,7 +6,7 @@ sound_catalog::sound_catalog(std::span<attributed_string const> strings) {
     if(s.text.empty()) {
       break;
     }
-    auto const &a = s.attributes;
+    auto const &a{s.attributes};
     if(a.size() < 7) {
       throw std::runtime_error{"short sound catalog attributes"};
     }
@@ -17,10 +17,11 @@ auto sound_catalog::volume(int id) const->int {
   return enabled(id) ? fixed_multiply(at(id).volume, 65000, 16) * category_volume / 100 : 0;
 }
 auto sound_catalog::place(int id, vec3<int32_t> const &p, std::vector<sound_request> &output) const->bool {
-  auto const &s = at(id);
-  int gain{};
+  auto const &s{at(id)};
+  int gain{0};
   if(enabled(id)) {
-    int distance = fast_distance(p), maximum = s.maximum * 1024;
+    int distance = fast_distance(p);
+    int maximum = s.maximum * 1024;
     if(distance <= maximum) {
       gain = fixed_multiply(s.volume, 65000, 16);
       if(distance >= s.minimum * 1024) {

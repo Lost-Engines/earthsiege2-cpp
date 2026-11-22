@@ -16,14 +16,16 @@ auto add_damage(int16_t &current, int16_t maximum, int16_t &incoming)->bool {
   return current < 0;
 }
 component_health::component_health(damage_table const &t)
-    : main(t.pieces.size()), internals(t.internals.size()), active(t.pieces.size()) {
-  for(size_t i = 0; i < t.pieces.size(); ++i) {
+    : main(t.pieces.size()),
+      internals(t.internals.size()),
+      active(t.pieces.size()) {
+  for(size_t i{0}; i < t.pieces.size(); ++i) {
     active[i] = !t.pieces[i].dependents.empty();
   }
 }
 auto component_health::readouts(damage_table const &t) const->std::array<int16_t, 42> {
   std::array<int16_t, 42> result{};
-  for(size_t i = 0; i < 19; ++i) {
+  for(size_t i{0}; i < 19; ++i) {
     int maximum = t.pieces.at(i).armour;
     if(main.at(i) < 0) {
       result[i + 1] = 256;
@@ -34,12 +36,13 @@ auto component_health::readouts(damage_table const &t) const->std::array<int16_t
       result[i + 1] = wrap_word(int(main[i]) * 256 / maximum);
     }
   }
-  for(size_t i = 0; i < 12; ++i) {
+  for(size_t i{0}; i < 12; ++i) {
     int maximum = t.internals.at(i);
     result[20 + i] = !maximum ? 0 : internals.at(i) < 0 ? 256 : wrap_word(int(internals[i]) * 256 / maximum);
   }
-  for(size_t i = 0; i < 10; ++i) {
-    int armour = t.pieces.at(19 + i).armour, internal = t.internals.at(12 + i);
+  for(size_t i{0}; i < 10; ++i) {
+    int armour = t.pieces.at(19 + i).armour;
+    int internal = t.internals.at(12 + i);
     int value = (main.at(19 + i) < 0 ? armour : main[19 + i]) +
                 (internals.at(12 + i) < 0 ? internal : internals[12 + i]);
     if(!(armour + internal)) {
@@ -79,15 +82,16 @@ auto component_health::internal_percent(damage_table const &t, size_t index) con
 auto component_health::fully_destroyed(damage_table const &t, size_t index) const->bool {
   return main.at(index) < 0 &&
          std::ranges::all_of(
-             t.pieces.at(index).dependents, [&](auto const &d){ return internals.at(d[1]) < 0; });
+             t.pieces.at(index).dependents, [&](auto const &d){return internals.at(d[1]) < 0;});
 }
 auto component_health::overall_percent(damage_table const &t) const->int16_t {
-  int32_t sum{}, max{};
-  for(size_t i = 0; i < main.size(); ++i) {
+  int32_t sum{0};
+  int32_t max{0};
+  for(size_t i{0}; i < main.size(); ++i) {
     max += t.pieces.at(i).armour;
     sum += main[i] < 0 ? t.pieces[i].armour : main[i];
   }
-  for(size_t i = 0; i < internals.size(); ++i) {
+  for(size_t i{0}; i < internals.size(); ++i) {
     max += t.internals.at(i);
     sum += internals[i] < 0 ? t.internals[i] : internals[i];
   }
@@ -98,19 +102,19 @@ auto component_health::overall_percent(damage_table const &t) const->int16_t {
 }
 auto component_health::spill(damage_table const &t, size_t index, int16_t incoming, random_state &random)
 ->bool {
-  auto const &piece = t.pieces.at(index);
+  auto const &piece{t.pieces.at(index)};
   while(true) {
-    int32_t total{};
+    int32_t total{0};
     for(auto const &d : piece.dependents) {
       if(internals.at(d[1]) >= 0) {
         total += d[0];
-    }
       }
+    }
     if(!total) {
       return true;
     }
     int pick = (random.next() & 32767) % total;
-    int chosen = -1;
+    int chosen{-1};
     for(auto const &d : piece.dependents) {
       if(internals.at(d[1]) >= 0) {
         pick -= d[0];
@@ -130,13 +134,13 @@ auto component_health::spill(damage_table const &t, size_t index, int16_t incomi
 }
 auto component_health::apply(damage_table const &t, size_t index, int16_t incoming, random_state &random,
                              damage_effects &effects)->bool {
-  auto const &piece = t.pieces.at(index);
+  auto const &piece{t.pieces.at(index)};
   if(!add_damage(main.at(index), piece.armour, incoming) || !spill(t, index, incoming, random) ||
      !(piece.flags & 1)) {
     return false;
   }
   std::vector<size_t> pending{index};
-  bool major_effect{};
+  bool major_effect{false};
   while(!pending.empty()) {
     auto i = pending.back();
     pending.pop_back();
@@ -147,16 +151,17 @@ auto component_health::apply(damage_table const &t, size_t index, int16_t incomi
     active[i] = 0;
     spill(t, i, 32000, random);
     effects.destroyed(i, major_effect);
-    for(size_t j = 0; j < t.pieces.size(); ++j) {
+    for(size_t j{0}; j < t.pieces.size(); ++j) {
       if(active[j] && t.pieces[j].parent == int(i)) {
         pending.push_back(j);
-    }
       }
+    }
   }
   return true;
 }
 auto recharge_shields(shield_state &s, int16_t budget)->int16_t {
-  auto total = wrap_word(s.front + s.rear), deficit = wrap_word(s.capacity - total);
+  auto total = wrap_word(s.front + s.rear);
+  auto deficit = wrap_word(s.capacity - total);
   auto charge = std::min({budget, int16_t(5), deficit});
   total = wrap_word(total + charge);
   auto target = wrap_word((int(s.balance) * total) >> 10);
@@ -165,9 +170,9 @@ auto recharge_shields(shield_state &s, int16_t budget)->int16_t {
   return wrap_word(budget - charge);
 }
 auto hit_shield(shield_state &s, bool front, int16_t incoming)->int16_t {
-  auto &level = front ? s.front : s.rear;
+  auto &level{front ? s.front : s.rear};
   level = wrap_word(level - ((int(incoming) * 1000) >> 10));
-  int16_t excess{};
+  int16_t excess{0};
   if(level < 0) {
     excess = wrap_word((-int(level) * 1024) / 1000);
     level = 0;

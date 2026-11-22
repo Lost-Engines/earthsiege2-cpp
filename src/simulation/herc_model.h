@@ -9,8 +9,8 @@ namespace earthsiege2 {
 
 class herc_model {
   struct mounted_shape {
-    int16_t part{};
-    size_t slot{};
+    int16_t part{0};
+    size_t slot{0};
     bool visible{true};
     std::unique_ptr<model_part> shape;
     std::vector<uint16_t> cells;
@@ -22,8 +22,10 @@ class herc_model {
   std::vector<uint8_t> weapon_bytes;
   model_instance pose_state;
   texture_atlas atlas;
-  std::vector<bitmap> body_images, weapon_images;
-  std::vector<texture_descriptor> body_descriptors, weapon_descriptors;
+  std::vector<bitmap> body_images;
+  std::vector<bitmap> weapon_images;
+  std::vector<texture_descriptor> body_descriptors;
+  std::vector<texture_descriptor> weapon_descriptors;
   std::vector<mounted_shape> fitted;
 
 public:

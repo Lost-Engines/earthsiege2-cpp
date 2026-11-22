@@ -4,16 +4,29 @@
 #include "simulation/weapons.h"
 namespace earthsiege2 {
 struct systems_state {
-  int16_t pool{}, reactor{}, selected{-1};
+  int16_t pool{0};
+  int16_t reactor{0};
+  int16_t selected{-1};
   shield_state shield;
   std::array<int16_t, 5> timers{};
-  int16_t ecm_timer{};
-  bool spoofed{}, changed{}, lamp{}, own_jammer{}, tone_seen{}, tone_phase{};
+  int16_t ecm_timer{0};
+  bool spoofed{false};
+  bool changed{false};
+  bool lamp{false};
+  bool own_jammer{false};
+  bool tone_seen{false};
+  bool tone_phase{false};
   std::array<bool, 5> locks{};
 };
 struct systems_context {
-  bool player{}, flyer{}, active{}, unlimited{}, own_jammer_pod{}, own_jammer_button{};
-  bool target_active{}, target_jammer{};
+  bool player{false};
+  bool flyer{false};
+  bool active{false};
+  bool unlimited{false};
+  bool own_jammer_pod{false};
+  bool own_jammer_button{false};
+  bool target_active{false};
+  bool target_jammer{false};
   std::optional<int16_t> targeting_damage;
 };
 class systems_world {

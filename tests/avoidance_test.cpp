@@ -14,9 +14,10 @@ using earthsiege2::vec2;
 using earthsiege2::vec3;
 namespace {
 struct world : avoidance_world {
-  int32_t ground{};
-  size_t cursor{};
-  std::array<std::optional<int32_t>, 2> shapes{}, fractions{};
+  int32_t ground{0};
+  size_t cursor{0};
+  std::array<std::optional<int32_t>, 2> shapes{};
+  std::array<std::optional<int32_t>, 2> fractions{};
   std::vector<std::pair<vec3<int32_t>, vec3<int32_t>>> calls;
   auto height(vec3<int32_t> const &)->int32_t override {
     return ground;
@@ -35,7 +36,7 @@ struct world : avoidance_world {
       return {};
     }
     vec3<int32_t> hit{};
-    for(size_t k = 0; k < 3; ++k) {
+    for(size_t k{0}; k < 3; ++k) {
       hit[k] = start[k] + fixed_multiply(end[k] - start[k], *fraction, 10);
     }
     return hit;
@@ -54,8 +55,8 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    size_t probes{};
-    for(uint32_t i = 0; i < count; ++i) {
+    size_t probes{0};
+    for(uint32_t i{0}; i < count; ++i) {
       avoidance_state a;
       world w;
       for(auto &x : a.position) {
@@ -80,35 +81,37 @@ int main(int argc, char **argv) {
         b.collision_radius = f.integer<int16_t>();
         b.pending = f.integer<uint8_t>();
       }
-      for(size_t k = 0; k < 2; ++k) {
+      for(size_t k{0}; k < 2; ++k) {
         for(auto *values : {&w.shapes, &w.fractions}) {
           if(f.integer<uint8_t>()) {
             (*values)[k] = f.integer<int32_t>();
-      }
-        }
           }
+        }
+      }
       std::vector<vec2<int32_t>> line(f.integer<uint8_t>());
       for(auto &p : line) {
         for(auto &x : p) {
           x = f.integer<int32_t>();
-      }
         }
+      }
       steering_command c{f.integer<int16_t>(), f.integer<int16_t>(), 0};
       bool flags = f.integer<uint8_t>();
       avoid_obstacles(a, others, line, c, flags, w);
-      auto turn = f.integer<int16_t>(), speed = f.integer<int16_t>();
+      auto turn = f.integer<int16_t>();
+      auto speed = f.integer<int16_t>();
       auto n = f.integer<uint8_t>();
       if(c.turn != turn || c.speed != speed || w.calls.size() != n) {
         f.fail("case " + std::to_string(i) + " command/probe count " + std::to_string(c.turn) + "," +
                std::to_string(c.speed) + " != " + std::to_string(turn) + "," + std::to_string(speed));
       }
-      for(size_t k = 0; k < n; ++k) {
-        vec3<int32_t> start{}, end{};
+      for(size_t k{0}; k < n; ++k) {
+        vec3<int32_t> start{};
+        vec3<int32_t> end{};
         for(auto *p : {&start, &end}) {
           for(auto &x : *p) {
             x = f.integer<int32_t>();
-        }
           }
+        }
         auto mode = f.integer<int32_t>();
         if(w.calls[k] != std::pair{start, end} || mode != 1) {
           f.fail("probe geometry");

@@ -34,16 +34,19 @@ void animation_thread::load_ground(int index) {
 
 void animation_thread::frame_ground() {
   auto const &s{sequence()};
-  if(s.ground_movement) load_ground(s.pose_indices.at(static_cast<size_t>(current.frame) * s.parts.size()));
-  else current.ground = false;
+  if(s.ground_movement) {
+    load_ground(s.pose_indices.at(static_cast<size_t>(current.frame) * s.parts.size()));
+  } else {
+    current.ground = false;
+  }
 }
 
 auto animation_thread::ground_transform(int numerator, int denominator) const->model_transform {
   if(!denominator) throw std::domain_error{"zero animation duration"};
   vec3<int16_t> rotation;
-  for(size_t i{}; i < 3; ++i) rotation[i] = wrap_word(static_cast<int>(wrap_word(current.movement.rotation[i])) * numerator / denominator);
+  for(size_t i{0}; i < 3; ++i) rotation[i] = wrap_word(static_cast<int>(wrap_word(current.movement.rotation[i])) * numerator / denominator);
   auto result{rotation_transform(rotation)};
-  for(size_t i{}; i < 3; ++i) result.translation[i] = static_cast<int>(current.movement.translation[i]) * numerator / denominator;
+  for(size_t i{0}; i < 3; ++i) result.translation[i] = static_cast<int>(current.movement.translation[i]) * numerator / denominator;
   return result;
 }
 
@@ -76,10 +79,10 @@ void animation_thread::set(int16_t index, int16_t frame, int16_t offset) {
 
 void animation_thread::seek(int16_t index, int16_t position) {
   auto const &s{sequence(index)};
-  int total{};
+  int total{0};
   for(auto const &f : s.frames) total += f.duration;
   int offset{(position * (total - 1)) >> 14};
-  size_t frame{};
+  size_t frame{0};
   while(offset >= s.frames.at(frame).duration) offset -= s.frames[frame++].duration;
   set(index, wrap_word(frame), wrap_word(offset));
 }
@@ -115,8 +118,12 @@ void animation_thread::target(int16_t index, int16_t frame, int16_t flags) {
   current.request_frame = frame;
   current.request_flags = flags;
   current.flags &= ~1;
-  if(index != -1 && !(current.sequence == index && current.frame == frame && !current.offset)) find_transition();
-  else { current.flags |= 1; current.armed_frame = -1; }
+  if(index != -1 && !(current.sequence == index && current.frame == frame && !current.offset)) {
+    find_transition();
+  } else {
+    current.flags |= 1;
+    current.armed_frame = -1;
+  }
 }
 
 void animation_thread::restore(animation_thread const &saved) {
@@ -162,7 +169,7 @@ void animation_thread::step(int16_t delta) {
     arrival();
     return;
   }
-  unsigned int guard{};
+  unsigned int guard{0};
   if(offset >= current.duration) {
     while(offset && offset >= current.duration) {
       if(++guard > 65536) throw std::runtime_error{"non-advancing forward animation"};
@@ -209,7 +216,13 @@ void animation_thread::step(int16_t delta) {
         frame_ground();
       }
       commit(true);
-      if(-offset > current.duration) { current.offset = 0; offset = wrap_word(offset + current.duration); } else { current.offset = wrap_word(offset + current.duration); offset = 0; }
+      if(-offset > current.duration) {
+        current.offset = 0;
+        offset = wrap_word(offset + current.duration);
+      } else {
+        current.offset = wrap_word(offset + current.duration);
+        offset = 0;
+      }
       if(arrival()) current.offset = offset = 0;
     }
     return;
@@ -223,7 +236,7 @@ auto animation_thread::state() const->animation_state const & {
 
 auto animation_thread::elapsed() const->int {
   int result{current.offset};
-  for(int i{}; i < current.frame; ++i) result += sequence().frames.at(i).duration;
+  for(int i{0}; i < current.frame; ++i) result += sequence().frames.at(i).duration;
   return result;
 }
 

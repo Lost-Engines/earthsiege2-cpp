@@ -21,8 +21,8 @@ int main(int argc, char **argv) {
     binary_reader f{raw};
     f.take(8);
     auto count = f.integer<uint32_t>();
-    size_t shots{};
-    for(unsigned i = 0; i < count; ++i) {
+    size_t shots{0};
+    for(unsigned i{0}; i < count; ++i) {
       earthsiege2::fixture::native_capture check{f, std::to_string(i)};
       auto op = f.integer<uint8_t>();
       flyer_controls s;
@@ -52,12 +52,12 @@ int main(int argc, char **argv) {
       for(auto &v : args) {
         v = f.integer<int32_t>();
       }
-      auto axes = [&](auto const &a){
+      auto axes{[&](auto const &a){
         for(auto v : a) {
           check.check(v, f.integer<int32_t>(), "axis");
         }
         check.check(s.ground, f.integer<int32_t>(), "ground");
-      };
+      }};
       switch(op) {
       case 0:
         check.check(flyer_pitch(s, args[0]), f.integer<int32_t>(), "pitch");
@@ -72,7 +72,8 @@ int main(int argc, char **argv) {
         check.check(flyer_formation_throttle(s, t, args[0], args[1], args[2]), f.integer<int16_t>(),
                     "formation");
         break;
-      case 4: {
+      case 4:
+        {
         auto result = flyer_attack(s, t, 4500);
         for(auto v : {s.phase, s.missile, s.refire, s.formation_throttle}) {
           check.check(v, f.integer<int16_t>(), "state");

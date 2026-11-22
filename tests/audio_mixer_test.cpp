@@ -16,7 +16,7 @@ int main() try {
   std::array<int16_t, 24> out{};
   auto id = m.start(clip, 5);
   m.mix(out);
-  for(int i = 0; i < 10; ++i) {
+  for(int i{0}; i < 10; ++i) {
     require(out[i * 2] == (i % 2 ? 2000 : 1000) && out[i * 2 + 1] == -out[i * 2], "finite repeats");
   }
   require(!m.playing(id) && out[20] == 0 && out[22] == 0, "finite loop end");

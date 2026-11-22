@@ -20,23 +20,23 @@ int main(int argc, char **argv) {
     std::filesystem::create_directories(root);
     shell_frontend ui{resources, root};
     framebuffer frame;
-    auto paint = [&](std::string const &name){
+    auto paint{[&](std::string const &name){
       ui.paint(frame, 0);
       frame.save(root / (name + ".ppm"), ui.colours());
-    };
-    auto click = [&](int x, int y, bool right = false){
+    }};
+    auto click{[&](int x, int y, bool right = false){
       ui.paint(frame);
       ui.move(x, y);
       ui.mouse(x, y, true, right);
       ui.paint(frame);
       ui.mouse(x, y, false, right);
       ui.paint(frame);
-    };
-    auto require = [](bool ok, char const *why){
+    }};
+    auto require{[](bool ok, char const *why){
       if(!ok) {
         throw std::runtime_error{why};
       }
-    };
+    }};
     paint("main");
     ui.mouse(220, 230, true);
     ui.move(10, 10);
@@ -74,11 +74,11 @@ int main(int argc, char **argv) {
                 ui.current_game().inventory[weapon].units.size() == held + 1,
             "unfitting lost the weapon");
     hangar_art pictures{resources};
-    for(size_t i = 0; i < pictures.weapons.size(); ++i) {
+    for(size_t i{0}; i < pictures.weapons.size(); ++i) {
       if(pictures.weapons[i].id == weapon) {
         click(i < 13 ? 300 : 500, 266 + 13 * int(i < 13 ? i : i - 13));
-    }
       }
+    }
     require(ui.current_game().hangar[0]->mounts[0] &&
                 ui.current_game().hangar[0]->mounts[0]->weapon == weapon &&
                 ui.current_game().inventory[weapon].units.size() == held,
@@ -93,7 +93,7 @@ int main(int argc, char **argv) {
     click(500, 235);
     click(450, 95);
     click(100, 382);
-    auto const &g = ui.current_game();
+    auto const &g{ui.current_game()};
     require(g.roster[g.members[0]].position == 1 && g.roster[g.members[0]].bay == 1,
             "squad portrait assignment");
     paint("crew-assigned");

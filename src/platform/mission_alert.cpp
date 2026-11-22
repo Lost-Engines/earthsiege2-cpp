@@ -7,27 +7,27 @@ auto show_mission_alert(window &display, alert_art const &art, framebuffer const
                         std::function<void(int)> const &latch, demo_playback *demo)->int {
   alert_panel_state state{status};
   auto saved_pointer = display.pointer_position();
-  auto focus = [&]{
+  auto focus{[&]{
     auto b = art.button(state, state.focus);
     display.move_pointer((b.left + b.right) / 2, (b.top + b.bottom) / 2);
-  };
+  }};
   focus();
-  int down = -1;
+  int down{-1};
   demo_mouse_scope mouse{demo, [&](recorded_mouse const &e){
-                           display.move_pointer(e.position[0], e.position[1]);
-                           if(e.down & 1) {
-                             down = art.hit(state, e.position[0], e.position[1]);
-                           }
-                           if(e.up & 3) {
-                             int up = art.hit(state, e.position[0], e.position[1]);
-                             if(up >= 0 && (up == down || (e.up & 2))) {
-                               state.click(up);
-                             }
-                             down = -1;
-                           }
-                         }};
+    display.move_pointer(e.position[0], e.position[1]);
+    if(e.down & 1) {
+      down = art.hit(state, e.position[0], e.position[1]);
+    }
+    if(e.up & 3) {
+      int up = art.hit(state, e.position[0], e.position[1]);
+      if(up >= 0 && (up == down || (e.up & 2))) {
+        state.click(up);
+      }
+      down = -1;
+    }
+  }};
   while(!closed && !state.close && !(demo && demo->stopped())) {
-    uint16_t command{};
+    uint16_t command{0};
     window_event event;
     while(display.poll(event)) {
       if(demo) {

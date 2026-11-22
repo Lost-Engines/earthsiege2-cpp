@@ -14,9 +14,9 @@ auto load_wave(bytes source)->audio_clip {
   }
   auto config{ma_decoder_config_init(ma_format_s16, 2, 44100)};
   ma_uint64 frames{};
-  void *raw{};
+  void *raw{nullptr};
   auto const status{ma_decode_memory(source.data(), source.size(), &config, &frames, &raw)};
-  auto release{[](void *data){ ma_free(data, nullptr); }};
+  auto release{[](void *data){ma_free(data, nullptr);}};
   std::unique_ptr<void, decltype(release)> buffer{raw, release};
   if(status != MA_SUCCESS) throw std::runtime_error{std::string{"cannot decode WAV: "} + ma_result_description(status)};
   if(frames > std::numeric_limits<size_t>::max() / (2 * sizeof(int16_t))) throw std::runtime_error{"WAV resource too large"};
@@ -35,7 +35,7 @@ auto load_game_sample(bytes source)->audio_clip {
 }
 struct audio_output::device_state {
   ma_device value{};
-  bool opened{};
+  bool opened{false};
   ~device_state() {
     if(opened) ma_device_uninit(&value);
   }

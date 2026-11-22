@@ -7,8 +7,9 @@ class mission_camera {
   mission_runtime &world;
   view_chain chain;
   camera_trail trail;
-  bool dying{}, flyer{};
-  unsigned frames{};
+  bool dying{false};
+  bool flyer{false};
+  unsigned frames{0};
   auto pose(size_t actor) const->camera_pose;
   auto subject(size_t actor) const->camera_subject;
   auto subjects() const->std::vector<camera_subject>;

@@ -10,15 +10,20 @@ struct camera_pose {
 struct camera_trail {
   std::array<camera_pose, 50> samples{};
   std::array<int32_t, 50> lengths{};
-  int cursor{};
+  int cursor{0};
   void prime(camera_pose const &pose);
   void record(camera_pose const &pose, int16_t delta);
   auto delayed() const->camera_pose;
 };
 struct view_camera : camera_pose {
-  int16_t mode{1}, distance{}, speed{};
-  vec3<int16_t> orbit{}, rates{}, centre{}, eye{};
-  bool locked{};
+  int16_t mode{1};
+  int16_t distance{0};
+  int16_t speed{0};
+  vec3<int16_t> orbit{};
+  vec3<int16_t> rates{};
+  vec3<int16_t> centre{};
+  vec3<int16_t> eye{};
+  bool locked{false};
   void attach(vec3<int16_t> const &offset);
   void steer(int16_t horizontal, int16_t vertical, bool trigger);
   void update(camera_pose const &subject, camera_trail const &trail,

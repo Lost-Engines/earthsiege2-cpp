@@ -9,7 +9,7 @@ auto descriptor(behaviour_family family, int16_t index)->behaviour_descriptor co
   return family == behaviour_family::herc ? mech_states.at(index) : flyer_states.at(index);
 }
 void behaviour::install(behaviour_family kind, int16_t state, uint16_t &jitter) {
-  auto const &d = descriptor(kind, state);
+  auto const &d{descriptor(kind, state)};
   auto keep = retained;
   *this = {};
   retained = keep;

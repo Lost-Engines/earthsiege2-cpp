@@ -22,16 +22,22 @@ void check(int result, char const *operation) {
 }
 } // anonymous namespace
 struct movie_decoder::state {
-  AVFormatContext *file{};
-  AVCodecContext *video{}, *audio{};
+  AVFormatContext *file{nullptr};
+  AVCodecContext *video{nullptr};
+  AVCodecContext *audio{nullptr};
   AVPacket *packet{av_packet_alloc()};
-  AVFrame *frame{av_frame_alloc()}, *sound{av_frame_alloc()};
-  SwsContext *scaler{};
-  SwrContext *resampler{};
-  int video_stream{-1}, audio_stream{-1}, w{}, h{};
-  bool eof{};
-  int64_t frame_count{};
-  double timestamp{}, frame_duration{1.0 / 15};
+  AVFrame *frame{av_frame_alloc()};
+  AVFrame *sound{av_frame_alloc()};
+  SwsContext *scaler{nullptr};
+  SwrContext *resampler{nullptr};
+  int video_stream{-1};
+  int audio_stream{-1};
+  int w{0};
+  int h{0};
+  bool eof{false};
+  int64_t frame_count{0};
+  double timestamp{0.0};
+  double frame_duration{1.0 / 15};
   std::vector<uint32_t> rgba;
   std::vector<uint8_t> rgb;
   std::vector<int16_t> samples;
@@ -83,7 +89,7 @@ struct movie_decoder::state {
       samples.resize(start + size_t(capacity) * 2);
       uint8_t *output = reinterpret_cast<uint8_t *>(samples.data() + start);
       int count = swr_convert(resampler, &output, capacity,
-                              const_cast<uint8_t const **>(sound->extended_data), sound->nb_samples);
+                              const_cast<uint8_t const * *>(sound->extended_data), sound->nb_samples);
       check(count, "AVI audio conversion");
       samples.resize(start + size_t(count) * 2);
       av_frame_unref(sound);
@@ -115,14 +121,14 @@ struct movie_decoder::state {
   }
 };
 movie_decoder::movie_decoder(std::filesystem::path const &path) : data{std::make_unique<state>()} {
-  auto &s = *data;
+  auto &s{*data};
   if(!s.packet || !s.frame || !s.sound) {
     throw std::bad_alloc{};
   }
   check(avformat_open_input(&s.file, path.string().c_str(), nullptr, nullptr), "open AVI");
   check(avformat_find_stream_info(s.file, nullptr), "AVI stream information");
   // Some original movies carry a second AASC stream. The authored primary stream is first.
-  for(unsigned i = 0; i < s.file->nb_streams; ++i) {
+  for(unsigned i{0}; i < s.file->nb_streams; ++i) {
     auto type = s.file->streams[i]->codecpar->codec_type;
     if(type == AVMEDIA_TYPE_VIDEO && s.video_stream < 0) {
       s.video_stream = int(i);
@@ -145,7 +151,7 @@ movie_decoder::movie_decoder(std::filesystem::path const &path) : data{std::make
 }
 movie_decoder::~movie_decoder() = default;
 auto movie_decoder::next()->bool {
-  auto &s = *data;
+  auto &s{*data};
   for(;;) {
     int status = avcodec_receive_frame(s.video, s.frame);
     if(status == AVERROR_EOF) {
@@ -171,7 +177,7 @@ auto movie_decoder::next()->bool {
       int stride = s.w * 3;
       check(sws_scale(s.scaler, s.frame->data, s.frame->linesize, 0, s.h, &output, &stride),
             "AVI colour conversion");
-      for(size_t i = 0; i < s.rgba.size(); ++i) {
+      for(size_t i{0}; i < s.rgba.size(); ++i) {
         s.rgba[i] = 0xff000000u | (uint32_t(s.rgb[i * 3]) << 16) | (uint32_t(s.rgb[i * 3 + 1]) << 8) |
                     s.rgb[i * 3 + 2];
       }

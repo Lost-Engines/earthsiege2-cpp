@@ -16,14 +16,16 @@ int main(int argc, char **argv) try {
   if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2SHA01") {
     f.fail("fixture magic");
   }
-  auto histories = f.integer<uint32_t>(), steps = f.integer<uint32_t>();
-  for(unsigned h = 0; h < histories; ++h) {
+  auto histories = f.integer<uint32_t>();
+  auto steps = f.integer<uint32_t>();
+  for(unsigned h{0}; h < histories; ++h) {
     cockpit_motion m;
     m.shift = f.integer<uint32_t>();
     auto advance = f.integer<uint32_t>();
     random_state random{int16_t(advance)};
-    for(unsigned t = 0; t < steps; ++t) {
-      auto action = f.integer<uint32_t>(), now = f.integer<uint32_t>();
+    for(unsigned t{0}; t < steps; ++t) {
+      auto action = f.integer<uint32_t>();
+      auto now = f.integer<uint32_t>();
       m.mode = f.integer<uint32_t>();
       m.transitioning = f.integer<uint32_t>();
       auto amount = f.integer<uint32_t>();
@@ -77,7 +79,7 @@ int main(int argc, char **argv) try {
                                   480 + m.widget_y,
                                   320,
                                   240 + m.projection_kick};
-      for(size_t i = 0; i < got.size(); ++i) {
+      for(size_t i{0}; i < got.size(); ++i) {
         auto wanted = f.integer<uint32_t>();
         if(uint32_t(got[i]) != wanted) {
           throw std::runtime_error{"history " + std::to_string(h) + " step " + std::to_string(t) + " field " +
@@ -86,12 +88,12 @@ int main(int argc, char **argv) try {
         }
       }
     }
-    auto const &r = random.snapshot();
+    auto const &r{random.snapshot()};
     for(auto v : r.words) {
       if(v != f.integer<uint16_t>()) {
         f.fail("presentation RNG table");
-    }
       }
+    }
     if(r.first != f.integer<uint8_t>() || r.second != f.integer<uint8_t>()) {
       f.fail("presentation RNG cursors");
     }

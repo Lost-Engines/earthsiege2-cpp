@@ -34,10 +34,13 @@ int main(int argc, char **argv) {
     auto magic = r.take(8);
     require(std::string(magic.begin(), magic.end()) == "ES2GAUG1", "bad fixture");
     auto meters = r.integer<uint32_t>();
-    for(unsigned i = 0; i < meters; ++i) {
-      auto w = r.integer<int32_t>(), h = r.integer<int32_t>();
+    for(unsigned i{0}; i < meters; ++i) {
+      auto w = r.integer<int32_t>();
+      auto h = r.integer<int32_t>();
       auto area = rect(r);
-      auto v = r.integer<int32_t>(), repaint = r.integer<int32_t>(), position = r.integer<int32_t>();
+      auto v = r.integer<int32_t>();
+      auto repaint = r.integer<int32_t>();
+      auto position = r.integer<int32_t>();
       auto crc = r.integer<uint32_t>();
       framebuffer frame(w, h);
       frame.clear(77);
@@ -46,26 +49,31 @@ int main(int argc, char **argv) {
       require(crc32(frame.pixels()) == crc, "energy framebuffer " + std::to_string(i));
     }
     auto levers = r.integer<uint32_t>();
-    for(unsigned i = 0; i < levers; ++i) {
+    for(unsigned i{0}; i < levers; ++i) {
       auto area = rect(r);
-      auto height = r.integer<int32_t>(), value = r.integer<int32_t>(), bottom = r.integer<int32_t>();
+      auto height = r.integer<int32_t>();
+      auto value = r.integer<int32_t>();
+      auto bottom = r.integer<int32_t>();
       require(throttle_bottom(area, height, value) == bottom, "throttle " + std::to_string(i));
     }
     auto shields = r.integer<uint32_t>();
-    for(unsigned i = 0; i < shields; ++i) {
-      auto front = r.integer<int32_t>(), rear = r.integer<int32_t>();
+    for(unsigned i{0}; i < shields; ++i) {
+      auto front = r.integer<int32_t>();
+      auto rear = r.integer<int32_t>();
       auto want = r.take(18);
       auto actual = shield_colours(front, rear);
-      size_t at{};
+      size_t at{0};
       for(auto c : actual) {
         for(auto v : c) {
           require(v == want[at++], "shield palette " + std::to_string(i));
-      }
         }
+      }
     }
     auto compasses = r.integer<uint32_t>();
-    for(unsigned i = 0; i < compasses; ++i) {
-      auto angle = r.integer<int32_t>(), width = r.integer<int32_t>(), left = r.integer<int32_t>();
+    for(unsigned i{0}; i < compasses; ++i) {
+      auto angle = r.integer<int32_t>();
+      auto width = r.integer<int32_t>();
+      auto left = r.integer<int32_t>();
       auto want = r.take(12);
       binary_reader e{want};
       auto actual = heading_position(int16_t(angle), width, left);
@@ -76,7 +84,7 @@ int main(int argc, char **argv) {
     r.require_end();
     resource_store resources{argv[1]};
     auto world = read_palette(resources.read("dpl/world0.dpl"));
-    for(int scheme = 0; scheme < 9; ++scheme) {
+    for(int scheme{0}; scheme < 9; ++scheme) {
       cockpit_renderer cockpit{resources, scheme};
       framebuffer frame;
       frame.clear(255);

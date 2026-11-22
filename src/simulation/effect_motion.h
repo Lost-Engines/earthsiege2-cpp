@@ -7,18 +7,24 @@
 namespace earthsiege2 {
 struct effect_light_source {
   vec3<int32_t> position{};
-  int16_t intensity{};
-  bool pending{};
-  uint64_t serial{};
+  int16_t intensity{0};
+  bool pending{false};
+  uint64_t serial{0};
 };
 struct debris_state {
-  vec3<int16_t> angles{}, velocity{};
+  vec3<int16_t> angles{};
+  vec3<int16_t> velocity{};
   vec3<int32_t> position{};
-  int16_t spin{}, radius{}, child{-1}, death_effect{-1};
-  int32_t timer{};
+  int16_t spin{0};
+  int16_t radius{0};
+  int16_t child{-1};
+  int16_t death_effect{-1};
+  int32_t timer{0};
 };
 struct debris_launch {
-  int16_t pitch_min{6000}, pitch_max{16000}, speed{420};
+  int16_t pitch_min{6000};
+  int16_t pitch_max{16000};
+  int16_t speed{420};
   vec3<int32_t> carrier{};
 };
 // Allocation precedes construction; a full pool still consumes weighted group draws.
@@ -39,23 +45,27 @@ void launch_debris(debris_state &state, int16_t mass, int16_t pitch, int16_t yaw
                    vec3<int32_t> const &carrier, random_state &random);
 auto tick_debris(debris_state &state, int16_t delta, bool moon, int detail, debris_world &world)->bool;
 struct fire_state {
-  int16_t frame{}, timer{64}, loops{30};
+  int16_t frame{0};
+  int16_t timer{64};
+  int16_t loops{30};
   vec3<int32_t> position{};
 };
 struct fire_attachment {
   int cluster{-1};
-  bool origin{};
+  bool origin{false};
   vec3<int16_t> local{};
   model_transform owner;
   std::optional<model_transform> bone;
 };
 struct fire_tick_result {
-  bool finished{}, move_sound{};
+  bool finished{false};
+  bool move_sound{false};
 };
 auto tick_fire(fire_state &fire, int frames, int16_t delta, fire_attachment const &attachment,
                vec3<int32_t> const &camera, int32_t &closest)->fire_tick_result;
 struct explosion_state {
-  int16_t frame{}, timer{};
+  int16_t frame{0};
+  int16_t timer{0};
 };
 auto tick_explosion(explosion_state &effect, int sequence, int frames, int16_t interval, int16_t delta)
 ->bool;

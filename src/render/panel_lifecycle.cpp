@@ -53,17 +53,17 @@ void cockpit_power::tick(uint32_t now, unsigned mask) {
     return;
   }
   auto elapsed = now - start;
-  for(unsigned i = 0; i < rows.size(); ++i) {
+  for(unsigned i{0}; i < rows.size(); ++i) {
     if((mask & (1u << i)) && elapsed > 20 * (i + 1) && !rows[i].armed) {
       rows[i].arm(now);
-  }
     }
+  }
   std::array other{&shield, &hud, &mfd};
-  for(unsigned i = 0; i < other.size(); ++i) {
+  for(unsigned i{0}; i < other.size(); ++i) {
     if((mask & (1u << (i + 10))) && elapsed && !other[i]->armed) {
       other[i]->arm(now);
-  }
     }
+  }
   if(elapsed > 200) {
     complete = true;
   }
@@ -78,7 +78,7 @@ auto panel_sequence::select(int index)->bool {
   return true;
 }
 void panel_sequence::begin(uint32_t now) {
-  auto const &frames = sets.at(sequence);
+  auto const &frames{sets.at(sequence)};
   if(frames.size() < 2) {
     throw std::runtime_error{"panel sequence needs two frames"};
   }
@@ -97,7 +97,7 @@ auto panel_sequence::step(uint32_t now, bool repaint)->bool {
     }
     return false;
   }
-  auto const &frames = sets.at(sequence);
+  auto const &frames{sets.at(sequence)};
   if(now > deadline) {
     do {
       ++cursor;
@@ -125,7 +125,8 @@ void panel_dropout::tick(int condition, uint32_t now, random_state &random, pane
     return;
   }
   if(!deadline) {
-    auto low = ranges[dark ? 0 : 2], high = ranges[dark ? 1 : 3];
+    auto low = ranges[dark ? 0 : 2];
+    auto high = ranges[dark ? 1 : 3];
     deadline = now + (high == low ? low : uint16_t(random.next()) % (high - low) + low);
   } else if(now > deadline) {
     if(!s) {
@@ -143,7 +144,7 @@ void panel_dropout::tick(int condition, uint32_t now, random_state &random, pane
 auto weapon_dropout_sequence()->panel_sequence {
   panel_sequence s;
   s.sets.resize(2);
-  for(int i = 1; i <= 9; ++i) {
+  for(int i{1}; i <= 9; ++i) {
     s.sets[0].push_back({i, 1});
     s.sets[1].push_back({10 - i, 1});
   }
@@ -152,7 +153,7 @@ auto weapon_dropout_sequence()->panel_sequence {
 auto scanner_power_sequence()->panel_sequence {
   panel_sequence s;
   s.sets.resize(1);
-  for(int i = 0; i < 10; ++i) {
+  for(int i{0}; i < 10; ++i) {
     s.sets[0].push_back({i, 7});
   }
   return s;
@@ -173,7 +174,9 @@ auto mfd_dropout_ranges(int condition)->std::array<int, 4> {
   return condition == 1 ? std::array{30, 120, 180, 900} : std::array{60, 120, 180, 360};
 }
 cockpit_panels::cockpit_panels(bool flyer)
-    : power_{flyer}, mfd_wipes{mfd_dropout_sequences()}, radar{scanner_power_sequence()} {
+    : power_{flyer},
+      mfd_wipes{mfd_dropout_sequences()},
+      radar{scanner_power_sequence()} {
   for(auto &s : row_wipes) {
     s = weapon_dropout_sequence();
   }
@@ -183,10 +186,10 @@ cockpit_panels::cockpit_panels(bool flyer)
 }
 auto cockpit_panels::diagnostics() const->std::array<std::array<int32_t, 4>, 13> {
   std::array<std::array<int32_t, 4>, 13> result{};
-  for(size_t i = 0; i < 10; ++i) {
+  for(size_t i{0}; i < 10; ++i) {
     result[i] = {row_faults[i].dark, int32_t(row_faults[i].deadline), row_wipes[i].state, row_wipes[i].cursor};
   }
-  auto const &wipe = mfd_wipes[mfd_set];
+  auto const &wipe{mfd_wipes[mfd_set]};
   result[10] = {mfd_fault.dark, int32_t(mfd_fault.deadline), wipe.state, wipe.cursor};
   result[11] = {hdd_fault.dark, int32_t(hdd_fault.deadline), 0, 0};
   result[12] = {hud_fault.dark, int32_t(hud_fault.deadline), 0, 0};
@@ -196,19 +199,19 @@ void cockpit_panels::update(uint32_t now, int view, bool transition, int mode, i
                             std::span<weapon_panel_input const, 10> weapons, std::array<int, 2> facings,
                             uint16_t real_heading, random_state &random) {
   unsigned mask = 7 << 10;
-  for(unsigned i = 0; i < 10; ++i) {
+  for(unsigned i{0}; i < 10; ++i) {
     if(weapons[i].kind >= 0) {
       mask |= 1u << i;
-  }
     }
+  }
   power_.tick(now, mask);
   // CockpitView_PerFrameUpdate services rows before shields, MFD and HDD.
-  for(unsigned i = 0; i < 10; ++i) {
-    auto &out = rows[i];
-    auto &p = power_.rows[i];
-    auto &d = row_faults[i];
-    auto &s = row_wipes[i];
-    auto const &in = weapons[i];
+  for(unsigned i{0}; i < 10; ++i) {
+    auto &out{rows[i]};
+    auto &p{power_.rows[i]};
+    auto &d{row_faults[i]};
+    auto &s{row_wipes[i]};
+    auto const &in{weapons[i]};
     out.armed = p.armed;
     out.charge = in.charge;
     if(in.kind < 0 || !p.armed || (view != 0 && !transition)) {
@@ -232,7 +235,7 @@ void cockpit_panels::update(uint32_t now, int view, bool transition, int mode, i
   // The original shield gauge has an empty rect at canvas (0,0).
   // The inclusive visibility test still sees it at the edge of the left glance.
   if(view == 0 || view == 3) {
-    shields = power_.shield.done    ? facings
+    shields = power_.shield.done ? facings
               : power_.shield.armed ? power_.shield.shields(now, facings)
                                     : std::array<int, 2>{};
   }
@@ -265,7 +268,7 @@ void cockpit_panels::update(uint32_t now, int view, bool transition, int mode, i
         mfd_fault.selectors = {mfd_set * 2, mfd_set * 2 + 1};
         mfd_fault.tick(sensor, now, random, &mfd_wipes[mfd_set]);
       }
-      auto const &wipe = mfd_wipes[mfd_set];
+      auto const &wipe{mfd_wipes[mfd_set]};
       mfd_blocked = mfd_fault.dark || wipe.state;
       if(mfd_blocked) {
         mfd_wipe = wipe.image();

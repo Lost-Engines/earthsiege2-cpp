@@ -67,7 +67,8 @@ auto abandon(tactical_unit const &a, tactical_unit const &b)->bool {
 }
 } // anonymous namespace
 auto combat_geometry(tactical_unit const &a, tactical_unit const &b)->tactical_geometry {
-  auto direction = point_bearing(b.position, a.position), error = wrap_word(direction - a.heading);
+  auto direction = point_bearing(b.position, a.position);
+  auto error = wrap_word(direction - a.heading);
   // Armed buildings expose their turret angle through the same virtual getter.
   auto aspect = wrap_word(b.twist + direction - 32768 - b.heading);
   return {direction,
@@ -90,10 +91,10 @@ auto think_combat(combat_tactic tactic, tactical_unit const &a, tactical_unit co
       auto side = (g.error < 0) == (g.absolute > 16384) ? 16384 : -16384;
       auto point = offset_point(b.position, b.heading + side, 18000);
       if(g.approach == -1) {
-        for(size_t i = 0; i < 3; ++i) {
+        for(size_t i{0}; i < 3; ++i) {
           point[i] = wrap_long(2 * int64_t(a.position[i]) - point[i]);
-      }
         }
+      }
       g.error = wrap_word(point_bearing(point, a.position) - a.heading);
     } else {
       g.approach = g.absolute < 8192 ? 0 : -1;
@@ -117,10 +118,15 @@ auto think_combat(combat_tactic tactic, tactical_unit const &a, tactical_unit co
     }
     break;
   case combat_tactic::attacking_flyer:
-    g.approach = g.absolute >= 2000                            ? -1
-                 : g.absolute_aspect > 2000 && g.range > 35000 ? 1
-                 : g.absolute_aspect > 2000 || g.range > 35000 ? 0
-                                                               : -1;
+    if(g.absolute >= 2000) {
+      g.approach = -1;
+    } else if(g.absolute_aspect > 2000 && g.range > 35000) {
+      g.approach = 1;
+    } else if(g.absolute_aspect > 2000 || g.range > 35000) {
+      g.approach = 0;
+    } else {
+      g.approach = -1;
+    }
     g.near = 0;
     g.far = 1000000;
     break;

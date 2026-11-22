@@ -4,21 +4,26 @@
 #include "simulation/random_state.h"
 namespace earthsiege2 {
 struct contact_body {
-  int id{};
-  int16_t kind{};
+  int id{0};
+  int16_t kind{0};
   vec3<int32_t> position{};
   vec3<int16_t> angles{};
-  int16_t speed{}, mass{}, eye_height{}, body_radius{}, collision_radius{};
-  bool waiting{}, player{};
+  int16_t speed{0};
+  int16_t mass{0};
+  int16_t eye_height{0};
+  int16_t body_radius{0};
+  int16_t collision_radius{0};
+  bool waiting{false};
+  bool player{false};
 };
 struct slide_state {
-  bool active{};
+  bool active{false};
   vec2<int32_t> velocity{};
-  int32_t previous_height{};
-  unsigned int difficulty{};
+  int32_t previous_height{0};
+  unsigned int difficulty{0};
 };
 struct walk_contact_result {
-  bool blocked{};
+  bool blocked{false};
   std::optional<int> building;
 };
 class walk_contact_world {

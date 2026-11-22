@@ -6,7 +6,7 @@ namespace earthsiege2 {
 void throw_debris_group(debris_group const &group, model_transform const &frame, debris_launch const &launch,
                         random_state &random,
                         std::function<debris_state *(debris_piece const &)> const &allocate) {
-  auto emit = [&](debris_piece const &p){
+  auto emit{[&](debris_piece const &p){
     auto state = allocate(p);
     if(!state) {
       return;
@@ -26,17 +26,17 @@ void throw_debris_group(debris_group const &group, model_transform const &frame,
     if(p.orientation != -1) {
       state->angles = orientation;
     }
-  };
+  }};
   if(group.throw_count == 0) {
     for(auto const &p : group.pieces) {
       emit(p);
     }
   } else {
-    int16_t total{};
+    int16_t total{0};
     for(auto const &p : group.pieces) {
       total = wrap_word(total + p.weight);
     }
-    for(int i = 0; i < group.throw_count; ++i) {
+    for(int i{0}; i < group.throw_count; ++i) {
       auto draw = random.bounded(total);
       for(auto const &p : group.pieces) {
         if(draw <= p.weight) {
@@ -75,14 +75,14 @@ auto tick_debris(debris_state &s, int16_t delta, bool moon, int detail, debris_w
   s.angles[0] = wrap_word(s.angles[0] + integrate(s.spin, delta));
   auto before = s.velocity;
   s.velocity[2] = wrap_word(s.velocity[2] + integrate(moon ? -10 : -32, delta));
-  for(size_t i = 0; i < 2; ++i) {
+  for(size_t i{0}; i < 2; ++i) {
     s.velocity[i] = wrap_word(s.velocity[i] - integrate(fixed_multiply(30, s.velocity[i], 10), delta));
   }
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     s.position[i] = wrap_long(int64_t(s.position[i]) + (wrap_word(before[i] + s.velocity[i]) >> 1));
   }
   int floor = wrap_word(world.height(s.position)) + fixed_multiply(500, s.radius, 10);
-  bool done{};
+  bool done{false};
   if(s.position[2] < floor) {
     s.position[2] = floor;
     s.velocity[2] = wrap_word(-fixed_multiply(450, s.velocity[2], 10));
@@ -128,13 +128,14 @@ auto tick_fire(fire_state &s, int frames, int16_t delta, fire_attachment const &
     }
     s.position = transform_point(local, a.owner);
   }
-  uint32_t square{};
-  for(size_t i = 0; i < 3; ++i) {
+  uint32_t square{0};
+  for(size_t i{0}; i < 3; ++i) {
     int64_t d = wrap_long(int64_t(camera[i]) - s.position[i]);
     square += uint32_t(d * d);
   }
   // Original distance uses the integer square root of the wrapping 32-bit sum.
-  uint32_t root{}, bit = 1u << 30;
+  uint32_t root{0};
+  uint32_t bit = 1u << 30;
   while(bit > square) {
     bit >>= 2;
   }

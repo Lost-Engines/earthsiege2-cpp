@@ -19,7 +19,7 @@ using earthsiege2::tick_power_and_locks;
 using earthsiege2::weapon_state;
 namespace {
 struct world final : systems_world {
-  bool clear{};
+  bool clear{false};
   std::vector<std::array<int, 2>> rays;
   std::vector<int> tones;
   auto line_of_sight(int from, int to)->bool override {
@@ -51,13 +51,16 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint16_t>();
-    size_t ticks{}, rays{}, tones{};
-    for(size_t case_id = 0; case_id < count; ++case_id) {
+    size_t ticks{0};
+    size_t rays{0};
+    size_t tones{0};
+    for(size_t case_id{0}; case_id < count; ++case_id) {
       random_state random{f.integer<int16_t>()};
       std::vector<weapon_state> mounts;
       auto n = f.integer<uint8_t>();
-      for(size_t i = 0; i < n; ++i) {
-        auto id = f.integer<int16_t>(), sub = f.integer<int16_t>();
+      for(size_t i{0}; i < n; ++i) {
+        auto id = f.integer<int16_t>();
+        auto sub = f.integer<int16_t>();
         auto m = make_weapon(id, sub, types, projectiles);
         for(auto *p : {&m.destroyed, &m.recent, &m.next_recent, &m.charging}) {
           *p = f.integer<uint8_t>();
@@ -68,7 +71,8 @@ int main(int argc, char **argv) {
         m.rate = f.integer<int32_t>();
         mounts.push_back(m);
       }
-      auto a = fixture::combat_unit(f), b = fixture::combat_unit(f);
+      auto a = fixture::combat_unit(f);
+      auto b = fixture::combat_unit(f);
       systems_state s;
       s.pool = f.integer<int16_t>();
       s.reactor = f.integer<int16_t>();
@@ -94,18 +98,18 @@ int main(int argc, char **argv) {
         c.targeting_damage = damage;
       }
       auto frames = f.integer<uint16_t>();
-      for(size_t frame = 0; frame < frames; ++frame) {
+      for(size_t frame{0}; frame < frames; ++frame) {
         auto delta = f.integer<int16_t>();
         auto clock = f.integer<int32_t>();
         w.rays.clear();
         w.tones.clear();
         tick_power_and_locks(mounts, projectiles, s, c, a, target ? &b : nullptr, delta, clock, random, w);
         auto prefix = "case " + std::to_string(case_id) + " frame " + std::to_string(frame) + " ";
-        auto check = [&](int got, int expected, std::string const &name){
+        auto check{[&](int got, int expected, std::string const &name){
           if(got != expected) {
             f.fail(prefix + name + ": got " + std::to_string(got) + " expected " + std::to_string(expected));
           }
-        };
+        }};
         check(s.pool, f.integer<int16_t>(), "pool");
         shield_state expected;
         shield(f, expected);
@@ -127,8 +131,8 @@ int main(int argc, char **argv) {
         for(auto v : w.tones) {
           check(v, f.integer<int16_t>(), "tone");
         }
-        for(size_t i = 0; i < mounts.size(); ++i) {
-          auto const &m = mounts[i];
+        for(size_t i{0}; i < mounts.size(); ++i) {
+          auto const &m{mounts[i]};
           if(m.id == 0 || m.id == 27) {
             continue;
           }
@@ -145,8 +149,8 @@ int main(int argc, char **argv) {
         for(auto pair : w.rays) {
           for(auto v : pair) {
             check(v, f.integer<int16_t>(), "LOS endpoint");
-        }
           }
+        }
         fixture::random_matches(f, random);
         ++ticks;
         rays += ray_count;

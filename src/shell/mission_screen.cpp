@@ -5,12 +5,12 @@ namespace earthsiege2 {
 namespace {
 auto wrap_text(std::string text, font const &face, int width)->std::vector<std::string> {
   std::vector<size_t> starts{0};
-  size_t last_break{};
-  auto line = [&](size_t start){
+  size_t last_break{0};
+  auto line{[&](size_t start){
     size_t end = text.find('\0', start);
     return text.substr(start, end == std::string::npos ? end : end - start);
-  };
-  for(size_t p = 0; p < text.size(); ++p) {
+  }};
+  for(size_t p{0}; p < text.size(); ++p) {
     unsigned char c = text[p];
     if(c == '\n') {
       text[p] = '\0';
@@ -45,7 +45,7 @@ auto wrap_text(std::string text, font const &face, int width)->std::vector<std::
 } // anonymous namespace
 void shell_frontend::paint_tabs(framebuffer &frame, int selected) {
   frame.fill({0, 30, 639, 479}, 0x10);
-  auto const &tabs = art("dba/mnu_bttn.dba");
+  auto const &tabs{art("dba/mnu_bttn.dba")};
   {
     clip_scope clip{frame, {7, 4, 23, 27}};
     frame.image(art("dba/online.dba").at(0), 7, 4);
@@ -53,7 +53,7 @@ void shell_frontend::paint_tabs(framebuffer &frame, int selected) {
                4 + (int(tab_face.height) + 24) / 2 - 1);
   }
   hits.push_back({15, {7, 4, 23, 27}, true});
-  for(int i = 0; i < 8; ++i) {
+  for(int i{0}; i < 8; ++i) {
     rectangle r{25 + 76 * i, 4, 99 + 76 * i, 27};
     clip_scope clip{frame, r};
     bool lit = i == selected;
@@ -80,11 +80,13 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
                                                      std::to_string(std::clamp(stage, 1, 5)) + ".dpl",
                                   program::shell));
   paint_tabs(frame, 7);
-  rectangle constexpr telecomm{7, 43, 275, 299}, map_panel{279, 43, 632, 299}, button_bar{7, 433, 632, 473};
-  auto panel = [&](rectangle r, std::string_view title, bool hatch, uint8_t face){
+  rectangle constexpr telecomm{7, 43, 275, 299};
+  rectangle constexpr map_panel{279, 43, 632, 299};
+  rectangle constexpr button_bar{7, 433, 632, 473};
+  auto panel{[&](rectangle r, std::string_view title, bool hatch, uint8_t face){
     ui.titled(r, 0x27, face, 16, 19, 38, 315, true, hatch);
     ui.text({r.left, r.top, r.right, r.top + 19}, title, align::centre);
-  };
+  }};
   panel(telecomm, caption(0xb0), false, 0x24);
   {
     clip_scope clip{frame, inside(telecomm, {10, 20, 249, 256})};
@@ -116,13 +118,13 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
         map.emplace(resources, current_mission().script, std::max(1, int(game.strength)));
       }
       map->draw(frame);
-      auto append = [&](auto const &indices){
+      auto append{[&](auto const &indices){
         for(auto index : indices) {
           if(index >= 0 && size_t(index) < mission->text.size()) {
             text += mission->text[index];
-        }
           }
-      };
+        }
+      }};
       if(mission_text_view == 1) {
         append(game.career.briefing);
       } else if(mission_text_view == 2) {
@@ -134,7 +136,7 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
       rectangle constexpr buttons[]{
           {14, 16, 150, 35}, {157, 16, 293, 35}, {301, 16, 437, 35}, {490, 16, 611, 35}};
       int constexpr captions[]{0xb4, 0xb6, 0xb7, 0xb8};
-      for(int i = 0; i < 4; ++i) {
+      for(int i{0}; i < 4; ++i) {
         control(ui, inside(button_bar, buttons[i]), 420 + i, caption(captions[i]), true,
                 i + 1 == mission_text_view ? 0x20 : 0x22);
       }
@@ -142,9 +144,10 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
     int constexpr tops[]{24, 62, 100, 138, 181, 219, 24, 81};
     int constexpr idle[]{1, 3, 10, 11, 7, 5, 1, 3};
     int constexpr active[]{0, 2, 8, 9, 6, 4, 0, 2};
-    auto const &arrows = art("dba/miss_arw.dba");
+    auto const &arrows{art("dba/miss_arw.dba")};
     for(int i = debrief ? 6 : 0; i < 8; ++i) {
-      int x = i < 6 ? 311 : 583, id = i < 6 ? 430 + i : 424 + i - 6;
+      int x = i < 6 ? 311 : 583;
+      int id = i < 6 ? 430 + i : 424 + i - 6;
       auto r = inside(i < 6 ? map_panel : summary, {x, tops[i], x + 30, tops[i] + 30});
       {
         clip_scope clip{frame, r};
@@ -153,34 +156,35 @@ void shell_frontend::paint_mission(framebuffer &frame, shell_painter &ui) {
       hits.push_back({id, r});
     }
   }
-  int line_width = campaign_map ? 603 : 565, per_page = (campaign_map ? 147 : 94) / int(face.height);
+  int line_width = campaign_map ? 603 : 565;
+  int per_page = (campaign_map ? 147 : 94) / int(face.height);
   auto lines = wrap_text(text, face, line_width);
   int pages = int(lines.size()) / per_page + (int(lines.size()) + 1 != per_page);
   mission_text_page = std::clamp(mission_text_page, 0, std::max(0, pages - 1));
-  for(int i = 0; i < per_page && size_t(i + mission_text_page * per_page) < lines.size(); ++i) {
+  for(int i{0}; i < per_page && size_t(i + mission_text_page * per_page) < lines.size(); ++i) {
     int y = summary.top + 21 + i * face.height;
     ui.text({17, y, 17 + line_width, y + int(face.height)}, lines[i + mission_text_page * per_page],
             align::left, 0x28, 0x10);
   }
 }
 void shell_frontend::launch() {
-  auto machine = [&](pilot_record const &p)->hangar_machine const * {
+  auto machine{[&](pilot_record const &p)->hangar_machine const * {
     return p.bay >= 0 && p.bay < 8 && game.hangar[p.bay] ? &*game.hangar[p.bay] : nullptr;
-  };
-  auto armed = [](hangar_machine const *h){
+  }};
+  auto armed{[](hangar_machine const *h){
     return h &&
-           std::any_of(h->mounts.begin(), h->mounts.end(), [](auto const &m){ return m && m->weapon < 29; });
-  };
+           std::any_of(h->mounts.begin(), h->mounts.end(), [](auto const &m){return m && m->weapon < 29;});
+  }};
   auto h = machine(game.player);
   launch_refusal = game.player.bay < 0 ? 2 : !h || !deployable(*h) ? 0 : !armed(h) ? 1 : -1;
   if(launch_refusal < 0) {
-    for(int row = 1; row < game.positions; ++row) {
+    for(int row{1}; row < game.positions; ++row) {
       if(auto p = pilot_at_position(game, row); p && p->active && !armed(machine(*p))) {
         launch_refusal = 3;
         break;
       }
-  }
     }
+  }
   if(launch_refusal >= 0) {
     return;
   }
@@ -195,7 +199,7 @@ void shell_frontend::paint_launch_refusal(shell_painter &ui) {
   rectangle r{177, 103, 466, 198};
   ui.titled(r, 0x15, 0x25, 0x10, 20, 100, 189, true);
   ui.text({r.left, r.top, r.right, r.top + 20}, caption(0x13b), align::centre);
-  for(int i = 0; i < 2; ++i) {
+  for(int i{0}; i < 2; ++i) {
     ui.text(inside(r, {5, 30 + 14 * i, 279, 43 + 14 * i}), caption(0x13c + 2 * launch_refusal + i),
             align::centre);
   }

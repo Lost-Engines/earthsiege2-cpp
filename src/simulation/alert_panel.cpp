@@ -23,7 +23,7 @@ void alert_panel_state::press(int row, uint32_t now) {
   flashes[row] = now + 10;
 }
 auto alert_panel_state::event(uint16_t command, bool trigger, bool second, uint32_t now)->int {
-  auto next = [&]{ focus = (focus + 1) % count; };
+  auto next{[&]{focus = (focus + 1) % count;}};
   if(trigger) {
     if(focus < 0) {
       focus = 0;
@@ -57,8 +57,8 @@ auto alert_panel_state::event(uint16_t command, bool trigger, bool second, uint3
   return -1;
 }
 void alert_panel_state::present(uint32_t now) {
-  bool flashing{};
-  for(int i = 0; i < count; ++i) {
+  bool flashing{false};
+  for(int i{0}; i < count; ++i) {
     if(!flashes[i]) {
       continue;
     }

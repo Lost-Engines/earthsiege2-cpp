@@ -17,23 +17,24 @@ void drain(es::window &display) {
 }
 void pixels(es::window &display, int cw, int ch) {
   std::vector<uint32_t> source(static_cast<size_t>(cw) * ch);
-  for(int y{}; y < ch; ++y) {
-    for(int x{}; x < cw; ++x) {
+  for(int y{0}; y < ch; ++y) {
+    for(int x{0}; x < cw; ++x) {
       source[static_cast<size_t>(y) * cw + x] = 0xff000000u | static_cast<uint32_t>((x * 17 + y * 3) & 255) << 16 |
           static_cast<uint32_t>((y * 11 + x * 5) & 255) << 8 | static_cast<uint32_t>((x ^ y) & 255);
     }
   }
   display.draw_rgba(source, cw, ch);
-  int width{}, height{};
+  int width{0};
+  int height{0};
   glfwGetFramebufferSize(display.native_handle(), &width, &height);
   auto const area{es::viewport::fit(width, height, cw, ch)};
   std::vector<uint8_t> actual(static_cast<size_t>(width) * height * 4);
   glReadBuffer(GL_BACK);
   glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, actual.data());
   require(glGetError() == GL_NO_ERROR, "OpenGL readback");
-  for(int y{}; y < height; ++y) {
-    for(int x{}; x < width; ++x) {
-      uint32_t expected{};
+  for(int y{0}; y < height; ++y) {
+    for(int x{0}; x < width; ++x) {
+      uint32_t expected{0};
       if(x >= area.x && x < area.x + area.width && y >= area.y && y < area.y + area.height) {
         int const sx{(x - area.x) * cw / area.width};
         int const sy{(y - area.y) * ch / area.height};
@@ -59,14 +60,14 @@ int main() try {
   glfwSwapInterval(0);
   glfwSetWindowSize(handle, 1500, 1000);
   glfwFocusWindow(handle);
-  for(unsigned int i{}; i < 10; ++i) {
+  for(unsigned int i{0}; i < 10; ++i) {
     glfwPollEvents();
     es::sleep_ms(5);
   }
   pixels(display, 640, 480);
   for(auto size : {std::array{1297, 1023}, std::array{700, 500}, std::array{1500, 1000}}) {
     glfwSetWindowSize(handle, size[0], size[1]);
-    for(unsigned int i{}; i < 10; ++i) {
+    for(unsigned int i{0}; i < 10; ++i) {
       glfwPollEvents();
       es::sleep_ms(5);
     }
@@ -79,8 +80,12 @@ int main() try {
   glfwPollEvents();
   require(display.pointer_position() == std::array{137, 219}, "logical cursor warp coordinates");
   if(glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) {
-    double px{}, py{};
-    int ww{}, wh{}, bw{}, bh{};
+    double px{0.0};
+    double py{0.0};
+    int ww{0};
+    int wh{0};
+    int bw{0};
+    int bh{0};
     glfwGetCursorPos(handle, &px, &py);
     glfwGetWindowSize(handle, &ww, &wh);
     glfwGetFramebufferSize(handle, &bw, &bh);
@@ -120,7 +125,8 @@ int main() try {
   drain(display);
   auto motion{glfwSetCursorPosCallback(handle, nullptr)};
   glfwSetCursorPosCallback(handle, motion);
-  double x{}, y{};
+  double x{0.0};
+  double y{0.0};
   glfwGetCursorPos(handle, &x, &y);
   motion(handle, x + 6, y - 4);
   require(display.poll(event) && event.type == es::event_type::motion && event.dx == 3 && event.dy == -2,

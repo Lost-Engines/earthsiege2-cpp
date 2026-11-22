@@ -8,8 +8,10 @@ using earthsiege2::read_file;
 using earthsiege2::service_radio;
 using earthsiege2::squad_radio;
 struct hooks : radio_hooks {
-  std::array<int, 3> frames, starts, flushes;
-  bool playing{};
+  std::array<int, 3> frames;
+  std::array<int, 3> starts;
+  std::array<int, 3> flushes;
+  bool playing{false};
   std::vector<std::vector<int>> events;
   void service_speech() override {
     events.push_back({0});
@@ -62,17 +64,17 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2RAD01") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
+  auto word{[&]{return f.integer<int32_t>();}};
   int count = word();
-  for(int i = 0; i < count; ++i) {
+  for(int i{0}; i < count; ++i) {
     squad_radio s;
     hooks h;
     int now = word();
     s.speaker = word();
     s.repaint = word();
     h.playing = word();
-    for(int j = 0; j < 3; ++j) {
-      auto &b = s.boxes[j];
+    for(int j{0}; j < 3; ++j) {
+      auto &b{s.boxes[j]};
       b.occupied = word();
       b.destroyed = word();
       b.comms_out = word();
@@ -93,11 +95,11 @@ int main(int argc, char **argv) try {
       if(b.phase != word() || b.previous != word() || b.deadline != uint32_t(word()) ||
          int(b.comms_out) != word()) {
         throw std::runtime_error{"radio state mismatch " + std::to_string(i)};
-    }
       }
+    }
     int n = word();
     std::vector<std::vector<int>> expected;
-    for(int j = 0; j < n; ++j) {
+    for(int j{0}; j < n; ++j) {
       int len = word();
       std::vector<int> e;
       while(len--) {

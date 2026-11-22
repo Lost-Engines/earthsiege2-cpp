@@ -12,7 +12,9 @@ auto magnitude(int16_t x)->int {
 }
 void axis_tick(int16_t &rate, int16_t &angle, int16_t axis, int16_t max_rate, int16_t acceleration,
                int16_t low, int16_t high, int16_t delta, std::optional<int16_t> snap) {
-  auto before = angle, previous = rate, target = wrap_word(fixed_multiply(axis, max_rate, 8));
+  auto before = angle;
+  auto previous = rate;
+  auto target = wrap_word(fixed_multiply(axis, max_rate, 8));
   if(magnitude(rate) < magnitude(target)) {
     rate = approach(rate, target, integrate(acceleration, delta)).first;
   } else {
@@ -21,7 +23,8 @@ void axis_tick(int16_t &rate, int16_t &angle, int16_t axis, int16_t max_rate, in
   auto moved = wrap_word(angle + integrate(wrap_word((int(previous) + rate) >> 1), delta));
   angle = std::clamp(moved, low, high);
   if(snap) {
-    auto now = wrap_word(angle - *snap), then = wrap_word(before - *snap);
+    auto now = wrap_word(angle - *snap);
+    auto then = wrap_word(before - *snap);
     if((now >= 0 && then < 0) || (now <= 0 && then > 0)) {
       angle = *snap;
       rate = 0;
@@ -30,18 +33,18 @@ void axis_tick(int16_t &rate, int16_t &angle, int16_t axis, int16_t max_rate, in
 }
 } // anonymous namespace
 torso_controller::torso_controller(model_rig const &rig) : profile{*rig.profile} {
-  auto const &shape = std::get<shape_part>(rig.root->content);
+  auto const &shape{std::get<shape_part>(rig.root->content)};
   if(!shape.animation) {
     return;
   }
-  auto make = [&](int16_t sequence)->std::unique_ptr<animation_thread> {
+  auto make{[&](int16_t sequence)->std::unique_ptr<animation_thread> {
     if(sequence < 0 || size_t(sequence) >= shape.animation->sequences.size()) {
       return {};
     }
     auto result = std::make_unique<animation_thread>(*shape.animation);
     result->set(sequence);
     return result;
-  };
+  }};
   twist_thread = make(profile.field(26));
   pitch_thread = make(profile.field(34));
 }
@@ -73,14 +76,15 @@ auto torso_controller::track(vec3<int32_t> const &point, model_transform const &
     *range = fast_distance(local);
   }
   auto error = aim_angles({}, local);
-  auto demand = [&](int16_t error, int band){
+  auto demand{[&](int16_t error, int band){
     auto value = fixed_multiply(250, error, 10);
     if(local[1] > 50000 && magnitude(error) < 1000) {
       value = magnitude(error) < band ? 0 : fixed_multiply(700, value, 10);
     }
     return std::clamp(value, -256, 256);
-  };
-  int16_t yaw = -demand(error[2], 50), up = demand(error[0], 85);
+  }};
+  int16_t yaw = -demand(error[2], 50);
+  int16_t up = demand(error[0], 85);
   twist(wrap_word(fixed_multiply(magnitude(yaw), yaw, 8)), delta, wrap_word(state.twist - error[2]));
   pitch(wrap_word(fixed_multiply(magnitude(up), up, 8)), delta, wrap_word(state.pitch + error[0]));
   return {error[2], error[0]};

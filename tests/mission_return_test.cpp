@@ -39,22 +39,22 @@ int main(int argc, char **argv) {
     std::filesystem::create_directories(root);
     shell_frontend ui{resources, root};
     framebuffer frame;
-    auto click = [&](int x, int y){
+    auto click{[&](int x, int y){
       ui.paint(frame);
       ui.move(x, y);
       ui.mouse(x, y, true);
       ui.paint(frame);
       ui.mouse(x, y, false);
       ui.paint(frame);
-    };
-    auto save = [&](std::string const &name){
+    }};
+    auto save{[&](std::string const &name){
       ui.paint(frame);
       frame.save(root / (name + ".ppm"), ui.colours());
-    };
-    auto fly = [&](bool killed, int counter){
+    }};
+    auto fly{[&](bool killed, int counter){
       require(ui.take_action() == shell_action::mission, "mission was not launched");
       auto squad = export_squad(ui.current_game());
-      auto const &script = ui.current_mission().script;
+      auto const &script{ui.current_mission().script};
       scene_loader loader{resources};
       auto scene = loader.load(script, squad.members);
       scene_renderer renderer{resources, scene};
@@ -63,11 +63,11 @@ int main(int argc, char **argv) {
           resources, script, scene, rigs, squad.members, ui.mission_flags(), [&](size_t id){
             return renderer.replace_model(scene, id);
           }};
-      for(int i = 0; i < 1000; ++i) {
+      for(int i{0}; i < 1000; ++i) {
         bool cleared = i == 10 || (i >= 20 && i <= 42);
         require(world.flags[i] == (cleared ? 0 : ui.mission_flags()[i]), "wrong mission counter reset");
       }
-      auto &h = *world.combat().herc(world.player());
+      auto &h{*world.combat().herc(world.player())};
       if(killed) {
         h.health.components.internals[9] = -1;
       }
@@ -87,7 +87,7 @@ int main(int argc, char **argv) {
         require(counters.integer<int16_t>() == expected, "mission.var differs from live counters");
       }
       return results;
-    };
+    }};
     click(220, 230);
     ui.type("RETURN TEST");
     click(370, 308);

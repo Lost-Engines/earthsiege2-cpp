@@ -12,29 +12,29 @@ void show_mission_preferences(window &display, resource_store const &resources, 
   framebuffer frame;
   palette colours;
   auto original_pointer = display.pointer_position();
-  auto focus = [&](int row, bool controls){
+  auto focus{[&](int row, bool controls){
     auto r = controls ? art.control_button(row) : art.preference_button(row);
     display.move_pointer((r.left + r.right) / 2, (r.top + r.bottom) / 2);
-  };
-  auto events = [&](auto &state, bool controls, int &down, std::array<uint64_t, 14> &flashes){
+  }};
+  auto events{[&](auto &state, bool controls, int &down, std::array<uint64_t, 14> &flashes){
     demo_mouse_scope mouse{demo, [&](recorded_mouse const &e){
-                             display.move_pointer(e.position[0], e.position[1]);
-                             int row = art.hit(e.position[0], e.position[1], controls);
-                             if(row >= 0 && state.states[row] == 2) {
-                               row = -1;
-                             }
-                             if(e.down & 1) {
-                               down = row;
-                             }
-                             if(e.up & 3) {
-                               if(row >= 0 && (row == down || (e.up & 2))) {
-                                 state.click(row, e.up & 2);
-                                 apply();
-                               }
-                               down = -1;
-                             }
-                           }};
-    auto key_press = [&](uint16_t code){
+      display.move_pointer(e.position[0], e.position[1]);
+      int row = art.hit(e.position[0], e.position[1], controls);
+      if(row >= 0 && state.states[row] == 2) {
+        row = -1;
+      }
+      if(e.down & 1) {
+        down = row;
+      }
+      if(e.up & 3) {
+        if(row >= 0 && (row == down || (e.up & 2))) {
+          state.click(row, e.up & 2);
+          apply();
+        }
+        down = -1;
+      }
+    }};
+    auto key_press{[&](uint16_t code){
       code &= 0x47ff;
       if(code == 15 || code == 0x52) {
         state.focus = (state.focus + 1) % int(state.states.size());
@@ -48,7 +48,7 @@ void show_mission_preferences(window &display, resource_store const &resources, 
           apply();
         }
       }
-    };
+    }};
     window_event event;
     while(display.poll(event)) {
       if(demo) {
@@ -105,10 +105,10 @@ void show_mission_preferences(window &display, resource_store const &resources, 
         }
         key_press(device.command);
       }
-      int press = -1;
+      int press{-1};
       if(controls) {
         device.buttons[0] = device.trigger;
-        for(int i = 0; i < 8; ++i) {
+        for(int i{0}; i < 8; ++i) {
           if(device.buttons[i]) {
             if(i < capabilities.buttons) {
               press = i + 4;
@@ -132,16 +132,16 @@ void show_mission_preferences(window &display, resource_store const &resources, 
         apply();
       }
     }
-    for(size_t i = 0; i < state.states.size(); ++i) {
+    for(size_t i{0}; i < state.states.size(); ++i) {
       if(flashes[i] && ticks() >= flashes[i]) {
         // The original timer writes normal state, even if another row now owns the highlight.
         state.states[i] = 0;
         flashes[i] = 0;
       }
     }
-  };
+  }};
   focus(0, false);
-  int down = -1;
+  int down{-1};
   std::array<uint64_t, 14> flashes{};
   while(!closed && !prefs.done && !(demo && demo->stopped())) {
     events(prefs, false, down, flashes);
@@ -156,11 +156,11 @@ void show_mission_preferences(window &display, resource_store const &resources, 
       auto saved_pointer = display.pointer_position();
       controls_panel_state controls{options, razor, capabilities};
       if(latch) {
-        for(int i = 0; i < 4; ++i) {
+        for(int i{0}; i < 4; ++i) {
           latch(i);
-      }
         }
-      int child_down = -1;
+      }
+      int child_down{-1};
       std::array<uint64_t, 14> child_flashes{};
       if(demo && poll_input) {
         static_cast<void>(poll_input());

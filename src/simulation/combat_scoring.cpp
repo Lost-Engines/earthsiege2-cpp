@@ -10,7 +10,7 @@ auto credit_neutralisation(kill_record &score, combatant const &a, combatant con
     }
     if(unsigned(v.kind) < score.kills.size())
       score.kills[unsigned(v.kind)] = wrap_word(int(score.kills[unsigned(v.kind)]) + 1);
-    score.scored = true;
+    score.scored = true ;
   }
   if(player && player->group >= 0 && player->group == v.group && player->id != v.id) {
     report.victim_message = v.destroyed ? 0x25 : 4;

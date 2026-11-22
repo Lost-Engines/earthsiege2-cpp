@@ -7,14 +7,26 @@ namespace earthsiege2 {
 auto ammunition_weapon(int16_t id)->bool;
 auto equipment_pod(int16_t id)->bool;
 struct weapon_state {
-  int16_t id{}, subtype{}, projectile{-1};
-  bool destroyed{}, recent{}, next_recent{}, charging{};
-  int16_t refire{}, rounds{}, target{960}, charge{960};
-  int32_t rate{20}, remaining_ammo{};
-  int16_t refire_scale{1024}, cached_damage{};
-  bool model_present{true}, turbo_engaged{};
+  int16_t id{0};
+  int16_t subtype{0};
+  int16_t projectile{-1};
+  bool destroyed{false};
+  bool recent{false};
+  bool next_recent{false};
+  bool charging{false};
+  int16_t refire{0};
+  int16_t rounds{0};
+  int16_t target{960};
+  int16_t charge{960};
+  int32_t rate{20};
+  int32_t remaining_ammo{0};
+  int16_t refire_scale{1024};
+  int16_t cached_damage{0};
+  bool model_present{true};
+  bool turbo_engaged{false};
   int32_t gauge_position{960};
-  bool power_changed{true}, next_power_changed{true};
+  bool power_changed{true};
+  bool next_power_changed{true};
 };
 auto make_weapon(int16_t id, int16_t subtype, std::span<weapon_template const> types,
                  std::span<projectile_type const> projectiles)->weapon_state;
@@ -29,14 +41,19 @@ auto weapon_in_range(weapon_template const &type, int32_t distance)->bool;
 auto ammunition_kind(weapon_state const &weapon, std::span<projectile_type const> types)->int16_t;
 auto charge_weapon(weapon_state &weapon, int16_t budget, bool drain, int16_t delta)->int16_t;
 struct weapon_choice_context {
-  int32_t range{};
+  int32_t range{0};
   std::array<bool, 5> locks{};
-  int16_t fear{}, front_shield{}, silence{}, target_kind{}, poll{};
-  bool radar{}, unarmed{};
+  int16_t fear{0};
+  int16_t front_shield{0};
+  int16_t silence{0};
+  int16_t target_kind{0};
+  int16_t poll{0};
+  bool radar{false};
+  bool unarmed{false};
 };
 struct weapon_score {
-  size_t slot{};
-  int32_t score{};
+  size_t slot{0};
+  int32_t score{0};
   auto operator==(weapon_score const &) const->bool = default;
 };
 struct weapon_choice {

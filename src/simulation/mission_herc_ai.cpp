@@ -18,7 +18,13 @@ auto offset(vec3<int32_t> p, int16_t bearing, int16_t distance)->vec3<int32_t> {
 mission_herc_ai::mission_herc_ai(resource_store const &resources, mission_script const &script,
                                  mission_scene &s, mission_combat &c, mission_motion &m, mission_rules &r,
                                  mission_ordnance &o, combat_events &e)
-    : scene{s}, combat{c}, motion{m}, rules{r}, ordnance{o}, events{e}, states(s.actors.size()),
+    : scene{s},
+      combat{c},
+      motion{m},
+      rules{r},
+      ordnance{o},
+      events{e},
+      states(s.actors.size()),
       structures{read_structure_types(resources.read("dat/bases.dat"))} {
   for(auto const &u : combat.ordered_units()) {
     ids.push_back(u.id);
@@ -29,14 +35,14 @@ mission_herc_ai::mission_herc_ai(resource_store const &resources, mission_script
     if(!h) {
       continue;
     }
-    auto &a = scene.actors[id];
-    auto &v = states[id];
+    auto &a{scene.actors[id]};
+    auto &v{states[id]};
     v.torso = std::make_unique<torso_controller>(combat.model(id));
     // The original initial animation evaluation includes the parked torso channels.
     v.torso->pose(*combat.model(id).pose);
-    motion.bind_animation(id, [torso = v.torso.get()](model_instance &pose){ torso->pose(pose); });
+    motion.bind_animation(id, [torso = v.torso.get()](model_instance &pose){torso->pose(pose);});
     if(a.group != 0) {
-      auto const &row = script.table(mission_block::hercs).at(a.roster);
+      auto const &row{script.table(mission_block::hercs).at(a.roster)};
       v.radar_order = row.at(0) != 0;
       v.cruise = row.at(1);
     }
@@ -64,9 +70,12 @@ auto mission_herc_ai::broadcast_command(int16_t verb)->bool {
   if(!combat.player()) {
     return false;
   }
-  squad_command order{.verb = verb, .issuer = *combat.player()};
+  squad_command order{
+    .verb = verb,
+    .issuer = *combat.player()
+  };
   return broadcast_squad_command(members(order.issuer), order, *this,
-                                 [&](size_t id, int prior){ return send_command(id, order, prior); });
+                                 [&](size_t id, int prior){return send_command(id, order, prior);});
 }
 void mission_herc_ai::settings(int level) {
   if(level < 0 || level > 3) {
@@ -89,8 +98,8 @@ auto mission_herc_ai::health(size_t id) const->policy_health {
     for(auto const &w : h->weapons) {
       if(w.id == 29 && !w.destroyed) {
         result.targeting_damage = w.cached_damage;
-    }
       }
+    }
   } else if(scene.actors.at(id).kind == actor_kind::structure) {
     result.armament = structures.at(scene.actors[id].type).armament;
   }
@@ -98,14 +107,14 @@ auto mission_herc_ai::health(size_t id) const->policy_health {
 }
 void mission_herc_ai::pull(size_t id) {
   auto h = combat.herc(id);
-  auto &p = policy(id);
+  auto &p{policy(id)};
   p.radar_enabled = h->health.radar;
   p.radar_silence = h->impact.silence;
 }
 void mission_herc_ai::publish(size_t id) {
   auto h = combat.herc(id);
-  auto &v = states[id];
-  auto &u = combat.unit(id);
+  auto &v{states[id]};
+  auto &u{combat.unit(id)};
   h->health.radar = v.policy.radar_enabled;
   h->impact.silence = v.policy.radar_silence;
   u.active = h->health.radar;
@@ -123,7 +132,7 @@ void mission_herc_ai::publish(size_t id) {
   }
 }
 void mission_herc_ai::install(size_t id, herc_state state) {
-  auto &v = states.at(id);
+  auto &v{states.at(id)};
   v.scratch = {};
   v.policy.brain.install(behaviour_family::herc, int16_t(state), jitter);
   auto h = combat.herc(id);
@@ -137,8 +146,8 @@ void mission_herc_ai::select(size_t id, int target) {
   combat.select_target(id, target);
 }
 void mission_herc_ai::initial(size_t id) {
-  auto const &u = unit(id);
-  auto &p = policy(id);
+  auto const &u{unit(id)};
+  auto &p{policy(id)};
   auto h = combat.herc(id);
   if(u.leader_player && !u.player && p.standing == 4) {
     if(p.standing_target >= 0 && !unit(p.standing_target).destroyed) {
@@ -178,24 +187,25 @@ auto mission_herc_ai::acquire(size_t id, int16_t mask, int16_t cone)->int {
   for(auto const &u : combat.ordered_units()) {
     if(!u.waiting) {
       objects.push_back(u);
-  }
     }
+  }
   auto selected = combat.player() ? combat.unit(*combat.player()).target : -1;
   // The squad objective slot is supplied by cockpit orders; zero is its initial value.
   return acquire_target(objects, unit(id), mask, cone, scene.random, 0, selected).winner;
 }
 auto mission_herc_ai::goal(size_t id)->vec3<int32_t> {
-  auto const &v = states[id];
+  auto const &v{states[id]};
   if(v.policy.standing == 6) {
     return v.guard_target >= 0 ? unit(v.guard_target).position : v.destination;
   }
   return rules.order_position(scene.actors[id].group).value_or(scene.actors[id].position);
 }
 auto mission_herc_ai::defence(size_t id, vec3<int32_t> const &post)->int {
-  auto const &a = unit(id);
+  auto const &a{unit(id)};
   int limit = a.order_group >= 0 || a.order_target >= 0 ? 90000 : 980000;
-  int best = -1, score{};
-  bool alive{};
+  int best{-1};
+  int score{0};
+  bool alive{false};
   auto selected = combat.player() ? unit(*combat.player()).target : -1;
   for(auto const &b : combat.ordered_units()) {
     if(b.waiting || b.kind != combat_kind::herc || b.immobile || !ai_targetable(a, b, 0, 0, selected)) {
@@ -233,17 +243,18 @@ void mission_herc_ai::orders_changed(size_t group) {
   for(auto id : scene.groups.at(group).actors) {
     if(combat.herc(id)) {
       policy(id).brain.countdown = 0;
-  }
     }
+  }
 }
 void mission_herc_ai::handle(combat_event const &e) {
   if(e.actor < 0 || !combat.herc(e.actor)) {
     return;
   }
   size_t id = e.actor;
-  auto &v = states[id];
+  auto &v{states[id]};
   switch(e.kind) {
-  case combat_event_kind::sighted: {
+  case combat_event_kind::sighted:
+    {
     if(e.other < 0 || !combat.player()) {
       break;
     }
@@ -255,11 +266,11 @@ void mission_herc_ai::handle(combat_event const &e) {
     // Mech_AiEnemySighted (00412800) advances this shared timer on each
     // call-in, including contacts that will not produce a radio message.
     sighting_delay = countdown(sighting_delay, delta);
-    auto const &enemy = combat.unit(target);
-    auto const &player = combat.unit(*combat.player());
-    auto has = [&](combatant const &observer){
+    auto const &enemy{combat.unit(target)};
+    auto const &player{combat.unit(*combat.player())};
+    auto has{[&](combatant const &observer){
       return std::ranges::find(observer.contacts, int(target)) != observer.contacts.end();
-    };
+    }};
     if(enemy.kind == combat_kind::structure || unit(id).group != player.group ||
        reported_contacts[target] || enemy.radar || has(unit(id)) || has(player)) {
       break;
@@ -308,8 +319,8 @@ void mission_herc_ai::handle(combat_event const &e) {
   }
 }
 auto mission_herc_ai::navigation(size_t id)->navigation_unit {
-  auto const &a = scene.actors[id];
-  auto const &s = states[id];
+  auto const &a{scene.actors[id]};
+  auto const &s{states[id]};
   navigation_unit n;
   n.position = a.position;
   n.heading = a.heading;
@@ -329,7 +340,7 @@ auto mission_herc_ai::navigation(size_t id)->navigation_unit {
 }
 void mission_herc_ai::drive(size_t id, steering_command const &command) {
   auto h = combat.herc(id);
-  auto const &health = h->health;
+  auto const &health{h->health};
   gait_context c;
   c.player = unit(id).player;
   c.immobile = health.immobile;
@@ -344,13 +355,13 @@ void mission_herc_ai::drive(size_t id, steering_command const &command) {
   combat.refresh();
 }
 void mission_herc_ai::centre(size_t id) {
-  auto &v = states[id];
+  auto &v{states[id]};
   v.torso->centre(delta);
   combat.herc(id)->converge(0);
   publish(id);
 }
 void mission_herc_ai::radar_mode(size_t id) {
-  auto &v = states[id];
+  auto &v{states[id]};
   v.policy.radar_enabled = unit(id).leader_player ? v.policy.force_radar : v.radar_order;
   publish(id);
 }
@@ -362,7 +373,7 @@ void mission_herc_ai::route_step(size_t id) {
     return;
   }
   auto n = navigation(id);
-  bool arrived{};
+  bool arrived{false};
   auto command = steer_to_point(n, *next, arrived);
   drive(id, command);
   if(arrived) {
@@ -380,7 +391,7 @@ void mission_herc_ai::formation_step(size_t id) {
 void mission_herc_ai::navigate_step(size_t id) {
   if(policy(id).standing) {
     auto n = navigation(id);
-    bool arrived{};
+    bool arrived{false};
     drive(id, steer_to_point(n, n.destination, arrived));
   } else if(!members(id).empty() && members(id).front() == id) {
     route_step(id);
@@ -394,7 +405,7 @@ auto mission_herc_ai::tier(size_t id) const->int16_t {
   if(!combat.herc(id)) {
     return 0;
   }
-  auto const &b = states[id].policy.brain;
+  auto const &b{states[id].policy.brain};
   if(b.index < 0) {
     return 0;
   }
@@ -406,7 +417,7 @@ auto mission_herc_ai::tactics(size_t id) const->tactical_unit {
   static_cast<combatant &>(result) = combat.unit(id);
   result.tier = tier(id);
   if(auto h = combat.herc(id)) {
-    auto const &v = states[id];
+    auto const &v{states[id]};
     result.standing = v.policy.standing;
     result.standing_target = v.policy.standing_target;
     result.required_tier = v.required_tier;
@@ -417,7 +428,7 @@ auto mission_herc_ai::tactics(size_t id) const->tactical_unit {
   return result;
 }
 void mission_herc_ai::watch_step(size_t id) {
-  auto &v = states[id];
+  auto &v{states[id]};
   v.scratch.decision = countdown_long(v.scratch.decision, delta);
   if(!v.scratch.decision) {
     v.scratch.watched = acquire(id, 0, 0);
@@ -431,10 +442,10 @@ void mission_herc_ai::watch_step(size_t id) {
 }
 auto mission_herc_ai::track(size_t id, vec3<int32_t> const &point)->vec2<int16_t> {
   auto h = combat.herc(id);
-  auto const &rig = combat.model(id);
+  auto const &rig{combat.model(id)};
   auto node = model_part_node(*rig.root, h->profile().field(10));
   auto camera = node >= 0 ? rig.pose->transforms().at(node) : model_transform{};
-  int32_t range{};
+  int32_t range{0};
   auto error =
       states[id].torso->track(point, combat.world(id), camera, h->profile().field(100), delta, &range);
   h->converge(range);
@@ -446,12 +457,13 @@ void mission_herc_ai::aim(size_t id, int target, int16_t aspect) {
     return;
   }
   auto h = combat.herc(id);
-  auto &v = states[id];
-  auto const &a = unit(id);
-  auto const &b = unit(target);
+  auto &v{states[id]};
+  auto const &a{unit(id)};
+  auto const &b{unit(target)};
   auto point = combat.target_point(target);
   if(b.kind == combat_kind::herc) {
-    auto error = wrap_word(point_bearing(b.position, a.position) - a.heading), limit = h->profile().field(32);
+    auto error = wrap_word(point_bearing(b.position, a.position) - a.heading);
+    auto limit = h->profile().field(32);
     if(uint16_t(error + limit) >= uint16_t(2 * limit)) {
       centre(id);
       return;
@@ -462,8 +474,8 @@ void mission_herc_ai::aim(size_t id, int target, int16_t aspect) {
     }
   } else if(b.kind == combat_kind::structure) {
     auto building = combat.structure(target);
-    auto const &t = structures.at(scene.actors[target].type);
-    size_t first{};
+    auto const &t{structures.at(scene.actors[target].type)};
+    size_t first{0};
     while(first < building->parts.size() &&
           building->parts[first].damage >= t.components[first].maximum_damage) {
       ++first;
@@ -505,8 +517,8 @@ void mission_herc_ai::aim(size_t id, int target, int16_t aspect) {
     track(id, point);
     return;
   }
-  auto const &w = h->weapons.at(slot);
-  auto const &p = combat.catalog.projectiles.at(w.projectile);
+  auto const &w{h->weapons.at(slot)};
+  auto const &p{combat.catalog.projectiles.at(w.projectile)};
   auto speed = target_speed ? target_speed(size_t(target))
                             : combat.herc(target) ? combat.herc(target)->travel_speed : 0;
   if(p.speed > 0 && speed) {
@@ -517,8 +529,8 @@ void mission_herc_ai::aim(size_t id, int target, int16_t aspect) {
     for(auto &x : point) {
       x = wrap_long(int64_t(x) +
                     scene.random.bounded(std::array<int16_t, 4>{1000, 800, 400, 200}.at(difficulty)));
-  }
     }
+  }
   auto error = track(id, point);
   if(ammunition_kind(w, combat.catalog.projectiles) != 5 ||
      (uint16_t(error[0] + 1000) < 2000 && uint16_t(error[1] + 1000) < 2000)) {
@@ -530,8 +542,8 @@ void mission_herc_ai::aim(size_t id, int target, int16_t aspect) {
   static_cast<void>(aspect);                                                   // The original choice always reads the front shield, for either aspect.
 }
 auto mission_herc_ai::flee(size_t id)->bool {
-  auto &v = states[id];
-  auto &s = v.scratch;
+  auto &v{states[id]};
+  auto &s{v.scratch};
   if(unit(id).target >= 0) {
     s.threat = unit(id).target;
     select(id, -1);
@@ -565,7 +577,8 @@ auto mission_herc_ai::blocked_ray(size_t id) const->int16_t {
   if(target < 0) {
     return 0;
   }
-  auto from = scene.actors[id].position, to = scene.actors[target].position;
+  auto from = scene.actors[id].position;
+  auto to = scene.actors[target].position;
   from[2] = wrap_long(int64_t(from[2]) + combat.unit(id).sight_height);
   to[2] = wrap_long(int64_t(to[2]) + combat.unit(target).sight_height);
   bool steep = scene.ground.ray(from, to, true).has_value();
@@ -575,8 +588,8 @@ auto mission_herc_ai::blocked_ray(size_t id) const->int16_t {
   return scene.ground.ray(from, to) ? (steep ? 1 : 2) : 0;
 }
 void mission_herc_ai::skirt(size_t id) {
-  auto &v = states[id];
-  auto &s = v.scratch;
+  auto &v{states[id]};
+  auto &s{v.scratch};
   if(!s.skirt_started) {
     s.skirt_started = true;
     s.skirt_left = wrap_word(point_bearing(v.skirt_point, unit(id).position) - unit(id).heading) < 0;
@@ -605,24 +618,24 @@ void mission_herc_ai::skirt(size_t id) {
   centre(id);
 }
 void mission_herc_ai::ram(size_t id) {
-  auto &s = states[id].scratch;
+  auto &s{states[id].scratch};
   s.decision = countdown_long(s.decision, delta);
   if(!s.decision) {
     select(id, acquire(id, 6, 0));
     s.decision = 10000;
   }
-  auto steer = [&]{
-    auto const &a = unit(id);
+  auto steer{[&]{
+    auto const &a{unit(id)};
     drive(id, {wrap_word(wrap_word(point_bearing(unit(a.target).position, a.position) - a.heading) >> 8), 256,
                1});
-  };
+  }};
   if(unit(id).target < 0) {
     drive(id, {0, 0, 1});
     return;
   }
   steer();
   if(s.ram_phase) {
-    for(int i = 0; i < 2; ++i) {
+    for(int i{0}; i < 2; ++i) {
       move(id);
       if(unit(id).target < 0) {
         return;
@@ -643,7 +656,7 @@ void mission_herc_ai::move(size_t id) {
     }
     return;
   }
-  auto &v = states[id];
+  auto &v{states[id]};
   if(v.policy.brain.index == int16_t(herc_state::ramming)) {
     bool blocked = motion.ram_move(id, delta, difficulty);
     if(blocked || v.bumped) {
@@ -657,8 +670,8 @@ void mission_herc_ai::move(size_t id) {
   publish(id);
 }
 auto mission_herc_ai::think(size_t id)->bool {
-  auto &v = states[id];
-  auto &p = v.policy;
+  auto &v{states[id]};
+  auto &p{v.policy};
   auto state = herc_state(p.brain.index);
   if(state == herc_state::player || state == herc_state::player_fly) {
     rules.tick_player(id, delta);
@@ -666,7 +679,8 @@ auto mission_herc_ai::think(size_t id)->bool {
   }
   switch(state) {
   case herc_state::patrolling:
-  case herc_state::search_destroy: {
+  case herc_state::search_destroy:
+    {
     auto standing = p.standing;
     navigate_step(id);
     select(id, -1);
@@ -715,18 +729,19 @@ auto mission_herc_ai::think(size_t id)->bool {
         drive(id, {});
       } else {
         auto n = navigation(id);
-        bool arrived{};
+        bool arrived{false};
         drive(id, steer_to_point(n, unit(target).position, arrived));
       }
     }
     select(id, -1);
     watch_step(id);
     return false;
-  case herc_state::guarding: {
+  case herc_state::guarding:
+    {
     auto post = goal(id);
     bool holds = !unit(id).leader_player || p.standing;
     select(id, -1);
-    int target = -1;
+    int target{-1};
     if(holds || v.fire_at_will) {
       v.scratch.decision = countdown_long(v.scratch.decision, delta);
       if(!v.scratch.decision) {
@@ -745,7 +760,7 @@ auto mission_herc_ai::think(size_t id)->bool {
       auto range = ground_distance(unit(id).position, post);
       if(range > 30000) {
         auto n = navigation(id);
-        bool arrived{};
+        bool arrived{false};
         drive(id, steer_to_point(n, post, arrived));
       } else {
         auto error = wrap_word(point_bearing(post, unit(id).position) - unit(id).heading - 32768);
@@ -772,7 +787,8 @@ auto mission_herc_ai::think(size_t id)->bool {
   case herc_state::facing_off:
   case herc_state::attacking_base:
   case herc_state::driving_off:
-  case herc_state::attacking_flyer: {
+  case herc_state::attacking_flyer:
+    {
     if(v.blocked && state != herc_state::attacking_flyer) {
       auto old = p.brain.index;
       install(id, herc_state::skirting);
@@ -786,13 +802,14 @@ auto mission_herc_ai::think(size_t id)->bool {
     if(target < 0) {
       return false;
     }
-    auto tactic = state == herc_state::attacking        ? combat_tactic::attacking
-                  : state == herc_state::flanking       ? combat_tactic::flanking
-                  : state == herc_state::facing_off     ? combat_tactic::facing_off
+    auto tactic = state == herc_state::attacking ? combat_tactic::attacking
+                  : state == herc_state::flanking ? combat_tactic::flanking
+                  : state == herc_state::facing_off ? combat_tactic::facing_off
                   : state == herc_state::attacking_base ? combat_tactic::attacking_base
-                  : state == herc_state::driving_off    ? combat_tactic::driving_off
+                  : state == herc_state::driving_off ? combat_tactic::driving_off
                                                         : combat_tactic::attacking_flyer;
-    auto a = tactics(id), b = tactics(target);
+    auto a = tactics(id);
+    auto b = tactics(target);
     auto result = think_combat(tactic, a, b, v.scratch.tactics, delta);
     drive(id, result.movement);
     aim(id, target, result.aim_aspect);
@@ -833,7 +850,9 @@ void mission_herc_ai::tick(size_t id, int16_t step) {
   struct driver : behaviour_driver {
     mission_herc_ai &owner;
     size_t id;
-    driver(mission_herc_ai &o, size_t i) : owner{o}, id{i} {}
+    driver(mission_herc_ai &o, size_t i)
+      : owner{o},
+        id{i} {}
     void reassess(behaviour &b) override {
       if((b.index >= 3 && b.index <= 7) || b.index == int16_t(herc_state::fleeing)) {
         owner.reassess(id);
@@ -848,7 +867,7 @@ void mission_herc_ai::tick(size_t id, int16_t step) {
       return owner.think(id);
     }
   } d{*this, id};
-  auto &v = states[id];
+  auto &v{states[id]};
   tick_behaviour(v.policy.brain, v.suppress_think, delta, d);
   publish(id);
 }
@@ -857,7 +876,7 @@ void mission_herc_ai::systems(size_t id, int16_t step) {
   if(!h) {
     return;
   }
-  auto &v = states[id];
+  auto &v{states[id]};
   pull(id);
   tick_herc_policy(v.policy, step);
   v.damage_window = countdown(v.damage_window, step);

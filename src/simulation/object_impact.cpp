@@ -8,7 +8,7 @@ auto wreck(object_impact_state const &s)->bool {
 }
 auto distance(vec3<int32_t> const &a, vec3<int32_t> const &b)->int32_t {
   vec3<int32_t> delta;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     delta[i] = wrap_long(int64_t(a[i]) - b[i]);
   }
   return fast_distance(delta);
@@ -21,7 +21,7 @@ void blast_object(object_impact_state &s, impact_kind kind, std::span<int16_t co
     if(s.invulnerable || wreck(s) || !s.spheres) {
       return;
     }
-    for(size_t i = 0; i < active.size(); ++i) {
+    for(size_t i{0}; i < active.size(); ++i) {
       if(active[i]) {
         random.next();
         auto d = distance(world.component_position(i), centre);
@@ -43,8 +43,8 @@ auto hit_object(object_impact_state &s, impact_kind kind, projectile_ray &ray, r
   if(kind == impact_kind::flyer && s.spectator) {
     return 0;
   }
-  int32_t at{};
-  int16_t component = -1;
+  int32_t at{0};
+  int16_t component{-1};
   auto armour = ray.armour;
   if(kind == impact_kind::building && (wreck(s) || !s.spheres)) {
     auto volume = world.volume(ray);
@@ -68,7 +68,7 @@ auto hit_object(object_impact_state &s, impact_kind kind, projectile_ray &ray, r
     return 0;
   }
   auto position = transform_point({0, at, 0}, ray.frame);
-  int index{};
+  int index{0};
   if(kind == impact_kind::flyer) {
     index = 8 + (random.next() & 3);
   }

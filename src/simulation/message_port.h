@@ -6,21 +6,32 @@
 #include <string>
 namespace earthsiege2 {
 struct queued_message {
-  int id{}, subject{-1}, variant{}, priority{}, clip{};
+  int id{0};
+  int subject{-1};
+  int variant{0};
+  int priority{0};
+  int clip{0};
   std::string text;
-  uint32_t min_time{}, max_time{}, min_wait{}, max_wait{};
-  uint32_t token{};
+  uint32_t min_time{0};
+  uint32_t max_time{0};
+  uint32_t min_wait{0};
+  uint32_t max_wait{0};
+  uint32_t token{0};
 };
 // Both original channels share these queue and timing rules. The pilot portrait
 // marks its message ready; the computer ticker does so on the following frame.
 class message_port {
   std::list<queued_message> queue_;
-  queued_message *current_{};
-  uint32_t serial_{};
+  queued_message *current_{nullptr};
+  uint32_t serial_{0};
   void pop();
 
 public:
-  bool due{}, ready{}, cancelled{}, shown{}, suppressed{};
+  bool due{false};
+  bool ready{false};
+  bool cancelled{false};
+  bool shown{false};
+  bool suppressed{false};
   std::function<void(queued_message const &)> begin;
   std::function<bool(queued_message const &)> show;
   std::function<bool()> erase;
@@ -37,16 +48,23 @@ public:
 class computer_messages {
   auto show(queued_message const &message)->bool;
   auto erase()->bool;
-  uint32_t now_{};
+  uint32_t now_{0};
 
 public:
   message_port port;
   int mode{2};
-  bool disabled{}, external{}, blink{}, erased{};
+  bool disabled{false};
+  bool external{false};
+  bool blink{false};
+  bool erased{false};
   std::string text;
-  uint32_t shown_at{}, last_at{};
-  int last_id{-1}, scroll_x{}, right{};
-  std::function<void(int)> tone, speak;
+  uint32_t shown_at{0};
+  uint32_t last_at{0};
+  int last_id{-1};
+  int scroll_x{0};
+  int right{0};
+  std::function<void(int)> tone;
+  std::function<void(int)> speak;
   computer_messages();
   computer_messages(computer_messages const &) = delete;
   auto operator=(computer_messages const &)->computer_messages & = delete;

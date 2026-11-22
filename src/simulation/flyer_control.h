@@ -3,16 +3,28 @@
 #include "simulation/flight.h"
 namespace earthsiege2 {
 struct flyer_controls {
-  vec3<int16_t> angles{}, rates{};
+  vec3<int16_t> angles{};
+  vec3<int16_t> rates{};
   vec3<int32_t> position{};
-  int32_t bank_rate{}, ground{};
-  int16_t bank_limit{14000}, backing_pitch{}, nominal{1000}, speed{1000}, formation_throttle{256};
-  int16_t phase{}, missile{}, refire{}, aim_gate{}, delta{81};
-  bool backing{};
+  int32_t bank_rate{0};
+  int32_t ground{0};
+  int16_t bank_limit{14000};
+  int16_t backing_pitch{0};
+  int16_t nominal{1000};
+  int16_t speed{1000};
+  int16_t formation_throttle{256};
+  int16_t phase{0};
+  int16_t missile{0};
+  int16_t refire{0};
+  int16_t aim_gate{0};
+  int16_t delta{81};
+  bool backing{false};
 };
 struct flyer_target {
   vec3<int32_t> position{};
-  int16_t heading{}, speed{}, feedforward{};
+  int16_t heading{0};
+  int16_t speed{0};
+  int16_t feedforward{0};
 };
 auto flyer_pitch(flyer_controls const &state, int16_t demand)->int32_t;
 auto flyer_altitude(flyer_controls const &state, int32_t altitude)->int32_t;

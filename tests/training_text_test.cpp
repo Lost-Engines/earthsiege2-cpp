@@ -20,24 +20,27 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2TRN01") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return f.integer<int32_t>(); };
-  auto text = [&]{
+  auto word{[&]{return f.integer<int32_t>();}};
+  auto text{[&]{
     auto n = word();
     auto b = f.take(n);
     return std::string(b.begin(), b.end());
-  };
+  }};
   int count = word();
-  for(int i = 0; i < count; ++i) {
+  for(int i{0}; i < count; ++i) {
     word();
     word();
-    int scale = word(), n = word();
+    int scale = word();
+    int n = word();
     std::vector<std::string> sentences;
     while(n--) {
       sentences.push_back(text());
     }
     auto actual = wrap_training_text(sentences, scale ? 80 : 60);
     n = word();
-    int best = word(), width = word(), height = word();
+    int best = word();
+    int width = word();
+    int height = word();
     std::vector<std::string> expected;
     while(n--) {
       expected.push_back(text());

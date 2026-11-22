@@ -8,33 +8,54 @@
 
 namespace earthsiege2 {
 
-enum class actor_kind : int16_t { herc, flyer, structure };
+enum class actor_kind : int16_t {
+  herc,
+  flyer,
+  structure
+};
 
 struct scene_actor {
   actor_kind kind{};
-  int16_t type{}, group{}, slot{}, roster{}, side{}, condition{}, heading{};
-  int16_t pitch{}, roll{};
-  bool waiting{}, destroyed{};
-  int16_t destruction_stages{};
+  int16_t type{0};
+  int16_t group{0};
+  int16_t slot{0};
+  int16_t roster{0};
+  int16_t side{0};
+  int16_t condition{0};
+  int16_t heading{0};
+  int16_t pitch{0};
+  int16_t roll{0};
+  bool waiting{false};
+  bool destroyed{false};
+  int16_t destruction_stages{0};
   vec3<int32_t> position{};
   std::vector<int16_t> memberships;
-  std::string model, bank;
-  int16_t root{}, radius{}, ride{};
+  std::string model;
+  std::string bank;
+  int16_t root{0};
+  int16_t radius{0};
+  int16_t ride{0};
   std::vector<loadout_slot> weapons;
   std::vector<vec2<int16_t>> cells;
 };
 
 struct scene_group {
   actor_kind kind{};
-  int16_t side{}, formation{}, route{-1}, deployment{-1}, heading{};
-  vec3<int32_t> position{}, source_position{};
+  int16_t side{0};
+  int16_t formation{0};
+  int16_t route{-1};
+  int16_t deployment{-1};
+  int16_t heading{0};
+  vec3<int32_t> position{};
+  vec3<int32_t> source_position{};
   std::array<int16_t, 10> orders{};
   std::vector<size_t> actors;
 };
 
 struct mission_scene {
   terrain ground;
-  int world{}, zone{};
+  int world{0};
+  int zone{0};
   std::vector<scene_actor> actors;
   std::vector<scene_group> groups;
   random_state random;
@@ -47,9 +68,11 @@ class scene_loader {
   resource_store const &resources;
   material_table materials;
   std::vector<base_formation> base_formations;
-  std::vector<std::vector<vec3<int32_t>>> herc_formations, flyer_formations;
+  std::vector<std::vector<vec3<int32_t>>> herc_formations;
+  std::vector<std::vector<vec3<int32_t>>> flyer_formations;
   std::vector<structure_type> structures;
-  std::vector<std::string> chassis, flyers;
+  std::vector<std::string> chassis;
+  std::vector<std::string> flyers;
   std::map<std::string, model_resource, std::less<>> models;
   auto shape(std::string const &key, size_t root)->model_part const &;
   void identify(scene_actor &actor);

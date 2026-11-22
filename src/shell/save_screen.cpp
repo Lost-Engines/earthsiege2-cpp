@@ -7,7 +7,7 @@ void shell_frontend::paint_saves(shell_painter &ui, uint32_t ticks) {
   heading(ui, p, 0x1b, 112, 243, 0x27);
   ui.framed(list, 0x15, 0x10);
   ui.framed(detail, 0x15, 0x10);
-  for(int i = 0; i < 10; ++i) {
+  for(int i{0}; i < 10; ++i) {
     auto r = inside(list, {i == 0 || i == 9 ? 10 : 8, 19 + i * 12, 337, 31 + i * 12});
     bool selected = selected_slot == i;
     ui.edit(r, selected && renaming ? save_name : slot_labels[i], selected ? 0x29 : 0x27,
@@ -23,12 +23,12 @@ void shell_frontend::paint_saves(shell_painter &ui, uint32_t ticks) {
   control(ui, inside(p, {9, 273, 107, 288}), 514, caption(0x1f), !renaming);
   saved_game const *s =
       selected_slot >= 0 && slot_games[selected_slot] ? &*slot_games[selected_slot] : nullptr;
-  auto label = [&](rectangle r, int id, align alignment = align::right){
+  auto label{[&](rectangle r, int id, align alignment = align::right){
     ui.text(inside(detail, r), caption(id), alignment, 0x1a);
-  };
-  auto value = [&](rectangle r, std::string const &v, align alignment = align::left){
+  }};
+  auto value{[&](rectangle r, std::string const &v, align alignment = align::left){
     ui.text(inside(detail, r), v, alignment, 0x29);
-  };
+  }};
   label({14, 6, 54, 18}, 0x24);
   value({59, 6, 216, 18}, s ? s->player.name : "");
   label({14, 18, 54, 30}, 0x25);
@@ -37,10 +37,11 @@ void shell_frontend::paint_saves(shell_painter &ui, uint32_t ticks) {
   value({159, 18, 229, 30}, s ? caption(0x39 + s->player.rank) : "");
   label({90, 36, 142, 48}, 0x2a, align::centre);
   label({145, 36, 197, 48}, 0x2b, align::centre);
-  for(int i = 0; i < 3; ++i) {
+  for(int i{0}; i < 3; ++i) {
     int y = 48 + i * 12;
     label({14, y, 84, y + 12}, 0x27 + i);
-    std::string current, total;
+    std::string current;
+    std::string total;
     if(s) {
       int now[]{s->player.herc_kills, s->player.flyer_kills, s->player.base_kills};
       int all[]{s->player.career_herc_kills, s->player.career_flyer_kills, s->player.career_base_kills};

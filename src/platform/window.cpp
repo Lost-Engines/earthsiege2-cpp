@@ -8,7 +8,7 @@
 #include "viewport.h"
 namespace earthsiege2 {
 namespace {
-unsigned int contexts{};
+unsigned int contexts{0};
 auto utf8(unsigned int character)->std::string {
   if(character > 0x10ffff || (character >= 0xd800 && character <= 0xdfff)) return {};
   std::string result;
@@ -65,7 +65,14 @@ window::window(unsigned int scale, bool headless) {
   glfwSetWindowSizeLimits(handle.get(), 640, 480, GLFW_DONT_CARE, GLFW_DONT_CARE);
   if(automatic && !compositor) {
     if(auto *monitor{glfwGetPrimaryMonitor()}) {
-      int x{}, y{}, width{}, height{}, left{}, top{}, right{}, bottom{};
+      int x{0};
+      int y{0};
+      int width{0};
+      int height{0};
+      int left{0};
+      int top{0};
+      int right{0};
+      int bottom{0};
       glfwGetMonitorWorkarea(monitor, &x, &y, &width, &height);
       glfwGetWindowFrameSize(handle.get(), &left, &top, &right, &bottom);
       int const fit{std::max(1, std::min((width - left - right) / 640, (height - top - bottom) / 480))};
@@ -76,7 +83,8 @@ window::window(unsigned int scale, bool headless) {
   }
   glfwShowWindow(handle.get());
   if(compositor) {
-    int width{}, height{};
+    int width{0};
+    int height{0};
     glfwGetWindowSize(handle.get(), &width, &height);
     glfwRestoreWindow(handle.get());
     double const deadline{glfwGetTime() + 1};
@@ -109,14 +117,24 @@ window::window(unsigned int scale, bool headless) {
       owner.capture_mouse(false);
       owner.clicks.fill({});
     }
-    owner.post_event({.type = event_type::focus, .focused = focus != 0});
+    owner.post_event({
+      .type = event_type::focus,
+      .focused = focus != 0
+    });
   });
   glfwSetKeyCallback(handle.get(), [](GLFWwindow *w, int key, int, int action, int modifiers){
-    self(w).post_event({.type = action == GLFW_RELEASE ? event_type::key_up : event_type::key_down,
-                       .key = key, .modifiers = modifiers, .repeat = action == GLFW_REPEAT});
+    self(w).post_event({
+      .type = action == GLFW_RELEASE ? event_type::key_up : event_type::key_down,
+                       .key = key,
+      .modifiers = modifiers,
+      .repeat = action == GLFW_REPEAT
+    });
   });
   glfwSetCharCallback(handle.get(), [](GLFWwindow *w, unsigned int character){
-    self(w).post_event({.type = event_type::text, .text = utf8(character)});
+    self(w).post_event({
+      .type = event_type::text,
+      .text = utf8(character)
+    });
   });
   glfwSetCursorPosCallback(handle.get(), [](GLFWwindow *w, double x, double y){
     self(w).cursor_moved(x, y);
@@ -140,7 +158,7 @@ void window::present(framebuffer const &frame, palette const &colours) {
   }
   auto const pixels{frame.pixels()};
   display.resize(pixels.size());
-  for(size_t i{}; i < pixels.size(); ++i) display[i] = colours.colours[pixels[i]];
+  for(size_t i{0}; i < pixels.size(); ++i) display[i] = colours.colours[pixels[i]];
   present_rgba(display, frame.width(), frame.height());
 }
 void window::draw_rgba(std::span<uint32_t const> pixels, int width, int height) {
@@ -151,7 +169,8 @@ void window::draw_rgba(std::span<uint32_t const> pixels, int width, int height) 
   pixel_height = height;
   if(!handle) return;
   glfwMakeContextCurrent(handle.get());
-  int buffer_width{}, buffer_height{};
+  int buffer_width{0};
+  int buffer_height{0};
   glfwGetFramebufferSize(handle.get(), &buffer_width, &buffer_height);
   if(buffer_width <= 0 || buffer_height <= 0) return;
   if(buffer_width != drawable_width || buffer_height != drawable_height) {
@@ -174,7 +193,7 @@ void window::draw_rgba(std::span<uint32_t const> pixels, int width, int height) 
     texture_height = height;
   }
   texture_pixels.resize(pixels.size());
-  for(size_t i{}; i < pixels.size(); ++i) {
+  for(size_t i{0}; i < pixels.size(); ++i) {
     auto const colour{pixels[i]};
     texture_pixels[i] = {static_cast<uint8_t>(colour >> 16), static_cast<uint8_t>(colour >> 8), static_cast<uint8_t>(colour), 255};
   }
@@ -185,10 +204,14 @@ void window::draw_rgba(std::span<uint32_t const> pixels, int width, int height) 
   glViewport(area.x, buffer_height - area.y - area.height, area.width, area.height);
   glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, texture_pixels.data());
   glBegin(GL_TRIANGLE_STRIP);
-  glTexCoord2f(0, 0); glVertex2f(-1, 1);
-  glTexCoord2f(0, 1); glVertex2f(-1, -1);
-  glTexCoord2f(1, 0); glVertex2f(1, 1);
-  glTexCoord2f(1, 1); glVertex2f(1, -1);
+  glTexCoord2f(0, 0);
+  glVertex2f(-1, 1);
+  glTexCoord2f(0, 1);
+  glVertex2f(-1, -1);
+  glTexCoord2f(1, 0);
+  glVertex2f(1, 1);
+  glTexCoord2f(1, 1);
+  glVertex2f(1, -1);
   glEnd();
 }
 void window::present_rgba(std::span<uint32_t const> pixels, int width, int height) {
@@ -214,37 +237,51 @@ auto window::keyboard() const->std::span<uint8_t const, GLFW_KEY_LAST + 1> {
 }
 auto window::pointer_position() const->std::array<int, 2> {
   if(!handle || captured || pointer_override) return pointer;
-  double x{}, y{};
+  double x{0.0};
+  double y{0.0};
   glfwGetCursorPos(handle.get(), &x, &y);
   return logical_position(x, y);
 }
 auto window::logical_position(double x, double y) const->std::array<int, 2> {
-  int width{}, height{}, bw{}, bh{};
+  int width{0};
+  int height{0};
+  int bw{0};
+  int bh{0};
   glfwGetWindowSize(handle.get(), &width, &height);
   glfwGetFramebufferSize(handle.get(), &bw, &bh);
   return viewport::fit(bw, bh, pixel_width, pixel_height).logical(x, y, width, height, bw, bh);
 }
 void window::cursor_moved(double x, double y) {
   auto const position{logical_position(x, y)};
-  double dx{}, dy{};
+  double dx{0.0};
+  double dy{0.0};
   if(motion_valid) {
     dx = x - previous_motion[0];
     dy = y - previous_motion[1];
   }
-  int width{}, height{}, bw{}, bh{};
+  int width{0};
+  int height{0};
+  int bw{0};
+  int bh{0};
   glfwGetWindowSize(handle.get(), &width, &height);
   glfwGetFramebufferSize(handle.get(), &bw, &bh);
   auto const delta{viewport::fit(bw, bh, pixel_width, pixel_height).relative(dx, dy, width, height, bw, bh)};
   dx = delta[0] + motion_remainder[0];
   dy = delta[1] + motion_remainder[1];
-  int const ix{static_cast<int>(std::trunc(dx))}, iy{static_cast<int>(std::trunc(dy))};
+  int const ix{static_cast<int>(std::trunc(dx))};
+  int const iy{static_cast<int>(std::trunc(dy))};
   motion_remainder = {dx - ix, dy - iy};
   previous_motion = {x, y};
   motion_valid = true;
   pointer_override = false;
   if(!captured) pointer = position;
-  post_event({.type = event_type::motion, .x = position[0], .y = position[1],
-              .dx = ix, .dy = iy});
+  post_event({
+    .type = event_type::motion,
+    .x = position[0],
+    .y = position[1],
+              .dx = ix,
+    .dy = iy
+  });
 }
 void window::mouse_button(int button, int action, int modifiers) {
   if(button < 0 || button > GLFW_MOUSE_BUTTON_LAST) return;
@@ -260,8 +297,14 @@ void window::mouse_button(int button, int action, int modifiers) {
     click.time = now;
     click.position = position;
   }
-  post_event({.type = action == GLFW_RELEASE ? event_type::button_up : event_type::button_down,
-              .modifiers = modifiers, .button = button, .x = position[0], .y = position[1], .clicks = click.count});
+  post_event({
+    .type = action == GLFW_RELEASE ? event_type::button_up : event_type::button_down,
+              .modifiers = modifiers,
+    .button = button,
+    .x = position[0],
+    .y = position[1],
+    .clicks = click.count
+  });
 }
 void window::title(std::string_view value) {
   if(handle) glfwSetWindowTitle(handle.get(), std::string{value}.c_str());
@@ -282,7 +325,10 @@ void window::move_pointer(int x, int y) {
   pointer = {x, y};
   pointer_override = true;
   if(!handle || captured) return;
-  int width{}, height{}, bw{}, bh{};
+  int width{0};
+  int height{0};
+  int bw{0};
+  int bh{0};
   glfwGetWindowSize(handle.get(), &width, &height);
   glfwGetFramebufferSize(handle.get(), &bw, &bh);
   auto const position{viewport::fit(bw, bh, pixel_width, pixel_height).cursor(x, y, width, height, bw, bh)};

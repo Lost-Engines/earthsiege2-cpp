@@ -7,7 +7,7 @@ namespace earthsiege2 {
 namespace {
 auto difference(vec3<int32_t> const &a, vec3<int32_t> const &b)->vec3<int32_t> {
   vec3<int32_t> result;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     result[i] = wrap_long(int64_t(a[i]) - b[i]);
   }
   return result;
@@ -79,7 +79,7 @@ auto tick_bullet(bullet_state &s, bullet_type const &t, projectile_type const &p
   if(s.age > t.lifetime * 512) {
     return true;
   }
-  int16_t yaw_error{};
+  int16_t yaw_error{0};
   if(s.target != -1) {
     auto desired = aim_angles(s.position, target.aim);
     yaw_error = wrap_word(desired[2] - s.angles[2]);
@@ -101,7 +101,8 @@ auto tick_bullet(bullet_state &s, bullet_type const &t, projectile_type const &p
     r.stashed_armour = damage;
     r.armour = r.shield = r.splash = 0;
     if(proximity || world.hit(r)) {
-      static std::array<int, 4> constexpr friendly{3500, 2800, 2100, 1400}, enemy{300, 600, 800, 1000};
+      static std::array<int, 4> constexpr friendly{3500, 2800, 2100, 1400};
+      static std::array<int, 4> constexpr enemy{300, 600, 800, 1000};
       world.blast(s.position, 4000,
                   wrap_word((damage * (side == 0 ? friendly.at(difficulty) : enemy.at(difficulty))) >> 10),
                   s.owner, -1);
@@ -115,8 +116,9 @@ auto tick_bullet(bullet_state &s, bullet_type const &t, projectile_type const &p
 }
 auto nearest_rocket_component(vec3<int32_t> const &position, vec3<int16_t> const &angles,
                               std::span<rocket_component const> components)->int16_t {
-  int best = -1, score = 1 << 24;
-  for(size_t i = 0; i < components.size(); ++i) {
+  int best{-1};
+  int score = 1 << 24;
+  for(size_t i{0}; i < components.size(); ++i) {
     if(components[i].alive) {
       auto aim = aim_angles(position, components[i].position);
       int cost = angle_magnitude(aim[0] - angles[0]) + angle_magnitude(aim[2] - angles[2]);
@@ -173,7 +175,7 @@ auto tick_rocket(rocket_state &s, rocket_type const &t, projectile_type const &p
               (s.subtype != 2 || c.emitting || c.jamming)) {
       auto desired = aim_angles(s.position, c.aim);
       vec3<int16_t> error;
-      for(size_t i = 0; i < 3; ++i) {
+      for(size_t i{0}; i < 3; ++i) {
         error[i] = wrap_word(desired[i] - s.angles[i]);
       }
       if(s.subtype == 3) {
@@ -182,9 +184,9 @@ auto tick_rocket(rocket_state &s, rocket_type const &t, projectile_type const &p
         for(auto i : {2, 0}) {
           if(error[i] >= -3072 && error[i] < 3072) {
             error[i] = wrap_word(error[i] + (error[i] < 0 ? 3072 : -3072));
-      }
-        }
           }
+        }
+      }
       for(auto i : {0, 2}) {
         s.angles[i] = wrap_word(s.angles[i] + integrate(std::clamp<int>(error[i], -1280, 1280), delta));
       }

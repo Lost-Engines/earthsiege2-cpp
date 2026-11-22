@@ -14,7 +14,7 @@ inline auto combat_unit(binary_reader &f)->combatant {
   }
   a.target = f.integer<int16_t>();
   auto flags = f.integer<uint32_t>();
-  int bit{};
+  int bit{0};
   for(auto *x : {&a.radar, &a.destroyed, &a.immobile, &a.collapsed, &a.unarmed, &a.invulnerable, &a.player,
                  &a.courtesy, &a.leader_player, &a.descriptor, &a.committed}) {
     *x = (flags >> bit++) & 1;
@@ -31,12 +31,12 @@ inline auto combat_unit(binary_reader &f)->combatant {
   return a;
 }
 inline void random_matches(binary_reader &f, random_state const &random) {
-  auto const &state = random.snapshot();
+  auto const &state{random.snapshot()};
   for(auto x : state.words) {
     if(x != f.integer<uint16_t>()) {
       f.fail("random table");
-  }
     }
+  }
   if(state.first != f.integer<uint8_t>() || state.second != f.integer<uint8_t>()) {
     f.fail("random cursor");
   }

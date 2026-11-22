@@ -54,7 +54,8 @@ flight_controller::flight_controller(flight_parameters const &parameters, vec3<i
 }
 void flight_controller::control(std::array<int32_t, 4> const &axes, std::array<bool, 4> const &damage,
                                 int16_t delta, bool lever, int32_t ground) {
-  int pitch = s.angles[0], roll = s.angles[1];
+  int pitch = s.angles[0];
+  int roll = s.angles[1];
   if(lever) {
     s.throttle = clamp(wrap_word(int64_t(axes[3]) * 8), 1024);
   } else {
@@ -69,11 +70,11 @@ void flight_controller::control(std::array<int32_t, 4> const &axes, std::array<b
   s.body[1] = approach_long(s.body[1], wanted, integrate(p.airspeed_closing, delta));
   auto current = rotation_transform(s.angles);
   auto drag = rotate_vector({s.body[0], 0, s.body[2]}, current);
-  for(size_t i = 0; i < 2; ++i) {
+  for(size_t i{0}; i < 2; ++i) {
     drag[i] = fixed_multiply(p.drag, drag[i], 10);
   }
   drag = rotate_vector(drag, s.inverse);
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     s.body[i] = wrap_long(int64_t(s.body[i]) - integrate(drag[i], delta));
   }
   s.world = rotate_vector(s.body, current);
@@ -129,7 +130,7 @@ void flight_controller::control(std::array<int32_t, 4> const &axes, std::array<b
   damping[2] = wrap_word(-int64_t(fixed_multiply(p.angular_damping, old[2], 10)));
   std::array<int, 3> caps{p.pitch_cap, p.roll_cap, p.yaw_cap};
   vec3<int16_t> mean;
-  for(size_t i = 0; i < 3; ++i) {
+  for(size_t i{0}; i < 3; ++i) {
     auto acceleration = wrap_word(int(commands[i]) + damping[i]);
     s.rates[i] = clamp(wrap_word(int(old[i]) + integrate(acceleration, delta)), caps[i]);
     mean[i] = integrate((int(old[i]) + s.rates[i]) >> 1, delta);

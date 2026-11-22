@@ -17,9 +17,9 @@ using earthsiege2::tick_beam;
 using earthsiege2::vec3;
 namespace {
 struct world final : beam_world {
-  int32_t distance{};
+  int32_t distance{0};
   projectile_ray ray;
-  int sound_id{};
+  int sound_id{0};
   vec3<int32_t> sound_position{};
   std::vector<int> calls;
   auto hit(projectile_ray const &r)->int32_t override {
@@ -50,8 +50,11 @@ int main(int argc, char **argv) {
     }
     auto count = f.integer<uint32_t>();
     earthsiege2::fixture::native_capture t{f, {}};
-    size_t fires{}, ticks{}, tracers{}, points{};
-    for(size_t i = 0; i < count; ++i) {
+    size_t fires{0};
+    size_t ticks{0};
+    size_t tracers{0};
+    size_t points{0};
+    for(size_t i{0}; i < count; ++i) {
       t.where = "beam operation " + std::to_string(i);
       auto kind = f.integer<uint8_t>();
       if(kind == 1) {
@@ -79,7 +82,7 @@ int main(int argc, char **argv) {
       for(auto call : w.calls) {
         t.check(call, f.integer<uint8_t>(), "call kind");
         if(call == 1) {
-          auto const &r = w.ray;
+          auto const &r{w.ray};
           t.matches(r.frame);
           t.check(r.length, f.integer<int32_t>(), "length");
           for(auto v : {r.slack, r.armour, r.shield, r.splash}) {
@@ -115,8 +118,8 @@ int main(int argc, char **argv) {
         for(auto const &p : s.points) {
           if(p != t.vector<int32_t>()) {
             f.fail(t.where + " tracer vertex");
-        }
           }
+        }
       }
       earthsiege2::fixture::random_matches(f, random);
       ++fires;

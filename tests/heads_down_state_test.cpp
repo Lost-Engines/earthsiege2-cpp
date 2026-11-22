@@ -18,16 +18,20 @@ int main(int argc, char **argv) try {
   if(std::string(magic.begin(), magic.end()) != "ES2HDD02") {
     throw std::runtime_error{"bad fixture"};
   }
-  auto word = [&]{ return r.integer<int32_t>(); };
+  auto word{[&]{return r.integer<int32_t>();}};
   int gates = word();
-  for(int i = 0; i < gates; ++i) {
-    int current = word(), pending = word(), command = word(), expected = word();
+  for(int i{0}; i < gates; ++i) {
+    int current = word();
+    int pending = word();
+    int command = word();
+    int expected = word();
     if(queue_cockpit_view(current, pending, command) != expected) {
       throw std::runtime_error{"view gate " + std::to_string(i)};
     }
   }
-  int histories = word(), steps = word();
-  for(int h = 0; h < histories; ++h) {
+  int histories = word();
+  int steps = word();
+  for(int h{0}; h < histories; ++h) {
     heads_down_map_state s;
     s.bounds = {word(), word(), word(), word()};
     s.half = {word(), word()};
@@ -36,7 +40,7 @@ int main(int argc, char **argv) try {
     s.centre = {word(), word()};
     s.pan = {word(), word()};
     s.recompute_step();
-    for(int i = 0; i < steps; ++i) {
+    for(int i{0}; i < steps; ++i) {
       int op = word();
       if(op < 2) {
         s.zoom(op == 0);
@@ -46,7 +50,7 @@ int main(int argc, char **argv) try {
         s.clamp();
       }
       std::array values{s.centre[0], s.centre[1], s.scale, s.pan[0], s.pan[1], s.pan_step};
-      for(size_t j = 0; j < values.size(); ++j) {
+      for(size_t j{0}; j < values.size(); ++j) {
         auto want = word();
         if(values[j] != want) {
           throw std::runtime_error{"map " + std::to_string(h) + " step " + std::to_string(i) + " field " +
@@ -57,7 +61,7 @@ int main(int argc, char **argv) try {
     }
   }
   int constructors = word();
-  for(int i = 0; i < constructors; ++i) {
+  for(int i{0}; i < constructors; ++i) {
     rectangle bounds{word(), word(), word(), word()};
     vec2<int32_t> half{word(), word()};
     std::array expected{word(), word(), word()};

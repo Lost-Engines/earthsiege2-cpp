@@ -16,7 +16,7 @@ int main(int argc, char **argv) {
     if(argc != 3) {
       throw std::runtime_error{"expected tapes and native input fixture"};
     }
-    size_t frames{};
+    size_t frames{0};
     for(auto name : {"DEMO1.TAP", "DEMO2.TAP", "DEMO3.TAP"}) {
       auto raw = read_file(std::filesystem::path{argv[1]} / name);
       auto tape = read_replay(raw);
@@ -27,8 +27,8 @@ int main(int argc, char **argv) {
       for(auto const &f : tape.frames) {
         if(player.next() != &f) {
           throw std::runtime_error{"replay record progression"};
-      }
         }
+      }
       if(player.next() || player.running()) {
         throw std::runtime_error{"replay EOF"};
       }
@@ -42,7 +42,7 @@ int main(int argc, char **argv) {
       }
       frames += tape.frames.size();
       raw.pop_back();
-      bool rejected{};
+      bool rejected{false};
       try {
         read_replay(raw);
       } catch(std::runtime_error const &) {
@@ -59,9 +59,10 @@ int main(int argc, char **argv) {
       file.fail("fixture magic");
     }
     auto count = file.integer<uint32_t>();
-    for(uint32_t i = 0; i < count; ++i) {
+    for(uint32_t i{0}; i < count; ++i) {
       auto length = file.integer<uint32_t>();
-      bool backturn = file.integer<uint8_t>(), latch = file.integer<uint8_t>();
+      bool backturn = file.integer<uint8_t>();
+      bool latch = file.integer<uint8_t>();
       auto encoded = file.take(length);
       binary_reader input{encoded, "record"};
       auto frame = read_replay_frame(input);

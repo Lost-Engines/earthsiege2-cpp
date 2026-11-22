@@ -6,7 +6,7 @@ void fit_weapon_damage(damage_table &t, int16_t slot, weapon_template const &wea
   if(slot < 0) {
     throw std::runtime_error{"negative damage mount slot"};
   }
-  auto &piece = t.pieces.at(19 + slot);
+  auto &piece{t.pieces.at(19 + slot)};
   auto parent = piece.parent;
   piece = weapon.damage;
   piece.parent = parent;
@@ -37,24 +37,24 @@ void damage_herc(herc_health_state &h, damage_table const &t, chassis_profile co
   if((c.player && c.invulnerable) || !h.components.active.at(index)) {
     return;
   }
-  auto set_state = [&](herc_state state){
+  auto set_state{[&](herc_state state){
     h.state = state;
     e.install(state);
-  };
-  auto release = [&]{
+  }};
+  auto release{[&]{
     if(h.target != -1) {
       auto target = h.target;
       h.target = -1;
       h.changed = true;
       e.release_target(target);
     }
-  };
+  }};
   std::vector<int16_t> old(c.mounts.size());
-  for(size_t i = 0; i < c.mounts.size(); ++i) {
+  for(size_t i{0}; i < c.mounts.size(); ++i) {
     if(c.mounts[i] >= 0) {
       old[i] = h.components.percent(t, 19 + c.mounts[i]);
-  }
     }
+  }
   auto old_shield = c.player ? h.components.internal_percent(t, 4) : 0;
   h.components.apply(t, index, amount, random, e);
   if(c.player) {
@@ -65,7 +65,7 @@ void damage_herc(herc_health_state &h, damage_table const &t, chassis_profile co
       e.message(3);
     }
   }
-  for(size_t i = 0; i < c.mounts.size(); ++i) {
+  for(size_t i{0}; i < c.mounts.size(); ++i) {
     if(c.mounts[i] < 0) {
       continue;
     }
@@ -81,7 +81,7 @@ void damage_herc(herc_health_state &h, damage_table const &t, chassis_profile co
   if(!flyer) {
     std::vector<int16_t> legs;
     std::array<int, 4> constexpr internal{0, 1, 10, 11};
-    for(int i = 0; i < leg_count; ++i) {
+    for(int i{0}; i < leg_count; ++i) {
       auto d = h.components.internal_percent(t, internal.at(i));
       legs.push_back(d);
       if(d == 256 && size_t(i) < h.shadows.size() && h.shadows[i]) {
@@ -90,7 +90,8 @@ void damage_herc(herc_health_state &h, damage_table const &t, chassis_profile co
       }
     }
     if(!h.immobile && leg_count) {
-      int left = legs.at(0), right = legs.at(1);
+      int left = legs.at(0);
+      int right = legs.at(1);
       if(leg_count == 4) {
         left = (left + legs[2]) >> 1;
         right = (right + legs[3]) >> 1;
@@ -148,7 +149,7 @@ void damage_herc(herc_health_state &h, damage_table const &t, chassis_profile co
       h.hidden = true;
       h.position[2] = -100000;
       set_state(herc_state::in_limbo);
-      for(int i = 0; i < h.shadow_count; ++i) {
+      for(int i{0}; i < h.shadow_count; ++i) {
         if(h.shadows.at(i)) {
           e.remove_shadow(i);
           h.shadows[i] = false;

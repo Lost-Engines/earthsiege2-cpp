@@ -47,8 +47,11 @@ int main(int argc, char **argv) {
       f.fail("magic");
     }
     auto count = f.integer<uint32_t>();
-    size_t ticks{}, rays{}, actions{}, sights{};
-    for(uint32_t i = 0; i < count; ++i) {
+    size_t ticks{0};
+    size_t rays{0};
+    size_t actions{0};
+    size_t sights{0};
+    for(uint32_t i{0}; i < count; ++i) {
       random_state random{f.integer<int16_t>()};
       auto n = f.integer<uint16_t>();
       std::vector<sensor_unit> units(n);
@@ -72,14 +75,15 @@ int main(int argc, char **argv) {
           if(a.id == b.id) {
             continue;
           }
-          auto from = a.position, to = b.position;
+          auto from = a.position;
+          auto to = b.position;
           from[2] += a.shared_sight_transform && b.shared_sight_transform ? b.sight_height : a.sight_height;
           to[2] += b.sight_height;
           w.answers.emplace(key(from, to), clear);
         }
       }
       auto frames = f.integer<uint8_t>();
-      for(size_t j = 0; j < frames; ++j) {
+      for(size_t j{0}; j < frames; ++j) {
         auto delta = f.integer<int16_t>();
         w.rays.clear();
         w.sights.clear();
@@ -96,7 +100,8 @@ int main(int argc, char **argv) {
           std::ranges::sort(actual);
           bool engaged = f.integer<uint8_t>();
           auto los = f.take(n);
-          auto timer = f.integer<int16_t>(), decay = f.integer<int16_t>();
+          auto timer = f.integer<int16_t>();
+          auto decay = f.integer<int16_t>();
           bool ecm = f.integer<uint8_t>();
           if(a.radar != radar || actual != contacts || a.engaged != engaged ||
              !std::ranges::equal(a.los, los) || a.los_timer != timer || a.decay_timer != decay ||
@@ -111,8 +116,8 @@ int main(int argc, char **argv) {
         for(auto a : w.actions) {
           if(a != f.integer<int16_t>()) {
             f.fail(label + " action");
-        }
           }
+        }
         actions += events;
         events = f.integer<uint16_t>();
         if(events != w.rays.size()) {
@@ -122,16 +127,17 @@ int main(int argc, char **argv) {
           for(auto x : r) {
             if(x != f.integer<int32_t>()) {
               f.fail(label + " ray endpoint");
-        }
-          }
             }
+          }
+        }
         rays += events;
         events = f.integer<uint16_t>();
         if(events != w.sights.size()) {
           f.fail(label + " sight count");
         }
         for(auto [a, b] : w.sights) {
-          auto aa = f.integer<int16_t>(), bb = f.integer<int16_t>();
+          auto aa = f.integer<int16_t>();
+          auto bb = f.integer<int16_t>();
           if(a != aa || b != bb) {
             f.fail(label + " sight event");
           }

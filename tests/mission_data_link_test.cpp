@@ -40,7 +40,10 @@ int main(int argc, char **argv) try {
     auto game = start_career(catalog, "TRANSFER TEST", 1, random);
     mission_compilation compiled;
     if(std::string_view{name} == "train2") {
-      compiled = start_practice(resources, catalog, game, random, {.mission = 1, .skill = 1});
+      compiled = start_practice(resources, catalog, game, random, {
+        .mission = 1,
+        .skill = 1
+      });
     } else {
       game.career.stage = name[1] - '0';
       game.career.mission = (name[3] - '0') * 10 + name[4] - '0' - 1;
@@ -58,33 +61,33 @@ int main(int argc, char **argv) try {
     scene_renderer renderer{resources, scene};
     auto rigs = renderer.rigs(scene);
     mission_runtime world{resources, compiled.script, scene, rigs, squad.members, game.flags, [&](size_t id){
-                            return renderer.replace_model(scene, id);
-                          }};
+      return renderer.replace_model(scene, id);
+    }};
     auto player = world.player();
     auto subject = world.rules().order_target(scene.actors[player].group);
     require(subject >= 0, prefix + "missing authored transfer subject");
     require(!world.combat().unit(subject).destroyed && !world.combat().unit(subject).waiting,
             prefix + "transfer subject unavailable at mission start");
-    auto aim = [&](int32_t range, int16_t turn = 0){
+    auto aim{[&](int32_t range, int16_t turn = 0){
       auto target = scene.actors[subject].position;
       auto position = target;
       position[1] -= range;
       world.motion().place(player, position, wrap_word(point_bearing(target, position) + turn));
       world.combat().refresh();
-    };
+    }};
     std::vector<int> messages;
-    auto tick = [&]{
+    auto tick{[&]{
       require(!world.step({}), prefix + "mission ended during transfer");
       world.prepare_draw();
       for(auto const &event : world.take_events()) {
         if(event.kind == combat_event_kind::message && event.other == 0 && event.value >= 0x34 &&
            event.value <= 0x38) {
           messages.push_back(event.value);
-      }
         }
-    };
+      }
+    }};
     // Initial deployment and the deciding-state countdown precede player think.
-    for(int i = 0; i < 10; ++i) {
+    for(int i{0}; i < 10; ++i) {
       tick();
     }
     messages.clear();
@@ -103,7 +106,7 @@ int main(int argc, char **argv) try {
     require(world.rules().player_state().link_step == 0 && messages == std::vector<int>{0x34, 0x38},
             prefix + "range break did not abort transfer");
     messages.clear();
-    size_t ticks{};
+    size_t ticks{0};
     while(!world.rules().player_state().datalink_complete && ticks < 200) {
       // Keep the controlled player pose relative to the authored subject. This
       // also covers C2_04's moving vehicle without replacing its AI or orders.
@@ -137,12 +140,12 @@ int main(int argc, char **argv) try {
     auto next = load_career_mission(resources, catalog, game, random);
     auto squad = export_squad(game);
     auto scene = scene_loader{resources}.load(next.script, squad.members);
-    size_t allies{};
+    size_t allies{0};
     for(auto const &actor : scene.actors) {
       if(actor.kind == actor_kind::herc && actor.group != 0 && actor.side == 0) {
         ++allies;
-    }
       }
+    }
     require(allies == 4, "C1_10 did not retain the completed download after C1_09");
   }
   std::cout << "C1_08's live download enables C1_10's four allies after either C1_09 outcome\n";
