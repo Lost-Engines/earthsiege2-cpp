@@ -13,12 +13,12 @@ class movie_decoder {
 public:
   explicit movie_decoder(std::filesystem::path const &path);
   ~movie_decoder();
-  auto next() -> bool;
-  auto width() const -> int;
-  auto height() const -> int;
-  auto time() const -> double;
-  auto duration() const -> double;
-  auto pixels() const -> std::span<uint32_t const>;
-  auto take_audio() -> std::vector<int16_t>; // 44100 Hz, stereo
+  auto next()->bool;
+  auto width() const->int;
+  auto height() const->int;
+  auto time() const->double;
+  auto duration() const->double;
+  auto pixels() const->std::span<uint32_t const>;
+  auto take_audio()->std::vector<int16_t>;                                     // 44100 Hz, stereo
 };
 } // namespace earthsiege2

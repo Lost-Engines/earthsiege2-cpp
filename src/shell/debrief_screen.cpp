@@ -1,8 +1,8 @@
 #include "frontend.h"
 namespace earthsiege2 {
 void shell_frontend::paint_report(shell_painter &ui) {
-  constexpr rectangle panel{279, 43, 632, 299};
-  constexpr std::array<rectangle, 20> rects{
+  rectangle constexpr panel{279, 43, 632, 299};
+  std::array<rectangle, 20> constexpr rects{
       {{0x19, 0x2e, 0xba, 0x3c},  {0x19, 0x41, 0xba, 0x4f},  {0x19, 0x53, 0xba, 0x61},
        {0xc6, 0x2e, 0x127, 0x3c}, {0xc6, 0x41, 0x127, 0x4f}, {0xc6, 0x53, 0x127, 0x61},
        {0x19, 0x74, 0x65, 0x82},  {0x66, 0x74, 0xa8, 0x82},  {0xa9, 0x74, 0xe7, 0x82},
@@ -10,7 +10,7 @@ void shell_frontend::paint_report(shell_painter &ui) {
        {0x19, 0xc3, 0x65, 0xd1},  {0x66, 0x8c, 0x9a, 0x9a},  {0x66, 0xa2, 0x9a, 0xb0},
        {0x9b, 0x8c, 0xd9, 0x9a},  {0x9b, 0xa2, 0xd9, 0xb0},  {0xda, 0x8c, 0x118, 0x9a},
        {0xda, 0xa2, 0x118, 0xb0}, {0x66, 0xc3, 0x9a, 0xd1}}};
-  constexpr int labels[]{0x145, 0x148, 0x14a, -1, -1, -1, 0x14c, 0x150, 0x151, 0x152,
+  int constexpr labels[]{0x145, 0x148, 0x14a, -1, -1, -1, 0x14c, 0x150, 0x151, 0x152,
                          0x14e, 0x14f, 0x14d, -1, -1, -1, -1,    -1,    -1,    -1};
   size_t figure{};
   for(size_t i = 0; i < rects.size(); ++i) {
@@ -21,7 +21,7 @@ void shell_frontend::paint_report(shell_painter &ui) {
   }
 }
 void shell_frontend::paint_replay(shell_painter &ui) {
-  constexpr rectangle panel{206, 199, 434, 325};
+  rectangle constexpr panel{206, 199, 434, 325};
   ui.titled(panel, 0x27, 0x25, 0x10, 19, 55, 173, false);
   ui.text({206, 199, 434, 218}, caption(0x134), text_alignment::centre);
   int text = game.state == 3 ? 0x135 : 0x137;
@@ -32,7 +32,7 @@ void shell_frontend::paint_replay(shell_painter &ui) {
 }
 void shell_frontend::paint_end_of_game(shell_painter &ui) {
   hits.clear();
-  constexpr rectangle panel{0xcf, 0xcb, 0x1b4, 0x12a};
+  rectangle constexpr panel{0xcf, 0xcb, 0x1b4, 0x12a};
   ui.titled(panel, 0x15, 0x25, 0x10, 20, 0x31, 0xb3, true);
   ui.text({panel.left, panel.top, panel.right, panel.top + 20}, caption(0x12e), text_alignment::centre);
   int reason = game.state == 0 ? 0x130 : game.state == 1 ? 0x131 : game.state == 3 ? 0x12f : 0;

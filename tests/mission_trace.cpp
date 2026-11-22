@@ -1,23 +1,50 @@
 // Diagnostic companion to the analysis tree's original-process tick probe.
+#include <algorithm>
+#include <cstdlib>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
 #include "render/scene_renderer.h"
 #include "simulation/fixed_math.h"
 #include "simulation/mission_runtime.h"
 #include "support/mission_controls.h"
-#include <algorithm>
-#include <fstream>
-#include <iomanip>
-#include <iostream>
-using namespace earthsiege2;
+namespace fixture = earthsiege2::fixture;
+using earthsiege2::actor_kind;
+using earthsiege2::aim_angles;
+using earthsiege2::ammunition_weapon;
+using earthsiege2::beam_tracer;
+using earthsiege2::binary_reader;
+using earthsiege2::bullet_state;
+using earthsiege2::equipment_pod;
+using earthsiege2::fast_distance_2d;
+using earthsiege2::flyer_altitude;
+using earthsiege2::flyer_controls;
+using earthsiege2::flyer_pitch;
+using earthsiege2::flyer_steer;
+using earthsiege2::mission_runtime;
+using earthsiege2::pilot_controls;
+using earthsiege2::point_bearing;
+using earthsiege2::read_file;
+using earthsiege2::read_mission_script;
+using earthsiege2::read_squad;
+using earthsiege2::resource_store;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
+using earthsiege2::vec3;
+using earthsiege2::weapon_spent;
+using earthsiege2::wrap_word;
+using earthsiege2::write_results;
 int main(int argc, char **argv) try {
   bool combat_route = argc == 7 && std::string_view{argv[5]} == "--combat-route";
   bool recon_route = argc == 7 && std::string_view{argv[5]} == "--recon-route";
   bool objective_route = argc == 7 && std::string_view{argv[5]} == "--objective-route";
   bool directed_route = combat_route || recon_route || objective_route;
   bool plan_route = directed_route || (argc == 7 && std::string_view{argv[5]} == "--route");
-  if(argc != 5 && argc != 6 && !plan_route)
+  if(argc != 5 && argc != 6 && !plan_route) {
     throw std::runtime_error{
         "expected resources, handoff directory, ticks, output and optional "
         "inputs or --route/--combat-route/--recon-route/--objective-route control-output"};
+  }
   resource_store resources{argv[1]};
   std::filesystem::path handoff{argv[2]};
   auto script = read_mission_script(read_file(handoff / "script.dat"));
@@ -25,61 +52,68 @@ int main(int argc, char **argv) try {
   auto vars = read_file(handoff / "mission.var");
   binary_reader in{vars};
   std::array<int16_t, 1000> flags;
-  for(auto &value : flags)
+  for(auto &value : flags) {
     value = in.integer<int16_t>();
+  }
   scene_loader loader{resources};
   auto scene = loader.load(script, squad.members);
   scene_renderer renderer{resources, scene};
   auto rigs = renderer.rigs(scene);
-  mission_runtime world{resources, script, scene, rigs, squad.members, flags, [&](size_t id) {
+  mission_runtime world{resources, script, scene, rigs, squad.members, flags, [&](size_t id){
                           return renderer.replace_model(scene, id);
                         }};
   world.show_alert = fixture::accept_mission_ending;
   int command{};
   bool finished{};
-  world.primary_command = [&](pilot_controls &input) {
+  world.primary_command = [&](pilot_controls &input){
     return fixture::mission_command(world, command, input);
   };
   std::ofstream out{argv[4]};
-  if(!out)
+  if(!out) {
     throw std::runtime_error{"cannot create trace"};
-  auto point = [&](auto const &p) { out << '[' << p[0] << ',' << p[1] << ',' << p[2] << ']'; };
-  auto array = [&](auto const &values) {
+  }
+  auto point = [&](auto const &p){ out << '[' << p[0] << ',' << p[1] << ',' << p[2] << ']'; };
+  auto array = [&](auto const &values){
     out << '[';
     bool comma = false;
     for(auto v : values) {
-      if(comma)
+      if(comma) {
         out << ',';
+      }
       comma = true;
       out << int(v);
     }
     out << ']';
   };
-  auto snapshot = [&] {
+  auto snapshot = [&]{
     out << "{\"tick\":" << world.tick_count() << ",\"rng\":\"";
     auto const &rng = scene.random.snapshot();
     out << std::hex << std::setfill('0');
-    for(auto word : rng.words)
+    for(auto word : rng.words) {
       out << std::setw(2) << (word & 255) << std::setw(2) << (word >> 8);
+    }
     out << std::setw(2) << rng.first << std::setw(2) << rng.second << std::dec << "\",\"flags\":[";
     for(size_t i = 0; i < world.flags.size(); ++i) {
-      if(i)
+      if(i) {
         out << ',';
+      }
       out << world.flags[i];
     }
     out << "],\"firing_line\":[";
     bool first_point = true;
     for(auto const &point : world.motion().firing_line()) {
-      if(!first_point)
+      if(!first_point) {
         out << ',';
+      }
       first_point = false;
       array(point);
     }
     out << "],\"objects\":[";
     bool first = true;
     for(auto const &unit : world.combat().ordered_units()) {
-      if(!first)
+      if(!first) {
         out << ',';
+      }
       first = false;
       auto const &actor = scene.actors[unit.id];
       out << "{\"id\":" << unit.id << ",\"kind\":" << int(actor.kind) << ",\"group\":" << actor.group
@@ -123,16 +157,18 @@ int main(int argc, char **argv) try {
         array(inverse);
         out << '}';
       }
-      if(actor.kind == actor_kind::herc)
+      if(actor.kind == actor_kind::herc) {
         out << ",\"speed\":"
             << (world.motion().walker(unit.id) ? world.motion().walker(unit.id)->state().speed : 0)
             << ",\"twist\":" << unit.twist;
+      }
       {
         out << ",\"nodes\":[";
         bool first_node = true;
         for(auto const &node : world.combat().model(unit.id).pose->transforms()) {
-          if(!first_node)
+          if(!first_node) {
             out << ',';
+          }
           first_node = false;
           std::array<int32_t, 12> values;
           std::copy(node.basis.begin(), node.basis.end(), values.begin());
@@ -169,8 +205,9 @@ int main(int argc, char **argv) try {
         array(h->power.locks);
         out << ",\"weapons\":[";
         for(size_t j = 0; j < h->weapons.size(); ++j) {
-          if(j)
+          if(j) {
             out << ',';
+          }
           auto const &w = h->weapons[j];
           if(!w.id || w.id == 27) {
             out << "null";
@@ -178,13 +215,15 @@ int main(int argc, char **argv) try {
           }
           out << "{\"refire\":" << w.refire << ",\"destroyed\":" << int(w.destroyed)
               << ",\"recent\":" << int(w.recent);
-          if(!equipment_pod(w.id))
+          if(!equipment_pod(w.id)) {
             out << ",\"supply\":" << (ammunition_weapon(w.id) ? w.rounds : w.charge);
+          }
           out << '}';
         }
         out << ']';
-        if(unit.player)
+        if(unit.player) {
           out << ",\"selected\":" << h->power.selected;
+        }
       }
       out << '}';
     }
@@ -192,12 +231,13 @@ int main(int argc, char **argv) try {
     bool first_shot = true;
     for(auto id = world.ordnance().oldest(); id; id = world.ordnance().newer(*id)) {
       auto const &entry = world.ordnance().entry(*id);
-      if(!first_shot)
+      if(!first_shot) {
         out << ',';
+      }
       first_shot = false;
       out << "{\"pending\":" << int(entry.pending) << ",\"kind\":" << entry.state.index();
       std::visit(
-          [&](auto const &s) {
+          [&](auto const &s){
             out << ",\"subtype\":" << s.subtype << ",\"owner\":" << s.owner << ",\"position\":";
             point(s.position);
             if constexpr(!std::is_same_v<std::decay_t<decltype(s)>, beam_tracer>) {
@@ -205,10 +245,11 @@ int main(int argc, char **argv) try {
               array(s.angles);
               out << ",\"speed\":" << s.speed << ",\"age\":" << s.age << ",\"timer\":" << s.timer
                   << ",\"target\":" << s.target;
-              if constexpr(std::is_same_v<std::decay_t<decltype(s)>, bullet_state>)
+              if constexpr(std::is_same_v<std::decay_t<decltype(s)>, bullet_state>) {
                 out << ",\"power\":" << s.power;
-              else
+              } else {
                 out << ",\"component\":" << s.component << ",\"beep\":" << s.beep;
+              }
             }
           },
           entry.state);
@@ -217,8 +258,9 @@ int main(int argc, char **argv) try {
     out << "],\"debris\":[";
     bool first_debris = true;
     for(auto const &e : world.effects().debris()) {
-      if(!first_debris)
+      if(!first_debris) {
         out << ',';
+      }
       first_debris = false;
       auto const &s = e.state;
       out << "{\"pending\":" << int(e.pending) << ",\"position\":";
@@ -248,8 +290,9 @@ int main(int argc, char **argv) try {
     }
     out << "],\"alert\":" << world.final_status << ",\"finished\":" << int(finished) << ",\"groups\":[";
     for(size_t g = 0; g < scene.groups.size(); ++g) {
-      if(g)
+      if(g) {
         out << ',';
+      }
       auto const &state = world.rules().group(g);
       out << "{\"order\":" << state.order << ",\"cursor\":" << state.cursor
           << ",\"deployment\":" << scene.groups[g].deployment << '}';
@@ -261,8 +304,9 @@ int main(int argc, char **argv) try {
   std::ofstream planned;
   if(plan_route) {
     planned.open(argv[6], std::ios::binary);
-    if(!planned)
+    if(!planned) {
       throw std::runtime_error{"cannot write control plan"};
+    }
   }
   std::optional<vec3<int32_t>> detour;
   auto progress_position = scene.actors[world.player()].position;
@@ -288,8 +332,9 @@ int main(int argc, char **argv) try {
                      !world.rules().player_state().datalink_complete;
       if(linking) {
         auto target = world.rules().order_target(actor.group);
-        if(target >= 0)
+        if(target >= 0) {
           goal = scene.actors.at(target).position;
+        }
       }
       int range = 0, firing_range = 100000, approach_range = 30000;
       command = 0;
@@ -304,14 +349,15 @@ int main(int argc, char **argv) try {
           firing_range = type.range;
           approach_range = std::clamp(type.range / 2, 5000, 30000);
         }
-        if(!herc.health.radar)
+        if(!herc.health.radar) {
           command = 0x13;
-        else if(!world.aircraft().flies(world.player()) && herc.auto_track == linking)
+        } else if(!world.aircraft().flies(world.player()) && herc.auto_track == linking) {
           command = 0x14;
-        else if(herc.power.selected >= 0 && weapon_spent(herc.weapons.at(herc.power.selected)))
+        } else if(herc.power.selected >= 0 && weapon_spent(herc.weapons.at(herc.power.selected))) {
           command = 0x11;
-        else if(tick % 32 == 1)
+        } else if(tick % 32 == 1) {
           command = 0x28;
+        }
         if(combat_route && self.target >= 0) {
           auto const &target = world.combat().unit(self.target);
           if(target.side && !target.destroyed && !target.waiting) {
@@ -335,8 +381,9 @@ int main(int argc, char **argv) try {
         goal = world.rules().waypoint(actor.group, 0);
         attacking = false;
         command = 0;
-      } else if(!goal && world.aircraft().flies(world.player()))
+      } else if(!goal && world.aircraft().flies(world.player())) {
         goal = world.rules().waypoint(actor.group, 0);
+      }
       auto goal_distance = goal ? fast_distance_2d((*goal)[0] - actor.position[0],
                                                   (*goal)[1] - actor.position[1]) : 0;
       if(directed_route && tick && tick % 400 == 0) {
@@ -356,9 +403,9 @@ int main(int argc, char **argv) try {
       }
       if(detour) {
         if(tick >= detour_until || fast_distance_2d((*detour)[0] - actor.position[0],
-                                                   (*detour)[1] - actor.position[1]) < 10000)
+                                                   (*detour)[1] - actor.position[1]) < 10000) {
           detour.reset();
-        else {
+        } else {
           goal = detour;
           attacking = false;
         }
@@ -395,8 +442,9 @@ int main(int argc, char **argv) try {
         controls.throttle = wrap_word(axes[1]);
         controls.twist = wrap_word(axes[2]);
         controls.pitch = pose.throttle < 512 ? 256 : pose.throttle > 512 ? -256 : 0;
-      } else
+      } else {
         throw std::runtime_error{"route recorder requires a walking or flying player"};
+      }
       std::array<int16_t, 6> packet{controls.turn, controls.throttle, controls.twist, controls.pitch,
                                     int16_t(controls.fire), int16_t(command)};
       for(auto value : packet) {
@@ -421,5 +469,5 @@ int main(int argc, char **argv) try {
   }
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

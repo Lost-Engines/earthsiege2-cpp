@@ -36,32 +36,32 @@ class mission_herc_ai : private squad_command_world {
   int16_t sighting_delay{};
   int16_t delta{81};
   int difficulty{1};
-  auto actors() const -> std::span<size_t const> override {
+  auto actors() const->std::span<size_t const> override {
     return ids;
   }
-  auto members(size_t id) const -> std::span<size_t const> override;
-  auto unit(size_t id) -> combatant & override {
+  auto members(size_t id) const->std::span<size_t const> override;
+  auto unit(size_t id)->combatant & override {
     return combat.unit(id);
   }
-  auto policy(size_t id) -> herc_policy_state & override {
+  auto policy(size_t id)->herc_policy_state & override {
     return states.at(id).policy;
   }
-  auto health(size_t id) const -> policy_health override;
-  auto squad_state(size_t id) -> squad_command_state & override {
+  auto health(size_t id) const->policy_health override;
+  auto squad_state(size_t id)->squad_command_state & override {
     return states.at(id);
   }
-  auto guarded_unit(size_t id) -> int override;
-  auto player_selection() const -> int override;
+  auto guarded_unit(size_t id)->int override;
+  auto player_selection() const->int override;
   void select(size_t id, int target) override;
   void ordered(size_t id, int target) override;
-  auto acquire(size_t id, int16_t mask, int16_t cone) -> int override;
-  auto goal(size_t id) -> vec3<int32_t> override;
-  auto defence(size_t id, vec3<int32_t> const &post) -> int override;
+  auto acquire(size_t id, int16_t mask, int16_t cone)->int override;
+  auto goal(size_t id)->vec3<int32_t> override;
+  auto defence(size_t id, vec3<int32_t> const &post)->int override;
   void contact(size_t id, int target) override;
   void message(size_t id, int value) override;
   void pull(size_t id);
   void publish(size_t id);
-  auto navigation(size_t id) -> navigation_unit;
+  auto navigation(size_t id)->navigation_unit;
   void drive(size_t id, steering_command const &command);
   void centre(size_t id);
   void route_step(size_t id);
@@ -69,35 +69,35 @@ class mission_herc_ai : private squad_command_world {
   void navigate_step(size_t id);
   void radar_mode(size_t id);
   void watch_step(size_t id);
-  auto tier(size_t id) const -> int16_t;
-  auto tactics(size_t id) const -> tactical_unit;
-  auto think(size_t id) -> bool;
-  auto flee(size_t id) -> bool;
+  auto tier(size_t id) const->int16_t;
+  auto tactics(size_t id) const->tactical_unit;
+  auto think(size_t id)->bool;
+  auto flee(size_t id)->bool;
   void skirt(size_t id);
   void ram(size_t id);
   void move(size_t id);
-  auto blocked_ray(size_t id) const -> int16_t;
+  auto blocked_ray(size_t id) const->int16_t;
   void aim(size_t id, int target, int16_t aspect);
-  auto track(size_t id, vec3<int32_t> const &point) -> vec2<int16_t>;
+  auto track(size_t id, vec3<int32_t> const &point)->vec2<int16_t>;
 
 public:
   // Installed by the world after constructing the shared aircraft adapter.
   std::function<void(size_t, int16_t)> flying_move;
   std::function<int16_t(size_t)> target_speed;
-  auto state_jitter() -> uint16_t & {
+  auto state_jitter()->uint16_t & {
     return jitter;
   }
   mission_herc_ai(resource_store const &resources, mission_script const &script, mission_scene &scene,
                   mission_combat &combat, mission_motion &motion, mission_rules &rules,
                   mission_ordnance &ordnance, combat_events &events);
-  auto state(size_t id) -> mission_herc_state & {
+  auto state(size_t id)->mission_herc_state & {
     return states.at(id);
   }
-  auto state(size_t id) const -> mission_herc_state const & {
+  auto state(size_t id) const->mission_herc_state const & {
     return states.at(id);
   }
-  auto send_command(size_t recipient, squad_command const &order, int prior_reply = 0) -> bool;
-  auto broadcast_command(int16_t verb) -> bool;
+  auto send_command(size_t recipient, squad_command const &order, int prior_reply = 0)->bool;
+  auto broadcast_command(int16_t verb)->bool;
   void settings(int level);
   void install(size_t id, herc_state state) override;
   void initial(size_t id) override;

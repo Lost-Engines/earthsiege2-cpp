@@ -1,20 +1,39 @@
-#include "simulation/herc_model.h"
-#include "simulation/animation_thread.h"
-#include "simulation/model_math.h"
 #include <algorithm>
+#include <cstdlib>
 #include <format>
 #include <iostream>
-using namespace earthsiege2;
+#include "simulation/animation_thread.h"
+#include "simulation/herc_model.h"
+#include "simulation/model_math.h"
+using earthsiege2::animation_thread;
+using earthsiege2::binary_reader;
+using earthsiege2::bytes;
+using earthsiege2::framebuffer;
+using earthsiege2::herc_model;
+using earthsiege2::inverse_transform;
+using earthsiege2::light;
+using earthsiege2::light_kind;
+using earthsiege2::loadout_slot;
+using earthsiege2::model_environment;
+using earthsiege2::model_renderer;
+using earthsiege2::model_transform;
+using earthsiege2::model_view;
+using earthsiege2::read_file;
+using earthsiege2::read_palette;
+using earthsiege2::resource_store;
+using earthsiege2::rotation_transform;
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"expected resources and model-light fixtures"};
+  }
   resource_store resources{argv[1]};
   auto data = read_file(argv[2]);
   binary_reader file{data, "original model lighting"};
   auto magic = file.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2LIT01")
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2LIT01") {
     file.fail("magic");
-  auto text = [&] {
+  }
+  auto text = [&]{
     auto b = file.take(file.integer<uint8_t>());
     return std::string{b.begin(), b.end()};
   };
@@ -66,10 +85,11 @@ int main(int argc, char **argv) try {
     }
   }
   file.require_end();
-  if(failures)
+  if(failures) {
     file.fail(std::format("{} of {} model-light frames differ", failures, cases));
+  }
   std::cout << cases << " original equipped-model lighting frames match exactly\n";
 } catch(std::exception const &error) {
   std::cerr << error.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

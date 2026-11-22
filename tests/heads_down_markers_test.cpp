@@ -1,16 +1,23 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/heads_down_state.h"
 #include "resources/resource_store.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::heads_down_marker;
+using earthsiege2::paint_heads_down_marker;
+using earthsiege2::read_bitmaps;
+using earthsiege2::read_file;
+using earthsiege2::resource_store;
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"game and fixture required"};
+  }
   resource_store resources{argv[1]};
   auto icons = read_bitmaps(resources.read("hba/icons.hba"));
   auto data = read_file(argv[2]);
   binary_reader r{data};
   r.take(8);
-  auto word = [&] { return r.integer<int32_t>(); };
+  auto word = [&]{ return r.integer<int32_t>(); };
   int count = word();
   for(int i = 0; i < count; ++i) {
     heads_down_marker m;
@@ -29,22 +36,25 @@ int main(int argc, char **argv) try {
     for(int j = 0; j < commands; ++j) {
       int n = word();
       std::vector<int> c;
-      while(n--)
+      while(n--) {
         c.push_back(word());
+      }
       expected.push_back(c);
     }
     auto got = paint_heads_down_marker(m, icons);
     if(got.half != half || got.commands != expected) {
       for(auto const &c : got.commands) {
         std::cerr << "got ";
-        for(int v : c)
+        for(int v : c) {
           std::cerr << v << ",";
+        }
         std::cerr << "\n";
       }
       for(auto const &c : expected) {
         std::cerr << "expected ";
-        for(int v : c)
+        for(int v : c) {
           std::cerr << v << ",";
+        }
         std::cerr << "\n";
       }
       throw std::runtime_error{"marker " + std::to_string(i)};
@@ -54,5 +64,5 @@ int main(int argc, char **argv) try {
   std::cout << count << " original map-marker paint plans agree\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

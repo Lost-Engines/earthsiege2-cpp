@@ -3,15 +3,15 @@
 #include "resources/mission.h"
 #include "simulation/terrain.h"
 namespace earthsiege2 {
-auto mission_map_bounds(mission_script const &script) -> rectangle;
-auto build_navigation_map(unsigned width, unsigned shift, bytes heights, rectangle bounds) -> bitmap;
-auto build_navigation_map(terrain const &ground, rectangle bounds) -> bitmap;
+auto mission_map_bounds(mission_script const &script)->rectangle;
+auto build_navigation_map(unsigned width, unsigned shift, bytes heights, rectangle bounds)->bitmap;
+auto build_navigation_map(terrain const &ground, rectangle bounds)->bitmap;
 struct map_placement {
   vec2<int32_t> corner{}, extent{};
-  auto operator==(map_placement const &) const -> bool = default;
+  auto operator==(map_placement const &) const->bool = default;
 };
 auto place_navigation_map(rectangle bounds, vec2<int32_t> position, int32_t scale, int16_t heading,
-                          vec2<int32_t> centre) -> map_placement;
+                          vec2<int32_t> centre)->map_placement;
 void draw_navigation_map(framebuffer &frame, bitmap const &map, rectangle bounds, vec2<int32_t> position,
                          int32_t scale, int16_t heading, vec2<int32_t> centre);
 } // namespace earthsiege2

@@ -16,5 +16,5 @@ struct paper_doll {
   std::vector<diagram_mount> mounts;
 };
 // PDG coordinates are authored for 320-wide screens. Keep them unscaled here.
-auto read_paper_doll(bytes source) -> paper_doll;
+auto read_paper_doll(bytes source)->paper_doll;
 } // namespace earthsiege2

@@ -16,7 +16,7 @@ auto load_wave(bytes source)->audio_clip {
   ma_uint64 frames{};
   void *raw{};
   auto const status{ma_decode_memory(source.data(), source.size(), &config, &frames, &raw)};
-  auto release{[](void *data) { ma_free(data, nullptr); }};
+  auto release{[](void *data){ ma_free(data, nullptr); }};
   std::unique_ptr<void, decltype(release)> buffer{raw, release};
   if(status != MA_SUCCESS) throw std::runtime_error{std::string{"cannot decode WAV: "} + ma_result_description(status)};
   if(frames > std::numeric_limits<size_t>::max() / (2 * sizeof(int16_t))) throw std::runtime_error{"WAV resource too large"};
@@ -49,7 +49,7 @@ audio_output::audio_output(bool enabled) {
   config.sampleRate = 44100;
   config.periodSizeInFrames = 512;
   config.pUserData = this;
-  config.dataCallback = [](ma_device *device, void *output, void const *, ma_uint32 frames) {
+  config.dataCallback = [](ma_device *device, void *output, void const *, ma_uint32 frames){
     static_cast<audio_output *>(device->pUserData)->mix({static_cast<int16_t *>(output), static_cast<size_t>(frames) * 2});
   };
   auto const result{ma_device_init(nullptr, &config, &state->value)};
@@ -68,12 +68,13 @@ audio_output::audio_output(bool enabled) {
 audio_output::~audio_output() {
   device.reset();
 }
-auto audio_output::play(audio_clip clip, bool loop, int gain) -> uint64_t {
+auto audio_output::play(audio_clip clip, bool loop, int gain)->uint64_t {
   return start(std::move(clip), loop ? 0 : 1, gain);
 }
-auto audio_output::start(audio_clip clip, int loops, int gain, int pan, uint32_t pitch) -> uint64_t {
-  if(!device)
+auto audio_output::start(audio_clip clip, int loops, int gain, int pan, uint32_t pitch)->uint64_t {
+  if(!device) {
     return 0;
+  }
   std::scoped_lock lock{mutex};
   return mixer.start(std::move(clip), loops, gain, pan, pitch);
 }
@@ -93,7 +94,7 @@ void audio_output::stop(uint64_t id) {
   std::scoped_lock lock{mutex};
   mixer.stop(id);
 }
-auto audio_output::playing(uint64_t id) -> bool {
+auto audio_output::playing(uint64_t id)->bool {
   std::scoped_lock lock{mutex};
   return mixer.playing(id);
 }

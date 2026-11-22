@@ -1,15 +1,21 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/cockpit_motion.h"
 #include "resources/binary_reader.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::cockpit_motion;
+using earthsiege2::random_state;
+using earthsiege2::read_file;
 int main(int argc, char **argv) try {
-  if(argc != 2)
+  if(argc != 2) {
     throw std::runtime_error{"expected native fixture"};
+  }
   auto bytes = read_file(argv[1]);
   binary_reader f{bytes};
   auto magic = f.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2SHA01")
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2SHA01") {
     f.fail("fixture magic");
+  }
   auto histories = f.integer<uint32_t>(), steps = f.integer<uint32_t>();
   for(unsigned h = 0; h < histories; ++h) {
     cockpit_motion m;
@@ -73,22 +79,26 @@ int main(int argc, char **argv) try {
                                   240 + m.projection_kick};
       for(size_t i = 0; i < got.size(); ++i) {
         auto wanted = f.integer<uint32_t>();
-        if(uint32_t(got[i]) != wanted)
+        if(uint32_t(got[i]) != wanted) {
           throw std::runtime_error{"history " + std::to_string(h) + " step " + std::to_string(t) + " field " +
                                    std::to_string(i) + " got " + std::to_string(got[i]) + " expected " +
                                    std::to_string(int32_t(wanted))};
+        }
       }
     }
     auto const &r = random.snapshot();
-    for(auto v : r.words)
-      if(v != f.integer<uint16_t>())
+    for(auto v : r.words) {
+      if(v != f.integer<uint16_t>()) {
         f.fail("presentation RNG table");
-    if(r.first != f.integer<uint8_t>() || r.second != f.integer<uint8_t>())
+    }
+      }
+    if(r.first != f.integer<uint8_t>() || r.second != f.integer<uint8_t>()) {
       f.fail("presentation RNG cursors");
+    }
   }
   f.require_end();
   std::cout << histories * steps << " original cockpit motion states and complete RNG histories match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

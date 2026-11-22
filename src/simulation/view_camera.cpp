@@ -1,6 +1,6 @@
 #include "view_camera.h"
-#include "simulation/fixed_math.h"
 #include <algorithm>
+#include "simulation/fixed_math.h"
 namespace earthsiege2 {
 void camera_trail::prime(camera_pose const &pose) {
   samples.fill(pose);
@@ -12,9 +12,10 @@ void camera_trail::record(camera_pose const &pose, int16_t delta) {
   lengths[cursor] = integrate(1024, delta);
   cursor = (cursor + 1) % 50;
 }
-auto camera_trail::delayed() const -> camera_pose {
-  if(std::ranges::none_of(lengths, [](int v) { return v > 0; }))
+auto camera_trail::delayed() const->camera_pose {
+  if(std::ranges::none_of(lengths, [](int v){ return v > 0; })) {
     return samples[(cursor + 49) % 50];
+  }
   int index = (cursor + 49) % 50, remaining = 8000;
   while(remaining > lengths[index]) {
     remaining -= lengths[index];
@@ -34,8 +35,9 @@ auto camera_trail::delayed() const -> camera_pose {
   return out;
 }
 void view_camera::attach(vec3<int16_t> const &offset) {
-  if(locked)
+  if(locked) {
     return;
+  }
   centre = offset;
   distance = speed = 0;
   orbit = {};
@@ -43,8 +45,9 @@ void view_camera::attach(vec3<int16_t> const &offset) {
   mode = 1;
 }
 void view_camera::steer(int16_t horizontal, int16_t vertical, bool trigger) {
-  if(locked || (mode != 0 && mode != 1))
+  if(locked || (mode != 0 && mode != 1)) {
     return;
+  }
   rates[2] = approach(rates[2], int(mode == 0 ? wrap_word(-int(horizontal)) : horizontal) * 8, 192).first;
   speed = approach(speed, trigger ? int(mode == 0 ? wrap_word(-int(vertical)) : vertical) * 4 : 0, 80).first;
   rates[0] = approach(rates[0], trigger ? 0 : int(vertical) * 8, 192).first;
@@ -56,11 +59,13 @@ void view_camera::update(camera_pose const &subject, camera_trail const &trail,
     static_cast<camera_pose &>(*this) = trail.delayed();
     return;
   }
-  if(mode != 0 && mode != 1)
+  if(mode != 0 && mode != 1) {
     return;
-  auto turn = [&](vec3<int16_t> &a) {
-    for(size_t i = 0; i < 3; ++i)
+  }
+  auto turn = [&](vec3<int16_t> &a){
+    for(size_t i = 0; i < 3; ++i) {
       a[i] = wrap_word(int(a[i]) + rates[i]);
+    }
     if(a[0] > 12288 || a[0] < -12288) {
       a[0] = std::clamp<int16_t>(a[0], -12288, 12288);
       rates[0] = 0;
@@ -86,10 +91,11 @@ void view_camera::update(camera_pose const &subject, camera_trail const &trail,
   auto object = rotation_transform(subject.angles);
   object.translation = subject.position;
   auto origin = transform_point(vector_cast<int32_t>(centre), object);
-  auto place = [&] {
+  auto place = [&]{
     auto offset = rotate_vector({0, -int(distance), 0}, rotation_transform(angles));
-    for(size_t i = 0; i < 3; ++i)
+    for(size_t i = 0; i < 3; ++i) {
       position[i] = wrap_long(int64_t(origin[i]) + offset[i]);
+    }
   };
   place();
   int floor = wrap_long(int64_t(height({position[0], position[1]})) + 550);

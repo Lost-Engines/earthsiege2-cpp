@@ -1,26 +1,26 @@
 #include "squad_commands.h"
-#include "simulation/fixed_math.h"
 #include <limits>
+#include "simulation/fixed_math.h"
 namespace earthsiege2 {
 namespace {
-auto range(vec3<int32_t> const &a, vec3<int32_t> const &b) -> int32_t {
+auto range(vec3<int32_t> const &a, vec3<int32_t> const &b)->int32_t {
   return fast_distance(
       {wrap_long(int64_t(a[0]) - b[0]), wrap_long(int64_t(a[1]) - b[1]), wrap_long(int64_t(a[2]) - b[2])});
 }
-auto out(combatant const &u) -> bool {
+auto out(combatant const &u)->bool {
   return u.destroyed || u.immobile || u.unarmed;
 }
-auto mask(herc_policy_state const &p) -> uint16_t {
+auto mask(herc_policy_state const &p)->uint16_t {
   return p.brain.index < 0 ? 0 : descriptor(p.brain.family, p.brain.index).mask;
 }
-} // namespace
-auto receive_squad_command(size_t id, squad_command const &order, int prior, squad_command_world &w) -> bool {
+} // anonymous namespace
+auto receive_squad_command(size_t id, squad_command const &order, int prior, squad_command_world &w)->bool {
   auto &u = w.unit(id);
   auto &p = w.policy(id);
   auto &s = w.squad_state(id);
   int selected = w.player_selection(), said = -1;
   bool accepted = false;
-  auto engage = [&](int target) {
+  auto engage = [&](int target){
     p.standing = 4;
     p.standing_target = target;
     auto flags = mask(w.policy(target));
@@ -29,46 +29,48 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
     p.accumulated = 0;
     accepted = true;
   };
-  auto neutralised = [&](int target) {
+  auto neutralised = [&](int target){
     return target < 0 || w.unit(target).destroyed || w.unit(target).immobile;
   };
   switch(order.verb) {
   case 0:
     u.courtesy = false;
-    if(out(u))
+    if(out(u)) {
       said = 0x1b;
-    else if(mask(p) & 16)
+    } else if(mask(p) & 16) {
       said = 0xd;
-    else if(neutralised(selected))
+    } else if(neutralised(selected)) {
       said = 0x12;
-    else if(p.standing == 4 && p.standing_target == selected)
+    } else if(p.standing == 4 && p.standing_target == selected) {
       said = 0xf;
-    else {
+    } else {
       engage(selected);
       said = 0x11;
     }
     break;
   case 1:
-    if(out(u))
+    if(out(u)) {
       said = 0x1e;
-    else if(selected < 0)
+    } else if(selected < 0) {
       said = 0x12;
-    else {
-      if(p.standing == 4 && p.standing_target == selected)
+    } else {
+      if(p.standing == 4 && p.standing_target == selected) {
         p.standing = 0;
-      if(u.courtesy)
+      }
+      if(u.courtesy) {
         said = 0xf;
-      else {
+      } else {
         said = 0x16;
         accepted = true;
         u.courtesy = true;
         if((mask(p) & 2) && u.target == selected) {
-          if(mask(p) & 4)
+          if(mask(p) & 4) {
             p.brain.countdown = 0;
-          else if(int next = w.acquire(id, 1, 0); next >= 0)
+          } else if(int next = w.acquire(id, 1, 0); next >= 0) {
             w.ordered(id, next);
-          else
+          } else {
             w.initial(id);
+          }
         }
       }
     }
@@ -81,19 +83,20 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
     int threat = -1, nearest = 60000;
     for(auto candidate : w.actors()) {
       auto const &other = w.unit(candidate);
-      if(other.kind != combat_kind::herc || out(other) || other.target != int(order.issuer))
+      if(other.kind != combat_kind::herc || out(other) || other.target != int(order.issuer)) {
         continue;
+      }
       int distance = range(w.unit(order.issuer).position, other.position);
       if(distance < nearest) {
         nearest = distance;
         threat = int(candidate);
       }
     }
-    if(threat < 0)
+    if(threat < 0) {
       said = 0x1d;
-    else if(u.target == threat && (mask(p) & 2))
+    } else if(u.target == threat && (mask(p) & 2)) {
       said = 0x1a;
-    else {
+    } else {
       engage(threat);
       said = 0xb;
     }
@@ -102,9 +105,9 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
   case 3:
   case 10:
   case 15:
-    if(u.immobile)
+    if(u.immobile) {
       said = 0x1b;
-    else {
+    } else {
       auto members = w.members(id);
       said = range(u.position, w.unit(members.front()).position) < 25000 ? 0x1e : 0x14;
       w.install(id, herc_state::patrolling);
@@ -129,9 +132,9 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
     break;
   case 5:
     u.courtesy = false;
-    if(out(u))
+    if(out(u)) {
       said = 0x1b;
-    else {
+    } else {
       said = (mask(p) & 2) ? 0x20 : 0x1c;
       accepted = true;
       if(!(mask(p) & 2)) {
@@ -143,10 +146,11 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
             hold = post >= 0 && range(u.position, w.unit(post).position) < 100000;
           }
           p.standing = 0;
-          if(hold)
+          if(hold) {
             w.initial(id);
-          else
+          } else {
             w.ordered(id, next);
+          }
         }
       }
       s.fire_at_will = true;
@@ -164,13 +168,13 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
     break;
   case 11:
     u.courtesy = false;
-    if(out(u))
+    if(out(u)) {
       said = 0x1b;
-    else if(p.standing == 4 && p.standing_target == order.subject)
+    } else if(p.standing == 4 && p.standing_target == order.subject) {
       said = 0xf;
-    else if(neutralised(order.subject))
+    } else if(neutralised(order.subject)) {
       said = 0x1d;
-    else {
+    } else {
       engage(order.subject);
       said = 0x11;
     }
@@ -181,11 +185,11 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
                     : s.guard_target < 0 && order.subject < 0 &&
                           fast_distance_2d(wrap_long(int64_t(s.destination[0]) - order.point[0]),
                                            wrap_long(int64_t(s.destination[1]) - order.point[1])) < 1000;
-    if(out(u))
+    if(out(u)) {
       said = 0x1b;
-    else if(p.standing == 6 && same)
+    } else if(p.standing == 6 && same) {
       said = 0x20;
-    else {
+    } else {
       w.install(id, herc_state::guarding);
       p.standing = 6;
       said = 0x17;
@@ -198,11 +202,11 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
   case 13:
   case 14: {
     int verb = order.verb == 13 ? 2 : 1;
-    if(u.immobile)
+    if(u.immobile) {
       said = 0x1b;
-    else if(p.standing == verb && range(u.position, order.point) < 2000)
+    } else if(p.standing == verb && range(u.position, order.point) < 2000) {
       said = 0x20;
-    else {
+    } else {
       w.install(id, herc_state::patrolling);
       p.standing = int16_t(verb);
       said = 0x2a;
@@ -212,13 +216,14 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
     break;
   }
   }
-  if(prior == 0 || (prior == 1 && accepted))
+  if(prior == 0 || (prior == 1 && accepted)) {
     w.message(id, said);
+  }
   return accepted;
 }
 auto broadcast_squad_command(std::span<size_t const> members, squad_command const &order,
                              squad_command_world &w, std::function<bool(size_t, int)> const &receive)
-    -> bool {
+->bool {
   std::vector<bool> told(members.size());
   int prior = 0;
   for(;;) {
@@ -227,9 +232,10 @@ auto broadcast_squad_command(std::span<size_t const> members, squad_command cons
       auto id = members[slot];
       auto const &u = w.unit(id);
       auto const &p = w.policy(id);
-      if(told[slot] || id == order.issuer || u.destroyed)
+      if(told[slot] || id == order.issuer || u.destroyed) {
         continue;
-      int score = 0; // JOIN ON ME leaves this stack word uninitialised in the original.
+      }
+      int score = 0;                                                           // JOIN ON ME leaves this stack word uninitialised in the original.
       switch(order.verb) {
       case 0:
       case 2:
@@ -248,8 +254,9 @@ auto broadcast_squad_command(std::span<size_t const> members, squad_command cons
         score = p.radar_enabled;
         break;
       }
-      if(score < best_score)
+      if(score < best_score) {
         continue;
+      }
       int distance = range(u.position, w.unit(order.issuer).position);
       if(distance < best_range || score > best_score) {
         best = int(slot);
@@ -257,15 +264,18 @@ auto broadcast_squad_command(std::span<size_t const> members, squad_command cons
         best_range = distance;
       }
     }
-    if(best < 0)
+    if(best < 0) {
       break;
-    if(receive(members[best], prior))
+    }
+    if(receive(members[best], prior)) {
       prior = 2;
-    else if(!prior)
+    } else if(!prior) {
       prior = 1;
+    }
     told[best] = true;
-    if((order.verb == 0 || order.verb == 2) && prior == 2)
+    if((order.verb == 0 || order.verb == 2) && prior == 2) {
       break;
+    }
   }
   return prior == 2;
 }

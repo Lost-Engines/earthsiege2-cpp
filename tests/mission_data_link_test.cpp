@@ -1,19 +1,36 @@
+#include <cstdlib>
+#include <iostream>
 #include "campaign/practice.h"
 #include "render/scene_renderer.h"
 #include "simulation/fixed_math.h"
 #include "simulation/mission_runtime.h"
 #include "simulation/navigation.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::actor_kind;
+using earthsiege2::campaign_catalog;
+using earthsiege2::combat_event_kind;
+using earthsiege2::export_squad;
+using earthsiege2::load_career_mission;
+using earthsiege2::mission_compilation;
+using earthsiege2::mission_runtime;
+using earthsiege2::point_bearing;
+using earthsiege2::random_state;
+using earthsiege2::resource_store;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
+using earthsiege2::start_career;
+using earthsiege2::start_practice;
+using earthsiege2::wrap_word;
 namespace {
 void require(bool value, std::string const &why) {
-  if(!value)
+  if(!value) {
     throw std::runtime_error{why};
+  }
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) try {
-  if(argc != 2)
+  if(argc != 2) {
     throw std::runtime_error{"expected resources"};
+  }
   resource_store resources{argv[1]};
   campaign_catalog catalog{resources};
   std::array<int16_t, 1000> downloaded_flags{};
@@ -27,9 +44,10 @@ int main(int argc, char **argv) try {
     } else {
       game.career.stage = name[1] - '0';
       game.career.mission = (name[3] - '0') * 10 + name[4] - '0' - 1;
-      if(std::string_view{name} == "c1_09")
+      if(std::string_view{name} == "c1_09") {
         game.flags = downloaded_flags;
-      game.flags[0] = 1; // The preceding mission was won.
+      }
+      game.flags[0] = 1;                                                       // The preceding mission was won.
       compiled = load_career_mission(resources, catalog, game, random);
     }
     auto squad = export_squad(game);
@@ -39,7 +57,7 @@ int main(int argc, char **argv) try {
     auto scene = loader.load(compiled.script, squad.members);
     scene_renderer renderer{resources, scene};
     auto rigs = renderer.rigs(scene);
-    mission_runtime world{resources, compiled.script, scene, rigs, squad.members, game.flags, [&](size_t id) {
+    mission_runtime world{resources, compiled.script, scene, rigs, squad.members, game.flags, [&](size_t id){
                             return renderer.replace_model(scene, id);
                           }};
     auto player = world.player();
@@ -47,7 +65,7 @@ int main(int argc, char **argv) try {
     require(subject >= 0, prefix + "missing authored transfer subject");
     require(!world.combat().unit(subject).destroyed && !world.combat().unit(subject).waiting,
             prefix + "transfer subject unavailable at mission start");
-    auto aim = [&](int32_t range, int16_t turn = 0) {
+    auto aim = [&](int32_t range, int16_t turn = 0){
       auto target = scene.actors[subject].position;
       auto position = target;
       position[1] -= range;
@@ -55,17 +73,20 @@ int main(int argc, char **argv) try {
       world.combat().refresh();
     };
     std::vector<int> messages;
-    auto tick = [&] {
+    auto tick = [&]{
       require(!world.step({}), prefix + "mission ended during transfer");
       world.prepare_draw();
-      for(auto const &event : world.take_events())
+      for(auto const &event : world.take_events()) {
         if(event.kind == combat_event_kind::message && event.other == 0 && event.value >= 0x34 &&
-           event.value <= 0x38)
+           event.value <= 0x38) {
           messages.push_back(event.value);
+      }
+        }
     };
     // Initial deployment and the deciding-state countdown precede player think.
-    for(int i = 0; i < 10; ++i)
+    for(int i = 0; i < 10; ++i) {
       tick();
+    }
     messages.clear();
     aim(5000);
     tick();
@@ -117,13 +138,15 @@ int main(int argc, char **argv) try {
     auto squad = export_squad(game);
     auto scene = scene_loader{resources}.load(next.script, squad.members);
     size_t allies{};
-    for(auto const &actor : scene.actors)
-      if(actor.kind == actor_kind::herc && actor.group != 0 && actor.side == 0)
+    for(auto const &actor : scene.actors) {
+      if(actor.kind == actor_kind::herc && actor.group != 0 && actor.side == 0) {
         ++allies;
+    }
+      }
     require(allies == 4, "C1_10 did not retain the completed download after C1_09");
   }
   std::cout << "C1_08's live download enables C1_10's four allies after either C1_09 outcome\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

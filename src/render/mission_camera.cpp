@@ -6,48 +6,54 @@ mission_camera::mission_camera(mission_scene &s, mission_runtime &w)
   trail.prime(pose(w.player()));
   sync_attached();
 }
-auto mission_camera::pose(size_t id) const -> camera_pose {
+auto mission_camera::pose(size_t id) const->camera_pose {
   auto const &a = scene.actors.at(id);
   return {a.position, {a.pitch, a.roll, a.heading}};
 }
-auto mission_camera::subject(size_t id) const -> camera_subject {
+auto mission_camera::subject(size_t id) const->camera_subject {
   auto const &a = scene.actors.at(id);
   camera_subject s{int(id), int(a.group), a.position[2]};
   if(auto h = world.combat().herc(id)) {
     s.eye = {0, h->profile().field(98), h->profile().field(100)};
     s.centre = {0, h->profile().field(102), h->profile().field(104)};
-  } else if(a.kind == actor_kind::structure)
+  } else if(a.kind == actor_kind::structure) {
     s.centre[2] = int16_t(world.combat().unit(id).sight_height);
+  }
   return s;
 }
-auto mission_camera::subjects() const -> std::vector<camera_subject> {
+auto mission_camera::subjects() const->std::vector<camera_subject> {
   std::vector<camera_subject> result;
-  for(auto const &u : world.combat().ordered_units())
+  for(auto const &u : world.combat().ordered_units()) {
     result.push_back(subject(u.id));
+  }
   return result;
 }
-auto mission_camera::attached_view() const -> model_transform {
+auto mission_camera::attached_view() const->model_transform {
   auto id = viewed();
-  if(id == world.player())
+  if(id == world.player()) {
     return world.camera();
+  }
   auto frame = world.combat().world(id);
   if(auto h = world.combat().herc(id)) {
     auto const &rig = world.combat().model(id);
     auto node = model_part_node(*rig.root, h->profile().field(10));
-    if(node >= 0)
+    if(node >= 0) {
       frame = compose_transforms(rig.pose->transforms().at(node), frame);
+    }
     frame.translation = transform_point(vector_cast<int32_t>(chain.current().eye), frame);
-  } else if(scene.actors[id].kind == actor_kind::structure)
+  } else if(scene.actors[id].kind == actor_kind::structure) {
     frame.translation = transform_point({0, 0, world.combat().unit(id).sight_height}, frame);
+  }
   return frame;
 }
 void mission_camera::sync_attached() {
-  if(chain.mode != 2)
+  if(chain.mode != 2) {
     return;
+  }
   auto frame = attached_view();
   static_cast<camera_pose &>(chain.current()) = {frame.translation, transform_angles(frame)};
 }
-auto mission_camera::command(int key, bool developer) -> int {
+auto mission_camera::command(int key, bool developer)->int {
   sync_attached();
   auto list = subjects();
   // Tab/Enter changes the preferred owner now; ViewChain_Apply publishes it
@@ -60,15 +66,17 @@ void mission_camera::apply_transition() {
   sync_attached();
 }
 void mission_camera::enter() {
-  if(locked())
+  if(locked()) {
     return;
+  }
   sync_attached();
   chain.pending = 3;
   apply_transition();
 }
 void mission_camera::leave() {
-  if(locked())
+  if(locked()) {
     return;
+  }
   chain.pending = 2;
   apply_transition();
 }
@@ -81,16 +89,18 @@ void mission_camera::next() {
 void mission_camera::free() {
   command(0x421, true);
 }
-auto mission_camera::request_chase() -> int {
+auto mission_camera::request_chase()->int {
   return chain.chase(frames);
 }
 void mission_camera::chase() {
-  if(request_chase() >= 0)
+  if(request_chase() >= 0) {
     apply_transition();
+  }
 }
 void mission_camera::death(bool air) {
-  if(dying)
+  if(dying) {
     return;
+  }
   flyer = air;
   chain.chosen = int(world.player());
   auto list = subjects();
@@ -112,11 +122,12 @@ void mission_camera::input(pilot_controls &controls, bool throttle_present) {
     auto pitch = controls.pitch;
     controls = {};
     controls.camera = true;
-    if(throttle_present)
+    if(throttle_present) {
       controls.pitch = pitch;
+    }
   }
 }
-auto mission_camera::preferences_camera() const -> view_camera {
+auto mission_camera::preferences_camera() const->view_camera {
   auto c = current();
   auto s = subject(world.player());
   c.eye = s.eye;
@@ -127,16 +138,17 @@ void mission_camera::preview_tick(view_camera &camera, int16_t delta) {
   trail.record(pose(world.player()), delta);
   camera.steer(-64, 0, false);
   camera.update(
-      pose(world.player()), trail, [&](auto p) { return scene.ground.height_at(p[0], p[1]); },
-      [&](auto p) { return scene.ground.normal_at(p[0], p[1]); });
+      pose(world.player()), trail, [&](auto p){ return scene.ground.height_at(p[0], p[1]); },
+      [&](auto p){ return scene.ground.normal_at(p[0], p[1]); });
 }
 void mission_camera::tick(int16_t delta) {
   trail.record(pose(world.player()), delta);
   auto list = subjects();
   chain.apply(false, list);
   sync_attached();
-  if(!external())
+  if(!external()) {
     return;
+  }
   auto &c = chain.current();
   if(dying) {
     c.locked = false;
@@ -144,7 +156,7 @@ void mission_camera::tick(int16_t delta) {
     c.locked = true;
   }
   c.update(
-      pose(viewed()), trail, [&](auto p) { return scene.ground.height_at(p[0], p[1]); },
-      [&](auto p) { return scene.ground.normal_at(p[0], p[1]); });
+      pose(viewed()), trail, [&](auto p){ return scene.ground.height_at(p[0], p[1]); },
+      [&](auto p){ return scene.ground.normal_at(p[0], p[1]); });
 }
 } // namespace earthsiege2

@@ -85,7 +85,7 @@ auto read_mission_text(bytes data)->std::vector<std::string> {
   auto extent = file.integer<uint32_t>();
   file.take(extent);
   auto groups=read_string_groups(data.first(file.position()));
-  if(groups.size()!=1) throw std::runtime_error{"compiled mission text requires one group"};
+  if(groups.size() != 1) throw std::runtime_error{"compiled mission text requires one group"};
   std::vector<std::string> result;
   for(auto &line:groups[0]) result.push_back(std::move(line.text));
   return result;

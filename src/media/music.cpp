@@ -21,7 +21,7 @@ void check(int status, char const *context) {
     throw std::runtime_error{std::string{context} + ": " + text};
   }
 }
-} // namespace
+} // anonymous namespace
 struct audio_decoder::state {
   AVFormatContext *file{};
   AVCodecContext *codec{};
@@ -40,31 +40,35 @@ struct audio_decoder::state {
 };
 audio_decoder::audio_decoder(std::filesystem::path const &path) : data{std::make_unique<state>()} {
   auto &s = *data;
-  if(!s.packet || !s.frame)
+  if(!s.packet || !s.frame) {
     throw std::bad_alloc{};
+  }
   check(avformat_open_input(&s.file, path.string().c_str(), nullptr, nullptr), "open music");
   check(avformat_find_stream_info(s.file, nullptr), "music stream information");
   s.stream = av_find_best_stream(s.file, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
   check(s.stream, "music audio stream");
   auto parameters = s.file->streams[s.stream]->codecpar;
   auto codec = avcodec_find_decoder(parameters->codec_id);
-  if(!codec)
+  if(!codec) {
     throw std::runtime_error{"unsupported music codec"};
+  }
   s.codec = avcodec_alloc_context3(codec);
-  if(!s.codec)
+  if(!s.codec) {
     throw std::bad_alloc{};
+  }
   check(avcodec_parameters_to_context(s.codec, parameters), "music parameters");
   check(avcodec_open2(s.codec, codec, nullptr), "music decoder");
 }
 audio_decoder::~audio_decoder() = default;
-auto audio_decoder::next() -> std::vector<int16_t> {
+auto audio_decoder::next()->std::vector<int16_t> {
   auto &s = *data;
   while(!s.finished) {
     int result = avcodec_receive_frame(s.codec, s.frame);
     if(result == AVERROR_EOF) {
       s.finished = true;
-      if(!s.resampler)
+      if(!s.resampler) {
         return {};
+      }
       std::vector<int16_t> tail(size_t(swr_get_out_samples(s.resampler, 0)) * 2);
       uint8_t *dest = reinterpret_cast<uint8_t *>(tail.data());
       int count = swr_convert(s.resampler, &dest, int(tail.size() / 2), nullptr, 0);
@@ -89,12 +93,14 @@ auto audio_decoder::next() -> std::vector<int16_t> {
       check(count, "music audio conversion");
       av_frame_unref(s.frame);
       samples.resize(size_t(count) * 2);
-      if(!samples.empty())
+      if(!samples.empty()) {
         return samples;
+      }
       continue;
     }
-    if(s.eof)
+    if(s.eof) {
       throw std::runtime_error{"music decoder did not drain"};
+    }
     for(;;) {
       int status = av_read_frame(s.file, s.packet);
       if(status == AVERROR_EOF) {
@@ -127,22 +133,25 @@ struct music_stream::state {
   explicit state(std::filesystem::path p)
       : path{std::move(p)}, decoder{std::make_unique<audio_decoder>(path)} {
     auto first = decoder->next();
-    if(first.empty())
+    if(first.empty()) {
       throw std::runtime_error{"empty music track"};
+    }
     samples.insert(samples.end(), first.begin(), first.end());
     loop_has_samples = true;
-    worker = std::jthread([this](std::stop_token stop) {
+    worker = std::jthread([this](std::stop_token stop){
       try {
         while(!stop.stop_requested()) {
           {
             std::unique_lock lock{mutex};
-            if(!ready.wait(lock, stop, [&] { return enabled && !paused && samples.size() < 88200; }))
+            if(!ready.wait(lock, stop, [&]{ return enabled && !paused && samples.size() < 88200; })) {
               return;
+            }
           }
           auto block = decoder->next();
           if(block.empty()) {
-            if(!loop_has_samples)
+            if(!loop_has_samples) {
               throw std::runtime_error{"empty music loop"};
+            }
             decoder = std::make_unique<audio_decoder>(path);
             loop_has_samples = false;
             continue;
@@ -178,8 +187,9 @@ void music_stream::read(std::span<int16_t> output) {
   std::fill(output.begin(), output.end(), 0);
   {
     std::scoped_lock lock{data->mutex};
-    if(!data->enabled || data->paused)
+    if(!data->enabled || data->paused) {
       return;
+    }
     size_t n = std::min(output.size() & ~size_t(1), data->samples.size());
     for(size_t i = 0; i < n; ++i) {
       output[i] = data->samples.front();
@@ -188,11 +198,11 @@ void music_stream::read(std::span<int16_t> output) {
   }
   data->ready.notify_all();
 }
-auto music_stream::buffered() const -> size_t {
+auto music_stream::buffered() const->size_t {
   std::scoped_lock lock{data->mutex};
   return data->samples.size();
 }
-auto music_stream::error() const -> std::string {
+auto music_stream::error() const->std::string {
   std::scoped_lock lock{data->mutex};
   return data->failure;
 }

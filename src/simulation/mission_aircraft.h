@@ -28,19 +28,19 @@ class mission_aircraft {
   void pull(size_t id);
   void publish(size_t id);
   void select(size_t id);
-  auto leader(size_t id) const -> std::optional<size_t>;
+  auto leader(size_t id) const->std::optional<size_t>;
   void engage(size_t id, int target);
   void follow(size_t id);
-  auto think(size_t id) -> bool;
-  auto target(size_t id) const -> flyer_target;
+  auto think(size_t id)->bool;
+  auto target(size_t id) const->flyer_target;
 
 public:
   mission_aircraft(resource_store const &resources, mission_scene &scene, mission_combat &combat,
                    mission_rules &rules, mission_ordnance &ordnance, combat_events &events, uint16_t &jitter);
-  auto state(size_t id) -> mission_aircraft_state & {
+  auto state(size_t id)->mission_aircraft_state & {
     return states.at(id);
   }
-  auto flies(size_t id) const -> bool {
+  auto flies(size_t id) const->bool {
     return bool(states.at(id).flight);
   }
   void settings(bool throttle_lever) {

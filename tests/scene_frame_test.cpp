@@ -1,20 +1,31 @@
-#include "render/scene_renderer.h"
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
+#include "render/scene_renderer.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::crc32;
+  using earthsiege2::framebuffer;
+  using earthsiege2::read_file;
+  using earthsiege2::read_mission_script;
+  using earthsiege2::read_squad;
+  using earthsiege2::resource_store;
+  using earthsiege2::scene_loader;
+  using earthsiege2::scene_renderer;
+  using earthsiege2::scene_view;
+  using earthsiege2::squad_data;
   try {
-    if(argc != 3 && argc != 4)
+    if(argc != 3 && argc != 4) {
       throw std::runtime_error{"expected resources and scene-frame fixtures"};
+    }
     resource_store resources{argv[1]};
     scene_loader loader{resources};
     auto const data{read_file(argv[2])};
     binary_reader file{data};
     auto const count{file.integer<uint32_t>()};
-    auto const blob{[&] { return file.take(file.integer<uint32_t>()); }};
+    auto const blob{[&]{ return file.take(file.integer<uint32_t>()); }};
     size_t objects{}, polygons{}, failures{};
     for(unsigned int i{}; i < count; ++i) {
       auto const script{read_mission_script(blob())};
@@ -23,10 +34,12 @@ int main(int argc, char **argv) {
       auto const width{file.integer<int32_t>()}, height{file.integer<int32_t>()};
       scene_view view;
       view.detail = file.integer<int32_t>();
-      for(auto &v : view.position)
+      for(auto &v : view.position) {
         v = file.integer<int32_t>();
-      for(auto &v : view.angles)
+      }
+      for(auto &v : view.angles) {
         v = file.integer<int32_t>();
+      }
       view.projection.perspective_shift = width == 640 ? 9 : 8;
       view.projection.centre = {width / 2, height / 2};
       view.bounds = {0, 0, width - 1, height - 1};
@@ -58,9 +71,10 @@ int main(int argc, char **argv) {
       }
     }
     file.require_end();
-    if(failures)
+    if(failures) {
       throw std::runtime_error{std::to_string(failures) + " of " + std::to_string(count) +
                                " original assembled frames differ"};
+    }
     std::cout << count << " assembled original frames match, with " << objects << " object draws and "
               << polygons << " ground polygons\n";
     return EXIT_SUCCESS;

@@ -1,11 +1,36 @@
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
 #include "render/scene_renderer.h"
 #include "simulation/mission_combat.h"
 #include "simulation/mission_ordnance.h"
 #include "simulation/mission_pilot.h"
 #include "simulation/model_math.h"
-#include <algorithm>
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::actor_kind;
+using earthsiege2::binary_reader;
+using earthsiege2::bullet_state;
+using earthsiege2::combat_event;
+using earthsiege2::combat_event_kind;
+using earthsiege2::combat_events;
+using earthsiege2::find_projectile;
+using earthsiege2::framebuffer;
+using earthsiege2::mission_combat;
+using earthsiege2::mission_motion;
+using earthsiege2::mission_ordnance;
+using earthsiege2::mission_pilot;
+using earthsiege2::projectile_ray;
+using earthsiege2::read_file;
+using earthsiege2::read_mission_script;
+using earthsiege2::read_squad;
+using earthsiege2::read_structure_types;
+using earthsiege2::resource_store;
+using earthsiege2::rocket_input;
+using earthsiege2::rotation_transform;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
+using earthsiege2::scene_view;
+using earthsiege2::shot_kind;
+using earthsiege2::shot_request;
 namespace {
 struct events : combat_events {
   std::vector<combat_event> log;
@@ -14,19 +39,21 @@ struct events : combat_events {
   }
 };
 void require(bool b, std::string const &what) {
-  if(!b)
+  if(!b) {
     throw std::runtime_error{what};
+  }
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and captured mission"};
+    }
     resource_store resources{argv[1]};
     auto raw = read_file(argv[2]);
     binary_reader file{raw};
     file.take(8);
-    auto blob = [&] { return file.take(file.integer<uint32_t>()); };
+    auto blob = [&]{ return file.take(file.integer<uint32_t>()); };
     auto script = read_mission_script(blob());
     auto squad = read_squad(blob());
     scene_loader loader{resources};
@@ -35,10 +62,11 @@ int main(int argc, char **argv) {
     auto rigs = renderer.rigs(scene);
     events out;
     mission_motion *moving{};
-    mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id) {
+    mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id){
                             auto rig = renderer.replace_model(scene, id);
-                            if(moving)
+                            if(moving) {
                               moving->replace_rig(id, rig);
+                            }
                             return rig;
                           }};
     mission_motion motion{resources, scene, rigs, combat};
@@ -51,19 +79,21 @@ int main(int argc, char **argv) {
       motion.move(player, 81);
       pilot.input({0, 256}, 81);
       combat.tick_detection(81);
-      for(auto const &b : combat.snapshot())
+      for(auto const &b : combat.snapshot()) {
         combat.tick_systems(b.id, 81, tick * 81);
+      }
     }
     require(scene.actors[player].position != initial, "pilot did not move");
     require(combat.herc(player)->health.position == scene.actors[player].position,
             "health location is stale");
-    auto target = std::ranges::find_if(scene.actors, [&](auto const &a) {
+    auto target = std::ranges::find_if(scene.actors, [&](auto const &a){
       return a.kind == actor_kind::herc && a.group != 0 && a.side != 0;
     });
     require(target != scene.actors.end(), "fixture needs an enemy HERC");
     auto target_id = size_t(target - scene.actors.begin());
-    for(auto &a : scene.actors)
+    for(auto &a : scene.actors) {
       a.waiting = true;
+    }
     target->waiting = false;
     auto &h = *combat.herc(target_id);
     // Place the probe over clear ground. The collision target is obtained from
@@ -110,7 +140,7 @@ int main(int argc, char **argv) {
     require(combat.ray(targeted) > 0, "selected target missed");
     require(combat.unit(player).engaged && !combat.unit(target_id).engaged,
             "hit assigned engagement to the wrong object");
-    auto actions = [&] {
+    auto actions = [&]{
       return std::ranges::count(out.log, combat_event_kind::engagement, &combat_event::kind);
     };
     require(actions() == 0, "held engagement action fired");
@@ -138,9 +168,11 @@ int main(int argc, char **argv) {
     require(launch == bullet.frame.translation, "bullet moved on spawn tick");
     rocket_input rocket_control;
     for(int tick = 0; tick < 12 && rounds.active_count(); ++tick) {
-      for(auto id = rounds.oldest(); id; id = rounds.newer(*id))
-        if(rounds.tick(*id, 81, 1, rocket_control, {}))
+      for(auto id = rounds.oldest(); id; id = rounds.newer(*id)) {
+        if(rounds.tick(*id, 81, 1, rocket_control, {})) {
           rounds.defer_remove(*id);
+      }
+        }
       rounds.flush();
     }
     require(rounds.active_count() == 0, "bullet passed through target or failed to expire");
@@ -172,16 +204,18 @@ int main(int argc, char **argv) {
     shot.owner = int(player);
     shot.armour = shot.shield = 10000;
     h.health.shields.front = h.health.shields.rear = 0;
-    for(int attempt = 0; attempt < 12 && !h.health.destroyed && !h.health.immobile; ++attempt)
+    for(int attempt = 0; attempt < 12 && !h.health.destroyed && !h.health.immobile; ++attempt) {
       combat.ray(shot);
+    }
     require(h.health.destroyed || h.health.immobile, "owned shot did not neutralise opponent");
     require(combat.herc(player)->score.kills[0] == kills + 1, "neutralisation did not credit player");
-    for(int attempt = 0; attempt < 3; ++attempt)
+    for(int attempt = 0; attempt < 3; ++attempt) {
       combat.ray(shot);
+    }
     require(combat.herc(player)->score.kills[0] == kills + 1, "already disabled opponent scored twice");
     // Exercise a complete, real structure collapse and renderer/physics replacement.
     auto types = read_structure_types(resources.read("dat/bases.dat"));
-    auto building = std::ranges::find_if(scene.actors, [&](auto const &a) {
+    auto building = std::ranges::find_if(scene.actors, [&](auto const &a){
       return a.kind == actor_kind::structure && types.at(a.type).hulk >= 0 && !types.at(a.type).invulnerable;
     });
     require(building != scene.actors.end(), "fixture needs a wreckable structure");
@@ -189,15 +223,17 @@ int main(int argc, char **argv) {
     building->waiting = false;
     auto const &type = types.at(building->type);
     auto old_model = combat.model(bid).root;
-    for(size_t i = 0; i < type.components.size(); ++i)
+    for(size_t i = 0; i < type.components.size(); ++i) {
       combat.damage(bid, int16_t(i), type.components[i].maximum_damage);
-    for(int i = 0; i < 100; ++i)
+    }
+    for(int i = 0; i < 100; ++i) {
       combat.tick_building(bid, 81);
+    }
     require(combat.structure(bid)->dead && combat.structure(bid)->hulk, "building collapse did not complete");
     require(building->model == "dgs/bhulks.dgs" && building->root == type.hulk, "wrong wreck selected");
     require(combat.model(bid).root != old_model, "wreck kept the standing geometry");
     require(std::ranges::any_of(out.log,
-                                [&](auto const &e) {
+                                [&](auto const &e){
                                   return e.kind == combat_event_kind::model_changed && e.actor == int(bid);
                                 }),
             "wreck replacement was not published");
@@ -213,17 +249,18 @@ int main(int argc, char **argv) {
     // All living and initial-wreck building records must construct and survive
     // ordinary idle/collapse ticks without referring to another shape's cells.
     size_t buildings{};
-    for(auto const &entry : combat.snapshot())
+    for(auto const &entry : combat.snapshot()) {
       if(combat.structure(entry.id)) {
         scene.actors[entry.id].waiting = false;
         combat.tick_building(entry.id, 81);
         ++buildings;
       }
+    }
     std::cout << "Mission joins movement, posed hits, shields, undeployed actors and wreck replacement; "
               << buildings << " structures tick\n";
-    return 0;
+    return EXIT_SUCCESS;
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

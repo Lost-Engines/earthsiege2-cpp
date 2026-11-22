@@ -18,23 +18,23 @@ struct combatant {
   int16_t order_verb{}, order_kind{-1};
   int order_target{-1}, order_group{-1}, resolved_order_target{-1};
 };
-auto combat_distance(combatant const &a, combatant const &b) -> int32_t;
-auto known_contact(combatant const &observer, combatant const &target) -> bool;
-auto player_targetable(combatant const &observer, combatant const &target, bool short_range = false) -> bool;
-auto designated_target(combatant const &observer, combatant const &target) -> bool;
+auto combat_distance(combatant const &a, combatant const &b)->int32_t;
+auto known_contact(combatant const &observer, combatant const &target)->bool;
+auto player_targetable(combatant const &observer, combatant const &target, bool short_range = false)->bool;
+auto designated_target(combatant const &observer, combatant const &target)->bool;
 auto ai_targetable(combatant const &observer, combatant const &target, int16_t mask, int16_t objective,
-                   int selected) -> bool;
-auto forward_target(combatant const &observer, combatant const &target, bool spectator = false) -> bool;
+                   int selected)->bool;
+auto forward_target(combatant const &observer, combatant const &target, bool spectator = false)->bool;
 auto nearest_player_target(std::span<combatant const> objects, combatant const &observer,
-                           bool short_range = false) -> int;
+                           bool short_range = false)->int;
 auto player_shortlist(std::span<combatant const> objects, combatant const &observer, bool short_range = false,
-                      combatant const *gate_observer = nullptr, bool spectator = false) -> std::vector<int>;
-auto cycle_target(std::span<int const> shortlist, int old_head, int selection) -> int;
-auto relative_rating(combatant const &observer, combatant const &target, random_state &random) -> int;
+                      combatant const *gate_observer = nullptr, bool spectator = false)->std::vector<int>;
+auto cycle_target(std::span<int const> shortlist, int old_head, int selection)->int;
+auto relative_rating(combatant const &observer, combatant const &target, random_state &random)->int;
 struct target_score {
   int id{};
   int16_t tier{}, score{};
-  auto operator==(target_score const &) const -> bool = default;
+  auto operator==(target_score const &) const->bool = default;
 };
 struct target_acquisition {
   int winner{-1};
@@ -42,5 +42,5 @@ struct target_acquisition {
 };
 auto acquire_target(std::span<combatant const> objects, combatant const &observer, int16_t mask,
                     int16_t limit, random_state &random, int16_t objective = 0, int selected = -1)
-    -> target_acquisition;
+->target_acquisition;
 } // namespace earthsiege2

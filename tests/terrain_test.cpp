@@ -1,10 +1,10 @@
 #include <cstdlib>
-#include <iostream>
 #include <fstream>
+#include <iostream>
 #include <stdexcept>
-#include "simulation/terrain.h"
-#include "resources/resource_store.h"
 #include "resources/binary_writer.h"
+#include "resources/resource_store.h"
+#include "simulation/terrain.h"
 
 namespace {
 auto packed(earthsiege2::terrain const &ground)->std::vector<uint8_t> {
@@ -18,10 +18,19 @@ auto packed(earthsiege2::terrain const &ground)->std::vector<uint8_t> {
   }
   return data.take();
 }
-}
+} // anonymous namespace
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::binary_writer;
+  using earthsiege2::crc32;
+  using earthsiege2::random_state;
+  using earthsiege2::read_base_formations;
+  using earthsiege2::read_bitmaps;
+  using earthsiege2::read_file;
+  using earthsiege2::read_material_table;
+  using earthsiege2::resource_store;
+  using earthsiege2::terrain;
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and terrain fixtures"};
     resource_store resources{argv[1]};

@@ -2,19 +2,19 @@
 #include "resources/herc.h"
 #include "simulation/animation_thread.h"
 namespace earthsiege2 {
-auto normalise_chassis(chassis_profile const &stored) -> chassis_profile;
+auto normalise_chassis(chassis_profile const &stored)->chassis_profile;
 struct body_centre_result {
   int16_t steering{}, twist{};
   bool finished{};
 };
-auto centre_body_axes(int16_t heading, int16_t twist, int16_t target, int16_t speed) -> body_centre_result;
+auto centre_body_axes(int16_t heading, int16_t twist, int16_t target, int16_t speed)->body_centre_result;
 struct throttle_result {
   int16_t throttle{}, steer{};
   int32_t desired_speed{};
   bool dirty{};
 };
 auto apply_throttle(int16_t throttle, int16_t steer, int16_t axis, chassis_profile const &runtime,
-                    bool incremental = true, int16_t direction = 0) -> throttle_result;
+                    bool incremental = true, int16_t direction = 0)->throttle_result;
 struct gait_state {
   int16_t speed{}, heading{}, turn_rate{}, animation_rate{};
 };
@@ -38,8 +38,8 @@ class walking_controller {
   chassis_profile type;
   animation_thread thread;
   gait_state current;
-  auto update_gait(int16_t &turn, int16_t previous, gait_context &context, gait_effects &effects) -> bool;
-  auto turn_tent(int speed, bool suppressed) const -> int;
+  auto update_gait(int16_t &turn, int16_t previous, gait_context &context, gait_effects &effects)->bool;
+  auto turn_tent(int speed, bool suppressed) const->int;
 
 public:
   walking_controller(chassis_profile const &stored, animation_list const &animation);
@@ -47,19 +47,19 @@ public:
   void control(int16_t turn, int16_t desired, int16_t delta, gait_context &context, gait_effects &effects,
                bool ignore_obstacles = false);
   void advance_animation(int16_t delta);
-  auto state() const -> gait_state const & {
+  auto state() const->gait_state const & {
     return current;
   }
-  auto state() -> gait_state & {
+  auto state()->gait_state & {
     return current;
   }
-  auto playback() -> animation_thread & {
+  auto playback()->animation_thread & {
     return thread;
   }
-  auto playback() const -> animation_thread const & {
+  auto playback() const->animation_thread const & {
     return thread;
   }
-  auto profile() const -> chassis_profile const & {
+  auto profile() const->chassis_profile const & {
     return type;
   }
 };

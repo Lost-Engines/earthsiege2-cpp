@@ -1,22 +1,30 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/strings.h"
 #include "shell/frontend.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::framebuffer;
+using earthsiege2::hangar_art;
+using earthsiege2::resource_store;
+using earthsiege2::shell_action;
+using earthsiege2::shell_frontend;
+using earthsiege2::shell_page;
+using earthsiege2::write_mission_script;
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected data and scratch output directory"};
+    }
     resource_store resources{argv[1]};
     std::filesystem::path root{argv[2]};
     std::filesystem::remove_all(root);
     std::filesystem::create_directories(root);
     shell_frontend ui{resources, root};
     framebuffer frame;
-    auto paint = [&](std::string const &name) {
+    auto paint = [&](std::string const &name){
       ui.paint(frame, 0);
       frame.save(root / (name + ".ppm"), ui.colours());
     };
-    auto click = [&](int x, int y, bool right = false) {
+    auto click = [&](int x, int y, bool right = false){
       ui.paint(frame);
       ui.move(x, y);
       ui.mouse(x, y, true, right);
@@ -24,9 +32,10 @@ int main(int argc, char **argv) {
       ui.mouse(x, y, false, right);
       ui.paint(frame);
     };
-    auto require = [](bool ok, char const *why) {
-      if(!ok)
+    auto require = [](bool ok, char const *why){
+      if(!ok) {
         throw std::runtime_error{why};
+      }
     };
     paint("main");
     ui.mouse(220, 230, true);
@@ -65,9 +74,11 @@ int main(int argc, char **argv) {
                 ui.current_game().inventory[weapon].units.size() == held + 1,
             "unfitting lost the weapon");
     hangar_art pictures{resources};
-    for(size_t i = 0; i < pictures.weapons.size(); ++i)
-      if(pictures.weapons[i].id == weapon)
+    for(size_t i = 0; i < pictures.weapons.size(); ++i) {
+      if(pictures.weapons[i].id == weapon) {
         click(i < 13 ? 300 : 500, 266 + 13 * int(i < 13 ? i : i - 13));
+    }
+      }
     require(ui.current_game().hangar[0]->mounts[0] &&
                 ui.current_game().hangar[0]->mounts[0]->weapon == weapon &&
                 ui.current_game().inventory[weapon].units.size() == held,
@@ -187,6 +198,6 @@ int main(int argc, char **argv) {
                  "and preferences pass\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

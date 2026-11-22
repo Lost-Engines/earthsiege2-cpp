@@ -1,24 +1,26 @@
 #pragma once
-#include "simulation/mission_runtime.h"
 #include <algorithm>
 #include <map>
 #include <string>
+#include "simulation/mission_runtime.h"
 namespace earthsiege2::fixture {
 using mission_snapshot = std::map<std::string, std::vector<int32_t>>;
 // Named fields interpreted independently from original-process memory captures.
-inline auto capture_mission(mission_scene const &scene, mission_runtime &world) -> mission_snapshot {
+inline auto capture_mission(mission_scene const &scene, mission_runtime &world)->mission_snapshot {
   mission_snapshot out;
-  auto field = [&](std::string const &key, int32_t value) { out[key] = {value}; };
-  auto array = [&](std::string const &key, auto const &values) {
+  auto field = [&](std::string const &key, int32_t value){ out[key] = {value}; };
+  auto array = [&](std::string const &key, auto const &values){
     auto &v = out[key];
-    for(auto x : values)
+    for(auto x : values) {
       v.push_back(int32_t(x));
+    }
   };
   auto const units = world.combat().ordered_units();
   std::map<int, int> ids;
-  for(size_t i = 0; i < units.size(); ++i)
+  for(size_t i = 0; i < units.size(); ++i) {
     ids[int(units[i].id)] = int(i);
-  auto identity = [&](int id) {
+  }
+  auto identity = [&](int id){
     auto it = ids.find(id);
     return it == ids.end() ? -1 : it->second;
   };
@@ -30,8 +32,9 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
   array("flags", world.flags);
   auto line = world.motion().firing_line();
   field("firing_line/size", int32_t(line.size()));
-  for(size_t i = 0; i < line.size(); ++i)
+  for(size_t i = 0; i < line.size(); ++i) {
     array("firing_line/" + std::to_string(i), line[i]);
+  }
   auto debris = world.effects().debris();
   field("debris/size", int32_t(debris.size()));
   for(size_t i = 0; i < debris.size(); ++i) {
@@ -105,8 +108,9 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
       field(key + "flight/throttle", f.throttle);
       field(key + "flight/bank_rate", f.bank_rate);
       array(key + "flight/inverse", f.inverse.basis);
-      for(auto x : f.inverse.translation)
+      for(auto x : f.inverse.translation) {
         out[key + "flight/inverse"].push_back(x);
+      }
     }
     if(a.kind == actor_kind::herc) {
       auto walker = world.motion().walker(u.id);
@@ -121,8 +125,9 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
       for(size_t j = 0; j < nodes.size(); ++j) {
         auto n = key + "nodes/" + std::to_string(j);
         array(n, nodes[j].basis);
-        for(auto x : nodes[j].translation)
+        for(auto x : nodes[j].translation) {
           out[n].push_back(x);
+        }
       }
       field(key + "components/size", 3);
       array(key + "components/0", h->health.components.main);
@@ -144,11 +149,13 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
         field(k + "/refire", w.refire);
         field(k + "/destroyed", w.destroyed);
         field(k + "/recent", w.recent);
-        if(!equipment_pod(w.id))
+        if(!equipment_pod(w.id)) {
           field(k + "/supply", ammunition_weapon(w.id) ? w.rounds : w.charge);
+        }
       }
-      if(u.player)
+      if(u.player) {
         field(key + "selected", h->power.selected);
+      }
     }
   }
   size_t shots{};
@@ -158,7 +165,7 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
     field(key + "pending", entry.pending);
     field(key + "kind", entry.state.index());
     std::visit(
-        [&](auto const &s) {
+        [&](auto const &s){
           field(key + "subtype", s.subtype);
           field(key + "owner", identity(s.owner));
           array(key + "position", s.position);
@@ -168,11 +175,12 @@ inline auto capture_mission(mission_scene const &scene, mission_runtime &world) 
             field(key + "age", s.age);
             field(key + "timer", s.timer);
             field(key + "target", identity(s.target));
-            if constexpr(std::is_same_v<std::decay_t<decltype(s)>, bullet_state>)
+            if constexpr(std::is_same_v<std::decay_t<decltype(s)>, bullet_state>) {
               field(key + "power", s.power);
-            else {
-              if(s.target >= 0)
+            } else {
+              if(s.target >= 0) {
                 field(key + "component", s.component);
+              }
               field(key + "beep", s.beep);
             }
           }

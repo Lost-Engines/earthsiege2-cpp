@@ -1,6 +1,6 @@
 #include "squad.h"
-#include "resources/binary_writer.h"
 #include <stdexcept>
+#include "resources/binary_writer.h"
 
 namespace earthsiege2 {
 

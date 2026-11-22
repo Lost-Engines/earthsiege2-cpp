@@ -8,12 +8,29 @@
 #include "render/texture_raster.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::crc32;
+  using earthsiege2::draw_gouraud_triangle;
+  using earthsiege2::draw_line;
+  using earthsiege2::draw_linear_texture;
+  using earthsiege2::draw_perspective_texture;
+  using earthsiege2::draw_solid_polygon;
+  using earthsiege2::framebuffer;
+  using earthsiege2::polygon_winding;
+  using earthsiege2::project_texture;
+  using earthsiege2::read_file;
+  using earthsiege2::rectangle;
+  using earthsiege2::texture_style;
+  using earthsiege2::texture_vertex;
+  using earthsiege2::texture_view;
+  using earthsiege2::texture_workspace;
+  using earthsiege2::vec2;
+  using earthsiege2::vec3;
   try {
     if(argc != 2) throw std::runtime_error{"expected raster fixtures"};
     auto const data{read_file(argv[1])};
     binary_reader file{data};
-    auto const integer{[&] { return file.integer<int32_t>(); }};
+    auto const integer{[&]{ return file.integer<int32_t>(); }};
     auto const count{file.integer<uint32_t>()};
     std::vector<uint8_t> page(65536), remap(8192);
     for(int y{}; y < 256; ++y) for(int x{}; x < 256; ++x) page[y * 256 + x] = (x + y) % 5 ? (x * 7 + y * 11) & 255 : 0;

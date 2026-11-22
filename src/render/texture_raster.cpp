@@ -20,8 +20,8 @@ auto ratio(int64_t a, int32_t b)->int32_t {
 auto clip_axis(std::span<texture_vertex const> vertices, size_t axis, int low, int high)->std::vector<texture_vertex> {
   std::vector<texture_vertex> result;
   if(vertices.empty()) return result;
-  auto const side{[&](auto const &p) { return p[axis] < low ? -1 : p[axis] > high ? 1 : 0; }};
-  auto const crossing{[&](texture_vertex const &from, texture_vertex const &to, int limit) {
+  auto const side{[&](auto const &p){ return p[axis] < low ? -1 : p[axis] > high ? 1 : 0; }};
+  auto const crossing{[&](texture_vertex const &from, texture_vertex const &to, int limit){
     if(from[axis] == limit || to[axis] == limit) return;
     auto const &a{from[axis] < to[axis] ? from : to};
     auto const &b{from[axis] < to[axis] ? to : from};
@@ -109,7 +109,7 @@ auto build_edges(std::span<texture_vertex const> input, rectangle bounds, textur
       }
     }
   }
-  if(!perspective) count = std::ranges::count_if(pending, [](auto const &row) { return row[0].has_value(); });
+  if(!perspective) count = std::ranges::count_if(pending, [](auto const &row){ return row[0].has_value(); });
   if(pending.size() < count) pending.resize(count);
   // Both edge chains write the shared table, even beyond the span count
   // returned by the left chain. A later clipped polygon can read those rows.
@@ -133,8 +133,9 @@ auto build_edges(std::span<texture_vertex const> input, rectangle bounds, textur
 }
 
 void check_page(bytes page, bytes remap, bool translated = true) {
-  if(page.size() != 65536 || (translated && remap.size() < 8192))
+  if(page.size() != 65536 || (translated && remap.size() < 8192)) {
     throw std::invalid_argument{"texture requires a 256-square page and, for shaded draws, 32 palette translations"};
+  }
 }
 
 void put(framebuffer &target, int x, int y, uint8_t value) {
@@ -227,7 +228,7 @@ void draw_perspective_texture(framebuffer &target, std::span<texture_vertex cons
     auto const &left{workspace.rows[row][0]}, &right{workspace.rows[row][1]};
     int const count{right[0] - left[0]};
     if(count <= 0) continue;
-    auto const uvq{[](texture_edge const &r) { return std::array<int64_t, 3>{static_cast<int64_t>(r[8]) * 4294967296LL + static_cast<uint32_t>(r[2]), static_cast<int64_t>(r[9]) * 4294967296LL + static_cast<uint32_t>(r[3]), r[4]}; }};
+    auto const uvq{[](texture_edge const &r){ return std::array<int64_t, 3>{static_cast<int64_t>(r[8]) * 4294967296LL + static_cast<uint32_t>(r[2]), static_cast<int64_t>(r[9]) * 4294967296LL + static_cast<uint32_t>(r[3]), r[4]}; }};
     auto a{uvq(left)};
     auto const b{uvq(right)};
     auto const difference{std::abs(static_cast<int64_t>(left[4]) - right[4]) >> 12};

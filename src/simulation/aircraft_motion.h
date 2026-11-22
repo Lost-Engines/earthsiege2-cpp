@@ -8,8 +8,8 @@ struct aircraft_status {
 class aircraft_world {
 public:
   virtual ~aircraft_world() = default;
-  virtual auto height(vec3<int32_t> const &p) -> int32_t = 0;
-  virtual auto ray(model_transform const &frame, int32_t distance, int16_t radius) -> bool = 0;
+  virtual auto height(vec3<int32_t> const &p)->int32_t = 0;
+  virtual auto ray(model_transform const &frame, int32_t distance, int16_t radius)->bool = 0;
   virtual void damage(int16_t component, vec3<int32_t> const &p, int16_t armour, int16_t shield) = 0;
   virtual void debris(int16_t group, vec3<int32_t> const &p) = 0;
   virtual void sound_start(int id) = 0;

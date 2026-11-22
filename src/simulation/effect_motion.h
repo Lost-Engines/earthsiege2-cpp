@@ -1,9 +1,9 @@
 #pragma once
+#include <functional>
+#include <optional>
 #include "resources/effects.h"
 #include "simulation/model_math.h"
 #include "simulation/random_state.h"
-#include <functional>
-#include <optional>
 namespace earthsiege2 {
 struct effect_light_source {
   vec3<int32_t> position{};
@@ -30,14 +30,14 @@ void throw_weapon_debris(debris_state &state, model_transform const &mount, vec3
 class debris_world {
 public:
   virtual ~debris_world() = default;
-  virtual auto height(vec3<int32_t> const &position) -> int32_t = 0;
-  virtual auto effect_available() -> bool = 0;
+  virtual auto height(vec3<int32_t> const &position)->int32_t = 0;
+  virtual auto effect_available()->bool = 0;
   virtual void impact(int type, vec3<int32_t> const &position) = 0;
   virtual void debris(int group, vec3<int32_t> const &position, int pitch_min, int pitch_max, int speed) = 0;
 };
 void launch_debris(debris_state &state, int16_t mass, int16_t pitch, int16_t yaw, int16_t scale,
                    vec3<int32_t> const &carrier, random_state &random);
-auto tick_debris(debris_state &state, int16_t delta, bool moon, int detail, debris_world &world) -> bool;
+auto tick_debris(debris_state &state, int16_t delta, bool moon, int detail, debris_world &world)->bool;
 struct fire_state {
   int16_t frame{}, timer{64}, loops{30};
   vec3<int32_t> position{};
@@ -53,10 +53,10 @@ struct fire_tick_result {
   bool finished{}, move_sound{};
 };
 auto tick_fire(fire_state &fire, int frames, int16_t delta, fire_attachment const &attachment,
-               vec3<int32_t> const &camera, int32_t &closest) -> fire_tick_result;
+               vec3<int32_t> const &camera, int32_t &closest)->fire_tick_result;
 struct explosion_state {
   int16_t frame{}, timer{};
 };
 auto tick_explosion(explosion_state &effect, int sequence, int frames, int16_t interval, int16_t delta)
-    -> bool;
+->bool;
 } // namespace earthsiege2

@@ -1,5 +1,6 @@
 #include <array>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -142,5 +143,5 @@ int main() try {
   std::cout << "Real GLFW presentation pixels, canvas switches, cursor mapping, text, buttons and focus pass\n";
 } catch(std::exception const &error) {
   std::cerr << error.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

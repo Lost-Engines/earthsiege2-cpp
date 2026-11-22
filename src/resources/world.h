@@ -1,6 +1,6 @@
 #pragma once
-#include "resources/model.h"
 #include <string>
+#include "resources/model.h"
 
 namespace earthsiege2 {
 

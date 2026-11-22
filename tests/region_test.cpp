@@ -4,7 +4,13 @@
 #include "render/terrain_region.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::camera_projection;
+  using earthsiege2::read_file;
+  using earthsiege2::terrain_cell_order;
+  using earthsiege2::terrain_region;
+  using earthsiege2::vec2;
+  using earthsiege2::vec3;
   try {
     if(argc != 2) throw std::runtime_error{"expected region fixtures"};
     auto const data{read_file(argv[1])}; binary_reader file{data};
@@ -29,7 +35,7 @@ int main(int argc, char **argv) {
       camera_projection projection;
       projection.perspective_shift = width == 320 ? 8 : 9; projection.centre = {width / 2, height / 2};
       region.update(columns, rows, shift, highest, position, angles, projection, {0, 0, width - 1, height - 1}, detail);
-      auto const fail{[&](std::string const &what) { throw std::runtime_error{"terrain region " + std::to_string(i) + ": " + what + " differs"}; }};
+      auto const fail{[&](std::string const &what){ throw std::runtime_error{"terrain region " + std::to_string(i) + ": " + what + " differs"}; }};
       if(region.visible != visible || region.radius != radius) fail("visibility or radius");
       if(region.origin != origin || region.step_x != step_x || region.step_y != step_y) fail("grid transform");
       if(region.polygon != polygon) {

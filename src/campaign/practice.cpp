@@ -3,7 +3,7 @@
 
 namespace earthsiege2 {
 auto start_practice(resource_store const &resources, campaign_catalog const &catalog, saved_game &g,
-                    random_state &random, practice_options options) -> mission_compilation {
+                    random_state &random, practice_options options)->mission_compilation {
   auto fresh{start_career(catalog, "TRAINEE", options.skill, random)};
   fresh.career = g.career;
   fresh.availability = g.availability;
@@ -15,8 +15,9 @@ auto start_practice(resource_store const &resources, campaign_catalog const &cat
   auto const &path{catalog.stages.at(0).missions.at(options.mission)};
   mission_compile_state state;
   state.random = random;
-  for(int i{4}; i < 7; ++i)
+  for(int i{4}; i < 7; ++i) {
     state.flags[i] = state.random.bounded(12);
+  }
   auto compiled{compile_mission(read_mission_source(resources.read(path, program::shell)),
                                 resources.read(path.substr(0, path.size() - 4) + ".eng", program::shell),
                                 state)};
@@ -29,11 +30,13 @@ auto start_practice(resource_store const &resources, campaign_catalog const &cat
   h[9] = options.night;
   auto const &group{compiled.script.table(mission_block::groups).at(0)};
   g.positions = 1;
-  while(g.positions < 20 && group.at(25 + g.positions) != -1)
+  while(g.positions < 20 && group.at(25 + g.positions) != -1) {
     ++g.positions;
-  if(g.positions > 4)
+  }
+  if(g.positions > 4) {
     throw std::runtime_error{"too many training squad members"};
-  auto mission_fit = [&](size_t slot) {
+  }
+  auto mission_fit = [&](size_t slot){
     auto const &r{compiled.script.table(mission_block::hercs).at(group.at(25 + slot))};
     auto machine{catalog.practice_fits.at(r.at(20))};
     for(size_t i{}; i < machine.mounts.size(); ++i) {

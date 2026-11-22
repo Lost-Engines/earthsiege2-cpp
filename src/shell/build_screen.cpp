@@ -2,7 +2,7 @@
 namespace earthsiege2 {
 void shell_frontend::paint_build(framebuffer &frame, shell_painter &ui) {
   using align = text_alignment;
-  constexpr rectangle box{241, 43, 636, 354}, lower{241, 358, 636, 473};
+  rectangle constexpr box{241, 43, 636, 354}, lower{241, 358, 636, 473};
   ui.titled(box, 0x27, 0x25, 0x25, 19, 127, 266, false);
   ui.text({241, 43, 636, 62}, caption(0xba), align::centre);
   auto list = inside(box, {22, 75, 154, 209}), stats = inside(box, {96, 227, 171, 287});
@@ -18,11 +18,12 @@ void shell_frontend::paint_build(framebuffer &frame, shell_painter &ui) {
             lit                    ? 0x29
             : game.availability[i] ? 0x27
                                    : 0x10);
-    if(game.availability[i])
+    if(game.availability[i]) {
       hits.push_back({850 + i, r});
+    }
   }
   auto const &entry = catalog.chassis.at(build_type);
-  constexpr int labels[]{0xbb, 0xbe, 0xbf, 0xc0};
+  int constexpr labels[]{0xbb, 0xbe, 0xbf, 0xc0};
   std::array<std::string, 4> values{std::to_string(entry[1]) + " " + caption(0xc6),
                                     std::to_string(entry[2]) + " " + caption(0xc7), std::to_string(entry[3]),
                                     std::to_string(entry[4]) + " " + caption(0xc6)};

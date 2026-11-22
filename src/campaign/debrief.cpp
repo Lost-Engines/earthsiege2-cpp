@@ -1,15 +1,16 @@
 #include "debrief.h"
-#include "simulation/fixed_math.h"
 #include <algorithm>
 #include <stdexcept>
+#include "simulation/fixed_math.h"
 
 namespace earthsiege2 {
 namespace {
-auto member_at(saved_game &g, int position) -> std::pair<int, pilot_record *> {
+auto member_at(saved_game &g, int position)->std::pair<int, pilot_record *> {
   for(int s{}; s < 3; ++s) {
     auto &p{g.roster.at(s * 12 + g.members[s])};
-    if(p.position == position)
+    if(p.position == position) {
       return {s, &p};
+    }
   }
   return {-1, nullptr};
 }
@@ -26,31 +27,35 @@ void replace_member(saved_game &g, int s) {
   old = std::move(next);
   --g.strength;
 }
-} // namespace
+} // anonymous namespace
 auto process_debrief(resource_store const &resources, campaign_catalog const &catalog,
                      campaign_economy const &economy, saved_game &g, mission_results const &results,
                      bool campaign, int repair_mode, bool manual_build, random_state &random)
-    -> debrief_report {
+->debrief_report {
   debrief_report report;
   g.salvage = wrap_long(static_cast<int64_t>(g.salvage) + results.salvage);
-  if(campaign)
-    for(auto const &[id, condition] : results.recovered_weapons)
+  if(campaign) {
+    for(auto const &[id, condition] : results.recovered_weapons) {
       add_stock(g, new_weapon_unit(id, condition));
+  }
+    }
   g.flags[0] = results.outcome;
   size_t row{};
-  auto process = [&](pilot_record &p) {
+  auto process = [&](pilot_record &p){
     auto const &r{results.machines.at(row++)};
     auto *h{p.bay >= 0 && p.bay < 8 && g.hangar[p.bay] ? &*g.hangar[p.bay] : nullptr};
     if(h) {
       h->condition = r.condition;
-      for(size_t i{}; i < h->mounts.size(); ++i)
+      for(size_t i{}; i < h->mounts.size(); ++i) {
         if(h->mounts[i] && !h->condition[23 + i]) {
           h->mounts[i].reset();
           h->condition[23 + i] = 100;
         }
+      }
       p.condition = h->condition[22];
-    } else
+    } else {
       p.condition = 100;
+    }
     p.herc_kills = r.herc_kills;
     p.base_kills = r.base_kills;
     p.flyer_kills = r.flyer_kills;
@@ -62,29 +67,34 @@ auto process_debrief(resource_store const &resources, campaign_catalog const &ca
       if(overall_condition(*h) < 30) {
         g.salvage = wrap_long(static_cast<int64_t>(g.salvage) + economy.scrap_hangar(g, p.bay));
         ++report.machines_scrapped;
-      } else
+      } else {
         h->condition[22] = 100;
+      }
     }
   };
   process(g.player);
   for(int position{1}; position < g.strength; ++position) {
     auto [s, p]{member_at(g, position)};
-    if(p && p->active)
+    if(p && p->active) {
       process(*p);
+    }
   }
-  if(!g.player.condition)
+  if(!g.player.condition) {
     ++report.pilots_lost;
-  else
+  } else {
     promote_pilot(g.player, true);
+  }
   for(int position{1}; position < g.positions; ++position) {
     auto [s, p]{member_at(g, position)};
-    if(!p || !p->active)
+    if(!p || !p->active) {
       continue;
+    }
     if(!p->condition) {
       ++report.pilots_lost;
       replace_member(g, s);
-    } else
+    } else {
       promote_pilot(*p, false);
+    }
   }
   g.flags[9] = report.pilots_lost;
   if(!g.player.condition) {
@@ -92,26 +102,30 @@ auto process_debrief(resource_store const &resources, campaign_catalog const &ca
     return report;
   }
   g.flags[8] = report.machines_scrapped;
-  if(!campaign)
+  if(!campaign) {
     return report;
+  }
   report.weapon_build_cost = economy.deliver_queue(g);
   g.salvage = wrap_long(static_cast<int64_t>(g.salvage) - report.weapon_build_cost);
   auto budget{g.strength ? g.salvage / g.strength : 0};
-  auto repair = [&](pilot_record const &p) {
+  auto repair = [&](pilot_record const &p){
     if(p.bay >= 0 && p.bay < 8 && g.hangar[p.bay]) {
       auto cost{economy.auto_repair(*g.hangar[p.bay], budget)};
       g.salvage = wrap_long(static_cast<int64_t>(g.salvage) - cost);
       report.repair_cost += cost;
     }
   };
-  if(!repair_mode)
+  if(!repair_mode) {
     repair(g.player);
-  if(repair_mode != 2)
+  }
+  if(repair_mode != 2) {
     for(int position{1}; position < g.positions; ++position) {
       auto [s, p]{member_at(g, position)};
-      if(p && p->active)
+      if(p && p->active) {
         repair(*p);
+      }
     }
+  }
   economy.advance_builds(g);
   unlock_chassis(g);
   report.weapons_granted = grant_weapons(g);
@@ -126,24 +140,28 @@ auto process_debrief(resource_store const &resources, campaign_catalog const &ca
   g.flags = state.flags;
   random = state.random;
   auto advance{advance_career(g, catalog, results.outcome != 0)};
-  if(advance.transfer_bay >= 0)
+  if(advance.transfer_bay >= 0) {
     g.player.bay = advance.transfer_bay;
+  }
   if(advance.withdraw_chassis >= 0) {
     int bay{-1};
-    for(size_t i{}; i < g.hangar.size(); ++i)
+    for(size_t i{}; i < g.hangar.size(); ++i) {
       if(g.hangar[i] && g.hangar[i]->type == advance.withdraw_chassis) {
         economy.strip_mounts(g, *g.hangar[i]);
         g.hangar[i].reset();
         bay = i;
         break;
       }
+    }
     if(bay >= 0) {
-      if(g.player.bay == bay)
+      if(g.player.bay == bay) {
         g.player.bay = -1;
+      }
       for(int s{}; s < 3; ++s) {
         auto &p{g.roster.at(s * 12 + g.members[s])};
-        if(p.bay == bay)
+        if(p.bay == bay) {
           p.bay = -1;
+        }
       }
     }
   }

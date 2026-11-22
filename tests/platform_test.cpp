@@ -1,5 +1,6 @@
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <limits>
 #include <stdexcept>
@@ -47,7 +48,7 @@ int main() try {
   require(display.poll(event) && event.key == GLFW_KEY_UP, "second queued event");
   require(display.poll(event) && event.type == es::event_type::focus && !display.poll(event), "queue exhaustion");
   std::vector<es::host_joystick> hardware{{.id = 3, .axes = {0, 0, 1, -1}, .buttons = {0}, .axis_map = {0, 1, 3, 2}}};
-  es::joystick_device device{[&] { return hardware; }};
+  es::joystick_device device{[&]{ return hardware; }};
   require(device.poll().axes == std::array<int32_t, 4>{0, 0, -258, 258}, "named throttle and rudder mapping");
   hardware[0].axes[0] = std::numeric_limits<float>::quiet_NaN();
   hardware[0].axes[1] = 2;
@@ -57,5 +58,5 @@ int main() try {
   std::cout << "Viewport, HiDPI input, native commands, focus and joystick roles pass\n";
 } catch(std::exception const &error) {
   std::cerr << error.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

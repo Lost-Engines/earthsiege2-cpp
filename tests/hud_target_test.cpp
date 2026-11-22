@@ -1,21 +1,30 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/hud_target.h"
 #include "resources/resource_store.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::hud_target_input;
+using earthsiege2::read_bitmaps;
+using earthsiege2::read_file;
+using earthsiege2::resource_store;
+using earthsiege2::target_indicator;
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"data and HUD target fixture required"};
+  }
   resource_store resources{argv[1]};
   auto sprites = read_bitmaps(resources.read("hba/hud.hba"));
   auto fixture = read_file(argv[2]);
   binary_reader f{fixture};
   auto magic = f.take(8);
-  if(std::string(magic.begin(), magic.end()) != "ES2HUDT2")
+  if(std::string(magic.begin(), magic.end()) != "ES2HUDT2") {
     throw std::runtime_error{"HUD target fixture header"};
-  auto word = [&] { return f.integer<int32_t>(); };
-  auto read = [&](auto &v) {
-    for(auto &x : v)
+  }
+  auto word = [&]{ return f.integer<int32_t>(); };
+  auto read = [&](auto &v){
+    for(auto &x : v) {
       x = word();
+    }
   };
   int count = word();
   for(int i = 0; i < count; ++i) {
@@ -42,12 +51,13 @@ int main(int argc, char **argv) try {
       expected.push_back(row);
     }
     for(auto const &d : target_indicator(c, sprites)) {
-      if(d.sprite >= 0)
+      if(d.sprite >= 0) {
         actual.push_back({0, d.sprite, d.points[0][0], d.points[0][1], d.flags, d.canvas});
-      else {
+      } else {
         std::vector<int32_t> row{1, d.colour, d.canvas};
-        for(auto p : d.points)
+        for(auto p : d.points) {
           row.insert(row.end(), p.begin(), p.end());
+        }
         actual.push_back(row);
       }
     }
@@ -55,8 +65,9 @@ int main(int argc, char **argv) try {
       std::cerr << "case " << i << "\n";
       for(auto const &rows : {actual, expected}) {
         for(auto const &row : rows) {
-          for(auto x : row)
+          for(auto x : row) {
             std::cerr << x << ' ';
+          }
           std::cerr << '\n';
         }
         std::cerr << "---\n";
@@ -67,5 +78,5 @@ int main(int argc, char **argv) try {
   std::cout << count << " original target HUD drawing sequences match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

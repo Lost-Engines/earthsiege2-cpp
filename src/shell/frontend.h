@@ -1,4 +1,6 @@
 #pragma once
+#include <filesystem>
+#include <map>
 #include "campaign/crew.h"
 #include "campaign/debrief.h"
 #include "campaign/practice.h"
@@ -6,8 +8,6 @@
 #include "shell/hangar_art.h"
 #include "shell/mission_map.h"
 #include "shell/presentation.h"
-#include <filesystem>
-#include <map>
 namespace earthsiege2 {
 enum class shell_page {
   main,
@@ -86,9 +86,9 @@ class shell_frontend {
   void paint_tabs(framebuffer &frame, int selected);
   void visit_tab(int selected);
   void select_bay(int bay, bool assign = false);
-  auto selected_machine() -> hangar_machine *;
-  auto can_scrap() const -> bool;
-  auto weapon_id() const -> int;
+  auto selected_machine()->hangar_machine *;
+  auto can_scrap() const->bool;
+  auto weapon_id() const->int;
   void select_hardpoint(int slot);
   void snapshot_repairs();
   void paint_squad(framebuffer &frame, shell_painter &ui);
@@ -104,9 +104,9 @@ class shell_frontend {
   void restore_slot(int index);
   void write_slot_index();
   void change_page(shell_page value);
-  auto caption(size_t id) const -> std::string const &;
-  auto art(std::string const &name) -> std::vector<bitmap> const &;
-  auto hit_at(int x, int y) const -> int;
+  auto caption(size_t id) const->std::string const &;
+  auto art(std::string const &name)->std::vector<bitmap> const &;
+  auto hit_at(int x, int y) const->int;
   void fire(int id, bool right);
   void control(shell_painter &ui, rectangle r, int id, std::string_view label, bool enabled = true,
                uint8_t border = 0x22, uint8_t colour = 0x29);
@@ -131,18 +131,18 @@ public:
   void enter();
   void persist();
   void reload_options();
-  auto start_music() -> int;
-  auto options() const -> std::array<uint8_t, 54> const &;
-  auto take_movies() -> std::vector<shell_movie>;
-  auto take_sounds() -> std::vector<bool>; // true: tab switch, false: button press
+  auto start_music()->int;
+  auto options() const->std::array<uint8_t, 54> const &;
+  auto take_movies()->std::vector<shell_movie>;
+  auto take_sounds()->std::vector<bool>;                                       // true: tab switch, false: button press
   void finish_campaign_map();
   void finish_mission(mission_results const &result, std::span<int16_t const, 1000> flags,
                       bool debrief = true);
-  auto mission_flags() const -> std::array<int16_t, 1000> const &;
-  auto take_action() -> shell_action;
-  auto colours() const -> palette const &;
-  auto current_page() const -> shell_page;
-  auto current_game() const -> saved_game const &;
-  auto current_mission() const -> mission_compilation const &;
+  auto mission_flags() const->std::array<int16_t, 1000> const &;
+  auto take_action()->shell_action;
+  auto colours() const->palette const &;
+  auto current_page() const->shell_page;
+  auto current_game() const->saved_game const &;
+  auto current_mission() const->mission_compilation const &;
 };
 } // namespace earthsiege2

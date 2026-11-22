@@ -1,14 +1,14 @@
 #pragma once
+#include <map>
 #include "render/framebuffer.h"
 #include "resources/cockpit.h"
 #include "resources/strings.h"
 #include "simulation/message_port.h"
 #include "simulation/mission_combat.h"
-#include <map>
 namespace earthsiege2 {
 auto computer_message_plan(computer_messages const &computer, rectangle rect, font const &face,
                            std::span<uint8_t const, 27> colours, uint32_t now, bool transition = false)
-    -> std::vector<std::vector<int32_t>>;
+->std::vector<std::vector<int32_t>>;
 class cockpit_messages {
   std::map<int, attributed_string> catalog;
   font red;

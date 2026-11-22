@@ -1,9 +1,18 @@
-#include "resources/binary_reader.h"
-#include "simulation/behaviour.h"
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
 #include <vector>
-using namespace earthsiege2;
+#include "resources/binary_reader.h"
+#include "simulation/behaviour.h"
+using earthsiege2::behaviour;
+using earthsiege2::behaviour_driver;
+using earthsiege2::behaviour_family;
+using earthsiege2::binary_reader;
+using earthsiege2::descriptor;
+using earthsiege2::initial_aircraft_state;
+using earthsiege2::initial_herc_state;
+using earthsiege2::read_file;
+using earthsiege2::tick_behaviour;
 namespace {
 void block(binary_reader &f, behaviour const &state, uint16_t jitter) {
   auto index = f.integer<int32_t>();
@@ -15,8 +24,9 @@ void block(binary_reader &f, behaviour const &state, uint16_t jitter) {
   auto next = f.integer<uint16_t>();
   if(state.index != index || state.retained != retained || state.countdown != countdown ||
      state.elapsed != elapsed || !std::ranges::equal(state.scratch, scratch) || state.counted != counted ||
-     state.first != first || !std::ranges::equal(state.tail, tail) || jitter != next)
+     state.first != first || !std::ranges::equal(state.tail, tail) || jitter != next) {
     f.fail("behaviour block");
+  }
 }
 struct driver : behaviour_driver {
   bool finished{};
@@ -27,21 +37,23 @@ struct driver : behaviour_driver {
   void move(behaviour &) override {
     calls.push_back(1);
   }
-  auto think(behaviour &) -> bool override {
+  auto think(behaviour &)->bool override {
     calls.push_back(2);
     return finished;
   }
 };
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 2)
+    if(argc != 2) {
       throw std::runtime_error{"expected original AI fixture"};
+    }
     auto raw = read_file(argv[1]);
     binary_reader f{raw, "behaviour"};
     auto magic = f.take(8);
-    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2AI001")
+    if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2AI001") {
       f.fail("magic");
+    }
     auto descriptors = f.integer<uint16_t>();
     for(size_t i = 0; i < descriptors; ++i) {
       auto kind = behaviour_family(f.integer<uint8_t>());
@@ -54,8 +66,9 @@ int main(int argc, char **argv) {
       auto const &d = descriptor(kind, index);
       if(d.name != std::string_view{reinterpret_cast<char const *>(name.data()), name.size()} ||
          d.dwell != dwell || d.mask != mask || d.comm != comm || d.think != think || d.move != move ||
-         d.reassess != reassess)
+         d.reassess != reassess) {
         f.fail("descriptor");
+      }
     }
     auto installs = f.integer<uint16_t>();
     for(size_t i = 0; i < installs; ++i) {
@@ -91,8 +104,9 @@ int main(int argc, char **argv) {
       block(f, state, jitter);
       bool expected = f.integer<uint8_t>();
       auto calls = f.take(f.integer<uint8_t>());
-      if(suppress != expected || !std::ranges::equal(d.calls, calls))
+      if(suppress != expected || !std::ranges::equal(d.calls, calls)) {
         f.fail("dispatch " + std::to_string(i));
+      }
     }
     auto choices = f.integer<uint16_t>();
     for(size_t i = 0; i < choices; ++i) {
@@ -110,14 +124,15 @@ int main(int argc, char **argv) {
         auto state = initial_herc_state(player, flyer, led, standing, verb, limit);
         selected = state ? int(*state) : 0;
       }
-      if(selected != expected || out != expected_out)
+      if(selected != expected || out != expected_out) {
         f.fail("selection " + std::to_string(i));
+      }
     }
     f.require_end();
     std::cout << descriptors << " original descriptors, " << installs << " installs, " << ticks
               << " AI ticks and " << choices << " initial selections match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

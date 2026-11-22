@@ -1,27 +1,51 @@
+#include <algorithm>
+#include <cstdlib>
+#include <format>
+#include <iostream>
 #include "render/model_renderer.h"
 #include "resources/resource_store.h"
 #include "simulation/ground_vehicle.h"
 #include "simulation/model_math.h"
-#include <algorithm>
-#include <format>
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::bytes;
+using earthsiege2::conform_to_terrain;
+using earthsiege2::default_world_light;
+using earthsiege2::framebuffer;
+using earthsiege2::inverse_transform;
+using earthsiege2::light;
+using earthsiege2::model_environment;
+using earthsiege2::model_instance;
+using earthsiege2::model_renderer;
+using earthsiege2::model_view;
+using earthsiege2::read_bitmaps;
+using earthsiege2::read_file;
+using earthsiege2::read_model;
+using earthsiege2::read_palette;
+using earthsiege2::resource_store;
+using earthsiege2::rotation_transform;
+using earthsiege2::shape_part;
+using earthsiege2::texture_atlas;
+using earthsiege2::vec2;
+using earthsiege2::vec3;
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"expected resources and ground-shape fixtures"};
+  }
   resource_store resources{argv[1]};
   auto data = read_file(argv[2]);
   binary_reader file{data, "original ground shapes"};
   auto magic = file.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2FLAT1")
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2FLAT1") {
     file.fail("magic");
+  }
   auto models = read_model(resources.read("dts/flat2.dts"));
   auto images = read_bitmaps(resources.read("dba/flat2.dba"));
   texture_atlas atlas;
   auto descriptors = atlas.add(images);
-  auto point = [&]<class T, size_t N>(std::array<T, N> &value) {
-    for(auto &v : value)
+  auto point = [&]<class T, size_t N>(std::array<T, N> &value){
+    for(auto &v : value) {
       v = file.integer<T>();
+    }
   };
   framebuffer frame{320, 240};
   size_t checked{};
@@ -51,34 +75,40 @@ int main(int argc, char **argv) try {
     for(unsigned step = 0; step < steps; ++step) {
       auto cell = file.integer<uint16_t>(), fog = file.integer<uint16_t>();
       std::array<int32_t, 4> heights;
-      for(auto &v : heights)
+      for(auto &v : heights) {
         v = file.integer<int32_t>();
+      }
       std::array<vec2<int32_t>, 4> probes;
-      for(auto &p : probes)
+      for(auto &p : probes) {
         point(p);
+      }
       vec3<int32_t> expected_position;
       vec3<int16_t> expected_angles;
       point(expected_position);
       point(expected_angles);
       size_t probe{};
-      conform_to_terrain(position, angles, part.header.radius, [&](auto const &p) {
-        if(probe >= probes.size() || vec2<int32_t>{p[0], p[1]} != probes[probe])
+      conform_to_terrain(position, angles, part.header.radius, [&](auto const &p){
+        if(probe >= probes.size() || vec2<int32_t>{p[0], p[1]} != probes[probe]) {
           file.fail("terrain probe position");
+        }
         return heights[probe++];
       });
-      if(probe != 4 || position != expected_position || angles != expected_angles)
+      if(probe != 4 || position != expected_position || angles != expected_angles) {
         file.fail("persistent terrain fit");
+      }
       auto placement = rotation_transform(angles);
       placement.translation = position;
-      if(!instance.cell_frames().empty())
+      if(!instance.cell_frames().empty()) {
         instance.cell_frames()[0] = cell;
+      }
       frame.clear(123);
       std::array<light, 1> lights{default_world_light()};
       model_environment environment{colours, bytes{remap}.subspan(8 + size_t(fog) * levels * 256), lights};
       renderer.draw(frame, part, instance, placement, view, environment, {&atlas, descriptors, images});
       auto expected = file.take(320 * 240);
-      if(!std::ranges::equal(frame.pixels(), expected))
+      if(!std::ranges::equal(frame.pixels(), expected)) {
         file.fail(std::format("root {} world {} step {} pixels", root, world, step));
+      }
       ++checked;
     }
   }
@@ -86,5 +116,5 @@ int main(int argc, char **argv) try {
   std::cout << checked << " original ground-shape frames and terrain fits match exactly\n";
 } catch(std::exception const &error) {
   std::cerr << error.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

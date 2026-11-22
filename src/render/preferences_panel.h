@@ -15,9 +15,9 @@ class preferences_art {
 
 public:
   explicit preferences_art(resource_store const &resources);
-  static auto preference_button(int row) -> rectangle;
-  static auto control_button(int row) -> rectangle;
-  static auto hit(int x, int y, bool controls) -> int;
+  static auto preference_button(int row)->rectangle;
+  static auto control_button(int row)->rectangle;
+  static auto hit(int x, int y, bool controls)->int;
   void paint(framebuffer &frame, game_options const &values, preference_panel_state const &state,
              int pressed = -1) const;
   void paint(framebuffer &frame, game_options const &values, controls_panel_state const &state,

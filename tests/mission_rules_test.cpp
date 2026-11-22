@@ -1,18 +1,51 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/scene_renderer.h"
 #include "simulation/fixed_math.h"
 #include "simulation/mission_drop_pods.h"
 #include "simulation/mission_rules.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::activate_mission_action;
+using earthsiege2::actor_kind;
+using earthsiege2::binary_reader;
+using earthsiege2::combat_event;
+using earthsiege2::combat_events;
+using earthsiege2::compile_mission;
+using earthsiege2::counter_source;
+using earthsiege2::evaluate_mission_objectives;
+using earthsiege2::fast_distance_2d;
+using earthsiege2::mission_area_contains;
+using earthsiege2::mission_block;
+using earthsiege2::mission_combat;
+using earthsiege2::mission_compile_state;
+using earthsiege2::mission_drop_pods;
+using earthsiege2::mission_motion;
+using earthsiege2::mission_record;
+using earthsiege2::mission_rule_events;
+using earthsiege2::mission_rules;
+using earthsiege2::mission_script;
+using earthsiege2::mission_table;
+using earthsiege2::objective_state;
+using earthsiege2::program;
+using earthsiege2::read_file;
+using earthsiege2::read_mission_source;
+using earthsiege2::read_squad;
+using earthsiege2::resource_store;
+using earthsiege2::scene_loader;
+using earthsiege2::scene_renderer;
+using earthsiege2::update_mission_counters;
+using earthsiege2::vec3;
+using earthsiege2::wrap_word;
 namespace {
 void require(bool value, std::string const &label) {
-  if(!value)
+  if(!value) {
     throw std::runtime_error{label};
+  }
 }
-auto record(binary_reader &r, int count) -> mission_record {
+auto record(binary_reader &r, int count)->mission_record {
   mission_record result;
-  for(int i = 0; i < count; ++i)
+  for(int i = 0; i < count; ++i) {
     result.push_back(r.integer<int16_t>());
+  }
   return result;
 }
 void native_checks(char const *path) {
@@ -52,7 +85,7 @@ void native_checks(char const *path) {
     for(int tick = 0; tick < 2; ++tick) {
       auto actual = evaluate_mission_objectives(
           records, state, flags,
-          [&](auto const &row) -> std::optional<bool> {
+          [&](auto const &row)->std::optional<bool> {
             auto v = values.at(size_t(&row - records.data()));
             switch(row[1]) {
             case 0:
@@ -74,9 +107,10 @@ void native_checks(char const *path) {
           clear);
       require(actual.status == status && actual.outstanding == outstanding,
               "objective status " + std::to_string(i));
-      for(size_t j = 0; j < n; ++j)
+      for(size_t j = 0; j < n; ++j) {
         require(state[j].counters_applied == expected[j].first && flags[60 + j] == expected[j].second,
                 "objective counter " + std::to_string(i));
+      }
     }
   }
   auto actions = r.integer<uint32_t>();
@@ -90,7 +124,7 @@ void native_checks(char const *path) {
     auto count = r.integer<uint16_t>();
     auto expected = record(r, count);
     std::vector<int16_t> messages;
-    auto callback = [&](int id) { messages.push_back(int16_t(id)); };
+    auto callback = [&](int id){ messages.push_back(int16_t(id)); };
     activate_mission_action(row, latch, flags, callback);
     activate_mission_action(row, latch, flags, callback);
     require(latch == expected_latch && flags[60] == expected_flag && messages == expected,
@@ -110,8 +144,9 @@ void native_checks(char const *path) {
       script.tables[size_t(mission_block::points)].push_back(words);
     }
     vec3<int32_t> p;
-    for(auto &x : p)
+    for(auto &x : p) {
       x = r.integer<int32_t>();
+    }
     bool expected = r.integer<uint8_t>();
     require(mission_area_contains(script, {shape, 0, int16_t(shape ? 10 : 1)}, p) == expected,
             "area " + std::to_string(i));
@@ -126,8 +161,9 @@ struct events : combat_events, mission_rule_events {
   std::vector<size_t> pods, orders;
   std::vector<std::pair<int, bool>> messages;
   void emit(combat_event const &e) override {
-    if(rules)
+    if(rules) {
       rules->handle(e);
+    }
   }
   void mission_message(int id, bool command) override {
     messages.emplace_back(id, command);
@@ -137,8 +173,9 @@ struct events : combat_events, mission_rule_events {
   }
   void launch_drop_pod(size_t group, vec3<int32_t> const &target) override {
     pods.push_back(group);
-    if(arrivals)
+    if(arrivals) {
       arrivals->launch(group, target);
+    }
   }
 };
 void joined_checks(char const *root, char const *fixture) {
@@ -146,7 +183,7 @@ void joined_checks(char const *root, char const *fixture) {
   auto data = read_file(fixture);
   binary_reader file{data};
   file.take(8);
-  auto blob = [&] { return file.take(file.integer<uint32_t>()); };
+  auto blob = [&]{ return file.take(file.integer<uint32_t>()); };
   blob();
   auto squad = read_squad(blob());
   mission_compile_state compile;
@@ -159,10 +196,11 @@ void joined_checks(char const *root, char const *fixture) {
   auto rigs = renderer.rigs(scene);
   events out;
   mission_motion *moving{};
-  mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id) {
+  mission_combat combat{resources, scene, rigs, squad.members, out, [&](size_t id){
                           auto rig = renderer.replace_model(scene, id);
-                          if(moving)
+                          if(moving) {
                             moving->replace_rig(id, rig);
+                          }
                           return rig;
                         }};
   mission_motion motion{resources, scene, rigs, combat};
@@ -175,7 +213,7 @@ void joined_checks(char const *root, char const *fixture) {
   require(scene.groups[2].deployment < 0 && scene.groups[3].deployment == 0 &&
               scene.groups[4].deployment == 0,
           "TRAIN8 initial deployment");
-  auto kill = [&](size_t g) {
+  auto kill = [&](size_t g){
     auto id = scene.groups[g].actors.front();
     auto h = combat.herc(id);
     require(h != nullptr, "wave member is not a HERC");
@@ -202,9 +240,11 @@ void joined_checks(char const *root, char const *fixture) {
   require(scene.groups[6].deployment >= 0 && scene.groups[7].deployment >= 0,
           "drop-pod group deployed before landing");
   for(int tick = 0; tick < 300 && arrivals.oldest(); ++tick) {
-    for(auto id = arrivals.oldest(); id; id = arrivals.newer(*id))
-      if(arrivals.tick(*id, 81, {}))
+    for(auto id = arrivals.oldest(); id; id = arrivals.newer(*id)) {
+      if(arrivals.tick(*id, 81, {})) {
         arrivals.defer_remove(*id);
+    }
+      }
     arrivals.flush();
   }
   require(!arrivals.oldest(), "drop pods did not finish opening");
@@ -222,13 +262,17 @@ void joined_checks(char const *root, char const *fixture) {
   }
   // Objectives follow actual surviving health, with waiting groups retained.
   require(rules.evaluate_objectives().status != 9, "TRAIN8 completed while Cybrids survived");
-  for(size_t i = 0; i < scene.actors.size(); ++i)
-    if(scene.actors[i].side == 1 && combat.herc(i) && !combat.unit(i).destroyed)
+  for(size_t i = 0; i < scene.actors.size(); ++i) {
+    if(scene.actors[i].side == 1 && combat.herc(i) && !combat.unit(i).destroyed) {
       combat.damage(i, 0, 32767);
+  }
+    }
   require(rules.evaluate_objectives().status == 5, "attacking flyers no longer threaten the defended base");
-  for(size_t i = 0; i < scene.actors.size(); ++i)
-    if(scene.actors[i].side == 1 && scene.actors[i].kind == actor_kind::flyer)
+  for(size_t i = 0; i < scene.actors.size(); ++i) {
+    if(scene.actors[i].side == 1 && scene.actors[i].kind == actor_kind::flyer) {
       combat.damage(i, 0, 32767);
+  }
+    }
   auto result = rules.evaluate_objectives();
   require(result.status == 9 && result.outstanding == -1,
           "TRAIN8 objectives after all attackers lost: status=" + std::to_string(result.status) +
@@ -236,16 +280,17 @@ void joined_checks(char const *root, char const *fixture) {
   std::cout << "TRAIN8 kill reports trigger both standing waves and two latched drop-pod arrivals; "
                "objectives follow live health\n";
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 4)
+    if(argc != 4) {
       throw std::runtime_error{"expected rules fixture, game resources and captured squad"};
+    }
     native_checks(argv[1]);
     joined_checks(argv[2], argv[3]);
-    return 0;
+    return EXIT_SUCCESS;
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

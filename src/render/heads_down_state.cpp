@@ -1,10 +1,11 @@
 #include "heads_down_state.h"
-#include "simulation/fixed_math.h"
 #include <algorithm>
+#include "simulation/fixed_math.h"
 namespace earthsiege2 {
-auto queue_cockpit_view(int current, int pending, int command) -> int {
-  if(pending != -1)
+auto queue_cockpit_view(int current, int pending, int command)->int {
+  if(pending != -1) {
     return pending;
+  }
   switch(command) {
   case 0:
     return current == 0 ? 0 : -1;
@@ -27,8 +28,9 @@ auto queue_cockpit_view(int current, int pending, int command) -> int {
 void heads_down_map_state::configure(rectangle mission, vec2<int32_t> half_size) {
   bounds = mission;
   half = half_size;
-  if(half[0] <= 0 || half[1] <= 0)
+  if(half[0] <= 0 || half[1] <= 0) {
     throw std::runtime_error{"empty heads-down map viewport"};
+  }
   full = std::min((bounds.right - bounds.left) / 2 / half[0],
                   (bounds.bottom - bounds.top) / 2 / half[1]) *
          256;
@@ -58,8 +60,9 @@ void heads_down_map_state::move(int axis, int direction) {
                   : (direction > 0 ? bounds.right + 60000 : bounds.left - 60000);
   auto extent = wrap_long(int64_t(half.at(axis)) * scale) >> 8;
   int room = direction > 0 ? edge - centre[axis] - extent : centre[axis] - edge - extent;
-  if(room > 0)
+  if(room > 0) {
     pan[axis] += direction * std::min(room, pan_step);
+  }
 }
 void heads_down_map_state::clamp() {
   for(int axis = 0; axis < 2; ++axis) {
@@ -71,20 +74,21 @@ void heads_down_map_state::clamp() {
   }
 }
 void heads_down_map_state::follow(vec2<int32_t> player) {
-  for(int i = 0; i < 2; ++i)
+  for(int i = 0; i < 2; ++i) {
     centre[i] = wrap_long(int64_t(player[i]) + pan[i]);
+  }
   clamp();
 }
-auto heads_down_map_state::project(vec2<int32_t> point, vec2<int32_t> origin) const -> vec2<int32_t> {
+auto heads_down_map_state::project(vec2<int32_t> point, vec2<int32_t> origin) const->vec2<int32_t> {
   return {wrap_long(int64_t(point[0] - centre[0]) * 256) / scale + half[0] + origin[0],
           half[1] + origin[1] - wrap_long(int64_t(point[1] - centre[1]) * 256) / scale};
 }
-auto heads_down_map_state::unproject(vec2<int32_t> point, vec2<int32_t> origin) const -> vec2<int32_t> {
+auto heads_down_map_state::unproject(vec2<int32_t> point, vec2<int32_t> origin) const->vec2<int32_t> {
   return {centre[0] + int32_t(int64_t(point[0] - origin[0] - half[0]) * scale / 256),
           centre[1] - int32_t(int64_t(point[1] - origin[1] - half[1]) * scale / 256)};
 }
 auto paint_heads_down_marker(heads_down_marker const &m, std::span<bitmap const> icons)
-    -> heads_down_marker_paint {
+->heads_down_marker_paint {
   heads_down_marker_paint out;
   int image = m.frame;
   auto p = m.point;
@@ -94,15 +98,17 @@ auto paint_heads_down_marker(heads_down_marker const &m, std::span<bitmap const>
     int oct = 0;
     if(m.heading > 0x1000 && m.heading < 0xf000) {
       oct = 7;
-      for(unsigned edge = 0x3000; edge < m.heading; edge += 0x2000)
+      for(unsigned edge = 0x3000; edge < m.heading; edge += 0x2000) {
         --oct;
+      }
     }
-    constexpr std::array frames{4, 0, 5, 1, 6, 2, 7, 3}, xs{0, 0, 0, 0, 0, -4, -8, -4},
+    std::array constexpr frames{4, 0, 5, 1, 6, 2, 7, 3}, xs{0, 0, 0, 0, 0, -4, -8, -4},
         ys{-8, -4, 0, 0, 0, 0, 0, -4};
     p[0] += xs[oct];
     p[1] += ys[oct];
-    if(!m.destroyed)
+    if(!m.destroyed) {
       image += frames[oct];
+    }
   }
   auto centre = p;
   centre[0] += m.extent / 2;
@@ -112,11 +118,13 @@ auto paint_heads_down_marker(heads_down_marker const &m, std::span<bitmap const>
   bool box = ranged && apparent < int(icons[image].height);
   out.half = box ? apparent / 2 : (m.nominal / 2) * 2;
   if(box) {
-    for(int mode : {0, 4})
+    for(int mode : {0, 4}) {
       out.commands.push_back(
           {1, mode, centre[0] - out.half, centre[1] - out.half, centre[0] + out.half, centre[1] + out.half});
-  } else
+    }
+  } else {
     out.commands.push_back({0, image, p[0], p[1]});
+  }
   if(m.kind == 1 && m.active && !m.destroyed) {
     int radius = (140000 << 8) / m.scale;
     centre[0] -= out.half / 2;

@@ -1,22 +1,36 @@
-#include "render/navigation_map.h"
 #include <algorithm>
+#include <cstdlib>
 #include <iostream>
-using namespace earthsiege2;
+#include "render/navigation_map.h"
+using earthsiege2::binary_reader;
+using earthsiege2::bitmap;
+using earthsiege2::build_navigation_map;
+using earthsiege2::bytes;
+using earthsiege2::draw_navigation_map;
+using earthsiege2::framebuffer;
+using earthsiege2::map_placement;
+using earthsiege2::place_navigation_map;
+using earthsiege2::read_file;
+using earthsiege2::rectangle;
+using earthsiege2::vec2;
 int main(int argc, char **argv) try {
-  if(argc != 2)
+  if(argc != 2) {
     throw std::runtime_error{"map fixture required"};
+  }
   auto data = read_file(argv[1]);
   binary_reader f{data};
   auto magic = f.take(8);
-  if(std::string(magic.begin(), magic.end()) != "ES2MAP01")
+  if(std::string(magic.begin(), magic.end()) != "ES2MAP01") {
     throw std::runtime_error{"bad map fixture"};
-  auto word = [&] { return f.integer<int32_t>(); };
-  auto rect = [&] { return rectangle{word(), word(), word(), word()}; };
-  auto point = [&] { return vec2<int32_t>{word(), word()}; };
-  auto equal = [&](bytes actual, bytes expected, std::string const &label) {
+  }
+  auto word = [&]{ return f.integer<int32_t>(); };
+  auto rect = [&]{ return rectangle{word(), word(), word(), word()}; };
+  auto point = [&]{ return vec2<int32_t>{word(), word()}; };
+  auto equal = [&](bytes actual, bytes expected, std::string const &label){
     auto mismatch = std::ranges::mismatch(actual, expected);
-    if(mismatch.in1 != actual.end() || mismatch.in2 != expected.end())
+    if(mismatch.in1 != actual.end() || mismatch.in2 != expected.end()) {
       throw std::runtime_error{label + " mismatch at " + std::to_string(mismatch.in1 - actual.begin())};
+    }
   };
   int count = word();
   std::vector<bitmap> maps;
@@ -27,8 +41,9 @@ int main(int argc, char **argv) try {
     auto h = f.take(w * w);
     auto actual = build_navigation_map(w, shift, h, b);
     int width = word(), height = word();
-    if(actual.width != unsigned(width) || actual.height != unsigned(height))
+    if(actual.width != unsigned(width) || actual.height != unsigned(height)) {
       throw std::runtime_error{"map size mismatch"};
+    }
     equal(actual.pixels, f.take(width * height), "map " + std::to_string(i));
     maps.push_back(std::move(actual));
     bounds.push_back(b);
@@ -64,5 +79,5 @@ int main(int argc, char **argv) try {
             << " rotated frames match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

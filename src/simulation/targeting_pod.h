@@ -10,6 +10,6 @@ struct targeting_pod {
   void reset(bool herc);
   void cycle(std::span<int16_t const> occupied, bool herc = true);
   auto resolve(std::span<int16_t const> occupied, int damage, int16_t delta, bool herc = true)
-      -> std::optional<int>;
+->std::optional<int>;
 };
 } // namespace earthsiege2

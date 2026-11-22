@@ -1,9 +1,9 @@
 #pragma once
+#include <functional>
 #include "platform/window.h"
 #include "render/preferences_panel.h"
 #include "simulation/demo_playback.h"
 #include "simulation/device_input.h"
-#include <functional>
 namespace earthsiege2 {
 void show_mission_preferences(window &display, resource_store const &resources, game_options &options,
                               std::filesystem::path const &file, bool razor, bool sound, bool voice,

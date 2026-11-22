@@ -1,32 +1,38 @@
 #include "shell_runtime.h"
-#include "paths.h"
-#include "audio_output.h"
-#include "media/movie.h"
-#include "mission_window.h"
-#include "shell/frontend.h"
-#include "resources/strings.h"
-#include "simulation/demo_playback.h"
 #include <algorithm>
 #include <ctime>
 #include <deque>
 #include <fstream>
 #include <iostream>
 #include <optional>
+#include "audio_output.h"
+#include "media/movie.h"
+#include "mission_window.h"
+#include "paths.h"
+#include "resources/strings.h"
+#include "shell/frontend.h"
+#include "simulation/demo_playback.h"
 namespace earthsiege2 {
 namespace {
-auto find_file(std::filesystem::path base, std::string const &name) -> std::filesystem::path {
-  if(!std::filesystem::is_directory(base))
+auto find_file(std::filesystem::path base, std::string const &name)->std::filesystem::path {
+  if(!std::filesystem::is_directory(base)) {
     return {};
-  for(auto const &entry : std::filesystem::directory_iterator{base})
-    if(normalise_path(entry.path().filename().string()) == normalise_path(name))
+  }
+  for(auto const &entry : std::filesystem::directory_iterator{base}) {
+    if(normalise_path(entry.path().filename().string()) == normalise_path(name)) {
       return entry.path();
+  }
+    }
   return {};
 }
-auto media_file(std::filesystem::path root, std::string const &name) -> std::filesystem::path {
-  for(auto base : {root, root.parent_path()})
-    if(auto folder = find_file(base, "AVI"); !folder.empty())
-      if(auto file = find_file(folder, name); !file.empty())
+auto media_file(std::filesystem::path root, std::string const &name)->std::filesystem::path {
+  for(auto base : {root, root.parent_path()}) {
+    if(auto folder = find_file(base, "AVI"); !folder.empty()) {
+      if(auto file = find_file(folder, name); !file.empty()) {
         return file;
+  }
+    }
+      }
   return {};
 }
 void save_rgb(std::filesystem::path const &path, std::span<uint32_t const> pixels) {
@@ -37,10 +43,11 @@ void save_rgb(std::filesystem::path const &path, std::span<uint32_t const> pixel
     out.put(char(pixel >> 8));
     out.put(char(pixel));
   }
-  if(!out)
+  if(!out) {
     throw std::runtime_error{"cannot write " + path.string()};
+  }
 }
-} // namespace
+} // anonymous namespace
 void run_shell(resource_store const &resources, shell_run_options options) {
   window display{options.scale};
   if(options.saves.empty()) {
@@ -72,28 +79,32 @@ void run_shell(resource_store const &resources, shell_run_options options) {
   int movie_width{}, movie_height{};
   double movie_deadline{};
   uint64_t movie_start{};
-  auto background = [&] {
+  auto background = [&]{
     ui.paint(frame, static_cast<uint32_t>(ticks()));
     auto pixels = frame.pixels();
-    for(size_t i = 0; i < pixels.size(); ++i)
+    for(size_t i = 0; i < pixels.size(); ++i) {
       canvas[i] = ui.colours().colours[pixels[i]];
+    }
   };
-  auto copy_movie = [&] {
+  auto copy_movie = [&]{
     auto r = playing->area;
-    for(int y = r.top; y <= r.bottom; ++y)
-      for(int x = r.left; x <= r.right; ++x)
-        if(x >= 0 && x < 640 && y >= 0 && y < 480)
+    for(int y = r.top; y <= r.bottom; ++y) {
+      for(int x = r.left; x <= r.right; ++x) {
+        if(x >= 0 && x < 640 && y >= 0 && y < 480) {
           canvas[size_t(y) * 640 + x] =
               movie_pixels[size_t((y - r.top) * movie_height / (r.bottom - r.top + 1)) * movie_width +
                            (x - r.left) * movie_width / (r.right - r.left + 1)];
+    }
+      }
+        }
   };
-  auto capture_movie = [&] {
+  auto capture_movie = [&]{
     movie_width = movie->width();
     movie_height = movie->height();
     movie_pixels.assign(movie->pixels().begin(), movie->pixels().end());
     copy_movie();
   };
-  auto end_movie = [&] {
+  auto end_movie = [&]{
     audio.clear_movie();
     movie.reset();
     movie_finished = false;
@@ -102,10 +113,12 @@ void run_shell(resource_store const &resources, shell_run_options options) {
   std::optional<uint64_t> startup_start;
   bool started = options.skip_intro, switch_played{};
   std::array<bitmap, 5> startup;
-  if(!options.skip_intro)
-    for(int i = 0; i < 5; ++i)
+  if(!options.skip_intro) {
+    for(int i = 0; i < 5; ++i) {
       startup[i] =
           read_bitmaps(resources.read("dbm/bay2a_8" + std::to_string(i) + ".dbm", program::shell)).at(0);
+  }
+    }
   auto startup_palette = read_palette(resources.read("dpl/palette.dpl", program::shell));
   unsigned rendered{};
   while(running) {
@@ -113,49 +126,59 @@ void run_shell(resource_store const &resources, shell_run_options options) {
     bool stop_movie{};
     window_event event{};
     while(display.poll(event)) {
-      if(event.type == event_type::close)
+      if(event.type == event_type::close) {
         running = false;
+      }
       if(event.type == event_type::focus) {
         if(event.focused == false) {
           focused = false;
           ui.move(-1, -1);
           audio.stop(music_voice);
           music_voice = 0;
-          for(auto id : effects)
+          for(auto id : effects) {
             audio.stop(id);
+          }
           effects.clear();
         }
-        if(event.focused == true)
+        if(event.focused == true) {
           focused = true;
+        }
       }
       if(movie || playing || !queue.empty()) {
         if(event.type == event_type::button_down ||
            (event.type == event_type::key_down &&
-            (event.key == GLFW_KEY_ESCAPE || event.key == GLFW_KEY_SPACE)))
+            (event.key == GLFW_KEY_ESCAPE || event.key == GLFW_KEY_SPACE))) {
           stop_movie = true;
+        }
         continue;
       }
-      if(location_until || !started)
+      if(location_until || !started) {
         continue;
-      if(event.type == event_type::motion)
+      }
+      if(event.type == event_type::motion) {
         ui.move(event.x, event.y);
+      }
       if((event.type == event_type::button_down || event.type == event_type::button_up) &&
          (event.button == GLFW_MOUSE_BUTTON_LEFT || event.button == GLFW_MOUSE_BUTTON_RIGHT)) {
         ui.mouse(event.x, event.y, event.type == event_type::button_down,
                  event.button == GLFW_MOUSE_BUTTON_RIGHT);
-        ui.paint(frame, static_cast<uint32_t>(ticks())); // refresh hit rectangles for subsequent queued events
+        ui.paint(frame, static_cast<uint32_t>(ticks()));                       // refresh hit rectangles for subsequent queued events
       }
-      if(event.type == event_type::text)
+      if(event.type == event_type::text) {
         ui.type(event.text);
+      }
       if(event.type == event_type::key_down) {
-        if(event.key == GLFW_KEY_BACKSPACE || event.key == GLFW_KEY_LEFT)
+        if(event.key == GLFW_KEY_BACKSPACE || event.key == GLFW_KEY_LEFT) {
           ui.erase();
-        if(event.key == GLFW_KEY_ENTER || event.key == GLFW_KEY_KP_ENTER)
+        }
+        if(event.key == GLFW_KEY_ENTER || event.key == GLFW_KEY_KP_ENTER) {
           ui.enter();
+        }
       }
     }
-    if(!running)
+    if(!running) {
       break;
+    }
     bool in_movies = movie || playing || !queue.empty();
     int gain_target = focused && ui.options()[0] && !in_movies ? 100 : 0;
     if(now - fade_tick > 10) {
@@ -163,34 +186,41 @@ void run_shell(resource_store const &resources, shell_run_options options) {
       music_gain += music_gain < gain_target ? 1 : music_gain > gain_target ? -1 : 0;
     }
     if(focused && !in_movies) {
-      if(!music_voice)
+      if(!music_voice) {
         music_voice = audio.play(music, true, music_gain);
-      else
+      } else {
         audio.volume(music_voice, music_gain);
+      }
     } else {
       audio.stop(music_voice);
       music_voice = 0;
     }
-    for(bool click : ui.take_sounds())
-      if(focused && ui.options()[1])
+    for(bool click : ui.take_sounds()) {
+      if(focused && ui.options()[1]) {
         effects.push_back(audio.play(click ? tab : press));
-    if(effects.size() > 128)
+    }
+      }
+    if(effects.size() > 128) {
       effects.erase(effects.begin(), effects.end() - 64);
+    }
     if(movie) {
       if(stop_movie) {
-        if(playing->id == 0x44 || playing->id == 0x45)
+        if(playing->id == 0x44 || playing->id == 0x45) {
           skipped_intro = true;
+        }
         end_movie();
       } else {
         double time = double(now - movie_start) / 1000;
         if(movie_finished) {
-          if(time >= movie_deadline)
+          if(time >= movie_deadline) {
             end_movie();
+          }
         } else if(time >= movie->time()) {
           capture_movie();
           movie_deadline = movie->time() + movie->duration();
-          if(!movie->next())
+          if(!movie->next()) {
             movie_finished = true;
+          }
           auto samples = movie->take_audio();
           audio.append_movie(samples);
         }
@@ -202,49 +232,55 @@ void run_shell(resource_store const &resources, shell_run_options options) {
       if(location) {
         int stage = ui.current_game().career.stage;
         ui.finish_campaign_map();
-        if(stage == 5)
+        if(stage == 5) {
           queue.push_back({0x55});
-        else if(stage >= 1 && stage <= 4) {
-          constexpr std::array names{"alph2", "delt1", "omic1", "brav1"};
+        } else if(stage >= 1 && stage <= 4) {
+          std::array constexpr names{"alph2", "delt1", "omic1", "brav1"};
           auto picture =
               read_bitmaps(resources.read(std::string{"dba/"} + names[stage - 1] + ".dba", program::shell))
                   .at(0);
-          constexpr std::array palettes{"alph", "delt", "omic", "brav"};
+          std::array constexpr palettes{"alph", "delt", "omic", "brav"};
           auto palette = read_palette(
               resources.read(std::string{"dpl/"} + palettes[stage - 1] + ".dpl", program::shell));
           frame.image(picture, 0, 0);
-          for(size_t i = 0; i < canvas.size(); ++i)
+          for(size_t i = 0; i < canvas.size(); ++i) {
             canvas[i] = palette.colours[frame.pixels()[i]];
+          }
           location_until = now + 2000;
         }
       }
     }
-    if(location_until && now >= location_until)
+    if(location_until && now >= location_until) {
       location_until = 0;
+    }
     if(!movie && !location_until && !queue.empty()) {
       auto request = queue.front();
       queue.pop_front();
       if(!(skipped_intro && (request.id == 0x44 || request.id == 0x45))) {
         auto path = media_file(options.data, std::string{movie_name(request.id)} + ".AVI");
         try {
-          if(path.empty())
+          if(path.empty()) {
             throw std::runtime_error{"file not found"};
+          }
           movie = std::make_unique<movie_decoder>(path);
           playing = request;
           movie_start = ticks();
-          if(request.id == 0x44 || request.id == 0x45)
+          if(request.id == 0x44 || request.id == 0x45) {
             std::fill(canvas.begin(), canvas.end(), 0xff000000u);
-          else
+          } else {
             background();
+          }
           if(movie->next()) {
             capture_movie();
             movie_deadline = movie->time() + movie->duration();
-            if(!movie->next())
+            if(!movie->next()) {
               movie_finished = true;
+            }
             auto samples = movie->take_audio();
             audio.append_movie(samples);
-          } else
+          } else {
             end_movie();
+          }
         } catch(std::exception const &e) {
           std::cerr << "Movie " << movie_name(request.id) << ": " << e.what() << '\n';
           end_movie();
@@ -253,41 +289,48 @@ void run_shell(resource_store const &resources, shell_run_options options) {
     }
     if(!movie && !playing && queue.empty() && !location_until) {
       if(!started) {
-        if(!startup_start)
+        if(!startup_start) {
           startup_start = now;
+        }
         auto index = std::min<uint64_t>((now - *startup_start) / 500, 5);
         if(index > 0 && !switch_played) {
           switch_played = true;
-          if(ui.options()[1])
+          if(ui.options()[1]) {
             effects.push_back(audio.play(startup_sound));
+          }
         }
-        if(index == 5)
+        if(index == 5) {
           started = true;
-        else {
+        } else {
           frame.image(startup[index], 0, 0);
-          for(size_t i = 0; i < canvas.size(); ++i)
+          for(size_t i = 0; i < canvas.size(); ++i) {
             canvas[i] = startup_palette.colours[frame.pixels()[i]];
+          }
         }
       }
       if(started) {
         background();
         auto requested = ui.take_movies();
-        if(!options.no_movies)
-          for(auto request : requested)
+        if(!options.no_movies) {
+          for(auto request : requested) {
             queue.push_back(request);
+        }
+          }
         switch(ui.take_action()) {
         case shell_action::quit:
           running = false;
           break;
         case shell_action::manual:
-          if(!std::filesystem::exists(options.manual))
+          if(!std::filesystem::exists(options.manual)) {
             std::cerr << "Manual not found: " << options.manual << '\n';
-          else if(!open_manual(options.manual))
+          } else if(!open_manual(options.manual)) {
             std::cerr << "Cannot open manual: " << options.manual << '\n';
+          }
           break;
         case shell_action::credits:
-          if(!options.no_movies)
+          if(!options.no_movies) {
             queue.push_back({0x54});
+          }
           break;
         case shell_action::mission: {
           audio.stop(music_voice);
@@ -299,15 +342,18 @@ void run_shell(resource_store const &resources, shell_run_options options) {
                            ui.current_mission().text, options.developer, simulator_launches++);
           ui.reload_options();
           running = !outcome.closed;
-          if(outcome.results)
+          if(outcome.results) {
             ui.finish_mission(*outcome.results, outcome.flags, outcome.ended && !outcome.closed);
+          }
           if(running && ui.current_page() == shell_page::main && !options.skip_intro) {
             started = switch_played = false;
             startup_start.reset();
           }
-          for(auto request : ui.take_movies())
-            if(!options.no_movies)
+          for(auto request : ui.take_movies()) {
+            if(!options.no_movies) {
               queue.push_back(request);
+          }
+            }
           display.title("Earthsiege 2 C++");
           ui.move(-1, -1);
           background();
@@ -320,8 +366,9 @@ void run_shell(resource_store const &resources, shell_run_options options) {
             break;
           }
           auto names = read_string_groups(read_file(list));
-          if(names.empty() || names[0].empty())
+          if(names.empty() || names[0].empty()) {
             break;
+          }
           auto name = names[0][uint64_t(std::time(nullptr)) % names[0].size()].text;
           auto path = resources.loose_file("tapes/" + name + ".tap");
           if(path.empty()) {
@@ -349,12 +396,14 @@ void run_shell(resource_store const &resources, shell_run_options options) {
       }
     }
     display.present_rgba(canvas);
-    if(options.frames && ++rendered >= options.frames)
+    if(options.frames && ++rendered >= options.frames) {
       running = false;
+    }
     sleep_ms(10);
   }
   ui.persist();
-  if(!options.screenshot.empty())
+  if(!options.screenshot.empty()) {
     save_rgb(options.screenshot, canvas);
+  }
 }
 } // namespace earthsiege2

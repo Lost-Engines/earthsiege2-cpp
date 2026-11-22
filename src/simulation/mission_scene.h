@@ -41,7 +41,7 @@ struct mission_scene {
 };
 
 // Global target/collision list: authored HERCs, squad, flyers, then structures.
-auto mission_object_order(mission_scene const &scene) -> std::vector<size_t>;
+auto mission_object_order(mission_scene const &scene)->std::vector<size_t>;
 
 class scene_loader {
   resource_store const &resources;

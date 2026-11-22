@@ -1,29 +1,43 @@
-#include "render/cockpit_messages.h"
+#include <cstdlib>
 #include <iostream>
-using namespace earthsiege2;
+#include "render/cockpit_messages.h"
+using earthsiege2::binary_reader;
+using earthsiege2::cockpit_messages;
+using earthsiege2::combat_event_kind;
+using earthsiege2::computer_message_plan;
+using earthsiege2::computer_messages;
+using earthsiege2::read_file;
+using earthsiege2::read_font;
+using earthsiege2::rectangle;
+using earthsiege2::resource_store;
 int main(int argc, char **argv) try {
-  if(argc != 3)
+  if(argc != 3) {
     throw std::runtime_error{"fixture and resources required"};
+  }
   auto data = read_file(argv[1]);
   binary_reader f{data};
   auto magic = f.take(8);
-  if(std::string(magic.begin(), magic.end()) != "ES2MSGP1")
+  if(std::string(magic.begin(), magic.end()) != "ES2MSGP1") {
     throw std::runtime_error{"bad fixture"};
+  }
   resource_store r{argv[2]};
   cockpit_messages messages{r};
   messages.handle({combat_event_kind::message, 42, -1, 46}, 0);
-  if(messages.computer.port.queued().size() != 1 || messages.computer.port.queued().front().id != 46)
+  if(messages.computer.port.queued().size() != 1 || messages.computer.port.queued().front().id != 46) {
     throw std::runtime_error{"selected enemy's destruction warning was discarded"};
+  }
   messages.handle({combat_event_kind::squad_message, 1, -1, 15}, 0);
   messages.handle({combat_event_kind::message, -1, 1, 1}, 0);
-  if(messages.computer.port.queued().size() != 1)
+  if(messages.computer.port.queued().size() != 1) {
     throw std::runtime_error{"pilot/command line sent to computer channel"};
+  }
   auto face = read_font(r.read("hfn/cpred.hfn"));
   std::array<uint8_t, 27> colours;
   binary_reader cd{r.read("dat/colors.dat")};
-  for(auto &c : colours)
+  for(auto &c : colours) {
     c = cd.integer<int16_t>();
-  auto word = [&] { return f.integer<int32_t>(); };
+  }
+  auto word = [&]{ return f.integer<int32_t>(); };
   int count = word();
   for(int i = 0; i < count; ++i) {
     rectangle rect{word(), word(), word(), word()};
@@ -46,16 +60,18 @@ int main(int argc, char **argv) try {
     for(int j = 0; j < n; ++j) {
       int len = word();
       std::vector<int32_t> v;
-      while(len--)
+      while(len--) {
         v.push_back(word());
+      }
       expected.push_back(v);
     }
-    if(actual != expected)
+    if(actual != expected) {
       throw std::runtime_error{"paint mismatch " + std::to_string(i)};
+    }
   }
   f.require_end();
   std::cout << count << " original ticker paint plans match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

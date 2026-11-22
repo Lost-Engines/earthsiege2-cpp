@@ -1,7 +1,13 @@
+#include <cstdlib>
+#include <iostream>
 #include "render/scene_textures.h"
 #include "resources/world.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::crc32;
+using earthsiege2::read_file;
+using earthsiege2::read_world_settings;
+using earthsiege2::resource_store;
+using earthsiege2::scene_textures;
 
 int main(int argc, char **argv) try {
   if(argc != 3) throw std::runtime_error{"expected game data and mission atlas fixture"};
@@ -21,8 +27,9 @@ int main(int argc, char **argv) try {
       auto bank = textures.get(key);
       if(file.integer<uint32_t>() != bank.descriptors.size()) file.fail(key + " frame count");
       for(auto const &d : bank.descriptors) {
-        for(auto v : {d.left, d.top, d.right, d.bottom})
+        for(auto v : {d.left, d.top, d.right, d.bottom}) {
           if(file.integer<int32_t>() != v) file.fail(key + " placement");
+        }
         if(file.integer<uint16_t>() != d.page) file.fail(key + " page");
         if((file.integer<uint16_t>() != 0) != d.transparent) file.fail(key + " transparency");
         ++frames;
@@ -39,5 +46,5 @@ int main(int argc, char **argv) try {
   std::cout << cases << " original mission atlases, " << frames << " descriptors and " << pages << " pages match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

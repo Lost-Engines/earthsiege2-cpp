@@ -62,19 +62,21 @@ int main(int argc, char **argv) {
       auto const script{earthsiege2::write_mission_script(compiled.script)};
       identical(script, expected_script, key + " script");
       identical(earthsiege2::write_mission_text(compiled.text), expected_text, key + " text");
-      if(earthsiege2::read_mission_text(expected_text)!=compiled.text) throw std::runtime_error{key+" compiled mission text reader differs"};
+      if(earthsiege2::read_mission_text(expected_text) != compiled.text) throw std::runtime_error{key + " compiled mission text reader differs"};
       if(i == 0) {
         auto reused = earthsiege2::write_mission_text({"Long text from a previous mission."});
         auto replacement = earthsiege2::write_mission_text({"SHORT"});
         std::copy(replacement.begin(), replacement.end(), reused.begin());
-        if(earthsiege2::read_mission_text(reused) != std::vector<std::string>{"SHORT"})
+        if(earthsiege2::read_mission_text(reused) != std::vector<std::string>{"SHORT"}) {
           throw std::runtime_error{"old mission text was read beyond the new resource extent"};
+        }
         bool truncated = false;
         try {
           earthsiege2::read_mission_text(earthsiege2::bytes{replacement}.first(replacement.size() - 1));
         } catch(std::runtime_error const &) { truncated = true; }
-        if(!truncated)
+        if(!truncated) {
           throw std::runtime_error{"truncated mission text was accepted"};
+        }
       }
       identical(earthsiege2::write_mission_script(earthsiege2::read_mission_script(script)), script, key + " round trip");
       auto const &rng{state.random.snapshot()};

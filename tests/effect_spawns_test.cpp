@@ -1,21 +1,36 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/effect_motion.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::debris_group;
+using earthsiege2::debris_launch;
+using earthsiege2::debris_piece;
+using earthsiege2::debris_state;
+using earthsiege2::model_transform;
+using earthsiege2::random_state;
+using earthsiege2::read_file;
+using earthsiege2::rotation_transform;
+using earthsiege2::throw_debris_group;
+using earthsiege2::throw_weapon_debris;
+using earthsiege2::vec3;
 namespace {
 template <class T, size_t N> void read(binary_reader &f, std::array<T, N> &a) {
-  for(auto &v : a)
+  for(auto &v : a) {
     v = f.integer<T>();
+  }
 }
 void require(bool v, std::string const &s) {
-  if(!v)
+  if(!v) {
     throw std::runtime_error{s};
+  }
 }
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected spawn fixtures"};
+    }
     auto bytes = read_file(argv[1]);
     binary_reader f{bytes};
     auto tag = f.take(8);
@@ -49,9 +64,10 @@ int main(int argc, char **argv) {
       std::vector<debris_state> states;
       states.reserve(capacity);
       std::vector<int16_t> shapes;
-      throw_debris_group(group, frame, settings, random, [&](debris_piece const &p) -> debris_state * {
-        if(states.size() == size_t(capacity))
+      throw_debris_group(group, frame, settings, random, [&](debris_piece const &p)->debris_state * {
+        if(states.size() == size_t(capacity)) {
           return nullptr;
+        }
         shapes.push_back(p.shape);
         return &states.emplace_back();
       });
@@ -73,8 +89,9 @@ int main(int argc, char **argv) {
                     s.death_effect == e.death_effect && s.timer == e.timer,
                 label + " piece " + std::to_string(j));
       }
-      for(auto word : random.snapshot().words)
+      for(auto word : random.snapshot().words) {
         require(word == f.integer<uint16_t>(), label + " RNG word");
+      }
       require(random.snapshot().first == f.integer<uint8_t>() &&
                   random.snapshot().second == f.integer<uint8_t>(),
               label + " RNG position");
@@ -114,8 +131,9 @@ int main(int argc, char **argv) {
                     s.timer == e.timer,
                 label + " construction");
       }
-      for(auto word : random.snapshot().words)
+      for(auto word : random.snapshot().words) {
         require(word == w.integer<uint16_t>(), label + " RNG word");
+      }
       require(random.snapshot().first == w.integer<uint8_t>() &&
                   random.snapshot().second == w.integer<uint8_t>(),
               label + " RNG position");
@@ -125,6 +143,6 @@ int main(int argc, char **argv) {
     std::cout << count << " original debris group constructions and random states match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

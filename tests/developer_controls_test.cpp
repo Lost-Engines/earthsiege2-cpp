@@ -1,16 +1,23 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/binary_reader.h"
 #include "simulation/developer_controls.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::developer_command;
+using earthsiege2::developer_state;
+using earthsiege2::developer_subject;
+using earthsiege2::read_file;
 int main(int argc, char **argv) try {
-  if(argc != 2)
+  if(argc != 2) {
     throw std::runtime_error{"expected native developer-control fixture"};
+  }
   auto raw = read_file(argv[1]);
   binary_reader f{raw, "developer controls"};
   auto magic = f.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2DEV01")
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2DEV01") {
     f.fail("magic");
-  auto integer = [&] { return f.integer<int32_t>(); };
+  }
+  auto integer = [&]{ return f.integer<int32_t>(); };
   auto histories = integer(), steps = integer();
   for(int history = 0; history < histories; ++history) {
     auto count = integer();
@@ -26,10 +33,12 @@ int main(int argc, char **argv) try {
       a.side = int16_t(integer());
       a.waiting = integer();
       a.destroyed = integer();
-      for(auto &v : a.position)
+      for(auto &v : a.position) {
         v = integer();
-      for(auto &v : a.angles)
+      }
+      for(auto &v : a.angles) {
         v = int16_t(integer());
+      }
       subjects.push_back(a);
     }
     for(int step = 0; step < steps; ++step) {
@@ -45,10 +54,11 @@ int main(int argc, char **argv) try {
       }
       for(size_t i = 0; i < actual.size(); ++i) {
         auto expected = integer();
-        if(actual[i] != expected)
+        if(actual[i] != expected) {
           f.fail("history " + std::to_string(history) + " step " + std::to_string(step) +
                  " key " + std::to_string(key) + " field " + std::to_string(i) +
                  " got " + std::to_string(actual[i]) + " expected " + std::to_string(expected));
+        }
       }
     }
   }
@@ -56,5 +66,5 @@ int main(int argc, char **argv) try {
   std::cout << histories * steps << " native developer-command events match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

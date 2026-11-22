@@ -1,11 +1,11 @@
 #pragma once
-#include "resources/archive.h"
 #include <filesystem>
 #include <map>
 #include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
+#include "resources/archive.h"
 
 namespace earthsiege2 {
 
@@ -26,10 +26,10 @@ private:
 
 public:
   explicit resource_store(std::filesystem::path const &root);
-  auto loose_file(std::string_view name) const -> std::filesystem::path;
-  auto entries(program target) const -> std::map<std::string, resource_reference, std::less<>> const &;
-  auto find(std::string_view name, program target = program::simulator) const -> resource_reference const *;
-  auto read(std::string_view name, program target = program::simulator) const -> bytes;
+  auto loose_file(std::string_view name) const->std::filesystem::path;
+  auto entries(program target) const->std::map<std::string, resource_reference, std::less<>> const &;
+  auto find(std::string_view name, program target = program::simulator) const->resource_reference const *;
+  auto read(std::string_view name, program target = program::simulator) const->bytes;
 };
 
 } // namespace earthsiege2

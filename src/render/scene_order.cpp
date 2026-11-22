@@ -58,11 +58,10 @@ auto scene_distance_limit(scene_object const &object, int32_t visibility)->int32
 auto submit_scene(scene_order_view const &view, std::span<scene_object const> objects,
                   std::function<std::optional<bool>(vec3<int32_t> const &)> const &face)->scene_submission {
   scene_submission result;
-  auto const add{[&](size_t id, draw_cell cell) {
+  auto const add{[&](size_t id, draw_cell cell){
     if(!cell) { result.outside.push_back(id); return; }
     auto it{std::ranges::find(result.buckets, *cell, &scene_bucket::cell)};
-    if(it == result.buckets.end()) { result.buckets.push_back({*cell, {id}}); }
-    else it->objects.push_back(id);
+    if(it == result.buckets.end()) { result.buckets.push_back({*cell, {id}}); } else it->objects.push_back(id);
   }};
   for(int pool{}; pool < 10; ++pool) {
     // The original clears its no-cell bucket at the start of structure filing.
@@ -74,7 +73,7 @@ auto submit_scene(scene_order_view const &view, std::span<scene_object const> ob
       if(pool == 5 && o.hidden) continue;
       draw_cell cell;
       if((pool == 2 || pool == 5 || pool == 8) && o.owner) {
-        auto const it{std::ranges::find_if(result.cached, [&](auto const &pair) { return pair.first == o.owner; })};
+        auto const it{std::ranges::find_if(result.cached, [&](auto const &pair){ return pair.first == o.owner; })};
         if(it == result.cached.end()) throw std::runtime_error{"scene owner has no draw-cell cache"};
         cell = it->second;
       } else cell = pick_draw_cell(view, o.position, pool >= 1 && pool <= 3 ? o.body_radius : o.radius, face(o.position));

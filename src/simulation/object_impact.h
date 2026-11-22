@@ -12,11 +12,11 @@ struct object_impact_state {
 class object_impact_world {
 public:
   virtual ~object_impact_world() = default;
-  virtual auto component_position(size_t index) -> vec3<int32_t> = 0;
+  virtual auto component_position(size_t index)->vec3<int32_t> = 0;
   virtual void damage(int16_t index, int16_t amount, int attacker) = 0;
-  virtual auto collision(projectile_ray const &ray) -> std::optional<component_hit> = 0;
-  virtual auto volume(projectile_ray const &ray) -> std::optional<int32_t> = 0;
-  virtual auto effect_available() -> bool = 0;
+  virtual auto collision(projectile_ray const &ray)->std::optional<component_hit> = 0;
+  virtual auto volume(projectile_ray const &ray)->std::optional<int32_t> = 0;
+  virtual auto effect_available()->bool = 0;
   virtual void effect(int16_t id, vec3<int32_t> const &position, bool attached) = 0;
   virtual void debris(int group, vec3<int32_t> const &position) = 0;
 };
@@ -24,5 +24,5 @@ void blast_object(object_impact_state &state, impact_kind kind, std::span<int16_
                   int16_t damage, vec3<int32_t> const &centre, int16_t radius, int attacker,
                   random_state &random, object_impact_world &world);
 auto hit_object(object_impact_state &state, impact_kind kind, projectile_ray &ray, random_state &random,
-                object_impact_world &world) -> int32_t;
+                object_impact_world &world)->int32_t;
 } // namespace earthsiege2

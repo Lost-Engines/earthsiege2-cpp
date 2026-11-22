@@ -2,12 +2,29 @@
 #include <fstream>
 #include <iostream>
 #include <stdexcept>
-#include "render/terrain_renderer.h"
 #include "render/environment.h"
+#include "render/terrain_renderer.h"
 #include "resources/resource_store.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::crc32;
+  using earthsiege2::draw_sky;
+  using earthsiege2::framebuffer;
+  using earthsiege2::read_bitmaps;
+  using earthsiege2::read_file;
+  using earthsiege2::read_material_table;
+  using earthsiege2::read_palette;
+  using earthsiege2::read_world_settings;
+  using earthsiege2::resource_store;
+  using earthsiege2::sky_view;
+  using earthsiege2::terrain_cell;
+  using earthsiege2::terrain_command;
+  using earthsiege2::terrain_commands;
+  using earthsiege2::terrain_region;
+  using earthsiege2::terrain_renderer;
+  using earthsiege2::terrain_surface;
+  using earthsiege2::terrain_view;
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and ground fixtures"};
     resource_store resources{argv[1]};

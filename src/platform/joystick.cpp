@@ -11,7 +11,7 @@
 #include <linux/input.h>
 #include <sys/ioctl.h>
 #include <unistd.h>
-#endif
+#endif // defined(__linux__)
 #include "host.h"
 namespace earthsiege2 {
 namespace {
@@ -68,8 +68,8 @@ auto device_axes(int joystick)->std::array<int, 4> {
     if(matches) break;
   }
 #else
-  (void)joystick;
-#endif
+  static_cast<void>(joystick);
+#endif // defined(__linux__)
   return result;
 }
 auto read_devices()->std::vector<host_joystick> {
@@ -123,7 +123,7 @@ auto joystick_device::poll()->joystick_sample {
   refresh();
   joystick_sample result;
   if(devices.empty()) return result;
-  auto axis{[&](size_t device, size_t role) {
+  auto axis{[&](size_t device, size_t role){
     if(!has_axis(device, role)) return int16_t{};
     auto const value{devices[device].axes[devices[device].axis_map[role]]};
     if(!std::isfinite(value)) return int16_t{};
@@ -146,14 +146,14 @@ auto joystick_device::poll()->joystick_sample {
     case GLFW_HAT_DOWN: result.hat[1] = 1; break;
     case GLFW_HAT_LEFT: result.hat[2] = 1; break;
     case GLFW_HAT_RIGHT: result.hat[3] = 1; break;
-    default: break; // Original POV tests accept only exact cardinal directions.
+    default: break;                                                            // Original POV tests accept only exact cardinal directions.
     }
   }
   return result;
 }
 auto held_axis_keys(uint8_t const *keys, bool razor, bool enabled)->std::array<bool, 14> {
   if(!enabled) return {};
-  auto held{[&](int a, int b) { return bool(keys[a] || keys[b]); }};
+  auto held{[&](int a, int b){ return bool(keys[a] || keys[b]); }};
   return {held(GLFW_KEY_KP_7, GLFW_KEY_HOME), held(GLFW_KEY_KP_8, GLFW_KEY_UP), held(GLFW_KEY_KP_9, GLFW_KEY_PAGE_UP),
           held(GLFW_KEY_KP_4, GLFW_KEY_LEFT), held(GLFW_KEY_KP_6, GLFW_KEY_RIGHT), held(GLFW_KEY_KP_1, GLFW_KEY_END),
           held(GLFW_KEY_KP_2, GLFW_KEY_DOWN), held(GLFW_KEY_KP_3, GLFW_KEY_PAGE_DOWN),

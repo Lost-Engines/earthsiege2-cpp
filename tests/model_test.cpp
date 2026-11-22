@@ -7,14 +7,36 @@
 #include "simulation/model_math.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::bitmap;
+  using earthsiege2::bytes;
+  using earthsiege2::crc32;
+  using earthsiege2::default_world_light;
+  using earthsiege2::framebuffer;
+  using earthsiege2::inverse_transform;
+  using earthsiege2::light;
+  using earthsiege2::model_environment;
+  using earthsiege2::model_instance;
+  using earthsiege2::model_renderer;
+  using earthsiege2::model_textures;
+  using earthsiege2::model_transform;
+  using earthsiege2::model_view;
+  using earthsiege2::read_bitmaps;
+  using earthsiege2::read_file;
+  using earthsiege2::read_model;
+  using earthsiege2::read_palette;
+  using earthsiege2::resource_store;
+  using earthsiege2::rotation_transform;
+  using earthsiege2::shape_part;
+  using earthsiege2::texture_atlas;
+  using earthsiege2::vec3;
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and model fixtures"};
     resource_store resources{argv[1]};
     auto const data{read_file(argv[2])};
     binary_reader file{data};
     auto const count{file.integer<uint32_t>()};
-    auto const text{[&] { binary_reader name{file.take(file.integer<uint32_t>())}; return name.cstring(); }};
+    auto const text{[&]{ binary_reader name{file.take(file.integer<uint32_t>())}; return name.cstring(); }};
     std::array<light, 1> lights{default_world_light()};
     model_renderer renderer;
     size_t failures{};

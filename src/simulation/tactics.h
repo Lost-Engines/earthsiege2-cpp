@@ -10,24 +10,24 @@ struct tactical_unit : combatant {
 struct tactical_state {
   int16_t saved_approach{}, unused{}, breakoff{}, interval{};
   bool square{};
-  auto operator==(tactical_state const &) const -> bool = default;
+  auto operator==(tactical_state const &) const->bool = default;
 };
 struct tactical_geometry {
   int16_t bearing{}, error{}, absolute{}, aspect{}, absolute_aspect{};
   int32_t range{};
   int16_t approach{};
   int32_t near{15000}, far{30000};
-  auto operator==(tactical_geometry const &) const -> bool = default;
+  auto operator==(tactical_geometry const &) const->bool = default;
 };
 struct tactical_decision {
   tactical_geometry before, after;
   steering_command movement;
   int16_t aim_aspect{};
 };
-auto combat_geometry(tactical_unit const &self, tactical_unit const &target) -> tactical_geometry;
+auto combat_geometry(tactical_unit const &self, tactical_unit const &target)->tactical_geometry;
 auto think_combat(combat_tactic tactic, tactical_unit const &self, tactical_unit const &target,
-                  tactical_state &state, int16_t delta) -> tactical_decision;
+                  tactical_state &state, int16_t delta)->tactical_decision;
 // Evaluate against live state after locomotion and weapon fire have completed.
 auto finish_combat(combat_tactic tactic, tactical_unit &self, tactical_unit const &target,
-                   int32_t range) -> bool;
+                   int32_t range)->bool;
 } // namespace earthsiege2

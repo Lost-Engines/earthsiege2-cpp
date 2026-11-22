@@ -2,14 +2,14 @@
 #include <cstdint>
 #include <span>
 #include <vector>
-#include "resources/model.h"
 #include "render/framebuffer.h"
+#include "resources/model.h"
 
 namespace earthsiege2 {
 
 struct polygon_span {
   int16_t left{0};
-  int16_t right{0};                                                         // inclusive original endpoints
+  int16_t right{0};                                                            // inclusive original endpoints
 };
 
 struct polygon_edges {

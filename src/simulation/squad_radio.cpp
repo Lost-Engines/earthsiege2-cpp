@@ -4,11 +4,13 @@ void service_radio(squad_radio &s, uint32_t now, radio_hooks &h) {
   h.service_speech();
   for(int slot = 0; slot < 3; ++slot) {
     auto &b = s.boxes[slot];
-    if(!b.occupied)
+    if(!b.occupied) {
       continue;
-    if(s.speaker == slot && (b.comms_out || b.phase == 0))
+    }
+    if(s.speaker == slot && (b.comms_out || b.phase == 0)) {
       s.speaker = -1;
-    auto idle = [&] {
+    }
+    auto idle = [&]{
       if(b.previous != 0 || s.repaint) {
         h.idle(slot);
         s.repaint = !h.flush(slot);
@@ -38,15 +40,18 @@ void service_radio(squad_radio &s, uint32_t now, radio_hooks &h) {
       if(b.previous != b.phase) {
         h.ready(b.token);
         frame = h.start_speech(slot) ? h.speech_frame(slot) : -1;
-        if(b.message == 37)
+        if(b.message == 37) {
           b.deadline = now + 5;
-      } else
+        }
+      } else {
         frame = h.speech_frame(slot);
+      }
       if(frame != -1) {
-        if(b.message == 37)
+        if(b.message == 37) {
           h.scream(slot);
-        else
+        } else {
           h.portrait(slot, frame);
+        }
         break;
       }
       h.cancel(b.token);
@@ -56,10 +61,12 @@ void service_radio(squad_radio &s, uint32_t now, radio_hooks &h) {
       } else {
         b.phase = 3;
         b.deadline = now + 20;
-        if(!h.static_playing())
+        if(!h.static_playing()) {
           h.hiss();
-        if(b.destroyed)
+        }
+        if(b.destroyed) {
           b.comms_out = true;
+        }
       }
       h.static_frame(slot);
       break;

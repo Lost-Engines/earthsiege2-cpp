@@ -24,13 +24,13 @@ public:
   mission_structures(resource_store const &resources, mission_scene &scene, mission_combat &combat,
                      mission_motion &motion, mission_rules &rules, mission_ordnance &ordnance);
   void tick(size_t actor, int16_t delta);
-  auto vehicle(size_t id) const -> ground_vehicle_state const & {
+  auto vehicle(size_t id) const->ground_vehicle_state const & {
     return vehicles.at(id);
   }
-  auto tower(size_t id) const -> tower_state const & {
+  auto tower(size_t id) const->tower_state const & {
     return towers.at(id);
   }
-  auto transport(size_t id) const -> transport_state const & {
+  auto transport(size_t id) const->transport_state const & {
     return transports.at(id);
   }
 };

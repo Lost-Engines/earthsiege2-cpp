@@ -1,15 +1,15 @@
 #include "mission_preview.h"
+#include <algorithm>
+#include <iostream>
 #include "render/scene_renderer.h"
 #include "simulation/fixed_math.h"
 #include "simulation/model_math.h"
-#include <algorithm>
-#include <iostream>
 
 namespace earthsiege2 {
 
 auto preview_mission(window &display, resource_store const &resources, mission_script const &script,
                      std::span<squad_member const> squad, unsigned int frames,
-                     std::filesystem::path const &screenshot) -> bool {
+                     std::filesystem::path const &screenshot)->bool {
   scene_loader loader{resources};
   auto scene{loader.load(script, squad)};
   scene_renderer renderer{resources, scene};
@@ -22,8 +22,9 @@ auto preview_mission(window &display, resource_store const &resources, mission_s
     view.angles = {-4096, 0, group.heading};
     view.position[2] = scene.ground.height_at(view.position[0], view.position[1]);
     auto const offset{rotate_vector({0, -6000, 4000}, rotation_transform({0, 0, group.heading}))};
-    for(size_t i{}; i < 3; ++i)
+    for(size_t i{}; i < 3; ++i) {
       view.position[i] += offset[i];
+    }
   }
   framebuffer frame;
   display.title("Earthsiege 2 C++ - mission inspection: WASD move, Q/E height, drag to look, Esc exits");
@@ -38,8 +39,9 @@ auto preview_mission(window &display, resource_store const &resources, mission_s
         running = false;
         closed = true;
       }
-      if(event.type == event_type::key_down && event.key == GLFW_KEY_ESCAPE)
+      if(event.type == event_type::key_down && event.key == GLFW_KEY_ESCAPE) {
         running = false;
+      }
       if(event.type == event_type::button_down && event.button == GLFW_MOUSE_BUTTON_RIGHT) {
         captured = true;
         display.capture_mouse(true);
@@ -66,18 +68,22 @@ auto preview_mission(window &display, resource_store const &resources, mission_s
                            (keys[GLFW_KEY_W] - keys[GLFW_KEY_S]) * speed,
                            (keys[GLFW_KEY_E] - keys[GLFW_KEY_Q]) * speed};
     movement = rotate_vector(movement, rotation_transform({0, 0, view.angles[2]}));
-    for(size_t i{}; i < 3; ++i)
+    for(size_t i{}; i < 3; ++i) {
       view.position[i] += movement[i];
+    }
     counts = renderer.draw(frame, scene, view);
     display.present(frame, renderer.colours());
-    if(frames && ++rendered >= frames)
+    if(frames && ++rendered >= frames) {
       running = false;
+    }
     sleep_ms(10);
   }
-  if(captured)
+  if(captured) {
     display.capture_mouse(false);
-  if(!screenshot.empty())
+  }
+  if(!screenshot.empty()) {
     frame.save(screenshot, renderer.colours());
+  }
   std::cout << scene.actors.size() << " assembled actors; last frame: " << counts.cells << " terrain cells, "
             << counts.terrain_polygons << " ground polygons, " << counts.objects << " object draws\n";
   return !closed;

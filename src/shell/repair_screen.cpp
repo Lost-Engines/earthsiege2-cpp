@@ -2,7 +2,7 @@
 namespace earthsiege2 {
 void shell_frontend::paint_repair(framebuffer &, shell_painter &ui) {
   using align = text_alignment;
-  constexpr rectangle box{241, 43, 632, 473};
+  rectangle constexpr box{241, 43, 632, 473};
   ui.titled(box, 0x27, 0x25, 0x10, 19, 127, 266, true);
   ui.text({241, 43, 632, 62}, caption(0x3d), align::centre);
   auto external = inside(box, {4, 26, 229, 261}), internal = inside(box, {4, 267, 229, 419});
@@ -11,11 +11,11 @@ void shell_frontend::paint_repair(framebuffer &, shell_painter &ui) {
     ui.text({r.left, r.top, r.right, r.top + 19}, caption(id), align::centre);
   }
   hits.push_back({829, internal, true});
-  constexpr int names[2][15] = {
+  int constexpr names[2][15] = {
       {0x4e, 0x4f, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c},
       {0x4e, 0x5d, 0x5e, 0x5f, 0x60, 0x61, 0x62, 0x63, 0x56, 0x57, 0x58, 0x59, 0x5a, 0x5b, 0x5c}};
   auto h = selected_machine();
-  auto row = [&](int category, int index) {
+  auto row = [&](int category, int index){
     auto panel = category == 1 ? internal : external;
     int y = (category == 2 ? 114 : 28) + 12 * index;
     auto r = inside(panel, {12, y, 213, y + 12});
@@ -42,13 +42,17 @@ void shell_frontend::paint_repair(framebuffer &, shell_painter &ui) {
     ui.text(inside(r, {2, 0, 148, 12}), name, align::left, selected ? 0x29 : 0x27);
     ui.text(inside(r, {148, 0, 171, 12}), number, align::left, selected ? 0x29 : 0x27);
     ui.text(inside(r, {171, 0, 199, 12}), pct, align::right, condition_colour(condition));
-    if(live)
+    if(live) {
       hits.push_back({category == 1 ? 820 + index : 800 + (category == 2 ? 6 : 0) + index, r, true});
+    }
   };
-  for(int c : {0, 2, 1})
-    for(int i = 0; i < (c == 0 ? 6 : c == 1 ? 9 : 10); ++i)
-      if(c != repair_category || i != repair_index)
+  for(int c : {0, 2, 1}) {
+    for(int i = 0; i < (c == 0 ? 6 : c == 1 ? 9 : 10); ++i) {
+      if(c != repair_category || i != repair_index) {
         row(c, i);
+  }
+    }
+      }
   row(repair_category, repair_index);
   ui.text(inside(box, {239, 26, 377, 38}), caption(0x40), align::centre);
   readout(ui, inside(box, {255, 43, 360, 62}), caption(repair_mode_caption));

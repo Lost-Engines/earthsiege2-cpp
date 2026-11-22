@@ -1,9 +1,9 @@
 #pragma once
+#include <map>
 #include "render/framebuffer.h"
 #include "resources/paper_doll.h"
 #include "resources/resource_store.h"
 #include "resources/strings.h"
-#include <map>
 namespace earthsiege2 {
 struct damage_detail_weapon {
   uint8_t slot{};
@@ -28,8 +28,8 @@ class damage_detail {
   std::vector<bitmap> weapon_icons;
   std::vector<vec2<int32_t>> weapon_sizes;
   std::map<std::string, diagram_asset, std::less<>> diagrams;
-  auto diagram(std::string const &stem) -> diagram_asset const &;
-  auto text(int group, int item = 0) const -> std::string const &;
+  auto diagram(std::string const &stem)->diagram_asset const &;
+  auto text(int group, int item = 0) const->std::string const &;
 
 public:
   explicit damage_detail(resource_store const &resources);

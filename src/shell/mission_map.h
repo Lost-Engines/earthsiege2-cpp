@@ -17,8 +17,8 @@ class shell_mission_map {
   std::array<vec2<int32_t>, 20> squad{};
   int squad_count{}, altitude_limit{}, pan_step{20000};
   vec3<int32_t> camera{};
-  auto project(vec2<int32_t> const &point) const -> vec2<int32_t>;
-  auto clamp(vec3<int32_t> value) const -> vec3<int32_t>;
+  auto project(vec2<int32_t> const &point) const->vec2<int32_t>;
+  auto clamp(vec3<int32_t> value) const->vec3<int32_t>;
   void icon(framebuffer &target, vec2<int32_t> point, int index, uint8_t colour, int world_size,
             int drawn_size, int threshold) const;
 

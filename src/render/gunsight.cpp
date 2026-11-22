@@ -9,19 +9,21 @@ void hud_clock::tick(uint32_t now) {
     seconds = (seconds + 1) % 6000;
   }
 }
-auto hud_clock::text() const -> std::string {
+auto hud_clock::text() const->std::string {
   return {char('0' + seconds / 600), char('0' + (seconds / 60) % 10), ':', char('0' + (seconds % 60) / 10),
           char('0' + seconds % 10)};
 }
-auto display_speed(bool flyer, int32_t speed, int16_t displayed, int32_t maximum) -> int32_t {
-  if(maximum <= 0)
+auto display_speed(bool flyer, int32_t speed, int16_t displayed, int32_t maximum)->int32_t {
+  if(maximum <= 0) {
     throw std::runtime_error{"invalid display speed denominator"};
-  if(flyer)
+  }
+  if(flyer) {
     return wrap_long((int64_t(speed) * displayed + (displayed < 0 ? 1 - maximum : maximum - 1)) / maximum);
+  }
   return wrap_long(int64_t(wrap_word(speed)) * displayed) / maximum;
 }
 auto make_waypoint_indicator(vec3<int32_t> const &position, vec3<int32_t> const &point, int16_t heading,
-                             rectangle r, int shift, bool marker, int cursor) -> waypoint_indicator {
+                             rectangle r, int shift, bool marker, int cursor)->waypoint_indicator {
   int s = 1 << shift;
   uint16_t error = uint16_t(heading - point_bearing(point, position));
   int y = r.top - 4 * s;
@@ -40,8 +42,9 @@ auto make_waypoint_indicator(vec3<int32_t> const &position, vec3<int32_t> const 
     int x = r.left + ((r.right - r.left) >> 1) + int(wrap_word(error)) * (r.right - r.left) / 0x1c70;
     result.points = {{x, y + (5 * s) / 2}, {x - (5 * s) / 2, y}, {x, y - (5 * s) / 2}, {x + (5 * s) / 2, y}};
   }
-  if(!marker)
+  if(!marker) {
     result.caption = "WAYPOINT " + std::to_string(cursor + 1) + ": " + std::to_string(result.metres) + " M.";
+  }
   return result;
 }
 void nav_marker::drop(vec3<int32_t> const &point) {
@@ -49,17 +52,19 @@ void nav_marker::drop(vec3<int32_t> const &point) {
   present = true;
   armed = false;
 }
-auto nav_marker::tick(vec3<int32_t> const &player) -> bool {
-  if(!present)
+auto nav_marker::tick(vec3<int32_t> const &player)->bool {
+  if(!present) {
     return false;
+  }
   int range = fast_distance_2d(wrap_long(int64_t(player[0]) - position[0]),
                                wrap_long(int64_t(player[1]) - position[1]));
   if(armed && range < 10000) {
     present = false;
     return true;
   }
-  if(!armed && range > 10000)
+  if(!armed && range > 10000) {
     armed = true;
+  }
   return false;
 }
 gunsight_renderer::gunsight_renderer(resource_store const &r)
@@ -78,7 +83,7 @@ void gunsight_renderer::draw(framebuffer &frame, cockpit_layout const &layout, g
   frame.text(values, clock.text(), left, time[1] + values.ink_height);
   frame.text(captions, "TIME:", left - 4 - captions.text_width("TIME:"), time[1] + captions.ink_height);
   auto tape = layout.rect(1104);
-  auto draw_waypoint = [&](vec3<int32_t> const &point, bool is_marker) {
+  auto draw_waypoint = [&](vec3<int32_t> const &point, bool is_marker){
     auto w = make_waypoint_indicator(s.position, point, s.heading, tape, 1, is_marker, s.route_cursor);
     draw_solid_polygon(frame, w.points, frame.clip(), w.colour, polygon_winding::preserve);
     if(!is_marker) {
@@ -90,10 +95,12 @@ void gunsight_renderer::draw(framebuffer &frame, cockpit_layout const &layout, g
       cockpit_label(frame, values, w.caption, r);
     }
   };
-  if(marker.present)
+  if(marker.present) {
     draw_waypoint(marker.position, true);
-  if(s.waypoint)
+  }
+  if(s.waypoint) {
     draw_waypoint(*s.waypoint, false);
+  }
   if(s.track) {
     auto r = layout.rect(1164);
     frame.image(hud.at(14), r.left, r.top, true);
@@ -108,7 +115,7 @@ void gunsight_renderer::altitude(framebuffer &frame, cockpit_layout const &layou
   anchor[1] -= 36;
   auto const &upper = hud.at(15), &lower = hud.at(16), &marker = hud.at(17);
   int top = anchor[1] + int(upper.height), foot = anchor[1] + 72 - int(lower.height);
-  auto row = [&](int32_t value) {
+  auto row = [&](int32_t value){
     return std::clamp(foot - wrap_long(int64_t(value) * (foot - top)) / (highest + 5000), top, foot);
   };
   frame.image(upper, anchor[0], anchor[1], true);

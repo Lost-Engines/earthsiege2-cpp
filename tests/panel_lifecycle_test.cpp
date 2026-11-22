@@ -1,29 +1,45 @@
-#include "render/panel_lifecycle.h"
-#include "resources/binary_reader.h"
+#include <cstdlib>
 #include <iostream>
 #include <stdexcept>
-using namespace earthsiege2;
+#include "render/panel_lifecycle.h"
+#include "resources/binary_reader.h"
+using earthsiege2::binary_reader;
+using earthsiege2::cockpit_panels;
+using earthsiege2::cockpit_power;
+using earthsiege2::mfd_dropout_sequences;
+using earthsiege2::panel_dropout;
+using earthsiege2::panel_power;
+using earthsiege2::panel_sequence;
+using earthsiege2::random_state;
+using earthsiege2::read_file;
+using earthsiege2::scanner_power_sequence;
+using earthsiege2::weapon_dropout_sequence;
+using earthsiege2::weapon_panel_input;
 int main(int argc, char **argv) try {
-  if(argc != 2)
+  if(argc != 2) {
     throw std::runtime_error{"fixture required"};
+  }
   auto data = read_file(argv[1]);
   binary_reader f{data};
   auto magic = f.take(8);
-  if(std::string(magic.begin(), magic.end()) != "ES2PAN01")
+  if(std::string(magic.begin(), magic.end()) != "ES2PAN01") {
     throw std::runtime_error{"bad fixture"};
-  auto word = [&] { return f.integer<uint32_t>(); };
+  }
+  auto word = [&]{ return f.integer<uint32_t>(); };
   std::string section;
   int case_id{};
-  auto check = [&](uint32_t actual) {
+  auto check = [&](uint32_t actual){
     auto expected = word();
-    if(actual != expected)
+    if(actual != expected) {
       throw std::runtime_error{section + " case " + std::to_string(case_id) + ": " + std::to_string(actual) +
                                " != " + std::to_string(expected)};
+    }
   };
-  auto seq_check = [&](panel_sequence const &s) {
+  auto seq_check = [&](panel_sequence const &s){
     for(auto v : std::array<uint32_t, 7>{uint32_t(s.state), uint32_t(s.sequence), uint32_t(s.cursor), s.start,
-                                         s.elapsed, s.deadline, uint32_t(s.painted)})
+                                         s.elapsed, s.deadline, uint32_t(s.painted)}) {
       check(v);
+    }
   };
   auto count = word();
   section = "ramps";
@@ -33,10 +49,11 @@ int main(int argc, char **argv) try {
     std::array values{int(word()), int(word())};
     panel_power p{true, false, 10000};
     std::array<int, 2> got{};
-    if(kind == 2)
+    if(kind == 2) {
       got = p.shields(10000 + elapsed, values);
-    else
+    } else {
       got[0] = p.charge(10000 + elapsed, values[0]);
+    }
     check(got[0]);
     check(got[1]);
     check(p.done);
@@ -90,8 +107,9 @@ int main(int argc, char **argv) try {
       case_id = int(i * steps + j);
       auto now = word();
       int condition = word();
-      for(auto &r : d.ranges)
+      for(auto &r : d.ranges) {
         r = int(word());
+      }
       s.painted = -1;
       d.tick(condition, now, random, kind ? &s : nullptr);
       check(d.dark);
@@ -100,11 +118,14 @@ int main(int argc, char **argv) try {
       seq_check(s);
     }
     auto const &state = random.snapshot();
-    for(auto v : state.words)
-      if(v != f.integer<uint16_t>())
+    for(auto v : state.words) {
+      if(v != f.integer<uint16_t>()) {
         throw std::runtime_error{"RNG word mismatch"};
-    if(state.first != f.integer<uint8_t>() || state.second != f.integer<uint8_t>())
+    }
+      }
+    if(state.first != f.integer<uint8_t>() || state.second != f.integer<uint8_t>()) {
       throw std::runtime_error{"RNG tap mismatch"};
+    }
   }
   count = word();
   steps = word();
@@ -127,12 +148,13 @@ int main(int argc, char **argv) try {
   weapons[2] = {1, 2500};
   cockpit_panels live;
   random_state random;
-  auto update = [&](uint32_t now, int view = 0, int sensor = 0, int mode = 3) {
+  auto update = [&](uint32_t now, int view = 0, int sensor = 0, int mode = 3){
     live.update(now, view, false, mode, sensor, weapons, {512, 512}, 0x4000, random);
   };
-  auto require = [](bool ok, char const *message) {
-    if(!ok)
+  auto require = [](bool ok, char const *message){
+    if(!ok) {
       throw std::runtime_error{message};
+    }
   };
   update(1);
   require(!live.rows[0].armed && live.scanner_frame == 0, "initial console state");
@@ -169,5 +191,5 @@ int main(int argc, char **argv) try {
   std::cout << "47,104 original panel lifecycle observations and complete dropout RNG histories match\n";
 } catch(std::exception const &e) {
   std::cerr << e.what() << '\n';
-  return 1;
+  return EXIT_FAILURE;
 }

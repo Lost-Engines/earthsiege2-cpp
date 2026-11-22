@@ -10,5 +10,5 @@ struct credit_report {
   bool squadmate_downed{};
 };
 auto credit_neutralisation(kill_record &score, combatant const &attacker, combatant const &victim,
-                           combatant const *player, bool was_immobilised) -> credit_report;
+                           combatant const *player, bool was_immobilised)->credit_report;
 } // namespace earthsiege2

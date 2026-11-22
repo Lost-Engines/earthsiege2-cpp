@@ -39,7 +39,9 @@ public:
   auto pixels()->std::span<uint8_t>;
   auto clip() const->rectangle;
   void clip(rectangle area);
-  auto mask() const -> std::span<uint8_t const> { return write_mask; }
+  auto mask() const->std::span<uint8_t const> {
+    return write_mask;
+  }
   void mask(std::span<uint8_t const> value);
   void clear(uint8_t colour = 0);
   void pixel(int x, int y, uint8_t colour);

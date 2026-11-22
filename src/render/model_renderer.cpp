@@ -1,11 +1,11 @@
 #include "model_renderer.h"
-#include "model_bounds.h"
 #include <algorithm>
 #include <optional>
 #include <stdexcept>
 #include <type_traits>
-#include "render/gouraud_raster.h"
+#include "model_bounds.h"
 #include "render/bitmap_raster.h"
+#include "render/gouraud_raster.h"
 #include "render/line_raster.h"
 #include "render/polygon_raster.h"
 #include "simulation/fixed_math.h"
@@ -113,7 +113,7 @@ class drawing {
     auto const intensity{static_cast<uint8_t>(light_intensity(local_lights, vector_cast<int32_t>(centre), normal))};
     bool const gouraud{polygon.normal_list.has_value()};
     bool const shaded{polygon.kind == model_kind::shaded_polygon || polygon.kind == model_kind::aliased_shaded_polygon};
-    auto const point_index{[&](unsigned int index) { return mesh.indices.empty() ? index : mesh.indices.at(index); }};
+    auto const point_index{[&](unsigned int index){ return mesh.indices.empty() ? index : mesh.indices.at(index); }};
     if(textured) {
       if(!textures->atlas || fill >= textures->descriptors.size() || polygon.vertex_count > 4) throw std::out_of_range{"model texture descriptor"};
       auto const &descriptor{textures->descriptors[fill]};
@@ -166,7 +166,7 @@ class drawing {
     auto const &image{textures->bitmaps[source.bitmap]};
     auto const centre{transform_point(vector_cast<int32_t>(header.centre), part.camera)};
     if(centre[1] <= view.projection.near_distance) return;
-    auto const project{[&](vec3<int32_t> p) {
+    auto const project{[&](vec3<int32_t> p){
       if(!p[1]) p[1] = 1;
       auto const factor{int64_t{1} << view.projection.perspective_shift};
       return vec2<int32_t>{wrap_long(p[0] * factor) / p[1], wrap_long(p[2] * factor) / p[1]};
@@ -180,7 +180,7 @@ class drawing {
     auto const pa{project(a)}, pb{project(b)};
     auto const dx{pb[0] - pa[0]}, dy{pb[1] - pa[1]};
     int16_t const angle{dx ? wrap_word(direction_angle(-dx, dy) + 0xc000) : int16_t{0}};
-    auto const rotate{[&](vec2<int32_t> p) {
+    auto const rotate{[&](vec2<int32_t> p){
       auto const cosine{model_cosine(angle)}, sine{model_cosine(static_cast<int32_t>(angle) - 16384)};
       return vec2<int32_t>{wrap_long((static_cast<int64_t>(p[0]) * cosine - static_cast<int64_t>(p[1]) * sine + 8192) >> 14),
                            wrap_long((static_cast<int64_t>(p[0]) * sine + static_cast<int64_t>(p[1]) * cosine + 8192) >> 14)};
@@ -257,7 +257,7 @@ public:
     }
     if(source.kind == model_kind::null) return;
     auto const current{context(source.header.transform)};
-    std::visit([&](auto const &value) {
+    std::visit([&](auto const &value){
       using type = std::decay_t<decltype(value)>;
       if constexpr(std::is_same_v<type, model_mesh>) mesh(value, current);
       else if constexpr(std::is_same_v<type, bsp_part>) {

@@ -1,12 +1,19 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/torso.h"
 #include "support/native_fixture.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::read_chassis_profile;
+using earthsiege2::read_file;
+using earthsiege2::read_model;
+using earthsiege2::resource_store;
+using earthsiege2::torso_controller;
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected resources and original aim fixture"};
+    }
     resource_store resources{argv[1]};
     auto bytes = read_file(argv[2]);
     binary_reader f{bytes};
@@ -21,7 +28,7 @@ int main(int argc, char **argv) {
       torso_controller torso{{&model.roots[0], nullptr, &profile}};
       auto cases = f.integer<uint16_t>();
       for(unsigned j = 0; j < cases; ++j) {
-        fixture::native_capture check{f, key + " " + std::to_string(j)};
+        earthsiege2::fixture::native_capture check{f, key + " " + std::to_string(j)};
         auto body = check.frame(), camera = check.frame();
         auto point = check.vector<int32_t>();
         torso.state = {f.integer<int16_t>(), f.integer<int16_t>(), f.integer<int16_t>(),
@@ -30,8 +37,9 @@ int main(int argc, char **argv) {
         int32_t range{};
         auto errors = torso.track(point, body, camera, profile.field(100), delta, &range);
         for(auto value : {torso.state.twist_rate, torso.state.pitch_rate, torso.state.twist,
-                          torso.state.pitch, errors[0], errors[1]})
+                          torso.state.pitch, errors[0], errors[1]}) {
           check.check(value, f.integer<int16_t>(), "aim");
+        }
         check.check(range, f.integer<int32_t>(), "convergence");
         ++total;
       }
@@ -40,6 +48,6 @@ int main(int argc, char **argv) {
     std::cout << total << " original world-point aiming steps match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

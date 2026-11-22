@@ -1,23 +1,25 @@
 #include "training_text.h"
 namespace earthsiege2 {
-auto wrap_training_text(std::span<std::string const> sentences, int limit) -> training_text {
+auto wrap_training_text(std::span<std::string const> sentences, int limit)->training_text {
   training_text result{{""}, -1};
   int line = 0, column = 0, count = 0, widest = 0;
   for(auto const &text : sentences) {
     int length = int(text.size());
     if(length + column < limit) {
-      if(!result.lines[line].empty())
+      if(!result.lines[line].empty()) {
         result.lines[line] += ' ';
-      else
+      } else {
         ++count;
+      }
       result.lines[line] += text;
       column += length + 1;
     } else {
       int split = -1;
       for(int k = 0; k < length; ++k) {
         bool last = k == length - 1;
-        if(text[k] != ' ' && !last)
+        if(text[k] != ' ' && !last) {
           continue;
+        }
         if(k + column < limit && !last) {
           split = k;
           continue;
@@ -27,8 +29,9 @@ auto wrap_training_text(std::span<std::string const> sentences, int limit) -> tr
         if(split >= 0) {
           result.lines[line] += ' ';
           result.lines[line] += text.substr(0, split);
-          if(column == 0)
+          if(column == 0) {
             ++count;
+          }
           head = split;
           column += split;
           if(column > widest) {
@@ -51,8 +54,9 @@ auto wrap_training_text(std::span<std::string const> sentences, int limit) -> tr
     }
   }
   result.lines.resize(count);
-  if(result.widest >= count)
+  if(result.widest >= count) {
     result.widest = -1;
+  }
   return result;
 }
 } // namespace earthsiege2

@@ -16,10 +16,10 @@ struct avoidance_state : avoidance_body {
 class avoidance_world {
 public:
   virtual ~avoidance_world() = default;
-  virtual auto height(vec3<int32_t> const &position) -> int32_t = 0;
-  virtual auto shape(vec3<int32_t> const &start, vec3<int32_t> const &end) -> std::optional<int32_t> = 0;
+  virtual auto height(vec3<int32_t> const &position)->int32_t = 0;
+  virtual auto shape(vec3<int32_t> const &start, vec3<int32_t> const &end)->std::optional<int32_t> = 0;
   virtual auto terrain(vec3<int32_t> const &start, vec3<int32_t> const &end)
-      -> std::optional<vec3<int32_t>> = 0;
+->std::optional<vec3<int32_t>> = 0;
 };
 void avoid_obstacles(avoidance_state const &self, std::span<avoidance_body const> others,
                      std::span<vec2<int32_t> const> firing_line, steering_command &command,

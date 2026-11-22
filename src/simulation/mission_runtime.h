@@ -1,6 +1,6 @@
 #pragma once
-#include "simulation/mission_aircraft.h"
 #include "simulation/developer_controls.h"
+#include "simulation/mission_aircraft.h"
 #include "simulation/mission_drop_pods.h"
 #include "simulation/mission_effects.h"
 #include "simulation/mission_herc_ai.h"
@@ -42,30 +42,30 @@ class mission_runtime : private mission_tick_driver, private combat_events, priv
   developer_state developer_;
   model_transform camera_;
   std::vector<combat_event> notices;
-  auto input() -> int16_t override;
-  auto oldest(actor_pool pool) -> std::optional<size_t> override;
-  auto newer(actor_pool pool, size_t id) -> std::optional<size_t> override;
-  auto effect(actor_pool pool, size_t id) -> bool override;
+  auto input()->int16_t override;
+  auto oldest(actor_pool pool)->std::optional<size_t> override;
+  auto newer(actor_pool pool, size_t id)->std::optional<size_t> override;
+  auto effect(actor_pool pool, size_t id)->bool override;
   void defer_remove(actor_pool pool, size_t id) override;
-  auto groups() const -> size_t override;
-  auto waiting(size_t group) const -> bool override;
-  auto group_of(actor_pool pool, size_t id) const -> size_t override;
+  auto groups() const->size_t override;
+  auto waiting(size_t group) const->bool override;
+  auto group_of(actor_pool pool, size_t id) const->size_t override;
   void structure(size_t id) override;
   void deploy(size_t group) override;
   void orders(size_t group) override;
-  auto player_input(mission_tick_state &state) -> bool override;
+  auto player_input(mission_tick_state &state)->bool override;
   void action_timers() override;
   void actions() override;
   void view() override;
   void detection() override;
   void systems(size_t id) override;
-  auto dead(size_t id) const -> bool override;
-  auto status() -> int override;
+  auto dead(size_t id) const->bool override;
+  auto status()->int override;
   void outnumbered_damage() override;
-  auto death_camera() -> bool override;
-  auto alert(int status) -> int override;
+  auto death_camera()->bool override;
+  auto alert(int status)->int override;
   void emit(combat_event const &e) override;
-  auto effect_available() const -> bool override;
+  auto effect_available() const->bool override;
   void mission_message(int id, bool command) override;
   void order_changed(size_t group) override;
   void launch_drop_pod(size_t group, vec3<int32_t> const &point) override;
@@ -85,60 +85,60 @@ public:
                   std::span<int16_t const, 1000> flags, std::function<model_rig(size_t)> rebuild_model);
   ~mission_runtime();
   void settings(int level, bool infinite_ammunition = false, bool throttle_lever = false);
-  auto step(pilot_controls const &input, int16_t delta = 81) -> bool;
+  auto step(pilot_controls const &input, int16_t delta = 81)->bool;
   void prepare_draw();
   void select_player_target(int target);
   void choose_player_target(bool nearest = false);
-  auto developer_command(int key, bool enabled, size_t viewed, bool recording = false) -> bool;
+  auto developer_command(int key, bool enabled, size_t viewed, bool recording = false)->bool;
   void cycle_target_component();
-  auto target_component() const -> std::optional<int>;
-  auto target_point() const -> vec3<int32_t>;
-  auto results() -> mission_results;
-  auto player() const -> size_t override;
-  auto camera() const -> model_transform const & {
+  auto target_component() const->std::optional<int>;
+  auto target_point() const->vec3<int32_t>;
+  auto results()->mission_results;
+  auto player() const->size_t override;
+  auto camera() const->model_transform const & {
     return camera_;
   }
-  auto tick_count() const -> uint64_t {
+  auto tick_count() const->uint64_t {
     return ticks;
   }
-  auto missile_driving() const -> bool {
+  auto missile_driving() const->bool {
     return missile_input.driving;
   }
-  auto elapsed() const -> int32_t {
+  auto elapsed() const->int32_t {
     return clock;
   }
-  auto take_events() -> std::vector<combat_event>;
+  auto take_events()->std::vector<combat_event>;
   void computer_message(int id) {
     mission_message(id, false);
   }
-  auto combat() -> mission_combat & {
+  auto combat()->mission_combat & {
     return *combat_;
   }
-  auto motion() -> mission_motion & {
+  auto motion()->mission_motion & {
     return *motion_;
   }
-  auto rules() -> mission_rules & {
+  auto rules()->mission_rules & {
     return *rules_;
   }
-  auto ordnance() -> mission_ordnance & {
+  auto ordnance()->mission_ordnance & {
     return *ordnance_;
   }
-  auto effects() -> mission_effects & {
+  auto effects()->mission_effects & {
     return *effects_;
   }
-  auto buildings() -> mission_structures & {
+  auto buildings()->mission_structures & {
     return *buildings_;
   }
-  auto pods() -> mission_drop_pods & {
+  auto pods()->mission_drop_pods & {
     return *pods_;
   }
-  auto ai() -> mission_herc_ai & {
+  auto ai()->mission_herc_ai & {
     return *hercs_;
   }
-  auto aircraft() -> mission_aircraft & {
+  auto aircraft()->mission_aircraft & {
     return *aircraft_;
   }
-  auto pilot() -> mission_pilot & {
+  auto pilot()->mission_pilot & {
     return *pilot_;
   }
 };

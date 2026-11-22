@@ -1,13 +1,13 @@
 #include "mfd_status.h"
-#include "simulation/fixed_math.h"
 #include <algorithm>
 #include <stdexcept>
+#include "simulation/fixed_math.h"
 namespace earthsiege2 {
-auto diagram_condition(int damage) -> int {
+auto diagram_condition(int damage)->int {
   int intact = (256 - damage) * 100 >> 8;
   return intact >= 90 ? 0 : intact >= 74 ? 1 : intact >= 51 ? 2 : intact >= 1 ? 3 : 4;
 }
-auto status_region_damage(int id, bool flyer, std::span<int16_t const, 42> r) -> int {
+auto status_region_damage(int id, bool flyer, std::span<int16_t const, 42> r)->int {
   switch(id) {
   case 0:
     return flyer ? r[1] : (int(r[1]) + r[2]) / 2;
@@ -22,49 +22,56 @@ auto status_region_damage(int id, bool flyer, std::span<int16_t const, 42> r) ->
   case 8:
     return flyer ? r[9] : (int(r[9]) + r[11] + r[13]) / 3;
   case 13:
-    if(!flyer)
+    if(!flyer) {
       return (int(r[14]) + r[16] + r[18]) / 3;
+    }
     break;
   case 14:
-    if(!flyer)
+    if(!flyer) {
       return (int(r[15]) + r[17] + r[19]) / 3;
+    }
     break;
   }
   throw std::runtime_error{"unrecognised compact diagram region"};
 }
-auto diagram_tint(int damage, int mode, int key, std::span<uint8_t const, 27> colours) -> int {
+auto diagram_tint(int damage, int mode, int key, std::span<uint8_t const, 27> colours)->int {
   int condition = diagram_condition(damage);
-  if(mode == 1)
+  if(mode == 1) {
     return condition < 3 ? key : colours[condition == 3 ? 6 : 17];
-  constexpr std::array ids{12, 15, 20, 9, 18};
+  }
+  std::array constexpr ids{12, 15, 20, 9, 18};
   return colours[ids[condition]];
 }
 void recolour_diagram(framebuffer &frame, rectangle r, int key, int tint, int mode, int background) {
-  if(r.top < 0 || (mode != 2 && key == tint))
+  if(r.top < 0 || (mode != 2 && key == tint)) {
     return;
+  }
   auto clip = frame.clip();
   r.left = std::max(r.left, clip.left);
   r.right = std::min(r.right, clip.right);
   r.top = std::max(r.top, clip.top);
   r.bottom = std::min(r.bottom, clip.bottom);
-  for(int y = r.top; y <= r.bottom; ++y)
+  for(int y = r.top; y <= r.bottom; ++y) {
     for(int x = r.left; x <= r.right; ++x) {
       auto &pixel = frame.pixels()[size_t(y) * frame.width() + x];
       if(mode == 2) {
-        if(pixel != background)
+        if(pixel != background) {
           pixel = uint8_t(pixel + tint);
-      } else if(pixel == key)
+        }
+      } else if(pixel == key) {
         pixel = uint8_t(tint);
+      }
     }
+  }
 }
 void paint_status(status_page &page, status_subject const &s, status_art const &art,
                   vec3<int32_t> const &viewer, rectangle viewport, bool scrambled,
                   std::span<uint8_t const, 27> colours,
                   std::vector<std::vector<attributed_string>> const &strings) {
-  auto text = [&](int group, int entry = 0) -> std::string const & {
+  auto text = [&](int group, int entry = 0)->std::string const & {
     return strings.at(group).at(entry).text;
   };
-  auto label = [&](int i, std::string value) { page.labels[i].text = std::move(value); };
+  auto label = [&](int i, std::string value){ page.labels[i].text = std::move(value); };
   page.drawing.clear();
   auto fill = viewport;
   fill.top += 2;
@@ -75,18 +82,21 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
     page.labels[1].face = status_font::blue;
     label(0, text(20, 1));
     label(1, text(26));
-    for(int i = 2; i < 5; ++i)
+    for(int i = 2; i < 5; ++i) {
       label(i, {});
+    }
     return;
   }
   int condition = diagram_condition(s.damage);
   if(s.kind == 0) {
-    if(!art.diagram)
+    if(!art.diagram) {
       throw std::runtime_error{"missing HERC diagram"};
+    }
     auto const &v = *art.diagram;
     int x = viewport.left + v.origin[0] * 2 + 17, y = viewport.top + v.origin[1] * 2 + 2;
-    if(!scrambled)
+    if(!scrambled) {
       page.drawing.push_back({1, {x, y, x, y}, 0, 2});
+    }
     for(auto const &r : v.regions) {
       int damage = status_region_damage(r.index, s.flyer, s.readouts);
       int key = colours[r.colour];
@@ -119,7 +129,7 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
         component = 13;
         break;
       }
-      for(auto const &r : v.regions)
+      for(auto const &r : v.regions) {
         if(r.index == component) {
           page.drawing.push_back(
               {3,
@@ -131,19 +141,21 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
                4});
           break;
         }
+      }
     }
     label(0, text(20, s.own || s.squadmate ? 0 : 1));
     page.labels[1].face = s.side == 0 ? status_font::green : status_font::red;
     label(1, scrambled ? "XXXXXXXXX" : s.own ? text(17) : s.name);
     condition = 0;
-    if(s.destroyed)
+    if(s.destroyed) {
       condition = 4;
-    else {
+    } else {
       auto [low, high] = std::minmax_element(s.readouts.begin() + 20, s.readouts.begin() + 32);
       condition = *low > 128 ? 3 : *high > 0 ? 2 : 0;
     }
-    if(!condition && s.shields_down)
+    if(!condition && s.shields_down) {
       condition = 1;
+    }
   } else if(s.kind == 1 || s.kind == 2 || s.kind == 3) {
     int bank = s.kind == 2 ? 3 : s.kind == 3 ? 2 : 1;
     int x = viewport.left + ((viewport.right - viewport.left - art.silhouette_size[0]) >> 1);
@@ -159,20 +171,22 @@ void paint_status(status_page &page, status_subject const &s, status_art const &
   if(s.kind >= 0 && s.kind <= 3) {
     label(2, text(21));
     label(3, scrambled ? "XXXXXX" : text(28, condition));
-    if(s.side == 0)
+    if(s.side == 0) {
       label(4, scrambled ? "XXX" : "[ " + std::to_string((256 - s.damage) * 100 >> 8) + "% ]");
+    }
   }
   if(s.side == 1) {
     vec3<int32_t> delta;
-    for(size_t i = 0; i < 3; ++i)
+    for(size_t i = 0; i < 3; ++i) {
       delta[i] = wrap_long(int64_t(s.position[i]) - viewer[i]);
+    }
     label(4, text(20, 2) + (scrambled ? "XXXXX" : std::to_string(fast_distance(delta) / 1000 * 6)));
   }
 }
 void status_latch::retain(int parked, bool neutralised, uint32_t now) {
-  if(subject < 0 || parked >= 0)
+  if(subject < 0 || parked >= 0) {
     subject = parked;
-  else if(neutralised) {
+  } else if(neutralised) {
     if(!hold_armed) {
       hold_armed = true;
       hold_deadline = now + 300;
@@ -180,15 +194,17 @@ void status_latch::retain(int parked, bool neutralised, uint32_t now) {
       hold_armed = false;
       subject = -1;
     }
-  } else
+  } else {
     subject = -1;
+  }
 }
 void status_latch::update_scramble(uint32_t now) {
   if(scramble_requested) {
     scramble_requested = false;
     scrambled = true;
     scramble_deadline = now + 30;
-  } else if(scrambled && now > scramble_deadline)
+  } else if(scrambled && now > scramble_deadline) {
     scrambled = false;
+  }
 }
 } // namespace earthsiege2

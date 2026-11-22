@@ -5,7 +5,11 @@
 #include "resources/resource_store.h"
 
 int main(int argc, char **argv) {
-  using namespace earthsiege2;
+  using earthsiege2::binary_reader;
+  using earthsiege2::distance_shading;
+  using earthsiege2::read_file;
+  using earthsiege2::read_world_settings;
+  using earthsiege2::resource_store;
   try {
     if(argc != 3) throw std::runtime_error{"expected resources and distance-shading fixtures"};
     resource_store resources{argv[1]};
@@ -26,8 +30,9 @@ int main(int argc, char **argv) {
         expected.push_back(range);
       }
       if(shading.band(tag, distance, radius) != static_cast<size_t>(band) ||
-         shading.selected_ranges(tag, distance, radius) != expected)
+         shading.selected_ranges(tag, distance, radius) != expected) {
         throw std::runtime_error{"distance-shading case " + std::to_string(i) + " differs"};
+      }
     }
     file.require_end();
     std::cout << count << " original distance bands and palette bindings match\n";

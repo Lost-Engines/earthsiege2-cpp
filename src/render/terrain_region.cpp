@@ -26,21 +26,22 @@ auto subtract(vec3<int32_t> const &a, vec3<int32_t> const &b)->vec3<int32_t> {
   return result;
 }
 
-auto negate(vec3<int32_t> const &a)->vec3<int32_t> { return subtract({}, a); }
+auto negate(vec3<int32_t> const &a)->vec3<int32_t> {
+  return subtract({}, a);
+}
 
 auto integer_root(uint32_t value)->uint32_t {
   uint32_t result{}, bit{1u << 30};
   while(bit > value) bit >>= 2;
   while(bit) {
-    if(value >= result + bit) { value -= result + bit; result = (result >> 1) + bit; }
-    else result >>= 1;
+    if(value >= result + bit) { value -= result + bit; result = (result >> 1) + bit; } else result >>= 1;
     bit >>= 2;
   }
   return result;
 }
 
 auto through(vec3<int32_t> const &point, vec3<int32_t> normal)->plane {
-  bool const exact{std::ranges::all_of(normal, [](auto v) { return v > -15001 && v < 15001; })};
+  bool const exact{std::ranges::all_of(normal, [](auto v){ return v > -15001 && v < 15001; })};
   auto const length{exact ? static_cast<int32_t>(integer_root(static_cast<uint32_t>(dot(normal, normal)))) : fast_distance(normal)};
   if(!length) throw std::invalid_argument{"zero frustum plane normal"};
   for(auto &v : normal) v = wrap_long(static_cast<int64_t>(v) * 2048 / length);
@@ -91,8 +92,8 @@ auto keep_front(plane const &p, std::span<vec3<int32_t> const> polygon)->std::ve
 auto half(std::span<vec2<int32_t> const> polygon, bool high, size_t axis, int32_t value)->std::vector<vec2<int32_t>> {
   std::vector<vec2<int32_t>> result;
   if(polygon.empty()) return result;
-  static constexpr std::array<uint8_t, 19> selector{1, 2, 3, 1, 2, 2, 4, 2, 2, 0, 2, 2, 4, 2, 2, 1, 3, 2, 1};
-  auto const side{[&](auto const &p) { return p[axis] > value ? 1 : p[axis] < value ? -1 : 0; }};
+  static std::array<uint8_t, 19> constexpr selector{1, 2, 3, 1, 2, 2, 4, 2, 2, 0, 2, 2, 4, 2, 2, 1, 3, 2, 1};
+  auto const side{[&](auto const &p){ return p[axis] > value ? 1 : p[axis] < value ? -1 : 0; }};
   auto previous{polygon.back()}; int previous_side{side(previous)};
   for(auto const &p : polygon) {
     auto const current_side{side(p)};
@@ -140,8 +141,8 @@ void terrain_region::update(unsigned int columns, unsigned int rows, unsigned in
   visible = false;
   if(x1 < x0 || y1 < y0 || !far) return;
   std::vector<vec3<int32_t>> points{{x0, y0, 0}, {x0, y1, 0}, {x1, y1, 0}, {x1, y0, 0}};
-  auto const rotate{[&](vec3<int32_t> v) { return rotate_vector(v, rotation); }};
-  auto const scaled{[&](int value) { return wrap_long(static_cast<int64_t>(value) * far) >> projection.perspective_shift; }};
+  auto const rotate{[&](vec3<int32_t> v){ return rotate_vector(v, rotation); }};
+  auto const scaled{[&](int value){ return wrap_long(static_cast<int64_t>(value) * far) >> projection.perspective_shift; }};
   auto const ahead{rotate({0, far, 0})}, above{rotate({0, 0, margin})}, beside{rotate({margin, 0, 0})};
   // ViewFrustum_Build subtracts inclusive clip edges without adding one.
   int const width{bounds.right - bounds.left}, height{bounds.bottom - bounds.top};
@@ -167,7 +168,7 @@ auto terrain_cell_order(std::span<vec2<int32_t> const> polygon, vec2<int32_t> co
   std::vector<vec2<int32_t>> points{polygon.begin(), polygon.end()}, result;
   auto const [cx, cy]{centre};
   if(by_column) for(auto &p : points) p = {cx + p[1] - cy, cy - p[0] + cx};
-  auto const emit{[&](int x, int y) { result.push_back(by_column ? vec2<int32_t>{cx + cy - y, cy + x - cx} : vec2<int32_t>{x, y}); }};
+  auto const emit{[&](int x, int y){ result.push_back(by_column ? vec2<int32_t>{cx + cy - y, cy + x - cx} : vec2<int32_t>{x, y}); }};
   for(unsigned int side{}; side < 2; ++side) {
     auto const h{half(points, side == 0, 1, cy + (side == 0))};
     auto const a{spans(half(h, side == 0, 0, cx + (side == 0 ? 1 : -1)))};
@@ -175,7 +176,7 @@ auto terrain_cell_order(std::span<vec2<int32_t> const> polygon, vec2<int32_t> co
     int const first{std::min(a.spans.empty() ? std::numeric_limits<int>::max() : a.first_row, b.spans.empty() ? std::numeric_limits<int>::max() : b.first_row)};
     int const last{std::max(a.spans.empty() ? -1 : a.first_row + static_cast<int>(a.spans.size()) - 1, b.spans.empty() ? -1 : b.first_row + static_cast<int>(b.spans.size()) - 1)};
     if(last < 0 || first > last) continue;
-    auto const run{[&](polygon_edges const &edges, int row, bool reverse) {
+    auto const run{[&](polygon_edges const &edges, int row, bool reverse){
       int const index{row - edges.first_row};
       if(index < 0 || static_cast<size_t>(index) >= edges.spans.size()) return;
       auto const &span{edges.spans[index]};

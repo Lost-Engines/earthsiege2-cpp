@@ -1,25 +1,46 @@
+#include <cstdlib>
+#include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/effect_motion.h"
-#include <iostream>
-using namespace earthsiege2;
+using earthsiege2::binary_reader;
+using earthsiege2::debris_state;
+using earthsiege2::debris_world;
+using earthsiege2::explosion_state;
+using earthsiege2::fire_attachment;
+using earthsiege2::fire_state;
+using earthsiege2::launch_debris;
+using earthsiege2::model_transform;
+using earthsiege2::random_state;
+using earthsiege2::read_explosion_catalog;
+using earthsiege2::read_file;
+using earthsiege2::read_model;
+using earthsiege2::resource_store;
+using earthsiege2::rotation_transform;
+using earthsiege2::shape_part;
+using earthsiege2::tick_debris;
+using earthsiege2::tick_explosion;
+using earthsiege2::tick_fire;
+using earthsiege2::vec3;
 namespace {
 template <class T, size_t N> void read(binary_reader &f, std::array<T, N> &a) {
-  for(auto &v : a)
+  for(auto &v : a) {
     v = f.integer<T>();
+  }
 }
 void require(bool v, std::string const &why) {
-  if(!v)
+  if(!v) {
     throw std::runtime_error{why};
+  }
 }
 struct world : debris_world {
   int floor{};
   bool available{};
   std::vector<std::array<int32_t, 8>> events;
-  auto height(vec3<int32_t> const &p) -> int32_t override {
+  auto height(vec3<int32_t> const &p)->int32_t override {
     events.push_back({0, 0, p[0], p[1], p[2], 0, 0, 0});
     return floor;
   }
-  auto effect_available() -> bool override {
+  auto effect_available()->bool override {
     return available;
   }
   void impact(int type, vec3<int32_t> const &p) override {
@@ -29,11 +50,12 @@ struct world : debris_world {
     events.push_back({2, group, p[0], p[1], p[2], lo, hi, speed});
   }
 };
-} // namespace
+} // anonymous namespace
 int main(int argc, char **argv) {
   try {
-    if(argc != 3)
+    if(argc != 3) {
       throw std::runtime_error{"expected data and effect fixtures"};
+    }
     resource_store resources{argv[1]};
     auto data = read_file(argv[2]);
     binary_reader f{data};
@@ -55,8 +77,9 @@ int main(int argc, char **argv) {
       require(launched.angles == expected.angles && launched.velocity == expected.velocity &&
                   launched.spin == expected.spin,
               label + " launch");
-      for(auto word : random.snapshot().words)
+      for(auto word : random.snapshot().words) {
         require(word == f.integer<uint16_t>(), label + " RNG word");
+      }
       require(random.snapshot().first == f.integer<uint8_t>(), label + " RNG first");
       require(random.snapshot().second == f.integer<uint8_t>(), label + " RNG second");
       debris_state s;
@@ -111,8 +134,9 @@ int main(int argc, char **argv) {
       bone.type = f.integer<uint8_t>();
       bone.flags = f.integer<uint8_t>();
       read(f, bone.translation);
-      if(f.integer<uint8_t>())
+      if(f.integer<uint8_t>()) {
         a.bone = bone;
+      }
       auto outcome = tick_fire(fire, frames, delta, a, camera, closest);
       fire_state wanted;
       wanted.frame = f.integer<int16_t>();
@@ -155,6 +179,6 @@ int main(int argc, char **argv) {
               << " fire updates and " << cycles << " explosion lifecycles match\n";
   } catch(std::exception const &e) {
     std::cerr << e.what() << '\n';
-    return 1;
+    return EXIT_FAILURE;
   }
 }

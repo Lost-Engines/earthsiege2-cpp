@@ -1,11 +1,11 @@
 #pragma once
-#include <GLFW/glfw3.h>
-#include <cstdint>
 #include <array>
+#include <cstdint>
+#include <GLFW/glfw3.h>
 namespace earthsiege2 {
 // Native command words use PC set-1 codes; GLFW keycodes are independent of those.
-inline auto replay_key(uint16_t command) -> int {
-  constexpr std::array<int, 89> keys{
+inline auto replay_key(uint16_t command)->int {
+  std::array<int, 89> constexpr keys{
       GLFW_KEY_UNKNOWN, GLFW_KEY_ESCAPE, GLFW_KEY_1, GLFW_KEY_2,
       GLFW_KEY_3, GLFW_KEY_4, GLFW_KEY_5, GLFW_KEY_6,
       GLFW_KEY_7, GLFW_KEY_8, GLFW_KEY_9, GLFW_KEY_0,
@@ -35,7 +35,7 @@ inline auto replay_key(uint16_t command) -> int {
   code &= ~0x400;
   return code < keys.size() ? keys[code] : GLFW_KEY_UNKNOWN;
 }
-inline auto input_command(int key, bool alt, bool ctrl) -> uint16_t {
+inline auto input_command(int key, bool alt, bool ctrl)->uint16_t {
   // The extended arrow keys share the original keypad command words.
   switch(key) {
   case GLFW_KEY_UP: key = GLFW_KEY_KP_8; break;
@@ -45,10 +45,13 @@ inline auto input_command(int key, bool alt, bool ctrl) -> uint16_t {
   case GLFW_KEY_KP_ENTER: key = GLFW_KEY_ENTER; break;
   default: break;
   }
-  if(key != GLFW_KEY_UNKNOWN)
-    for(uint16_t code = 1; code < 89; ++code)
-      if(replay_key(code) == key)
+  if(key != GLFW_KEY_UNKNOWN) {
+    for(uint16_t code = 1; code < 89; ++code) {
+      if(replay_key(code) == key) {
         return code | (alt ? 0x200 : 0) | (ctrl ? 0x400 : 0);
+  }
+    }
+      }
   return 0;
 }
 } // namespace earthsiege2
