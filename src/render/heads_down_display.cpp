@@ -146,9 +146,7 @@ void heads_down_display::select_pilot(int slot) {
   selected_pilot = slot;
   if(slot >= 0) {
     indicator_colours[slot] = logical[15];
-  }
-  if(slot >= 0) {
-    radio.post(0x22, subjects[slot + 1], 1 + (uint32_t(world.elapsed()) >> 5));
+    pending_acknowledgement = slot;
   }
 }
 void heads_down_display::select_order(int verb) {
@@ -188,6 +186,12 @@ void heads_down_display::transmit() {
   }
   current_picks[selected_pilot].held = false;
   world.ai().send_command(subjects[selected_pilot + 1], c);
+  // The transmit path (431653) withdraws this pilot's "standing by" line.
+  // MessagePort decides whether an acknowledgement is already in progress.
+  if(pending_acknowledgement == selected_pilot) {
+    pending_acknowledgement = -1;
+  }
+  radio.port.withdraw(0x22, selected_pilot);
   select_pilot(-1);
 }
 void heads_down_display::cancel() {
@@ -203,6 +207,14 @@ void heads_down_display::select_subject(int step) {
   do {
     subject_ = (subject_ + step + 5) % 5;
   } while(subject_ != 0 && subject_ != 4 && subjects[subject_] < 0);
+}
+void heads_down_display::post_acknowledgement(uint32_t now) {
+  // The command is read in Sim_MainTick. The HDD posts the reply on the
+  // following cockpit update, using that frame's clock (435d03 -> 434ed2).
+  if(pending_acknowledgement >= 0) {
+    radio.post(0x22, subjects[pending_acknowledgement + 1], now);
+    pending_acknowledgement = -1;
+  }
 }
 void heads_down_display::sensor_state(bool value) {
   map_dirty |= dark != value;
@@ -246,7 +258,9 @@ void heads_down_display::activate(int widget) {
     return;
   }
   if(page_ == 0) {
-    map_dirty |= widget >= 2 && widget <= 7;
+    // At the edge a blocked pan leaves the map cached until its timed refresh.
+    auto pan = map.pan;
+    auto scale = map.scale;
     if(widget == 2 || widget == 3) {
       map.move(1, widget == 2 ? 1 : -1);
     }
@@ -256,9 +270,10 @@ void heads_down_display::activate(int widget) {
     if(widget == 6 || widget == 7) {
       map.zoom(widget == 7);
     }
+    map_dirty |= map.pan != pan || map.scale != scale;
   } else {
     if(widget == 2 || widget == 3) {
-      category_ = (category_ + (widget == 2 ? 2 : 1)) % 3;
+      category_ = (category_ + (widget == 2 ? 1 : 2)) % 3;
     }
     if(widget == 4 || widget == 5) {
       select_subject(widget == 4 ? -1 : 1);

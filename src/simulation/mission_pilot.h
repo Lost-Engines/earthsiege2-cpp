@@ -27,6 +27,7 @@ class mission_pilot {
   int16_t body_heading{0};
   std::optional<vec3<int32_t>> target_point;
   int target_range{0};
+  bool tracking_enabled{false};
   int16_t track_idle{0};
 
 public:

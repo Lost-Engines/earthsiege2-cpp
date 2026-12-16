@@ -56,6 +56,7 @@ class heads_down_display {
   int chosen_unit{-1};
   int pressed{-1};
   int pending_button{-1};
+  int pending_acknowledgement{-1};
   std::array<uint32_t, 15> flash_deadlines{};
   std::array<bool, 15> flash_active{};
   std::array<bool, 15> flash_painted{};
@@ -109,6 +110,7 @@ public:
     return map;
   }
   void sensor_state(bool value);
+  void post_acknowledgement(uint32_t now);
   void set_page(int page);
   void activate(int widget);
   auto hit(vec2<int32_t> point) const->int;

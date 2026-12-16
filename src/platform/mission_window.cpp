@@ -1300,6 +1300,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       radio.disabled = messages.computer.disabled;
       radio.heads_down = cockpit_view == 1;
       radio.transition = view_destination >= 0;
+      hdd.post_acknowledgement(coarse);
       radio.update(coarse, world.combat());
     }
     draw();

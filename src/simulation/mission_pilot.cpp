@@ -36,10 +36,12 @@ void mission_pilot::target(std::optional<vec3<int32_t>> point, int range) {
   target_range = range;
 }
 void mission_pilot::update_tracking(bool target_changed, bool selected, int16_t delta) {
-  // Player_PerFrameCockpitUpdate runs this timer after the input pass.
+  // T changes the cockpit switch. Enabling reaches the pilot after input
+  // (410bcd -> 410f04), while switching off takes effect at once (4605e2).
+  tracking_enabled = combat.auto_track;
   // Expiry requests centring on the next input, even while the pilot is
   // twisting manually; a selected but destroyed target does not arm it.
-  if(combat.auto_track && !selected) {
+  if(tracking_enabled && !selected) {
     if(target_changed) {
       track_idle = 4500;
     }
@@ -101,7 +103,7 @@ auto mission_pilot::input(pilot_controls const &controls, int16_t delta, bool un
     centring = false;
   }
   bool tracked{false};
-  if(!centring_body && !controls.twist && !controls.pitch && combat.auto_track) {
+  if(!centring_body && !controls.twist && !controls.pitch && combat.auto_track && tracking_enabled) {
     if(target_point) {
       auto node = model_part_node(*rig.root, rig.profile->field(10));
       auto camera = node >= 0 ? rig.pose->transforms().at(node) : model_transform{};
