@@ -28,7 +28,7 @@ with tempfile.TemporaryDirectory() as tmp:
     for key in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
         env.pop(key, None)
     if os.name == "nt":
-        env["PATH"] = str(Path(env["SystemRoot"]) / "System32")
+        env["PATH"] = str(Path(os.environ["SYSTEMROOT"]) / "System32")
     shot = Path(tmp) / "flight.ppm"
     subprocess.run([exe, "--no-audio", "--demo", "3", "--frames", "2",
                     "--screenshot", shot, "--save-dir", Path(tmp) / "saves"],
