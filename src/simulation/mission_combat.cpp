@@ -622,10 +622,21 @@ auto mission_combat::ray(projectile_ray shot, int excluded)->int32_t {
   refresh();
   auto targets = snapshot();
   int wingman{-1};
-  for(auto const &u : units) {
-    if(u.group == 0 && !u.player && !u.waiting) {
-      wingman = u.id;
-      break;
+  // 423974 searches the player's group in slot order. A squadmate hit
+  // directly answers for themselves in react_to_fire.
+  if(player_id && shot.owner == int(*player_id)) {
+    auto const &player = unit(*player_id);
+    int closest{100000};
+    for(auto id : scene.groups.at(player.group).actors) {
+      auto const &member = unit(id);
+      if(member.player || member.immobile || member.destroyed) {
+        continue;
+      }
+      auto distance = combat_distance(member, player);
+      if(distance < closest) {
+        closest = distance;
+        wingman = member.id;
+      }
     }
   }
   auto result = deliver_shot(targets, shot, excluded, difficulty, wingman, scene.random, *this);

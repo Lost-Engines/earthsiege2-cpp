@@ -225,7 +225,12 @@ void cockpit_instruments::draw_mfd_chrome(framebuffer &frame, cockpit_layout con
                                           int pressed) const {
   auto o = inset(layout);
   if(mode == 0 || mode == 1 || mode == 3 || mode == 4) {
+    auto clip = frame.clip();
+    if(mode == 3 && scanner.backdrop_offset) {
+      frame.clip({clip.left, clip.top + scanner.backdrop_offset, clip.right, clip.bottom + scanner.backdrop_offset});
+    }
     frame.image(mfd.at(mode == 3 ? 2 : 1), o[0], o[1], true);
+    frame.clip(clip);
   }
   for(int i{0}; i < 6; ++i) {
     auto r = relative({-16, 1 + i * 10, -2, 8 + i * 10}, o);
@@ -262,7 +267,8 @@ void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const 
     bool selected =
         (b.index == 11 && scanner.passive_button) || (b.index == 12 && !scanner.passive_button) || b.index == pressed;
     blit(b.frame + selected, b.rect.left, b.rect.top);
-    label(selected ? dark : white, caption(5, b.index), b.rect);
+    // RANGE and TARGET keep their white lettering when depressed.
+    label(selected && b.index >= 11 ? dark : white, caption(5, b.index), b.rect);
   }
   if(startup_frame >= 0) {
     frame.image(radar.at(startup_frame), o[0] + 76, o[1] + 2, true);

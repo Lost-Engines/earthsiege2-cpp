@@ -193,6 +193,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   bool music_error_reported{false};
   bool power_announced = razor;
   int mfd_pressed{-1};
+  int mfd_key{-1}, mfd_painted{-1};
+  uint32_t mfd_deadline{};
   gunsight_renderer gunsight{resources};
   alert_art panel{resources};
   // The original cockpit buffer has 640 visible columns in a 1280-byte row.
@@ -206,6 +208,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   bool outside_transition_ready{false};
   cockpit.backdrop(frame);
   int mfd_saved_mode{-1};
+  bool mfd_showing_radio{false};
   palette colours = renderer.colours();
   mission_window_result result;
   scene_view view;
@@ -265,7 +268,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     return std::array{v.front * 1024 / v.original, v.rear * 1024 / v.original};
   }};
   auto painted_shields = shield_levels();
-  auto draw_content{[&]{
+  auto draw_content{[&](bool advance_radio){
     // Modal panels can redraw between ticks. Keep the current view until
     // ViewChain_Apply has consumed an external-camera transition.
     bool const external_transition = view_destination >= 0 && (view_destination == 4 || cockpit_view == 4);
@@ -343,6 +346,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     panels.update(coarse, active_view, view_destination >= 0, mfd.mode(), sensor, row_values,
                   painted_shields, uint16_t(self.heading),
                   presentation_random);
+    // The HDD services portraits after impact and instrument updates. All
+    // three consume the same presentation random stream (1.1 0x4327ea).
+    if(advance_radio) {
+      hdd.post_acknowledgement(coarse);
+      radio.update(coarse, world.combat());
+    }
     // Shield_BalanceInputRead runs in Player_PerFrameCockpitUpdate, after
     // simulation recharge. The gauge latches one press per facing; front wins
     // this frame if both are waiting, leaving rear for the following frame.
@@ -457,21 +466,50 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     auto mfd_clip = frame.clip();
     frame.clip({std::max(mfd_clip.left, mfd_area.left), std::max(mfd_clip.top, mfd_area.top),
                 std::min(mfd_clip.right, mfd_area.right), std::min(mfd_clip.bottom, mfd_area.bottom)});
+    // Keyboard activation repaints the button after the current panel pass.
+    // A pointer press has its own lifetime, ending on release.
+    int pressed = mfd_pressed >= 0 ? mfd_pressed : mfd_painted;
+    if(coarse >= mfd_deadline || (mfd_key == 9 && mfd.mode() != 3) || (mfd_key == 7 && mfd.mode() != 4)) {
+      mfd_key = -1;
+    }
+    mfd_painted = mfd_key;
+    bool const transmission = !panels.mfd_blocked && radio.transmission().image && !mfd.holds_missile();
+    // A radio picture redraws every tick. The scanner surround is installed
+    // only on return to that page. During a shake its blit is clipped to the
+    // translated display window, leaving the previous pixels above the clip.
+    auto &offset = instruments.scanner.backdrop_offset;
+    if(changed || mfd_saved_mode != mfd.mode() || panels.mfd_blocked || transmission) {
+      offset = 0;
+    } else if(mfd_showing_radio && mfd.mode() == 3) {
+      offset = motion.window_y;
+    }
+    mfd_showing_radio = transmission;
     if(panels.mfd_blocked) {
       if(mfd_saved_mode == mfd.mode()) {
         copy_panel(mfd_saved, frame);
       } else if(mfd.mode() == 3) {
-        instruments.draw_scanner(frame, cockpit.layout(), 0, mfd_pressed, 0);
+        instruments.draw_scanner(frame, cockpit.layout(), 0, pressed, 0);
       } else {
-        instruments.draw_mfd_chrome(frame, cockpit.layout(), mfd.mode(), mfd_pressed);
+        instruments.draw_mfd_chrome(frame, cockpit.layout(), mfd.mode(), pressed);
       }
       instruments.draw_mfd_interruption(frame, cockpit.layout(), panels.scanner_frame, panels.mfd_wipe);
-    } else if(radio.transmission().image && !mfd.holds_missile()) {
-      instruments.draw_mfd_chrome(frame, cockpit.layout(), mfd.mode(), mfd_pressed);
+    } else if(transmission) {
+      instruments.draw_mfd_chrome(frame, cockpit.layout(), mfd.mode(), pressed);
+      auto clip = frame.clip();
+      clip.left = mfd_area.left + 36;
+      if(motion.window_y > 0 && mfd_saved_mode == mfd.mode()) {
+        frame.clip(clip);
+        copy_panel(mfd_saved, frame);
+        clip.top += motion.window_y;
+        frame.clip(clip);
+      }
       radio.draw_transmission(frame, cockpit.layout());
     } else {
+      if(offset > 0) {
+        copy_panel(mfd_saved, frame);
+      }
       mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
-               presentation_time(), mfd_pressed);
+               presentation_time(), pressed);
     }
     frame.clip(mfd_clip);
     copy_panel(frame, mfd_saved);
@@ -536,13 +574,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     messages.draw(frame, cockpit.layout(), presentation_time(), motion.transitioning);
   }};
-  auto draw{[&]{
+  auto draw{[&](bool advance_radio){
     // The original changes the display origin while retaining an unscrolled
     // backing surface. Clipped edge strips must retain those source pixels.
     if(backing_valid) {
       frame = backing_frame;
     }
-    draw_content();
+    draw_content(advance_radio);
     backing_frame = frame;
     backing_valid = true;
     frame_without_caption = frame;
@@ -558,7 +596,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(frames && !demo) {
       return -1;
     }
-    draw();
+    draw(false);
     live_input.enter_modal();
     // AlertPanel_Enter adopts pointer focus while the old root still owns the
     // input queue. With a mouse installed this consumes one extra tape record.
@@ -1097,6 +1135,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       world.select_player_target(-1);
     }
     if(key == GLFW_KEY_ENTER || key == GLFW_KEY_APOSTROPHE) {
+      if(key == GLFW_KEY_ENTER && cockpit_view == 0 && (mfd.mode() == 3 || mfd.mode() == 4)) {
+        mfd_key = mfd.mode() == 3 ? 9 : 7;
+        mfd_deadline = presentation_time() + 10;
+      }
       choose_target(key == GLFW_KEY_APOSTROPHE);
     }
   }};
@@ -1300,10 +1342,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       radio.disabled = messages.computer.disabled;
       radio.heads_down = cockpit_view == 1;
       radio.transition = view_destination >= 0;
-      hdd.post_acknowledgement(coarse);
-      radio.update(coarse, world.combat());
     }
-    draw();
+    draw(true);
     if(outside_transition_ready && view_destination >= 0 && (view_destination == 4 || cockpit_view == 4)) {
       cockpit_view = view_destination;
       view_destination = view_command = -1;

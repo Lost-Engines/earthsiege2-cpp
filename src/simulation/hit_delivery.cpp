@@ -49,7 +49,7 @@ auto deliver_shot(std::span<hit_body> bodies, projectile_ray &ray, int excluded,
         obstacle = b.id;
       }
       if(!b.destroyed && (friendly || !(b.unarmed || b.immobile))) {
-        if(owner->player && friendly && b.id != ray.owner) {
+        if(owner->player && friendly && b.group != owner->group) {
           auto *wingman = find(bodies, warning_wingman);
           if(wingman && combat_distance(*wingman, *owner) < 30000) {
             world.friendly_warning(wingman->id);

@@ -13,6 +13,7 @@ struct scanner_contact {
 };
 struct scanner_state {
   int range_index{2};
+  int backdrop_offset{0};
   int target{-1};
   int metres{0};
   bool passive{true};
