@@ -38,6 +38,26 @@ and presentation random state match the original during idle, movement, side gla
 heads-down view changes, Razor flight, assault combat, lunar deployment, the first ten campaign missions, sound-enabled combat and
 the death camera. Further missions can extend the retained comparison coverage.
 
+## Download and run
+
+[GitHub Releases](https://github.com/Lost-Engines/earthsiege2-cpp/releases/latest)
+provides archives for Linux x86-64, Windows x86-64 and Apple Silicon Macs.
+Extract the whole folder and run `earthsiege2` (`earthsiege2.exe` on Windows).
+Keep the game, manual and shared libraries together. Saves live in your user
+profile. `SHA256SUMS` covers all three archives.
+
+Every code change on master builds Debug and Release on all three platforms.
+CI runs the regression suite on each platform and exercises a real GLFW
+window and audio callback on Linux. It also unpacks each archive and plays
+the start of a demo from outside the game folder. Only the Release archives
+go on the release page. Debug archives are available from the workflow run.
+
+To reproduce the portable build, run `scripts/build-ffmpeg.sh "$PWD/build-av"`,
+set `PKG_CONFIG_PATH="$PWD/build-av/lib/pkgconfig"` in the environment and
+add `-DEARTHSIEGE2_FFMPEG_ROOT="$PWD/build-av"` to the CMake configure command.
+Use a fresh build directory. `cmake --install build --component Runtime --prefix
+"$PWD/package/earthsiege2-cpp"` stages the files.
+
 ## Build and run
 
 Requires CMake 3.30 or newer, a compiler with C++26 mode, OpenGL, pkg-config
@@ -216,7 +236,9 @@ history between polygons.
 
 All 93 bundled AVIs decode to 15,323 source RGB frames and 178,935,528 bytes of
 44,100 Hz stereo PCM matching independent FFmpeg captures. Decoding is streamed;
-AVI timestamp gaps hold the preceding picture. These comparisons establish
+AVI timestamp gaps hold the preceding picture. The audio test accepts two
+complete sets of checksums because FFmpeg's SIMD and portable resamplers
+round differently. Both have identical sample counts. These comparisons establish
 agreement with FFmpeg, not with the original Windows codec implementations.
 Desktop input checks cover registration, hangar tabs, mission inspection,
 returning to the shell and closing the application. Separate window checks cover

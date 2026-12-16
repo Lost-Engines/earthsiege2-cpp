@@ -26,7 +26,10 @@ auto number(std::string const &text)->unsigned int {
 }
 
 auto run(int argc, char **argv)->int {
-  std::filesystem::path data{ES2_DEFAULT_DATA};
+  auto const directory = executable_directory();
+  auto const assets = !directory.empty() && std::filesystem::is_directory(directory / "assets")
+                          ? directory / "assets" : std::filesystem::path{ES2_DEFAULT_ASSETS};
+  auto data = assets / "game";
   std::filesystem::path screenshot;
   std::filesystem::path script_path;
   std::filesystem::path squad_path;
@@ -37,7 +40,7 @@ auto run(int argc, char **argv)->int {
   bool preview{false};
   bool paced{false};
   shell_run_options options;
-  options.manual = ES2_DEFAULT_MANUAL;
+  options.manual = assets / "manual/index.html";
   for(int i{1}; i < argc; ++i) {
     std::string const argument{argv[i]};
     auto next{[&]()->std::string {

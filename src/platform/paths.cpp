@@ -6,9 +6,10 @@
 #include <string>
 #ifdef _WIN32
 #define NOMINMAX
-#include <shellapi.h>
 #include <windows.h>
+#include <shellapi.h>
 #elif defined(__APPLE__)
+#include <mach-o/dyld.h>
 #include <spawn.h>
 #include <sys/wait.h>
 #elif defined(__unix__)
@@ -20,6 +21,29 @@ extern char **environ;
 #endif // !defined(_WIN32)
 
 namespace earthsiege2 {
+
+auto executable_directory()->std::filesystem::path {
+  std::error_code error;
+#ifdef _WIN32
+  std::wstring name(32768, L'\0');
+  auto length = GetModuleFileNameW(nullptr, name.data(), DWORD(name.size()));
+  if(!length || length >= name.size()) return {};
+  name.resize(length);
+#elif defined(__APPLE__)
+  uint32_t length = 0;
+  _NSGetExecutablePath(nullptr, &length);
+  std::string name(length, '\0');
+  if(_NSGetExecutablePath(name.data(), &length) != 0) return {};
+  name.resize(name.size() - 1);
+#elif defined(__linux__)
+  auto name = std::filesystem::read_symlink("/proc/self/exe", error);
+  if(error) return {};
+#else
+  std::filesystem::path name;
+  return {};
+#endif
+  return std::filesystem::canonical(name, error).parent_path();
+}
 
 auto user_save_directory()->std::filesystem::path {
   std::filesystem::path base;

@@ -18,11 +18,14 @@ int main(int argc, char **argv) {
     int height;
     int frames;
     uint32_t video_crc;
-    uint32_t audio_crc;
+    uint32_t audio_crc, scalar_crc;
+    // SIMD and portable FFmpeg round resampled audio differently. Require
+    // one complete reference set across the entire collection.
+    bool simd = true, scalar = true;
     size_t audio_bytes;
     size_t tested{0};
     size_t total_frames{0};
-    while(manifest >> name >> width >> height >> frames >> video_crc >> audio_bytes >> audio_crc) {
+    while(manifest >> name >> width >> height >> frames >> video_crc >> audio_bytes >> audio_crc >> scalar_crc) {
       movie_decoder movie{std::filesystem::path{argv[1]} / name};
       binary_writer checksums;
       binary_writer pcm;
@@ -52,18 +55,21 @@ int main(int argc, char **argv) {
       append_sound();
       auto video = checksums.take();
       auto sound = pcm.take();
+      auto const actual = crc32(sound);
+      simd &= actual == audio_crc;
+      scalar &= actual == scalar_crc;
       if(count != frames || crc32(video) != video_crc || sound.size() != audio_bytes ||
-         crc32(sound) != audio_crc) {
+         (!simd && !scalar)) {
         std::cerr << name << ": frames " << count << '/' << frames << ", RGB " << crc32(video) << '/'
                   << video_crc << ", PCM bytes " << sound.size() << '/' << audio_bytes << ", PCM "
-                  << crc32(sound) << '/' << audio_crc << '\n';
+                  << actual << '/' << audio_crc << '/' << scalar_crc << '\n';
         return EXIT_FAILURE;
       }
       ++tested;
       total_frames += count;
     }
-    if(!tested) {
-      throw std::runtime_error{"empty movie fixture"};
+    if(!manifest.eof() || tested != 93) {
+      throw std::runtime_error{"incomplete movie fixture"};
     }
     std::cout << tested << " original AVIs, " << total_frames
               << " RGB frames and complete stereo PCM match FFmpeg captures\n";

@@ -28,9 +28,12 @@ component-repair accounting are compared independently with the original v1.1
 executable. The retained MIT notice applies to these references and adaptations.
 
 Shell movie IDs, placement, startup ordering and sound-selection rules also use
-Herculan's attributed shell research. Movie decoding and colour/audio conversion
-use the host FFmpeg libraries; their licenses and notices remain with those
-libraries. No codec source is copied into this repository. The illustrated
+Herculan's attributed shell research. Movie and music decoding use FFmpeg shared
+libraries. The release packages include FFmpeg 8.1.2 under LGPL 2.1 or later.
+See `licenses/FFmpeg-LGPL-2.1.txt` and `source/` in the package for the
+licence, unmodified source archive and build script. You can replace the shared
+libraries in `lib/` (beside the executable on Windows) with ABI-compatible
+builds. Source builds normally use the system FFmpeg libraries. The illustrated
 manual was exported by the analysis's attributed WinHelp extraction tools.
 
 Walking control and recovery also adapt the MIT-licensed Herculan

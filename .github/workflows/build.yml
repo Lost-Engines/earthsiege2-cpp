@@ -1,4 +1,4 @@
-name: Build and test
+name: Build and release
 
 on:
   push:
@@ -6,83 +6,247 @@ on:
     paths: &build_paths
       - 'src/**'
       - 'tests/**'
-      - 'assets/**'
-      - 'CMakeLists.txt'
       - 'cmake/**'
+      - 'CMakeLists.txt'
+      - 'assets/**'
+      - 'docs/**'
+      - 'README.md'
+      - 'NOTICE.md'
+      - 'scripts/**'
       - '.github/workflows/build.yml'
   pull_request:
     paths: *build_paths
   workflow_dispatch:
+    inputs:
+      release:
+        description: Publish release packages after all builds and tests pass
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+# Preserve each master push; replace obsolete runs on a pull request.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
-  linux:
-    name: Linux / GCC 16 / Release
+  changes:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    outputs:
+      release: ${{ steps.classify.outputs.release }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          lfs: false
+      - name: Identify code changes eligible for release
+        id: classify
+        env:
+          BEFORE: ${{ github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          release=false
+          if [[ "$EVENT" == push && "$GITHUB_REF" == refs/heads/master ]]; then
+            base="$BEFORE"
+            if [[ "$base" == 0000000000000000000000000000000000000000 ]]; then
+              base=$(git hash-object -t tree /dev/null)
+            fi
+            git cat-file -e "${base}^{tree}"
+            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src assets CMakeLists.txt cmake scripts/build-ffmpeg.sh; then
+              release=true
+            fi
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: changes
+    name: ${{ matrix.platform }} / ${{ matrix.configuration }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-24.04
+          - platform: windows-x86_64
+            runner: windows-2025
+          - platform: macos-arm64
+            runner: macos-15
+        # Each platform is crossed with both configurations below.
+        platform: [linux-x86_64, windows-x86_64, macos-arm64]
+    defaults:
+      run:
+        shell: ${{ matrix.platform == 'windows-x86_64' && 'msys2 {0}' || 'bash' }}
     env:
-      CC: gcc-16
-      CXX: g++-16
-      CMAKE_BUILD_PARALLEL_LEVEL: 2
-      CTEST_PARALLEL_LEVEL: 2
-      LIBGL_ALWAYS_SOFTWARE: '1'
-      XDG_SESSION_TYPE: x11
-      EARTHSIEGE2_IGNORE_JOYSTICKS: '1'
-      ALSA_CONFIG_PATH: ${{ github.workspace }}/build/alsa-test.conf
-      PULSE_SERVER: unix:/tmp/earthsiege2-ci-no-pulse
       CCACHE_DIR: ${{ github.workspace }}/.cache/ccache
       CCACHE_MAXSIZE: 500M
+      EARTHSIEGE2_IGNORE_JOYSTICKS: '1'
+      LIBGL_ALWAYS_SOFTWARE: '1'
+      CONFIG: ${{ matrix.configuration }}
+      PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Install build dependencies
+          lfs: false
+
+      - name: Install Windows toolchain
+        if: runner.os == 'Windows'
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-ccache
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-pkgconf
+            make diffutils tar xz curl
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
         run: |
           sudo add-apt-repository -y ppa:ubuntu-toolchain-r/test
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends g++-16 ninja-build ccache \
             libgl1-mesa-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev \
-            libwayland-dev wayland-protocols libxkbcommon-dev xvfb xauth libasound2-dev pkg-config libavformat-dev libavcodec-dev libavutil-dev \
-            libswscale-dev libswresample-dev
+            libwayland-dev wayland-protocols libxkbcommon-dev xvfb xauth libasound2-dev pkg-config
+          echo CC=gcc-16 >> "$GITHUB_ENV"
+          echo CXX=g++-16 >> "$GITHUB_ENV"
+
+      - name: Install macOS dependencies
+        if: runner.os == 'macOS'
+        run: |
+          brew install gcc@16 ccache ninja pkgconf
+          gcc_prefix="$(brew --prefix gcc@16)"
+          gcc_cxx=("$gcc_prefix"/bin/g++-[0-9]*)
+          gcc_version="${gcc_cxx[0]##*g++-}"
+          echo "CC=$gcc_prefix/bin/gcc-$gcc_version" >> "$GITHUB_ENV"
+          echo "CXX=${gcc_cxx[0]}" >> "$GITHUB_ENV"
+          # Cocoa and CoreAudio sources use Apple's Objective-C compiler.
+          echo "OBJC=$(xcrun --find clang)" >> "$GITHUB_ENV"
+          echo 'ARCHFLAGS=-arch arm64' >> "$GITHUB_ENV"
+          echo MACOSX_DEPLOYMENT_TARGET=15.0 >> "$GITHUB_ENV"
+
       - name: Restore compiler cache
         uses: actions/cache@v5
         with:
           path: .cache/ccache
-          key: linux-gcc16-release-${{ hashFiles('CMakeLists.txt', 'cmake/*.cmake') }}-${{ github.sha }}
+          key: ccache-${{ matrix.platform }}-${{ matrix.configuration }}-${{ hashFiles('cmake/**', 'CMakeLists.txt') }}-${{ github.sha }}
           restore-keys: |
-            linux-gcc16-release-${{ hashFiles('CMakeLists.txt', 'cmake/*.cmake') }}-
-            linux-gcc16-release-
+            ccache-${{ matrix.platform }}-${{ matrix.configuration }}-${{ hashFiles('cmake/**', 'CMakeLists.txt') }}-
+            ccache-${{ matrix.platform }}-${{ matrix.configuration }}-
+
+      - name: Restore portable FFmpeg
+        uses: actions/cache@v5
+        id: ffmpeg
+        with:
+          path: build-av
+          key: ffmpeg-${{ matrix.runner }}-${{ hashFiles('scripts/build-ffmpeg.sh') }}
+      - name: Build shared movie and music decoders
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        run: scripts/build-ffmpeg.sh "$PWD/build-av"
       - name: Configure
         run: |
-          cmake --version
-          "$CXX" --version
-          pkg-config --modversion gl libavformat libavcodec libavutil libswscale libswresample
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_TESTING=ON -DEARTHSIEGE2_TEST_WINDOW=ON \
-            -DEARTHSIEGE2_TEST_AUDIO_DEVICE=ON -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          set -euo pipefail
+          extra=()
+          export PKG_CONFIG_PATH="$PWD/build-av/lib/pkgconfig"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            export PKG_CONFIG_PATH="$(cygpath -m "$PKG_CONFIG_PATH")"
+            echo "$(cygpath -w "$PWD/build-av/bin")" >> "$GITHUB_PATH"
+          elif [[ "$RUNNER_OS" == macOS ]]; then
+            extra+=(-DCMAKE_OSX_ARCHITECTURES=arm64 "-DCMAKE_OBJC_COMPILER=$OBJC")
+          elif [[ "$CONFIG" == Release ]]; then
+            extra+=(-DEARTHSIEGE2_TEST_WINDOW=ON -DEARTHSIEGE2_TEST_AUDIO_DEVICE=ON)
+          fi
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE="$CONFIG" \
+            -DBUILD_TESTING=${{ (matrix.configuration == 'Debug' || runner.os == 'Linux') && 'ON' || 'OFF' }} \
+            -DEARTHSIEGE2_FFMPEG_ROOT="$PWD/build-av" -DBUILD_SHARED_LIBS=OFF \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            "-DCMAKE_CXX_FLAGS_DEBUG=-O1 -g1" "${extra[@]}"
       - name: Build
-        run: cmake --build build
-      - name: Compare against original captures and run integration tests
+        run: cmake --build build -j
+      - name: Compare with the original game and run integration tests
+        if: matrix.configuration == 'Debug' || runner.os == 'Linux'
         run: |
-          printf 'pcm.!default { type null }\n' > build/alsa-test.conf
-          xvfb-run -a -s "-screen 0 1600x1200x24" ctest --test-dir build --output-on-failure --output-junit test-results.xml
-      - name: Compiler cache statistics
-        if: ${{ always() }}
-        run: ccache --show-stats
-      - name: Retain test and configure reports
-        if: ${{ always() }}
+          set -euo pipefail
+          prefix=()
+          if [[ "$RUNNER_OS" == Linux && "$CONFIG" == Release ]]; then
+            export XDG_SESSION_TYPE=x11 PULSE_SERVER=unix:/tmp/earthsiege2-ci-no-pulse
+            export ALSA_CONFIG_PATH="$PWD/build/alsa-test.conf"
+            printf 'pcm.!default { type null }\n' > "$ALSA_CONFIG_PATH"
+            prefix=(xvfb-run -a -s "-screen 0 1600x1200x24")
+          elif [[ "$RUNNER_OS" == Windows ]]; then
+            export PATH="$PWD/build-av/bin:$PATH"
+          fi
+          "${prefix[@]}" ctest --test-dir build -j --output-on-failure --timeout 900 --output-junit tests.xml
+      - name: Package and launch an extracted copy
+        run: |
+          set -euo pipefail
+          cmake --install build --prefix "$PWD/package/earthsiege2-cpp" --component Runtime
+          cmake -DPACKAGE_ROOT="$PWD/package" -DOUTPUT_DIR="$PWD/dist" -DPLATFORM="$PLATFORM" -P cmake/package.cmake
+          python3 scripts/check_package.py dist/*
+      - name: Upload package
         uses: actions/upload-artifact@v7
         with:
-          name: linux-test-reports
+          name: earthsiege2-cpp-${{ matrix.platform }}-${{ matrix.configuration }}
+          path: dist/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Upload test and configure reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: tests-${{ matrix.platform }}-${{ matrix.configuration }}
           path: |
-            build/test-results.xml
+            build/tests.xml
             build/Testing/Temporary/*.log
             build/CMakeFiles/CMakeConfigureLog.yaml
-          if-no-files-found: warn
+          if-no-files-found: ignore
           retention-days: 14
+
+  release:
+    needs: [changes, build]
+    if: github.ref == 'refs/heads/master' && (needs.changes.outputs.release == 'true' || (github.event_name == 'workflow_dispatch' && inputs.release))
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: earthsiege2-cpp-*-Release
+          path: dist
+          merge-multiple: true
+      - name: Publish the tested packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          # A slower run must never take the latest slot from a newer commit.
+          if [[ "$(gh api "repos/$GH_REPO/commits/master" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit has reached master. Keeping these archives as CI artifacts."
+            exit 0
+          fi
+          tag="release-$GITHUB_SHA"
+          shopt -s nullglob
+          packages=(dist/*.tar.gz dist/*.zip)
+          test "${#packages[@]}" -eq 3
+          (cd dist && sha256sum -- *.tar.gz *.zip > SHA256SUMS)
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --title "Earthsiege 2 C++ ${GITHUB_SHA:0:7}" \
+              --notes 'Extract the complete archive and start earthsiege2 (earthsiege2.exe on Windows). The game data, manual, soundtrack and media libraries are included. macOS builds are for Apple Silicon.'
+          fi
+          gh release upload "$tag" "${packages[@]}" dist/SHA256SUMS --clobber
+          gh release edit "$tag" --draft=false --latest

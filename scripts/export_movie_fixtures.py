@@ -25,10 +25,13 @@ for path in sorted(args.movies.glob('*.AVI')):
         assert len(frame) == length, (path, len(frame), length)
         hashes += struct.pack('<I', zlib.crc32(frame))
     assert proc.wait() == 0, path
-    pcm = b''
+    pcm = scalar = b''
     if any(s['codec_type'] == 'audio' for s in metadata['streams']):
-        pcm = subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(path), '-map', '0:a:0',
-                                       '-ar', '44100', '-ac', '2', '-f', 's16le', 'pipe:1'])
-    records.append(f'{path.name} {width} {height} {len(hashes)//4} {zlib.crc32(hashes)} {len(pcm)} {zlib.crc32(pcm)}')
+        audio = ['-v', 'error', '-i', str(path), '-map', '0:a:0',
+                 '-ar', '44100', '-ac', '2', '-f', 's16le', 'pipe:1']
+        pcm = subprocess.check_output(['ffmpeg', *audio])
+        scalar = subprocess.check_output(['ffmpeg', '-cpuflags', '0', *audio])
+        assert len(pcm) == len(scalar)
+    records.append(f'{path.name} {width} {height} {len(hashes)//4} {zlib.crc32(hashes)} {len(pcm)} {zlib.crc32(pcm)} {zlib.crc32(scalar)}')
 args.output.write_text('\n'.join(records)+'\n')
 print(f'{len(records)} AVI references written to {args.output}')
