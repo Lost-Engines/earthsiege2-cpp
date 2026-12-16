@@ -26,8 +26,8 @@ esac
 ./configure --prefix="$prefix" --disable-autodetect --disable-static --enable-shared \
     --disable-debug --disable-programs --disable-doc --disable-network --disable-x86asm \
     --disable-avdevice --disable-avfilter --disable-everything --enable-protocol=file \
-    --enable-demuxer=avi,flac,wav --enable-parser=flac \
-    --enable-decoder=aasc,cinepak,indeo3,indeo4,msrle,msvideo1,pcm_u8,pcm_s16le,flac \
+    --enable-demuxer=avi,flac,wav,ogg,mp3 --enable-parser=flac,vorbis,mpegaudio \
+    --enable-decoder=aasc,cinepak,indeo3,indeo4,msrle,msvideo1,pcm_u8,pcm_s16le,flac,vorbis,mp3float \
     "${extra[@]}"
 make -j
 make install
