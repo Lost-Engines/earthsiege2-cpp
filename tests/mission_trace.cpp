@@ -6,6 +6,7 @@
 #include <iostream>
 #include "render/scene_renderer.h"
 #include "simulation/fixed_math.h"
+#include "simulation/mission_clock.h"
 #include "simulation/mission_runtime.h"
 #include "support/mission_controls.h"
 namespace fixture = earthsiege2::fixture;
@@ -40,10 +41,17 @@ int main(int argc, char **argv) try {
   bool objective_route = argc == 7 && std::string_view{argv[5]} == "--objective-route";
   bool directed_route = combat_route || recon_route || objective_route;
   bool plan_route = directed_route || (argc == 7 && std::string_view{argv[5]} == "--route");
-  if(argc != 5 && argc != 6 && !plan_route) {
+  bool timed = argc == 8 && std::string_view{argv[6]} == "--intervals";
+  std::ifstream intervals;
+  if(timed) {
+    intervals.open(argv[7]);
+  }
+  earthsiege2::mission_clock clock{0};
+  uint64_t now{0};
+  if(argc != 5 && argc != 6 && !plan_route && !timed) {
     throw std::runtime_error{
         "expected resources, handoff directory, ticks, output and optional "
-        "inputs or --route/--combat-route/--recon-route/--objective-route control-output"};
+        "inputs [--intervals ms-file] or --route/--combat-route/--recon-route/--objective-route control-output"};
   }
   resource_store resources{argv[1]};
   std::filesystem::path handoff{argv[2]};
@@ -303,7 +311,7 @@ int main(int argc, char **argv) try {
     }
     out << "]}\n";
   }};
-  auto control_data = argc == 6 ? read_file(argv[5]) : std::vector<uint8_t>{};
+  auto control_data = (argc == 6 || timed) ? read_file(argv[5]) : std::vector<uint8_t>{};
   binary_reader input_stream{control_data};
   std::ofstream planned;
   if(plan_route) {
@@ -319,7 +327,7 @@ int main(int argc, char **argv) try {
   snapshot();
   for(int tick{0}; tick < std::stoi(argv[3]); ++tick) {
     pilot_controls controls;
-    if(argc == 6) {
+    if(argc == 6 || timed) {
       controls.turn = input_stream.integer<int16_t>();
       controls.throttle = input_stream.integer<int16_t>();
       controls.twist = input_stream.integer<int16_t>();
@@ -461,7 +469,16 @@ int main(int argc, char **argv) try {
     }
     // Captures inject a built device packet, after native button-latch filtering.
     world.ordnance().trigger_latched = false;
-    finished = world.step(controls);
+    int16_t delta{81};
+    if(timed) {
+      unsigned ms{0};
+      if(!(intervals >> ms) || ms < 40 || ms > 15000) {
+        throw std::runtime_error{"expected one interval of 40..15000 ms per tick"};
+      }
+      now += ms;
+      delta = clock.advance(now);
+    }
+    finished = world.step(controls, delta);
     snapshot();
     fixture::prepare_mission_frame(world);
     world.take_events();

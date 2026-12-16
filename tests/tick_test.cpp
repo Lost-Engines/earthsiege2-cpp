@@ -3,6 +3,7 @@
 #include <iostream>
 #include "resources/binary_reader.h"
 #include "simulation/mission_tick.h"
+#include "simulation/mission_clock.h"
 using earthsiege2::actor_pool;
 using earthsiege2::binary_reader;
 using earthsiege2::mission_tick_driver;
@@ -114,8 +115,28 @@ struct oracle_driver : mission_tick_driver {
     return button;
   }
 };
+// Captured with tools/check_live_clock.py in the analysis tree.
+static void check_clock() {
+  uint64_t const start = 1000;
+  uint64_t now = start;
+  earthsiege2::mission_clock clock{start};
+  for(auto [ms, expected] : std::array<std::array<int, 2>, 14>{{
+      {40, 81}, {41, 83}, {50, 102}, {80, 163}, {100, 204}, {120, 245},
+      {125, 256}, {219, 448}, {220, 450}, {250, 450}, {500, 450},
+      {16000, 64}, {32768, 64}, {65576, 81}}}) {
+    if(clock.advance(now + 39)) {
+      throw std::runtime_error{"early mission frame"};
+    }
+    now += ms;
+    if(clock.advance(now) != expected || clock.advance(now) ||
+       clock.presentation(now) != (now - start) / 16) {
+      throw std::runtime_error{"live mission clock"};
+    }
+  }
+}
 int main(int argc, char **argv) {
   try {
+    check_clock();
     if(argc != 2) {
       throw std::runtime_error{"expected original tick fixture"};
     }

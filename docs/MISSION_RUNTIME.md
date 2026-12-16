@@ -273,11 +273,20 @@ rasterizer has its own original-output tests.
 
 ## Live window and first cockpit instruments
 
-The GLFW host uses a 25 Hz fixed accumulator, with the original normal delta of
-81 for each tick. A stalled window accumulates at most 250 ms; modal panels stop
-the accumulator. Automated `--frames` runs advance one tick per output frame.
-This scheduling choice makes live tests repeatable; recorded demos use
-their recorded deltas instead and do not wait for the fixed accumulator.
+Live missions wait at least 40 ms between updates. The original Win95 v1.1
+pacer at `0x4678c0` measures the full interval once, advances one simulation
+step and draws one frame. The conversion at `0x467894` divides milliseconds
+times 256 by 125, truncates and clamps the signed word to 64 through 450.
+A 120 ms stall gives a single update of 245 units. Catching up with three
+updates would run AI, collisions and random draws three times. Polling early
+does not update panels or cameras. The cockpit uses a separate timer at
+`0x467828`, measured in 16 ms increments from initialisation.
+
+`--frames` and fixed comparisons use 81 units per frame. Playback takes
+the recorded delta from the demo. These controlled paths retain the
+repeatable presentation clock. The analysis tree's `check_live_clock.py`
+executes both timer routines in four builds. An additional Wine run through
+256 variable intervals from 40 to 500 ms matched all 257 state snapshots.
 
 The canopy and viewport use HB0, HD0 and VUE. The high resolution canvas remains
 640 by 480 with square pixels. COCKPIT.DPL supplies the selected 24-colour scheme;
@@ -736,8 +745,7 @@ both retail executables. Clock, sprite output, dependent-damage reads and
 message delivery are explicit native harness boundaries. Compass tests enter
 the isolated wind-up block with supplied heading and widget state.
 
-The live integration uses the mission's deterministic clock for these coarse
-timers. Radio and display faults now share a presentation random stream,
+The live display samples the 16 ms wall clock for these coarse timers. Radio and display faults now share a presentation random stream,
 separate from simulation decisions. Sound variation and cockpit shake also
 consume this stream. A complete original-process presentation history still
 needs comparison. The original accepts a sprite

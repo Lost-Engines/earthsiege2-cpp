@@ -25,6 +25,7 @@
 #include "simulation/demo_playback.h"
 #include "simulation/device_input.h"
 #include "simulation/fixed_math.h"
+#include "simulation/mission_clock.h"
 namespace earthsiege2 {
 auto play_mission(window &display, resource_store const &resources, mission_script const &script,
                   std::span<squad_member const> squad, std::span<int16_t const, 1000> flags,
@@ -153,7 +154,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     return {};
   }};
   sounds.camera(external_camera.attached_view());
-  auto presentation_time{[&]{return 1 + (uint32_t(world.elapsed()) >> 5);}};
+  mission_clock clock{0};
+  bool const live = !frames && !demo;
+  auto presentation_time{[&]{
+    return live ? clock.presentation(ticks()) : 1 + (uint32_t(world.elapsed()) >> 5);
+  }};
   messages.computer.speak = [&](int clip){
     if(options[2]) {
       sounds.speak(std::format("simvoice/cvm_{:04}.wav", clip), presentation_time());
@@ -250,7 +255,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   };
   std::array<bool, 2> shield_presses{};
   auto draw_content{[&]{
-    // Rendering can run between simulation ticks. Keep the current view until
+    // Modal panels can redraw between ticks. Keep the current view until
     // ViewChain_Apply has consumed an external-camera transition.
     bool const external_transition = view_destination >= 0 && (view_destination == 4 || cockpit_view == 4);
     int active_view = view_destination >= 0 && (!external_transition || outside_transition_ready)
@@ -538,8 +543,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       cockpit.scroll(frame_without_caption, motion.window_y, motion.mode);
     }
   }};
-  uint64_t previous = ticks();
-  double accumulator{0.0};
   int last_alert{-1};
   auto modal{[&](int status){
     last_alert = status;
@@ -559,8 +562,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     int answer = show_mission_alert(
         display, panel, frame, colours, status, result.closed, text, [&]{return read_input(false, false);},
         [&](int i){live_input.latch(i);}, demo);
-    previous = ticks();
-    accumulator = 0;
     return answer;
   }};
   auto preferences{[&]{
@@ -585,8 +586,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         },
         apply_preferences, result.closed, joystick.capabilities(), [&]{return read_input(false, false);},
         [&](int i){live_input.latch(i);}, demo);
-    previous = ticks();
-    accumulator = 0;
   }};
   world.show_alert = modal;
   display.title("Earthsiege 2 C++");
@@ -1129,6 +1128,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   if(probe && probe->tick) {
     probe->tick(scene, world, {}, false, last_alert);
   }
+  clock = mission_clock{ticks()};
   while(!result.closed && !result.ended && !(demo && demo->stopped())) {
     outside_transition_ready = false;
     if(soundtrack && !music_error_reported) {
@@ -1188,20 +1188,23 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       bool ctrl = event.modifiers & GLFW_MOD_CONTROL;
       dispatch_key(key, alt, ctrl);
     }
-    auto now = ticks();
-    accumulator = std::min(accumulator + double(now - previous), 250.0);
-    previous = now;
-    if(frames || demo) {
-      accumulator = 40;
+    if(result.closed || result.ended || (demo && demo->stopped())) {
+      break;
     }
-    while(accumulator >= 40 && !result.closed && !result.ended) {
+    int16_t const step = live ? clock.advance(ticks()) : 81;
+    if(!step) {
+      // Poll for input again without advancing camera, panel or random state.
+      sleep_ms(1);
+      continue;
+    }
+    {
       device = probe && probe->input
                    ? probe->input(world.tick_count())
                    : read_input(external_camera.camera_control(), world.missile_driving(), cockpit_view != 1);
       if(demo && demo->stopped()) {
         break;
       }
-      int16_t delta = demo ? device.delta : 81;
+      int16_t delta = demo ? device.delta : step;
       for(int i{0}; i < 4; ++i) {
         if(device.hat[i]) {
           queue_view(std::array{1, 0, 5, 4}[i]);
@@ -1214,7 +1217,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         controls.stop = std::exchange(stop, false);
         controls.centre = std::exchange(centre, false);
       }
-      accumulator -= 40;
       world.cockpit_visible = cockpit_view != 4;
       // Footstep/hit callbacks execute inside Sim_MainTick, before its elapsed
       // time is committed. Queuing them must retain that earlier timestamp.
@@ -1326,8 +1328,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       motion.finish_slide();
       radio.transition = false;
       radio.draw_caption(frame, cockpit.layout());
-      previous = ticks();
-      accumulator = 0;
     }
     display.present(frame, colours);
     if(probe && probe->frame) {
@@ -1359,9 +1359,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     if(frames && ++rendered >= frames) {
       break;
-    }
-    if(!demo) {
-      sleep_ms(4);
     }
   }
   if(audio) {
