@@ -23,4 +23,28 @@ public:
     return std::clamp<int16_t>(scaled, 64, 450);
   }
 };
+// TAP deltas are in 1/2048 s. Round the accumulated time just once per
+// deadline. The caller only advances this clock for world updates.
+class demo_clock {
+  uint64_t start{}, units{};
+
+public:
+  auto wait_ms(uint64_t now, int16_t delta)->uint32_t {
+    if(delta <= 0) {
+      return 0;
+    }
+    if(!units) {
+      start = now;
+    }
+    units += delta;
+    auto const due = start + (units * 125 + 128) / 256;
+    if(now < due) {
+      return static_cast<uint32_t>(due - now);
+    }
+    if(now - due > 200) {
+      start += now - due; // No burst of catch-up frames after a stall.
+    }
+    return 0;
+  }
+};
 } // namespace earthsiege2

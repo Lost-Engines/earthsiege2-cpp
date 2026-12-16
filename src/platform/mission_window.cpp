@@ -1192,6 +1192,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     probe->tick(scene, world, {}, false, last_alert);
   }
   clock = mission_clock{ticks()};
+  demo_clock playback_clock;
   while(!result.closed && !result.ended && !(demo && demo->stopped())) {
     outside_transition_ready = false;
     if(soundtrack && !music_error_reported) {
@@ -1268,6 +1269,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         break;
       }
       int16_t delta = demo ? device.delta : step;
+      if(demo && demo->paced) {
+        sleep_ms(playback_clock.wait_ms(ticks(), delta));
+      }
       for(int i{0}; i < 4; ++i) {
         if(device.hat[i]) {
           queue_view(std::array{1, 0, 5, 4}[i]);

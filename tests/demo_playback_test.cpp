@@ -3,6 +3,7 @@
 #include <iostream>
 #include "resources/resource_store.h"
 #include "simulation/demo_playback.h"
+#include "simulation/mission_clock.h"
 using earthsiege2::binary_reader;
 using earthsiege2::default_options;
 using earthsiege2::demo_mouse_scope;
@@ -46,6 +47,21 @@ int main(int argc, char **argv) {
       for(auto f : start.flags) {
         require(f == flags.integer<int16_t>(), "recorded campaign flags");
       }
+      // Recorded retail gameplay boundaries. DEMO2 uses the checked
+      // component lookup. The remaining inputs belong to closing panels.
+      auto const ticks = std::array<size_t, 3>{921, 857, 3350}[i - 1];
+      auto const duration = std::array<uint64_t, 3>{117647, 127963, 384218}[i - 1];
+      earthsiege2::demo_clock clock;
+      uint64_t now = 1000;
+      for(size_t n = 0; n < ticks; ++n) {
+        if(n) {
+          now += 7; // Drawing time consumes part of the next interval.
+        }
+        now += clock.wait_ms(now, tape.frames.at(n).delta);
+      }
+      require(now == 1000 + duration, "paced world updates use cumulative TAP time");
+      require(clock.wait_ms(now + 1000, 256) == 0 && clock.wait_ms(now + 1000, 256) == 125,
+              "a long stall resets the deadline without skipping an input");
       demo_playback player{tape};
       size_t command_count{0};
       size_t mouse_count{0};

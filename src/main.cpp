@@ -35,6 +35,7 @@ auto run(int argc, char **argv)->int {
   unsigned int frames{0};
   bool inspect{false};
   bool preview{false};
+  bool paced{false};
   shell_run_options options;
   options.manual = ES2_DEFAULT_MANUAL;
   for(int i{1}; i < argc; ++i) {
@@ -55,6 +56,8 @@ auto run(int argc, char **argv)->int {
       screenshot = next();
     } else if(argument == "--demo") {
       demo_path = next();
+    } else if(argument == "--paced") {
+      paced = true;
     } else if(argument == "--script") {
       script_path = next();
     } else if(argument == "--squad") {
@@ -79,7 +82,8 @@ auto run(int argc, char **argv)->int {
              "   Integer window scale (default: fit desktop)\n  --frames N        Exit after N frames "
              "(automation)\n  --screenshot FILE Save the final canvas as a PPM\n  --script FILE     Inspect "
              "a compiled original mission (script.dat)\n  --squad FILE      Run with its player.mec squad\n  "
-             "--demo FILE       Play a recorded TAP demo; any key returns\n  "
+             "--demo N|FILE     Play built-in demo 1, 2 or 3, or a TAP file\n  "
+             "--paced           Play --demo at recorded speed\n  "
              "--preview         Use the free-camera inspection view\n  "
              "--inspect         List the effective archive resources\n  --save-dir PATH   Override the "
              "per-user save directory\n  --skip-intro      Start at the main menu\n  --no-movies       Skip "
@@ -89,6 +93,9 @@ auto run(int argc, char **argv)->int {
     } else {
       throw std::runtime_error{"unknown option: " + argument};
     }
+  }
+  if(paced && demo_path.empty()) {
+    throw std::runtime_error{"--paced requires --demo"};
   }
   resource_store resources{data};
   if(inspect) {
@@ -104,15 +111,23 @@ auto run(int argc, char **argv)->int {
     if(!script_path.empty() || !squad_path.empty() || preview) {
       throw std::runtime_error{"--demo cannot be combined with --script, --squad or --preview"};
     }
+    if(demo_path == "1" || demo_path == "2" || demo_path == "3") {
+      auto name = "tapes/demo" + demo_path.string() + ".tap";
+      demo_path = resources.loose_file(name);
+      if(demo_path.empty()) {
+        throw std::runtime_error{"missing recorded demo " + name + " in " + data.string()};
+      }
+    }
+    auto tape = read_replay(read_file(demo_path));
     window display{scale};
     audio_output audio{!options.no_audio};
     if(options.saves.empty()) {
       options.saves = user_save_directory();
     }
     auto prefs = options.saves / "prefs.cfg";
-    auto tape = read_replay(read_file(demo_path));
     auto start = prepare_demo(tape, load_options(prefs));
     demo_playback demo{tape};
+    demo.paced = paced;
     play_mission(display, resources, start.script, start.squad.members, start.flags, frames, screenshot,
                  &audio, start.options, prefs, {}, options.developer, 0, &demo);
     return EXIT_SUCCESS;

@@ -721,17 +721,35 @@ joined trace. [Mission runtime](docs/MISSION_RUNTIME.md) records these boundarie
 
 ## Recorded demos
 
-VIEW DEMO now runs the three shipped input tapes through the simulator. A key
-returns to the main menu. For a particular recording, use
-`--demo assets/game/TAPES/DEMO1.TAP`; `--frames` and `--screenshot` also work.
-The bundled mission, squad and flags stay in memory. Playback never replaces a
-saved campaign or writes its temporary preferences into the user's settings.
+VIEW DEMO plays one of the three shipped input tapes. To pick the lunar
+scouting flight and play it at its recorded simulation speed, run
 
-Controls, commands, recorded mouse events and simulation deltas come from the
-tape. Dialogs share its input cursor without advancing the mission clock.
+```sh
+./build/earthsiege2 --demo 3 --paced --scale 1
+```
+
+Choose `1` for the Apocalypse escort or `2` for the Ogre base defence.
+Numbers use the tapes from the selected game directory. You can also pass
+`--demo path/to/recording.tap`. A key stops the replay. A demo started from
+the menu returns there. Direct playback exits the program.
+
+Without `--paced` playback runs as fast as the machine allows. Both modes
+accept `--frames` and `--screenshot`. For instance, to compare a specific
+frame you can use `--demo 3 --frames 60 --screenshot lunar.ppm`.
+
+The bundled mission, squad and flags stay in memory. Playback leaves saved
+campaigns and preferences alone. Controls, commands, mouse events and simulation
+deltas come from the tape. Dialogs share its input cursor without advancing
+the mission clock. Timed playback adds up the world updates at 2,048 units per
+second and waits for each deadline. It keeps every input if the host falls
+behind. This gives about 1m58s, 2m08s and 6m24s of gameplay respectively with
+the reference settings. Loading and dialogs take extra time. For side-by-side
+footage, line up the first moving frames. DEMO3 runs through the recorded exit
+in both versions.
+
 The original seven live preference overrides, live KEYJOY switches and
-persistent playback button latches are retained. Playback is unpaced, as in
-the original. Controlled original-process captures now compare all three demos
+persistent playback button latches are retained. Controlled original-process
+captures now compare all three demos
 through their ending: death on ticks 921 and 857, then Q exit on tick 3350 in
 the Razor recording. DEMO2's full run uses the documented component-index guard,
 with its unchanged prefix retained separately. The 5,801 snapshots check
