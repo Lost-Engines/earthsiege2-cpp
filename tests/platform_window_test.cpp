@@ -79,6 +79,7 @@ int main() try {
   display.move_pointer(137, 219);
   glfwPollEvents();
   require(display.pointer_position() == std::array{137, 219}, "logical cursor warp coordinates");
+  auto expected_click = std::array{137, 219};
   if(glfwGetPlatform() != GLFW_PLATFORM_WAYLAND) {
     double px{0.0};
     double py{0.0};
@@ -112,11 +113,22 @@ int main() try {
   require(display.poll(event) && event.type == es::event_type::text && event.text == "\xc3\xb6", "UTF-8 text dispatch");
   auto button{glfwSetMouseButtonCallback(handle, nullptr)};
   glfwSetMouseButtonCallback(handle, button);
+  if(glfwGetPlatform() == GLFW_PLATFORM_WAYLAND) {
+    // Keyboard focus can move the logical pointer. A mouse button still
+    // belongs to the real cursor, which the compositor can leave elsewhere.
+    double px{0.0}, py{0.0};
+    int ww{0}, wh{0}, bw{0}, bh{0};
+    glfwGetCursorPos(handle, &px, &py);
+    glfwGetWindowSize(handle, &ww, &wh);
+    glfwGetFramebufferSize(handle, &bw, &bh);
+    expected_click = es::viewport::fit(bw, bh).logical(px, py, ww, wh, bw, bh);
+  }
   button(handle, GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS, 0);
   button(handle, GLFW_MOUSE_BUTTON_LEFT, GLFW_RELEASE, 0);
   button(handle, GLFW_MOUSE_BUTTON_LEFT, GLFW_PRESS, 0);
   button(handle, GLFW_MOUSE_BUTTON_LEFT, GLFW_RELEASE, 0);
-  require(display.poll(event) && event.clicks == 1 && event.x == 137 && event.y == 219, "mouse coordinates and initial click");
+  require(display.poll(event) && event.type == es::event_type::button_down && event.clicks == 1 &&
+              std::array{event.x, event.y} == expected_click, "mouse coordinates and initial click");
   require(display.poll(event) && event.type == es::event_type::button_up && event.clicks == 1, "initial release");
   require(display.poll(event) && event.clicks == 2, "double-click press");
   require(display.poll(event) && event.type == es::event_type::button_up && event.clicks == 2, "double-click release");
