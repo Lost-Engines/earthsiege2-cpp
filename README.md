@@ -398,7 +398,7 @@ combat consumers without claiming a complete battle replay.
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
 
 ```sh
-ctest --test-dir build --output-on-failure
+ctest --test-dir build -j --output-on-failure
 ```
 
 Resource fixtures come from the independent Python analysis readers, including
@@ -470,9 +470,8 @@ come from separate capture/export tools described in the analysis repository
 under `docs/ORIGINAL_PROCESS_TRACES.md`.
 
 Original executable comparisons, remaining integration work and evidence
-boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. [Linux CI](https://github.com/Lost-Engines/earthsiege2-cpp/actions/workflows/build.yml)
-builds the C++26 Release configuration with GCC 16 and runs the full CTest suite
-on pushes and pull requests. It uses the checked-in original-game fixtures,
+boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. [CI](https://github.com/Lost-Engines/earthsiege2-cpp/actions/workflows/build.yml)
+runs CTest on Linux, macOS and Windows Debug builds, and on Linux Release builds. It uses the checked-in original-game fixtures,
 including complete cockpit frames, continued campaign battles and sound event
 comparisons. Each run retains its test report and failure logs for 14 days.
 It can also be started manually from the Actions page.

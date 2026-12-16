@@ -183,16 +183,16 @@ jobs:
         if: matrix.configuration == 'Debug' || runner.os == 'Linux'
         run: |
           set -euo pipefail
-          prefix=()
+          test_command=(ctest --test-dir build -j --output-on-failure --timeout 900 --output-junit tests.xml)
           if [[ "$RUNNER_OS" == Linux && "$ES2_BUILD_TYPE" == Release ]]; then
             export XDG_SESSION_TYPE=x11 PULSE_SERVER=unix:/tmp/earthsiege2-ci-no-pulse
             export ALSA_CONFIG_PATH="$PWD/build/alsa-test.conf"
             printf 'pcm.!default { type null }\n' > "$ALSA_CONFIG_PATH"
-            prefix=(xvfb-run -a -s "-screen 0 1600x1200x24")
+            test_command=(xvfb-run -a -s "-screen 0 1600x1200x24" "${test_command[@]}")
           elif [[ "$RUNNER_OS" == Windows ]]; then
             export PATH="$PWD/build-av/bin:$PATH"
           fi
-          "${prefix[@]}" ctest --test-dir build -j --output-on-failure --timeout 900 --output-junit tests.xml
+          "${test_command[@]}"
       - name: Package and launch an extracted copy
         run: |
           set -euo pipefail

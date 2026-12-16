@@ -1145,6 +1145,34 @@ The first-divergence traces established several missing connections:
   control update before returning that decision. The dispatcher stores the
   decision at `0x460799` and returns it at `0x460f96`.
 
+### Why the 60 fps comparisons look slow
+
+The two players show each world update until the next recorded deadline.
+A single 450-unit update lasts 220 ms, enough to fill 13 frames of a 60 fps
+capture. The input tapes contain no intermediate poses. The figures below
+use the simulation clock from the paced English v1.1 captures under Wine.
+Loading screens and time spent in dialogs are excluded.
+
+| Playback | World updates | Simulation seconds | Updates/s | Updates at the 450-unit limit |
+| --- | ---: | ---: | ---: | ---: |
+| DEMO1 | 921 | 117.65 | 7.83 | 76 |
+| DEMO2, unmodified | 948 | 147.72 | 6.42 | 220 |
+| DEMO3 | 3,350 | 384.22 | 8.72 | 51 |
+
+The two versions reach different outcomes in the second comparison. The
+unmodified executable first reads outside the destroyed building's component
+table at tick 670, about 98.5 seconds in. In this recording the player lasts
+another 49 seconds. With just that lookup guarded, the same executable reaches
+the C++ ending at tick 857 (127.96 seconds). Shifting either video won't bring
+the last part of the fight back into sync.
+
+DEMO3 also catches a presentation error in early C++ builds. At about 19
+seconds the red `JAMMING ENGAGED` message should scroll over a black panel.
+The equipment state changed, but the cockpit hadn't received the message.
+Selecting the row with the mouse or keyboard now posts entry 42 or 43 from
+`SYSTEM.STR` when the state changes. The demo regression checks for red text
+inside the panel, excluding its border.
+
 ### Pointer-derived rocket animation timer
 
 At DEMO3 tick 2,959, two new rockets inherit timer 246 from recycled homing
