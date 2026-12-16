@@ -5,6 +5,9 @@
 #include <limits>
 #include <stdexcept>
 #include <utility>
+#ifdef _WIN32
+#include <GL/glext.h>
+#endif
 #include "viewport.h"
 namespace earthsiege2 {
 namespace {
