@@ -343,7 +343,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
                          painted_weapons[row].charge};
     }
     int sensor = diagram_condition(h.health.components.internal_percent(h.table, 2));
-    panels.update(coarse, active_view, view_destination >= 0, mfd.mode(), sensor, row_values,
+    panels.update(coarse, active_view, view_destination >= 0, outside_entry, mfd.mode(), sensor, row_values,
                   painted_shields, uint16_t(self.heading),
                   presentation_random);
     // The HDD services portraits after impact and instrument updates. All
@@ -1329,7 +1329,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         }
         sounds.handle(event);
         messages.handle(event, event_time);
-        radio.handle(event, event_time);
+        // Order replies reach the queue during the cockpit pass, after the tick
+        // clock advances (Win95 1.1 0x420acd -> 0x435d03 -> 0x434ed2).
+        radio.handle(event, event.kind == combat_event_kind::squad_reply ? coarse : event_time);
       }
       if(!power_announced && coarse > 200) {
         auto readouts = h.health.components.readouts(h.table);

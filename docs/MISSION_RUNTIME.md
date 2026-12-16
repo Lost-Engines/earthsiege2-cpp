@@ -1253,9 +1253,11 @@ threads unapplied until the original update path steps them.
 
 `cockpit_trace resources fixture` performs the regression. Its diagnostic mode
 accepts `resources handoff preferences output-directory ticks [inputs [capture-tick...]]` and
-writes indexed frames and palettes. The analysis exporter is
-`tools/export_cpp_cockpit_frames.py`; the associated report retains hashes of
-the original executable, probe, preferences, input streams and every image.
+writes indexed frames, palettes and a `.presentation` file with the random
+state and panel diagnostics. The image exporter is `tools/export_cpp_cockpit_frames.py`.
+`tools/export_cpp_cockpit_random.py` checks the pixel and palette hashes for
+each capture and writes `cockpit-random.bin` beside the frame fixtures.
+The test looks up each saved random state by case name and tick.
 Battle effects and further tactical-map interactions require additional
 complete-frame captures.
 
@@ -2041,7 +2043,8 @@ of the three demos. Together they contain 251,232 tick snapshots, 290,490,330
 field observations and 1,998,171,880 values. This includes the two demo timer
 departures described above. We also check 505 cockpit pictures and nine
 sound-enabled pictures, totalling 157,900,800 indexed pixels and the palette
-of each frame. We exclude five whole images, two affected by the message
+of each frame. All 514 also match the 56 random words and both tap positions
+used by the display and sound. We exclude five whole images, two affected by the message
 queue repair and three by the listening post. No pixels are masked.
 
 The first ten missions use the pilot's actual results throughout. The Windows
@@ -2121,6 +2124,15 @@ on that return, both balances reach 540,748.
 - At the tactical map boundary, a blocked pan leaves the saved image valid.
   Selecting a pilot queues the acknowledgement for the next update. Issuing
   an order can cancel the pending reply or clear the caption of one in progress.
+- The order reply in `squad-map-sequence` samples the updated clock on tick
+  427 (1.1 `0x420acd`, `0x435d03`, `0x434ed2`). Waiting for the clock to
+  exceed 1,141 starts the static on tick 451 and the portrait on tick 459.
+  Using the earlier combat timestamp started the portrait one frame early.
+- At death, the HUD schedules a final dropout on the way to the external
+  camera. The call at `0x43d785` reaches the random draw at `0x438d84`.
+  The HUD deadline is 9,971 on tick 3,864 in training 7 and 6,500 on tick
+  2,484 of the direct route in C1_09. The pictures already matched without
+  this draw. The next random state gave it away.
 - Changing only the night escort skill first affects an enemy's turret
   on tick 2,767. Switching off protection instead first changes player
   components on tick 2,893. Both recordings end in play on tick 13,021.

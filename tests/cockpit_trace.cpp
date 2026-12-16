@@ -77,8 +77,45 @@ auto palette_bytes(palette const &colours) {
   return result;
 }
 
+// Keep the 114-byte Windows snapshots separate from the large image fixtures.
+// Every image has a corresponding presentation state, keyed by case and tick.
+using random_frames = std::map<uint32_t, random_state::state>;
+auto read_random_frames(std::filesystem::path const &path) {
+  auto data = read_file(path);
+  binary_reader file{data, "cockpit random states"};
+  auto magic = file.take(8);
+  if(std::string_view{reinterpret_cast<char const *>(magic.data()), magic.size()} != "ES2RNG01") {
+    file.fail("magic");
+  }
+  std::map<std::string, random_frames> cases;
+  auto count = file.integer<uint16_t>();
+  for(unsigned i{0}; i < count; ++i) {
+    auto name = file.take(file.integer<uint16_t>());
+    auto [entry, added] = cases.try_emplace(std::string{name.begin(), name.end()});
+    if(!added) {
+      file.fail("duplicate capture");
+    }
+    auto frames = file.integer<uint16_t>();
+    for(unsigned j{0}; j < frames; ++j) {
+      auto tick = file.integer<uint32_t>();
+      random_state::state state;
+      for(auto &word : state.words) {
+        word = file.integer<uint16_t>();
+      }
+      state.first = file.integer<uint8_t>();
+      state.second = file.integer<uint8_t>();
+      if(!entry->second.emplace(tick, state).second) {
+        file.fail("duplicate tick");
+      }
+    }
+  }
+  file.require_end();
+  return cases;
+}
+
 void verify(resource_store const &resources,
             std::filesystem::path const &path) {
+  auto random = read_random_frames(path.parent_path() / "cockpit-random.bin");
   auto data = read_file(path);
   binary_reader file{data, "original cockpit frames"};
   auto magic = file.take(8);
@@ -112,10 +149,13 @@ void verify(resource_store const &resources,
       bytes palette;
     };
     std::map<uint64_t, expected_frame> frames;
+    auto &states = random.at(name);
     auto count = file.integer<uint16_t>();
     for(unsigned i{0}; i < count; ++i) {
       auto tick = file.integer<uint32_t>();
-      frames.emplace(tick, expected_frame{blob(), blob()});
+      if(!states.contains(tick) || !frames.emplace(tick, expected_frame{blob(), blob()}).second) {
+        file.fail(name + ": unpaired frame");
+      }
     }
     run(resources, script, squad, flags, options, text, ticks, controls,
         [&](uint64_t tick, framebuffer const &frame, palette const &colours){
@@ -141,14 +181,26 @@ void verify(resource_store const &resources,
           }
           ++checked;
           frames.erase(found);
+        },
+        [&](uint64_t tick, random_state const &rng, cockpit_panels const &){
+          auto found = states.find(uint32_t(tick));
+          if(found == states.end()) {
+            return;
+          }
+          auto const &expected = found->second;
+          auto const &state = rng.snapshot();
+          if(state.words != expected.words || state.first != expected.first || state.second != expected.second) {
+            file.fail(std::format("{} tick {}: presentation RNG differs", name, tick));
+          }
+          states.erase(found);
         });
-    if(!frames.empty()) {
+    if(!frames.empty() || !states.empty()) {
       file.fail(name + ": missing captured frame");
     }
   }
   file.require_end();
   std::cout << checked
-            << " complete original cockpit frames and palettes match exactly\n";
+            << " complete original cockpit frames, palettes and presentation RNG states match exactly\n";
 }
 } // namespace
 

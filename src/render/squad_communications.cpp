@@ -128,7 +128,7 @@ void squad_communications::post(int id, int actor, uint32_t now) {
   port.post(slot, at->text, at->attributes, now);
 }
 void squad_communications::handle(combat_event const &e, uint32_t now) {
-  if(e.kind == combat_event_kind::squad_message) {
+  if(e.kind == combat_event_kind::squad_message || e.kind == combat_event_kind::squad_reply) {
     post(e.value, e.actor, now);
   } else if(e.kind == combat_event_kind::message && e.actor < 0 && e.other == 1) {
     post(e.value, -1, now);

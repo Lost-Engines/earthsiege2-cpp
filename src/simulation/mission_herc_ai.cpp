@@ -234,6 +234,11 @@ auto mission_herc_ai::defence(size_t id, vec3<int32_t> const &post)->int {
 void mission_herc_ai::contact(size_t id, int target) {
   combat.share(id, target);
 }
+void mission_herc_ai::reply(size_t id, int value) {
+  if(!unit(id).destroyed) {
+    events.emit({combat_event_kind::squad_reply, int(id), -1, value, unit(id).position});
+  }
+}
 void mission_herc_ai::message(size_t id, int value) {
   if(!unit(id).destroyed) {
     events.emit({combat_event_kind::squad_message, int(id), -1, value, unit(id).position});

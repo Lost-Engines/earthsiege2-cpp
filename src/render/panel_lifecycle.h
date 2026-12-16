@@ -90,7 +90,7 @@ public:
   int mfd_wipe{-1};
   explicit cockpit_panels(bool flyer = false);
   auto diagnostics() const->std::array<std::array<int32_t, 4>, 13>;
-  void update(uint32_t now, int view, bool transition, int mode, int sensor,
+  void update(uint32_t now, int view, bool transition, bool outside_entry, int mode, int sensor,
               std::span<weapon_panel_input const, 10> weapons, std::array<int, 2> facings,
               uint16_t real_heading, random_state &random);
 };

@@ -33,8 +33,8 @@ tracks. Footsteps move the world projection behind the canopy; hits shake the
 cockpit and flash the original impact palette. We compare the simulator against 59 controlled
 v1.1 runs, including repeat visits and short prefixes. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
-pointer-derived animation timer. In 514 complete
-cockpit frames, the pixels and palette match the original during idle, movement, side glances,
+pointer-derived animation timer. In 514 complete cockpit frames, the pixels, palette
+and presentation random state match the original during idle, movement, side glances,
 heads-down view changes, Razor flight, assault combat, lunar deployment, the first ten campaign missions, sound-enabled combat and
 the death camera. Further missions can extend the retained comparison coverage.
 
@@ -681,7 +681,8 @@ bitmap blits are explicit harness boundaries. Another 8,192 pan/zoom updates,
 360 view-command gates and 2,048 marker paint plans match original instructions.
 Real-resource tests cover all nine cockpit layouts and squad-command delivery.
 These subsystem checks are supplemented by the complete cockpit captures above.
-A full battle's presentation RNG history still needs comparison.
+The cockpit tests also compare all 56 random words and both tap positions
+at each recorded picture. The separate simulation checks run every tick.
 
 
 Cockpit startup and sensor damage now use the original staged arming, charge

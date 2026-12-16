@@ -195,7 +195,7 @@ auto cockpit_panels::diagnostics() const->std::array<std::array<int32_t, 4>, 13>
   result[12] = {hud_fault.dark, int32_t(hud_fault.deadline), 0, 0};
   return result;
 }
-void cockpit_panels::update(uint32_t now, int view, bool transition, int mode, int sensor,
+void cockpit_panels::update(uint32_t now, int view, bool transition, bool outside_entry, int mode, int sensor,
                             std::span<weapon_panel_input const, 10> weapons, std::array<int, 2> facings,
                             uint16_t real_heading, random_state &random) {
   unsigned mask = 7 << 10;
@@ -282,7 +282,9 @@ void cockpit_panels::update(uint32_t now, int view, bool transition, int mode, i
     }
     hdd_dark = hdd_fault.dark;
   }
-  if(view != 4 || transition) {
+  // At death the outside camera takes over immediately. The HUD still
+  // schedules its last dropout on that frame (1.1 0x43d715 to 0x43d785).
+  if(view != 4 || transition || outside_entry) {
     if(sensor) {
       hud_fault.ranges = hud_dropout_ranges(sensor);
       hud_fault.tick(sensor, now, random);

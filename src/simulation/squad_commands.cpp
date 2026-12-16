@@ -222,7 +222,7 @@ auto receive_squad_command(size_t id, squad_command const &order, int prior, squ
   }
   }
   if(prior == 0 || (prior == 1 && accepted)) {
-    w.message(id, said);
+    w.reply(id, said);
   }
   return accepted;
 }

@@ -149,7 +149,7 @@ int main(int argc, char **argv) try {
   cockpit_panels live;
   random_state random;
   auto update{[&](uint32_t now, int view = 0, int sensor = 0, int mode = 3){
-    live.update(now, view, false, mode, sensor, weapons, {512, 512}, 0x4000, random);
+    live.update(now, view, false, false, mode, sensor, weapons, {512, 512}, 0x4000, random);
   }};
   auto require{[](bool ok, char const *message){
     if(!ok) {
@@ -186,10 +186,21 @@ int main(int argc, char **argv) try {
   require(hud_dark && hdd_dark && mfd_dark && row_dark, "damaged sensor did not interrupt every display");
   cockpit_panels flyer{true};
   random_state other;
-  flyer.update(1, 0, false, 3, 0, weapons, {512, 512}, 0x4000, other);
+  flyer.update(1, 0, false, false, 3, 0, weapons, {512, 512}, 0x4000, other);
   require(flyer.mfd_ready && flyer.rows[0].armed && flyer.rows[0].charge == 1024 && flyer.heading == 0x4000 &&
               flyer.shields == std::array{512, 512},
           "Razor did not bypass startup");
+  // First frame after destruction in TRAIN7. Only the HUD schedules a
+  // dropout. Hidden rows stay idle and the next outside frame consumes none.
+  cockpit_panels outside{true};
+  random_state state;
+  auto const first = state.snapshot().first;
+  outside.update(9781, 4, false, true, 3, 4, weapons, {}, 0, state);
+  auto const values = outside.diagnostics();
+  require(values[12][1] > 9781 && values[0][1] == 0 && state.snapshot().first == first + 1,
+          "HUD dropout on the death view transition");
+  outside.update(9784, 4, false, false, 3, 4, weapons, {}, 0, state);
+  require(state.snapshot().first == first + 1, "hidden HUD consumed a second draw");
   f.require_end();
   std::cout << "47,104 original panel lifecycle observations and complete dropout RNG histories match\n";
 } catch(std::exception const &e) {

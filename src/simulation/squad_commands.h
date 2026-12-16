@@ -19,6 +19,7 @@ public:
   virtual auto squad_state(size_t id)->squad_command_state & = 0;
   virtual auto guarded_unit(size_t id)->int = 0;
   virtual auto player_selection() const->int = 0;
+  virtual void reply(size_t id, int value) = 0;
 };
 auto receive_squad_command(size_t recipient, squad_command const &order, int prior_reply,
                            squad_command_world &world)->bool;

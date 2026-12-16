@@ -73,6 +73,7 @@ class mission_herc_ai : private squad_command_world {
   auto defence(size_t id, vec3<int32_t> const &post)->int override;
   void contact(size_t id, int target) override;
   void message(size_t id, int value) override;
+  void reply(size_t id, int value) override;
   void pull(size_t id);
   void publish(size_t id);
   auto navigation(size_t id)->navigation_unit;

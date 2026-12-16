@@ -74,7 +74,10 @@ struct test_world : squad_command_world {
   void contact(size_t, int) override {
     throw std::runtime_error{"unexpected contact"};
   }
-  void message(size_t id, int value) override {
+  void message(size_t, int) override {
+    throw std::runtime_error{"unexpected AI notification during command"};
+  }
+  void reply(size_t id, int value) override {
     events.push_back({3, int(id), value, 0});
   }
   auto guarded_unit(size_t)->int override {
