@@ -155,6 +155,7 @@ public:
   // The original developer selector can exceed the viewed object's component array.
   auto developer_damage(size_t actor, int16_t component, int16_t amount, int attacker)->bool;
   void spread_damage(size_t actor, int16_t maximum, int16_t odds) override;
+  void local_sound(size_t actor, int id) override;
   void sound(size_t actor, int id, vec3<int32_t> const &position) override;
   void shake(size_t actor, int value) override;
   void step_kick(size_t actor) override;

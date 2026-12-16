@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <iostream>
 #include "render/scene_renderer.h"
+#include "simulation/mission_clock.h"
 #include "support/mission_controls.h"
 #include "support/mission_snapshot.h"
 namespace fixture = earthsiege2::fixture;
@@ -22,7 +23,8 @@ int main(int argc, char **argv) try {
   auto raw = read_file(argv[2]);
   binary_reader f{raw, "original mission"};
   auto magic = f.take(8);
-  if(std::string_view{reinterpret_cast<char const *>(magic.data()), 8} != "ES2RUN02") {
+  std::string_view format{reinterpret_cast<char const *>(magic.data()), magic.size()};
+  if(format != "ES2RUN02" && format != "ES2RUN03") {
     f.fail("magic");
   }
   auto text{[&]{
@@ -46,6 +48,14 @@ int main(int argc, char **argv) try {
     flags_in.require_end();
     auto count = f.integer<uint32_t>();
     binary_reader controls{blob()};
+    if(count == 0) {
+      f.fail("missing initial snapshot");
+    }
+    // V2 recorded fixed-step captures. V3 stores the elapsed milliseconds
+    // supplied to the Windows clock before each simulation pass.
+    binary_reader intervals{f.take(format == "ES2RUN03" ? size_t(count - 1) * 2 : 0)};
+    earthsiege2::mission_clock clock{0};
+    uint64_t now{0};
     bool expected_end = f.integer<uint8_t>();
     auto expected_results = blob();
     std::vector<std::string> keys(f.integer<uint16_t>());
@@ -80,7 +90,12 @@ int main(int argc, char **argv) try {
         command = controls.integer<int16_t>();
         // Captures inject a built device packet, after native button-latch filtering.
         world.ordnance().trigger_latched = false;
-        finished = world.step(input);
+        now += format == "ES2RUN03" ? intervals.integer<uint16_t>() : 40;
+        auto delta = clock.advance(now);
+        if(!delta) {
+          f.fail("interval too short to advance the original simulation");
+        }
+        finished = world.step(input, delta);
         if(finished && (tick + 1 != count || !expected_end)) {
           f.fail(name + " ended before final captured tick");
         }

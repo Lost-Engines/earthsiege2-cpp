@@ -2,6 +2,8 @@
 #include "render/framebuffer.h"
 #include "resources/model.h"
 namespace earthsiege2 {
+// Return the view command for a click in screen coordinates, or -1.
+auto cockpit_edge(int view, int map_origin_y, int x, int y)->int;
 // Original queue ignores a new request while any prior command is pending.
 auto queue_cockpit_view(int current, int pending, int command)->int;
 struct heads_down_map_state {

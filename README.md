@@ -30,12 +30,12 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Forty controlled v1.1 mission runs now
+cockpit and flash the original impact palette. Forty-five controlled v1.1 mission runs now
 match the original simulator tick by tick. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
-pointer-derived animation timer. Two hundred and twenty-three complete
-cockpit frames match the original during idle, movement, side glances,
-heads-down view changes, Razor flight, assault combat, lunar deployment, six consecutive campaign battles, sound-enabled combat and
+pointer-derived animation timer. In 253 complete
+cockpit frames, the pixels and palette match the original during idle, movement, side glances,
+heads-down view changes, Razor flight, assault combat, lunar deployment, eight consecutive campaign battles, sound-enabled combat and
 the death camera. Further missions can extend the retained comparison coverage.
 
 ## Build and run
@@ -118,6 +118,10 @@ Status pages include the original damage diagrams, condition labels and
 selection scramble. Left clicks activate on release over the pressed control;
 releasing outside cancels. Right clicks act on the release position.
 
+Click the left or right edge of the forward cockpit to glance sideways.
+Click the opposite edge to return. The bottom edge opens the heads-down
+map and the top of that display returns to the forward view.
+
 In Flash Comm, click an order or select it with A/G/H/O/C/E/F. Comma and period
 move through the list; X or XMIT sends it. Double-clicking an order also sends it.
 Alt plus its letter sends an order from other screens. SCAN/EMCON and
@@ -152,7 +156,10 @@ in the user save directory.
 Add `--preview` for the static inspection camera. WASD moves, Q/E changes height,
 Shift speeds up movement and right drag turns the camera. Escape exits inspection.
 Omitting `--squad` also selects inspection, since there is no player to control.
-`--frames` advances one simulation tick per captured frame in live mode.
+Interactive flight waits for at least 40 ms between updates. A slow frame
+produces a single longer simulation step, with the same cap as the Windows
+game. The presentation clock runs separately. `--frames` uses repeatable
+fixed steps for inspection and recorded demos keep their own timing.
 
 ## Mission integration
 
@@ -219,9 +226,9 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 165,525 tick snapshots and 1,357,011,355 values, including the full demo runs: actor ordering,
+captures now compare 192,274 tick snapshots and 1,513,716,504 values, including the full demo runs. They cover actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The forty fixed-input v1.1 cases cover driving and turret control, four-member squads,
+The 45 controlled v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
@@ -237,20 +244,21 @@ Their earlier shell progression uses supplied battle outcomes;
 these are not complete played campaigns.
 The long assault adds a death outcome at tick 6,055, identical result bytes and
 its own unchanged-prefix/guarded-run pair.
-Six consecutive campaign battles carry their actual outcomes through the original
+Eight consecutive campaign battles carry their actual outcomes through the original
 shell. C1_01 succeeds on tick 10,417, C1_02's guarded run fails on tick 11,533,
 C1_03 recovers with success on tick 5,209, and the loaned Razor completes C1_04
 reconnaissance on tick 3,969 and C1_05 rescue on tick 6,697. The pilot then switches
 back to the owned Outlaw and returns from C1_06 with the objective unfinished on
-tick 6,000. Every result, debrief save and shell RNG state agrees. Original hangar
+tick 6,000. C1_07 succeeds on tick 5,582 and the C1_08 data link completes on tick 3,722. Every result, debrief save and shell RNG state agrees. Original hangar
 captures check the two plasma-cannon fits and both retained crew reassignments.
 Only C1_02 requires the documented original building-component guard.
 
-Additional runs cover a hard nighttime Ogre escort, a C1_08 data-link attempt
-ending with a disabled player, and C5_10 through player death. The latter two
-start from original shell histories with supplied earlier outcomes. They extend
-battle coverage without establishing those missions' victory paths. Nineteen
-actual battle outputs now pass through byte-exact original debrief comparisons.
+A protected Apocalypse completes the night escort where a harder Ogre run
+ended in death. Both the failed and successful C5_10 runs start after supplied
+earlier victories. The win reaches the campaign ending on tick 4,163. Across
+the suite, 23 actual battle outputs now pass through byte-exact original
+debrief comparisons. [The runtime notes](docs/MISSION_RUNTIME.md#eight-consecutive-battles)
+give the launch conditions and explain the 29-pixel difference on one listening post.
 These longer runs exposed and fixed an interrupted pivot-stop animation error,
 Arachnitron blast ownership and self-destruction ordering, and disabled weapon
 rows that incorrectly retained their ammo or charge meters.
@@ -392,9 +400,9 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and the original mission-wide texture packing;
 they use isolated scene state. A separate live-compositor regression compares
-223 complete original cockpit frames, spanning idle and moving views, cockpit
+253 complete original cockpit frames, spanning idle and moving views, cockpit
 page transitions, tactical-map controls, squad commands, Razor flight, combat,
-deployment, campaign returns and the death camera. All 68,505,600 pixels and every
+deployment, campaign returns and the death camera. All 77,721,600 pixels and every
 palette entry match, including scrolling messages and their erasure, radio
 portraits, moving target brackets, ground shadows, lethal damage, cockpit shake
 and disabled weapon rows. Further battles and map interactions can extend this
@@ -550,7 +558,7 @@ can occur with ordinary data. Queue capacity, deadlines and suppression rules
 are preserved; native fixtures cover the defined paths. The C4_10 and C5_10
 openings demonstrate this repair with ordinary data: two retained tick-128
 images differ only in the message text, so they are documented separately
-from the 223 exact full-frame comparisons.
+from the 253 exact full-frame comparisons.
 
 Positional sound keeps the preceding world view as its listener. The original
 heads-down map can overwrite that camera and make a nearby weapon sound seem

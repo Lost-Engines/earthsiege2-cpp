@@ -244,6 +244,11 @@ struct mission_motion::callbacks : walking_contacts,
   void shake(int value) override {
     m.effects.shake(id, value);
   }
+  // Wall and slide impacts call Sound_Play directly (0x41a4ab, 0x4195ab).
+  // A collapsing walker uses the same sample with a world position instead.
+  void local_sound(int value) override {
+    m.effects.local_sound(id, value);
+  }
   void sound(int value) override {
     sound(value, m.walker(id)->state().position);
   }

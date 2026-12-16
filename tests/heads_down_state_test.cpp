@@ -12,6 +12,14 @@ int main(int argc, char **argv) try {
   if(argc != 2) {
     throw std::runtime_error{"fixture required"};
   }
+  auto edge = [](int view, int x, int y){return earthsiege2::cockpit_edge(view, 474, x, y);};
+  if(edge(0, 0, 479) != 0 || edge(0, 639, 473) != 0 || edge(0, 10, 472) != 5 ||
+     edge(0, 11, 472) != -1 || edge(0, 628, 100) != -1 || edge(0, 629, 100) != 4 ||
+     edge(1, 40, 5) != 1 || edge(1, 40, 6) != -1 || edge(2, 9, 80) != 6 ||
+     edge(2, 10, 80) != -1 || edge(3, 630, 70) != 6 || edge(3, 629, 70) != -1 ||
+     edge(4, 0, 479) != -1 || edge(0, -1, 0) != -1) {
+    throw std::runtime_error{"cockpit edge hit regions"};
+  }
   auto data = read_file(argv[1]);
   binary_reader r{data};
   auto magic = r.take(8);

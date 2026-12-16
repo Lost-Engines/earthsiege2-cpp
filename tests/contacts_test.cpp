@@ -35,7 +35,7 @@ struct world : walk_contact_world {
   void shake(int value) override {
     events.push_back({3, value});
   }
-  void sound(int id) override {
+  void local_sound(int id) override {
     events.push_back({4, id});
   }
 };

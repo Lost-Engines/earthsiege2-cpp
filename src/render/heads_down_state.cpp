@@ -2,6 +2,28 @@
 #include <algorithm>
 #include "simulation/fixed_math.h"
 namespace earthsiege2 {
+auto cockpit_edge(int view, int map_origin_y, int x, int y)->int {
+  if(x < 0 || x >= 640 || y < 0 || y >= 480) {
+    return -1;
+  }
+  // Win95 0x433968 translates the inclusive rectangles on the scrolling
+  // canvas. A whole-screen slide puts one column of the return strip offscreen.
+  switch(view) {
+  case 0:
+    if(y >= 473) {
+      return 0;
+    }
+    return x <= 10 ? 5 : x >= 629 ? 4 : -1;
+  case 1:
+    return y + map_origin_y >= 473 && y + map_origin_y <= 479 ? 1 : -1;
+  case 2:
+    return x <= 9 ? 6 : -1;
+  case 3:
+    return x >= 630 ? 6 : -1;
+  default:
+    return -1;
+  }
+}
 auto queue_cockpit_view(int current, int pending, int command)->int {
   if(pending != -1) {
     return pending;

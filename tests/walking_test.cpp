@@ -67,7 +67,7 @@ struct contacts : walking_contacts {
     events.push_back({1, s.position, value});
     return value;
   }
-  void sound(int id) override {
+  void local_sound(int id) override {
     events.push_back({2, {}, false, int16_t(id)});
   }
   void feet(walking_state &, model_instance &) override {

@@ -76,7 +76,7 @@ void walk_step(walking_state &s, animation_thread &thread, model_instance &pose,
   if(contacts.blocked(s, pose)) {
     restore();
     if(s.player) {
-      contacts.sound(41);
+      contacts.local_sound(41);
     } else {
       s.unstick = 10000;
       s.bias = random.next() & 1 ? -5000 : 5000;

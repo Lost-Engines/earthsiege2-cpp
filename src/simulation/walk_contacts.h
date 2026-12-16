@@ -35,7 +35,7 @@ public:
   virtual void blast(int id, int16_t damage, vec3<int32_t> const &centre, int16_t radius, int owner) = 0;
   virtual void component(int id, int16_t part, int16_t damage) = 0;
   virtual void shake(int value) = 0;
-  virtual void sound(int id) = 0;
+  virtual void local_sound(int id) = 0;
 };
 auto vehicle_contact(contact_body const &self, std::span<contact_body const> others,
                      std::function<void(int)> const &bump,

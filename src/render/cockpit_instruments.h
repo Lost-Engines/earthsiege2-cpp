@@ -16,6 +16,7 @@ struct scanner_state {
   int target{-1};
   int metres{0};
   bool passive{true};
+  bool passive_button{true};
   std::vector<scanner_contact> contacts;
 };
 auto scanner_range(int index)->int;

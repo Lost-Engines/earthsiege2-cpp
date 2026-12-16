@@ -27,6 +27,7 @@ struct effects : motion_effects {
     ++damage_calls;
   }
   void spread_damage(size_t, int16_t, int16_t) override {}
+  void local_sound(size_t, int) override {}
   void sound(size_t, int id, vec3<int32_t> const &) override {
     if(id == 29) {
       ++footfalls;

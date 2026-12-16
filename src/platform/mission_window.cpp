@@ -254,6 +254,17 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     visuals.draw(target, renderer, scene, world, camera);
   };
   std::array<bool, 2> shield_presses{};
+  // The widget pass paints the values latched by the preceding player update.
+  // The scanner contacts and the power-on animation still run this frame.
+  bool passive_button = !h.health.radar;
+  auto shield_levels{[&]{
+    auto const &v = h.health.shields;
+    if(v.original <= 0) {
+      return std::array<int, 2>{};
+    }
+    return std::array{v.front * 1024 / v.original, v.rear * 1024 / v.original};
+  }};
+  auto painted_shields = shield_levels();
   auto draw_content{[&]{
     // Modal panels can redraw between ticks. Keep the current view until
     // ViewChain_Apply has consumed an external-camera transition.
@@ -312,9 +323,6 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     // CockpitView_PerFrameUpdate paints the previous slider position before
     // Player_PerFrameCockpitUpdate copies the current throttle into the gauge.
     int painted_throttle = std::exchange(throttle_gauge, throttle);
-    auto shield{[&](int charge){
-      return h.health.shields.original > 0 ? charge * 1024 / h.health.shields.original : 0;
-    }};
     auto const &self{world.combat().unit(player)};
     int weapon_range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
     weapon_gauges = weapon_gauge_pictures(h, weapon_range);
@@ -333,7 +341,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     int sensor = diagram_condition(h.health.components.internal_percent(h.table, 2));
     panels.update(coarse, active_view, view_destination >= 0, mfd.mode(), sensor, row_values,
-                  {shield(h.health.shields.front), shield(h.health.shields.rear)}, uint16_t(self.heading),
+                  painted_shields, uint16_t(self.heading),
                   presentation_random);
     // Shield_BalanceInputRead runs in Player_PerFrameCockpitUpdate, after
     // simulation recharge. The gauge latches one press per facing; front wins
@@ -411,6 +419,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       return;
     }
     update_scanner(instruments.scanner, self, world.combat().ordered_units());
+    instruments.scanner.passive_button = passive_button;
     int range = self.target < 0 ? 0 : combat_distance(self, world.combat().unit(self.target));
     instruments.console(frame, cockpit.layout(), h, world.combat().catalog, range, razor, panels.rows, painted_weapons);
     if(panels.mfd_ready) {
@@ -595,7 +604,12 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
   bool centre{false};
   auto choose_target{[&](bool nearest = false){world.choose_player_target(nearest);}};
   int pressed_widget{-1};
+  constexpr int edge_widget = 300;
   auto hit_control{[&](std::array<int, 2> p){
+    int command = cockpit_edge(cockpit_view, 2 * cockpit.layout().views[1].origin[1], p[0], p[1]);
+    if(command >= 0) {
+      return edge_widget + command;
+    }
     if(cockpit_view == 4) {
       return -1;
     }
@@ -631,6 +645,10 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     mfd.comm.transmitted(accepted);
   }};
   auto click_control{[&](int widget, bool right, bool twice = false){
+    if(widget >= edge_widget) {
+      queue_view(widget - edge_widget);
+      return;
+    }
     if(widget >= 200) {
       // The map and order list accept only left clicks; the buttons accept either.
       if(right && widget >= 215) {
@@ -1111,7 +1129,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     recorded_pointer = e.position;
     if(e.down & 1) {
       pressed_widget = hit_control(recorded_pointer);
-      hdd.press(pressed_widget >= 200 ? pressed_widget - 200 : -1);
+      hdd.press(pressed_widget >= 200 && pressed_widget < edge_widget ? pressed_widget - 200 : -1);
       mfd_pressed =
                                       pressed_widget >= 64 && pressed_widget < 100 ? pressed_widget - 64 : -1;
     }
@@ -1167,7 +1185,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       }
       if(event.type == event_type::button_down && event.button == GLFW_MOUSE_BUTTON_LEFT) {
         pressed_widget = hit_control(pointer_position());
-        hdd.press(pressed_widget >= 200 ? pressed_widget - 200 : -1);
+        hdd.press(pressed_widget >= 200 && pressed_widget < edge_widget ? pressed_widget - 200 : -1);
         mfd_pressed = pressed_widget >= 64 && pressed_widget < 100 ? pressed_widget - 64 : -1;
       }
       if(event.type == event_type::button_up) {
@@ -1336,6 +1354,8 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     if(probe && probe->presentation) {
       probe->presentation(world.tick_count(), presentation_random, panels);
     }
+    passive_button = !h.health.radar;
+    painted_shields = shield_levels();
     external_camera.frame_presented();
     if(view_cooldown) {
       --view_cooldown;
@@ -1355,6 +1375,11 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         view_destination = 3;
       } else {
         view_destination = 0;
+      }
+      // SetView repaints the returning HUD before the next simulation tick
+      // on a horizontal slide (0x43d68b). Leaving the map skips this pass.
+      if(view_destination == 0 && (cockpit_view == 2 || cockpit_view == 3) && !panels.hud_dark) {
+        gunsight.clock.tick(presentation_time());
       }
     }
     if(frames && ++rendered >= frames) {

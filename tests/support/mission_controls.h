@@ -34,6 +34,9 @@ inline auto mission_command(mission_runtime &world, int code, pilot_controls &in
     auto answer = world.show_alert ? world.show_alert(status) : -1;
     return answer == ending_buttons.at(size_t(status));
   }
+  case 0x1c:
+    world.choose_player_target(false);
+    break;
   case 0x28:
     world.choose_player_target(true);
     break;

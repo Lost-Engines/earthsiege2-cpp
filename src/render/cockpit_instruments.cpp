@@ -260,7 +260,7 @@ void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const 
   draw_mfd_chrome(frame, layout, 3);
   for(auto b : scanner_buttons) {
     bool selected =
-        (b.index == 11 && scanner.passive) || (b.index == 12 && !scanner.passive) || b.index == pressed;
+        (b.index == 11 && scanner.passive_button) || (b.index == 12 && !scanner.passive_button) || b.index == pressed;
     blit(b.frame + selected, b.rect.left, b.rect.top);
     label(selected ? dark : white, caption(5, b.index), b.rect);
   }

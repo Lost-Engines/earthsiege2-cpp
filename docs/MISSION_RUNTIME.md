@@ -1,10 +1,10 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data. Complete-process comparisons cover twenty-two controlled v1.1
+the shipped data. Complete-process comparisons cover 45 controlled v1.1
 mission runs, a v1.0 prefix and the three shipped demos. The demo cases retain
 two explicitly documented departures from pointer-derived original state.
-Remaining coverage is listed below.
+See [the latest comparisons](#eight-consecutive-battles) for totals and departures.
 
 ## Complete original-process comparisons
 
@@ -2032,3 +2032,66 @@ companions, and `pivot_stops`. Together with the earlier rescue and nighttime
 escort additions, the suite contains 177 checks. Expected fixture contents come
 from the original instructions or original Wine process, independently of the
 C++ control planner.
+
+
+## Eight consecutive battles
+
+A carried campaign now reaches the launch of C1_09. The first eight results
+come from running the original simulator, including the previously documented
+C1_02 index guard and the incomplete return from C1_06. Each debrief consumes
+the actual result and flag files. The next launch comes from that updated save.
+
+| CTest | Recorded outcome | Snapshots | Exact images |
+|---|---|---:|---:|
+| `original_campaign_lander` | C1_07 success with two squad members | 5,583 | 6 |
+| `original_campaign_link` | C1_08 data link completed | 3,723 | 5 with sound |
+| `original_escort_success` | Training 6 at night, Apocalypse, skill 2, protection on, finite ammunition | 13,022 | 4 |
+| `original_finale_win` | C5_10 victory with an additional hangar fitting after 49 supplied wins | 4,164 | 0 |
+| `original_mixed_clock` | 256 updates at 12 different intervals | 257 | 0 |
+
+The ending run checks the transition to a completed career. The 49 earlier
+wins in that history were supplied to the shell. The two training escorts
+also differ in several settings, so they do not isolate the effect of difficulty.
+
+The full suite has 45 v1.1 cases, a v1.0 prefix and four demo comparisons.
+It checks 192,274 snapshots with 218,547,330 field observations and
+1,513,716,504 integer values. This includes the two recorded demo departures
+described above. We compare 23 debrief saves and their RNG states. The
+244 complete cockpit frames and nine additional frames with audio and RNG
+give 253 exact images (77,721,600 indexed pixels plus every palette entry).
+Two message queue images and the listening post below are counted separately.
+
+### What the new traces caught
+
+- In the Win95 v1.1 executable, `0x4678c0` consumes the full interval once
+  at least 40 ms have elapsed. Scaling by 256/125 and clamping to 64 through
+  450 gives the simulation delta. `0x467828` reads elapsed milliseconds
+  shifted right four bits. The ES2RUN03 comparison format records individual
+  intervals, including 219, 220, 250 and 500 ms. ES2RUN02 keeps its 40 ms default.
+- The cockpit paints the last published shield levels and radar button
+  before publishing the newly computed state. Shield recharge can take
+  several seconds to expose the one-frame discrepancy.
+- A horizontal return repaints the clock at `0x43d68b` before the next tick.
+  The normal paint at `0x43d939` follows it. The extra pass can move the next
+  deadline by a tick. Returning from the map uses only the normal call.
+  `original_squad_slides` checks 15 complete images through both side views
+  and the map. The edge strips follow the translated rectangles at `0x433968`.
+- A wall hit and a collapse both play sample 41. The wall paths at `0x41a4ab`
+  and `0x4195ab` play it locally. The collapse at `0x416e4a` gives it a world
+  position. `original_link_sound` checks 1,496 positional calls including
+  listener transforms and five frames with presentation RNG.
+
+### Two observations with undefined input
+
+At C1_08 tick 1,210, five distant BSP planes on the listening post select
+transform 2 from an array with only entries 0 and 1. The C++ renderer uses
+object space. Replaying that draw on its own reproduces all 29 differing
+pixels in the final frame. The original adjacent memory was outside the
+captured array. The full frame stays outside the exact comparisons.
+
+At C5_10 tick 2,482 the original rejects a lunar fire before assigning its
+derived fields. The slot still has the tag, owner, timer and loop count
+from tick 2,135. The comparison retains the pending release, zero position,
+frame, radius and removal, omitting those four uninitialised values for
+that one slot. The C++ pool clears them. All subsequent states and final
+result bytes agree.

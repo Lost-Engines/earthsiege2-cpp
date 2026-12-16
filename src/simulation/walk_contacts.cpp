@@ -92,7 +92,7 @@ auto walking_contact(contact_body const &a, std::span<contact_body const> others
         world.component(a.id, part, wrap_word(random.bounded(wrap_word(damage * 3)) + int64_t(damage)));
       }
       world.shake(0);
-      world.sound(41);
+      world.local_sound(41);
     }
     slide.velocity = {};
   }
