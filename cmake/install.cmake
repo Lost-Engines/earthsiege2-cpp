@@ -16,9 +16,9 @@ if(EARTHSIEGE2_FFMPEG_ROOT)
   if(MINGW)
     target_link_options(earthsiege2 PRIVATE -static-libgcc -static-libstdc++)
     # Keep winpthreads available for both the executable and the media DLLs.
-    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -print-file-name=libwinpthread-1.dll
-      OUTPUT_VARIABLE pthread OUTPUT_STRIP_TRAILING_WHITESPACE COMMAND_ERROR_IS_FATAL ANY)
-    install(FILES "${pthread}" DESTINATION . COMPONENT Runtime)
+    get_filename_component(toolchain_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    find_file(MINGW_PTHREAD_DLL libwinpthread-1.dll HINTS "${toolchain_bin}" REQUIRED)
+    install(FILES "${MINGW_PTHREAD_DLL}" DESTINATION . COMPONENT Runtime)
     install(DIRECTORY "${root}/bin/" DESTINATION . COMPONENT Runtime FILES_MATCHING PATTERN "*.dll")
   else()
     if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
