@@ -1,2 +1,5 @@
 # Preserve original game resources byte for byte.
 assets/game/** -text
+
+# Exclude the illustrated game manual from GitHub language statistics.
+assets/manual/** linguist-documentation
