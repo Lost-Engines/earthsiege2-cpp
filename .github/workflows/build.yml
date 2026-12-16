@@ -55,7 +55,7 @@ jobs:
               base=$(git hash-object -t tree /dev/null)
             fi
             git cat-file -e "${base}^{tree}"
-            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src assets CMakeLists.txt cmake scripts/build-ffmpeg.sh; then
+            if ! git diff --quiet "$base" "$GITHUB_SHA" -- src assets CMakeLists.txt cmake scripts/build-ffmpeg.sh .github/workflows/build.yml; then
               release=true
             fi
           fi
@@ -87,7 +87,7 @@ jobs:
       CCACHE_MAXSIZE: 500M
       EARTHSIEGE2_IGNORE_JOYSTICKS: '1'
       LIBGL_ALWAYS_SOFTWARE: '1'
-      CONFIG: ${{ matrix.configuration }}
+      ES2_BUILD_TYPE: ${{ matrix.configuration }}
       PLATFORM: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v6
@@ -163,10 +163,10 @@ jobs:
             echo "$(cygpath -w "$PWD/build-av/bin")" >> "$GITHUB_PATH"
           elif [[ "$RUNNER_OS" == macOS ]]; then
             extra+=(-DCMAKE_OSX_ARCHITECTURES=arm64 "-DCMAKE_OBJC_COMPILER=$OBJC")
-          elif [[ "$CONFIG" == Release ]]; then
+          elif [[ "$ES2_BUILD_TYPE" == Release ]]; then
             extra+=(-DEARTHSIEGE2_TEST_WINDOW=ON -DEARTHSIEGE2_TEST_AUDIO_DEVICE=ON)
           fi
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE="$CONFIG" \
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE="$ES2_BUILD_TYPE" \
             -DBUILD_TESTING=${{ (matrix.configuration == 'Debug' || runner.os == 'Linux') && 'ON' || 'OFF' }} \
             -DEARTHSIEGE2_FFMPEG_ROOT="$PWD/build-av" -DBUILD_SHARED_LIBS=OFF \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
@@ -178,7 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           prefix=()
-          if [[ "$RUNNER_OS" == Linux && "$CONFIG" == Release ]]; then
+          if [[ "$RUNNER_OS" == Linux && "$ES2_BUILD_TYPE" == Release ]]; then
             export XDG_SESSION_TYPE=x11 PULSE_SERVER=unix:/tmp/earthsiege2-ci-no-pulse
             export ALSA_CONFIG_PATH="$PWD/build/alsa-test.conf"
             printf 'pcm.!default { type null }\n' > "$ALSA_CONFIG_PATH"
