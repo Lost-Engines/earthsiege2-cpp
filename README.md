@@ -30,12 +30,12 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. Forty-five controlled v1.1 mission runs now
-match the original simulator tick by tick. The three shipped demos also have
+cockpit and flash the original impact palette. We compare the simulator against 59 controlled
+v1.1 runs, including repeat visits and short prefixes. The three shipped demos also have
 complete-process comparisons, with two documented departures from an original
-pointer-derived animation timer. In 253 complete
+pointer-derived animation timer. In 514 complete
 cockpit frames, the pixels and palette match the original during idle, movement, side glances,
-heads-down view changes, Razor flight, assault combat, lunar deployment, eight consecutive campaign battles, sound-enabled combat and
+heads-down view changes, Razor flight, assault combat, lunar deployment, the first ten campaign missions, sound-enabled combat and
 the death camera. Further missions can extend the retained comparison coverage.
 
 ## Build and run
@@ -111,8 +111,9 @@ allocation, and plus/minus adjust weapon power. Alt+R cycles scanner range;
 R changes passive/active radar. The corresponding console and scanner buttons
 also accept clicks. F1 shows player/squad status, F2 opens Flash Comm, F3 shows
 the rotating navigation map, F4 restores the scanner, and F5 shows the selected
-target. F6 opens the missile camera. Arming an EO launcher selects it automatically;
-hold Space and use the arrow keys to guide the missile. Releasing Space leaves
+target. F6 opens the missile camera. On all pages except F4 a small scanner
+on the windscreen shows contacts and the direction of the turret.
+Arming an EO launcher selects the camera automatically. Hold Space and use the arrow keys to guide the missile. Releasing Space leaves
 the missile flying straight. SELECT cycles the F1 roster or the F5 targets.
 Status pages include the original damage diagrams, condition labels and
 selection scramble. Left clicks activate on release over the pressed control;
@@ -226,9 +227,9 @@ Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
 The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 192,274 tick snapshots and 1,513,716,504 values, including the full demo runs. They cover actor ordering,
+captures now compare 251,232 tick snapshots and 1,998,171,880 values, including the full demo runs. They cover actor ordering,
 movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The 45 controlled v1.1 cases cover driving and turret control, four-member squads,
+The 59 controlled v1.1 cases cover driving and turret control, four-member squads,
 building and HERC destruction, all four missile ammunition types and Razor
 flight, plus the first four training missions through their success dialogs
 and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
@@ -244,21 +245,29 @@ Their earlier shell progression uses supplied battle outcomes;
 these are not complete played campaigns.
 The long assault adds a death outcome at tick 6,055, identical result bytes and
 its own unchanged-prefix/guarded-run pair.
-Eight consecutive campaign battles carry their actual outcomes through the original
-shell. C1_01 succeeds on tick 10,417, C1_02's guarded run fails on tick 11,533,
-C1_03 recovers with success on tick 5,209, and the loaned Razor completes C1_04
-reconnaissance on tick 3,969 and C1_05 rescue on tick 6,697. The pilot then switches
-back to the owned Outlaw and returns from C1_06 with the objective unfinished on
-tick 6,000. C1_07 succeeds on tick 5,582 and the C1_08 data link completes on tick 3,722. Every result, debrief save and shell RNG state agrees. Original hangar
-captures check the two plasma-cannon fits and both retained crew reassignments.
-Only C1_02 requires the documented original building-component guard.
+The ten Alpha missions carry one pilot's results through the original shell.
+A failure in C1_02 leaves only two buildings standing at Alpha base. The pilot
+recovers, flies the loaned Razor, switches back to the Outlaw, completes the
+listening post upload and comes home to defend the base. The earlier losses
+already exceed the limit for the last mission. Both C1_02 and C1_10 need the
+documented bounds check in the original simulator.
 
-A protected Apocalypse completes the night escort where a harder Ogre run
-ended in death. Both the failed and successful C5_10 runs start after supplied
-earlier victories. The win reaches the campaign ending on tick 4,163. Across
-the suite, 23 actual battle outputs now pass through byte-exact original
-debrief comparisons. [The runtime notes](docs/MISSION_RUNTIME.md#eight-consecutive-battles)
-give the launch conditions and explain the 29-pixel difference on one listening post.
+For a separate chapter transfer we gave the shell nine wins and played C1_10
+with the base intact. The next launch into Delta and its return also match.
+In Omicron we processed the same patrol twice, with and without automatic
+repairs, then played both versions of the next mission. The 5,688-unit
+difference in salvage and the damage on the cockpit displays agree with
+the Windows game. Across 33 completed battles we check 34 debriefs and
+16 launches from earlier results, including the crew, inventory, mission
+flags, compiled script, save bytes and random state.
+
+The protected Apocalypse finishes the night escort on tick 13,021. With
+skill raised one step or protection switched off, the same input ends while
+the mission is still in progress. The separate C5_10 victory follows 49
+supplied wins and reaches the campaign ending on tick 4,163.
+[The runtime notes](docs/MISSION_RUNTIME.md#campaign-and-cockpit-comparisons)
+describe the histories, controls and five images outside the exact count.
+
 These longer runs exposed and fixed an interrupted pivot-stop animation error,
 Arachnitron blast ownership and self-destruction ordering, and disabled weapon
 rows that incorrectly retained their ammo or charge meters.
@@ -400,9 +409,9 @@ frames match every indexed pixel, covering all ten environments at both native
 resolutions, 78 object draws and 2,629 ground polygons. These use explicit
 mission snapshots, default actor poses and the original mission-wide texture packing;
 they use isolated scene state. A separate live-compositor regression compares
-253 complete original cockpit frames, spanning idle and moving views, cockpit
+514 complete original cockpit frames, spanning idle and moving views, cockpit
 page transitions, tactical-map controls, squad commands, Razor flight, combat,
-deployment, campaign returns and the death camera. All 77,721,600 pixels and every
+deployment, campaign returns and the death camera. All 157,900,800 pixels and every
 palette entry match, including scrolling messages and their erasure, radio
 portraits, moving target brackets, ground shadows, lethal damage, cockpit shake
 and disabled weapon rows. Further battles and map interactions can extend this
@@ -558,7 +567,12 @@ can occur with ordinary data. Queue capacity, deadlines and suppression rules
 are preserved; native fixtures cover the defined paths. The C4_10 and C5_10
 openings demonstrate this repair with ordinary data: two retained tick-128
 images differ only in the message text, so they are documented separately
-from the 253 exact full-frame comparisons.
+from the 514 exact full-frame comparisons.
+
+Five planes on a distant listening post request a third transform in a model
+that supplies two. Drawing those planes in object space avoids reading beyond
+the array. This changes 29 pixels in one C1_08 image and 3 and 9 pixels in
+two C1_09 images. The count excludes all three frames.
 
 Positional sound keeps the preceding world view as its listener. The original
 heads-down map can overwrite that camera and make a nearby weapon sound seem

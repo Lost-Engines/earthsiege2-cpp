@@ -1,10 +1,10 @@
 # Mission runtime integration
 
 Original instruction fixtures check individual routines. Integration tests use
-the shipped data. Complete-process comparisons cover 45 controlled v1.1
+the shipped data. Complete-process comparisons cover 59 controlled v1.1
 mission runs, a v1.0 prefix and the three shipped demos. The demo cases retain
 two explicitly documented departures from pointer-derived original state.
-See [the latest comparisons](#eight-consecutive-battles) for totals and departures.
+See [the latest comparisons](#campaign-and-cockpit-comparisons) for totals and departures.
 
 ## Complete original-process comparisons
 
@@ -2034,12 +2034,23 @@ from the original instructions or original Wine process, independently of the
 C++ control planner.
 
 
-## Eight consecutive battles
+## Campaign and cockpit comparisons
 
-A carried campaign now reaches the launch of C1_09. The first eight results
-come from running the original simulator, including the previously documented
-C1_02 index guard and the incomplete return from C1_06. Each debrief consumes
-the actual result and flag files. The next launch comes from that updated save.
+The full Linux run checks 59 v1.1 cases, a v1.0 prefix and four comparisons
+of the three demos. Together they contain 251,232 tick snapshots, 290,490,330
+field observations and 1,998,171,880 values. This includes the two demo timer
+departures described above. We also check 505 cockpit pictures and nine
+sound-enabled pictures, totalling 157,900,800 indexed pixels and the palette
+of each frame. We exclude five whole images, two affected by the message
+queue repair and three by the listening post. No pixels are masked.
+
+The first ten missions use the pilot's actual results throughout. The Windows
+game and C++ run in separate processes against the same input packets. The
+shell tests feed the results and flags back into the career. At 16 of the
+launches the C++ test starts from its own preceding debrief, repeats any
+crew assignment and hangar work, then compares the script, squad, all 1,000
+flags, save and random state. Reprocessing one patrol under both repair
+settings gives 34 debriefs from 33 distinct battle outputs.
 
 | CTest | Recorded outcome | Snapshots | Exact images |
 |---|---|---:|---:|
@@ -2048,18 +2059,71 @@ the actual result and flag files. The next launch comes from that updated save.
 | `original_escort_success` | Training 6 at night, Apocalypse, skill 2, protection on, finite ammunition | 13,022 | 4 |
 | `original_finale_win` | C5_10 victory with an additional hangar fitting after 49 supplied wins | 4,164 | 0 |
 | `original_mixed_clock` | 256 updates at 12 different intervals | 257 | 0 |
+| `original_campaign_upload` | C1_09 death on the direct route and successful upload via a detour | 5,586 | 11 |
+| `original_alpha_prefix` | C1_10 with the damage from C1_02, before the invalid lookup | 1,350 | 0 |
+| `original_alpha_defence` | Base lost on tick 2,605 with the component guard | 2,606 | 6 |
+| `original_alpha_refit` | Same history with a hangar refit, disabled on tick 3,845 with the guard | 3,846 | 65 |
+| `original_alpha_victory_prefix` | Separate intact base after nine supplied wins, before the invalid lookup | 2,125 | 0 |
+| `original_chapter_transfer` | Guarded C1_10 victory and unguarded C2_01 patrol and early return | 5,523 | 17 from the unguarded games |
+| `original_escort_options` | Same night escort at skill 3 or with protection off | 26,044 | 10 |
+| `original_omicron` | C3_03 download after 22 supplied wins | 5,335 | 11 |
+| `original_omicron_return` | C3_04 withdrawal, both C3_05 returns and damage panel checks | 6,543 | 49 |
 
-The ending run checks the transition to a completed career. The 49 earlier
-wins in that history were supplied to the shell. The two training escorts
-also differ in several settings, so they do not isolate the effect of difficulty.
+Image counts refer to companion frame tests. Some use additional display
+inputs, including 26 C3_05 damage views. Two further tests check 40 pictures
+of squad and map commands and 52 during scanner and page changes.
 
-The full suite has 45 v1.1 cases, a v1.0 prefix and four demo comparisons.
-It checks 192,274 snapshots with 218,547,330 field observations and
-1,513,716,504 integer values. This includes the two recorded demo departures
-described above. We compare 23 debrief saves and their RNG states. The
-244 complete cockpit frames and nine additional frames with audio and RNG
-give 253 exact images (77,721,600 indexed pixels plus every palette entry).
-Two message queue images and the listening post below are counted separately.
+### Damage that lasts eight missions
+
+The C1_02 loss sets flags 111 and 114 through 120. In C1_10 they leave eight
+of the ten buildings in group 16 destroyed. The ratio is 819 on a scale of
+1,024. The game writes off a friendly group at 650. Win95 1.1 `0x412c8c` and
+`0x413280` therefore give the same decision with both extremes of component
+damage. Contact delays the failure until the area clears. Refitting the
+player's HERC cannot restore the base.
+
+The separate intact-base history reaches victory at tick 3,721. We compare
+the unmodified process through tick 2,124. At 2,125, on the destruction of
+building 26, the original call from `0x41ead9` requests component -1.
+The out-of-bounds local Z of 2,570 changes actor 9's pitch. Substituting the
+building origin at this one call gives a complete simulation match. Both
+Windows runs have identical 104-byte results, 2,000-byte flag files and nine
+sampled frames. The unmodified result feeds the C2_01 launch and its return
+on tick 1,800.
+
+### Repairs in Omicron
+
+After C3_03 the pilot has 646,436 salvage. The C3_04 patrol returns in
+contact on tick 4,040. Preference byte 44 selects automatic repairs (0)
+or manual work (1). The original leaves 590,748 or 596,436 respectively.
+Both versions lose the same mount. Thirteen condition values differ in
+`PLAYER.MEC` and the other three launch files are identical. Eight forward
+views look the same, yet F1 differs by 546 pixels and the damage display by
+3,141. Both C3_05 flights return early on tick 1,250. With automatic repair
+on that return, both balances reach 540,748.
+
+### What the controls exposed
+
+- T switches the widget immediately. Enabling tracking takes effect after
+  the current pilot input. Disabling it takes effect at once. C1_09 exposed
+  this when a target was already selected on tick 1,841.
+- While the MFD shows another page, Win95 1.1 `0x43f2d8` draws contacts
+  again on the windscreen. The circle has a radius of 46 pixels. The origin
+  is the GAU coordinate pair at byte 1196. The two rays follow turret twist.
+- F3 centres the cross on the hull but rotates the map around the projected
+  pilot camera. In the Apocalypse this shifts the pivot by one pixel and
+  the top left corner by two. F2 highlights shortcut letters on the same
+  baseline as the label. F5 keeps white lettering when Select is pressed.
+- When a squadmate is hit, the victim's own reply can pre-empt the generic
+  warning. On the refitted Alpha run, an impact takes its random draw before
+  a radio portrait. The scanner surround retains the offset from its repaint
+  at transmission end until it is invalidated again.
+- At the tactical map boundary, a blocked pan leaves the saved image valid.
+  Selecting a pilot queues the acknowledgement for the next update. Issuing
+  an order can cancel the pending reply or clear the caption of one in progress.
+- Changing only the night escort skill first affects an enemy's turret
+  on tick 2,767. Switching off protection instead first changes player
+  components on tick 2,893. Both recordings end in play on tick 13,021.
 
 ### What the new traces caught
 
@@ -2081,13 +2145,15 @@ Two message queue images and the listening post below are counted separately.
   position. `original_link_sound` checks 1,496 positional calls including
   listener transforms and five frames with presentation RNG.
 
-### Two observations with undefined input
+### Undefined input in the world and effect pool
 
 At C1_08 tick 1,210, five distant BSP planes on the listening post select
 transform 2 from an array with only entries 0 and 1. The C++ renderer uses
 object space. Replaying that draw on its own reproduces all 29 differing
 pixels in the final frame. The original adjacent memory was outside the
-captured array. The full frame stays outside the exact comparisons.
+captured array. The same root and detail level affect object 62 in C1_09.
+Three pixels survive compositing on the direct route at tick 920 and nine
+on the upload route at tick 781. All three frames stay outside the exact count.
 
 At C5_10 tick 2,482 the original rejects a lunar fire before assigning its
 derived fields. The slot still has the tag, owner, timer and loop count
