@@ -1,5 +1,6 @@
 #pragma once
 #include <map>
+#include <optional>
 #include "render/cockpit_instruments.h"
 #include "render/flash_comm.h"
 #include "render/mfd_status.h"
@@ -65,6 +66,6 @@ public:
   void select();
   void draw(framebuffer &frame, cockpit_layout const &layout, mission_scene const &scene,
             mission_combat const &combat, cockpit_instruments const &instruments, int16_t twist, uint32_t now,
-            int pressed = -1);
+            int pressed = -1, std::optional<vec2<int32_t>> eye = std::nullopt);
 };
 } // namespace earthsiege2

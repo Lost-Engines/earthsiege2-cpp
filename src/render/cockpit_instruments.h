@@ -59,6 +59,7 @@ public:
                combat_catalog const &catalog, int target_range = 0, bool track_hidden = false,
                std::span<weapon_panel_picture const> panels = {},
                std::span<weapon_gauge_picture const> gauges = {}) const;
+  void draw_repeater(framebuffer &frame, cockpit_layout const &layout, int16_t twist) const;
   void draw_scanner(framebuffer &frame, cockpit_layout const &layout, int16_t twist, int pressed = -1,
                     int startup_frame = -1) const;
   void draw_mfd_chrome(framebuffer &frame, cockpit_layout const &layout, int mode, int pressed = -1) const;

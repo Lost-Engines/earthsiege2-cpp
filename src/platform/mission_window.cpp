@@ -509,7 +509,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
         copy_panel(mfd_saved, frame);
       }
       mfd.draw(frame, cockpit.layout(), scene, world.combat(), instruments, world.pilot().turret().twist,
-               presentation_time(), pressed);
+               presentation_time(), pressed, vec2<int32_t>{view.position[0], view.position[1]});
     }
     frame.clip(mfd_clip);
     copy_panel(frame, mfd_saved);
@@ -566,6 +566,9 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       gunsight.draw(frame, cockpit.layout(),
                     {actor.position, world.rules().waypoint(actor.group, cursor + 1), self.heading, speed,
                      cursor, h.auto_track, presentation_time()});
+      if(mfd.mode() != 3) {
+        instruments.draw_repeater(frame, cockpit.layout(), world.pilot().turret().twist);
+      }
       if(razor) {
         gunsight.altitude(frame, cockpit.layout(), actor.position[2],
                           scene.ground.height_at(actor.position[0], actor.position[1]),

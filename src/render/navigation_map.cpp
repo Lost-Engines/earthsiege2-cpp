@@ -78,7 +78,7 @@ auto build_navigation_map(terrain const &ground, rectangle bounds)->bitmap {
   return build_navigation_map(ground.width(), ground.cell_shift(), heights, bounds);
 }
 auto place_navigation_map(rectangle bounds, vec2<int32_t> position, int32_t scale, int16_t heading,
-                          vec2<int32_t> centre)->map_placement {
+                          vec2<int32_t> centre, std::optional<vec2<int32_t>> eye)->map_placement {
   if(scale <= 0) {
     throw std::invalid_argument{"non-positive navigation map scale"};
   }
@@ -90,16 +90,20 @@ auto place_navigation_map(rectangle bounds, vec2<int32_t> position, int32_t scal
   auto b = project(bounds.right + 60000, bounds.top - 60000);
   int cos = model_cosine(heading);
   int sin = model_cosine(int(heading) - 16384);
-  int x = centre[0] - a[0];
-  int y = centre[1] - a[1];
+  // F3 projects the hull at the cross, but rotates around the projected
+  // camera (Win95 1.1 450328). A cockpit offset can survive the division.
+  auto pivot = eye ? project((*eye)[0], (*eye)[1]) : centre;
+  int x = pivot[0] - a[0];
+  int y = pivot[1] - a[1];
   // Rotate pivot minus corner, then subtract. Rounding is significant here.
-  vec2<int32_t> corner{centre[0] - wrap_long((int64_t(x) * cos - int64_t(y) * sin + 8192) >> 14),
-                       centre[1] - wrap_long((int64_t(x) * sin + int64_t(y) * cos + 8192) >> 14)};
+  vec2<int32_t> corner{pivot[0] - wrap_long((int64_t(x) * cos - int64_t(y) * sin + 8192) >> 14),
+                       pivot[1] - wrap_long((int64_t(x) * sin + int64_t(y) * cos + 8192) >> 14)};
   return {corner, {b[0] - a[0], b[1] - a[1]}};
 }
 void draw_navigation_map(framebuffer &frame, bitmap const &map, rectangle bounds, vec2<int32_t> position,
-                         int32_t scale, int16_t heading, vec2<int32_t> centre) {
-  auto p = place_navigation_map(bounds, position, scale, heading, centre);
+                         int32_t scale, int16_t heading, vec2<int32_t> centre,
+                         std::optional<vec2<int32_t>> eye) {
+  auto p = place_navigation_map(bounds, position, scale, heading, centre, eye);
   draw_rotated_bitmap(frame, map, p.corner, heading, p.extent);
 }
 } // namespace earthsiege2

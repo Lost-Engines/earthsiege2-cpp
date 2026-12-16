@@ -1,8 +1,10 @@
 #include "cockpit_instruments.h"
 #include <algorithm>
 #include "render/bitmap_raster.h"
+#include "render/line_raster.h"
 #include "render/ui_primitives.h"
 #include "simulation/fixed_math.h"
+#include "simulation/model_math.h"
 namespace earthsiege2 {
 auto scanner_range(int index)->int {
   std::array constexpr ranges{50000, 100000, 200000};
@@ -242,7 +244,7 @@ void cockpit_instruments::draw_mfd_chrome(framebuffer &frame, cockpit_layout con
     int button = mode == 1 ? 10 : 7;
     auto r = relative({50, 2, 95, 11}, o);
     frame.image(mfd.at(pressed == button ? 6 : 5), r.left, r.top, true);
-    cockpit_label(frame, pressed == button ? dark : white, caption(5, button), r);
+    cockpit_label(frame, white, caption(5, button), r);
   }
 }
 void cockpit_instruments::draw_mfd_interruption(framebuffer &frame, cockpit_layout const &layout, int scanner,
@@ -255,6 +257,32 @@ void cockpit_instruments::draw_mfd_interruption(framebuffer &frame, cockpit_layo
     frame.image(mfd_damage.at(wipe), p[0], p[1], true);
   }
 }
+// Win95 1.1 43f2d8. With the scanner page hidden the HUD repeats its
+// contacts at a smaller radius, positioned by the cockpit layout.
+void cockpit_instruments::draw_repeater(framebuffer &frame, cockpit_layout const &layout, int16_t twist) const {
+  constexpr int radius = 46;
+  auto origin = layout.point(1196);
+  int cx = origin[0] + radius, cy = origin[1] + radius;
+  draw_ellipse(frame, {cx, cy}, radius, radius, logical[9]);
+  for(int delta : {-0x2000, 0x2000}) {
+    auto angle = twist + delta;
+    int dx = (radius * model_cosine(angle - 0x4000) + 8192) >> 14;
+    int dy = (-radius * model_cosine(angle) + 8192) >> 14;
+    draw_line(frame, {cx, cy}, {cx + dx, cy + dy}, frame.clip(), logical[9]);
+  }
+  frame.image(mfd.at(18), cx - 6, cy, true);
+  int scale = scanner_range(scanner.range_index) / radius;
+  for(auto const &c : scanner.contacts) {
+    vec2<int> point{cx + c.x / scale, cy + c.y / scale};
+    draw_ellipse(frame, point, 2, 2, logical[19], true);
+    draw_ellipse(frame, point, 1, 1, logical.at(c.colour), true);
+  }
+  if(scanner.target >= 0) {
+    auto const &c{scanner.contacts.at(scanner.target)};
+    frame.image(mfd.at(16), cx + c.x / scale - 4, cy + c.y / scale - 4, true);
+  }
+}
+
 void cockpit_instruments::draw_scanner(framebuffer &frame, cockpit_layout const &layout, int16_t twist,
                                        int pressed, int startup_frame) const {
   auto o = inset(layout);

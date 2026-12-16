@@ -123,7 +123,7 @@ void mfd_display::select() {
 }
 void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission_scene const &scene,
                        mission_combat const &combat, cockpit_instruments const &instruments, int16_t twist,
-                       uint32_t now, int pressed) {
+                       uint32_t now, int pressed, std::optional<vec2<int32_t>> eye) {
   if(selection.selected == 5) {
     auto area = layout.rect(952);
     area.left += 36;
@@ -190,7 +190,7 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
     vec2<int32_t> centre{r.left + ((r.right - r.left) >> 1), r.top + ((r.bottom - r.top) >> 1)};
     auto const &actor{scene.actors.at(player)};
     draw_navigation_map(frame, terrain_map, map_bounds, {actor.position[0], actor.position[1]}, 200000,
-                        actor.heading, centre);
+                        actor.heading, centre, eye);
     frame.fill({centre[0] - 2, centre[1], centre[0] + 2, centre[1]}, logical[16]);
     frame.fill({centre[0], centre[1] - 2, centre[0], centre[1] + 2}, logical[16]);
     frame.clip(previous_clip);
@@ -214,10 +214,9 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
         auto area = shifted({10, 28 + c[1] * 14, 190, 42 + c[1] * 14}, o);
         cockpit_label(frame, face, text, area, 1);
         if(c[4] >= 0 && size_t(c[4]) < text.size()) {
-          int x = area.left + face.text_width(std::string_view(text).substr(0, c[4]));
-          int y = area.top + ((area.bottom - area.top) >> 1) + (face.ink_height >> 1) + 1 - face.ink_height;
+          area.left += face.text_width(std::string_view(text).substr(0, c[4]));
           auto const &hotkey{(comm.flags[c[1]] & 1) ? comm_off : fonts[1]};
-          frame.text(hotkey, std::string_view(text).substr(c[4], 1), x, y + hotkey.baseline);
+          cockpit_label(frame, hotkey, std::string_view(text).substr(c[4], 1), area, 1);
         }
       }
     }
@@ -279,7 +278,7 @@ void mfd_display::draw(framebuffer &frame, cockpit_layout const &layout, mission
   }
   std::array constexpr ys{16, 23, 32, 40, 49};
   for(size_t i{0}; i < page.labels.size(); ++i) {
-    auto r = shifted({12, ys[i] * 2, 90, (ys[i] + 6) * 2}, offset);
+    auto r = shifted({12, ys[i] * 2, 90, (ys[i] + 6) * 2 - 1}, offset);
     frame.fill(r, 17);
     cockpit_label(frame, fonts.at(int(page.labels[i].face) - 1), page.labels[i].text, r, 1);
   }
