@@ -685,6 +685,13 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     bool accepted = world.ai().broadcast_command(int16_t(mfd.comm.verb(mfd.comm.row)));
     mfd.comm.transmitted(accepted);
   }};
+  auto select_row{[&](int row, bool chain = false){
+    bool const was_enabled = h.ecm_enabled;
+    h.select_row(row, chain);
+    if(was_enabled != h.ecm_enabled) {
+      messages.replace(42, 43, h.ecm_enabled ? 42 : 43, presentation_time());
+    }
+  }};
   auto click_control{[&](int widget, bool right, bool twice = false){
     if(widget >= edge_widget) {
       queue_view(widget - edge_widget);
@@ -714,7 +721,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
     }
     sounds.play(17);
     if(widget < 32) {
-      h.select_row(widget, right);
+      select_row(widget, right);
       return;
     }
     if(widget == 32) {
@@ -1071,7 +1078,7 @@ auto play_mission(window &display, resource_store const &resources, mission_scri
       if(alt) {
         h.toggle_chain(row);
       } else {
-        h.select_row(row);
+        select_row(row);
       }
       return;
     }

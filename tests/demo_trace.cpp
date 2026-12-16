@@ -26,7 +26,7 @@ namespace {
 using observer = std::function<void(fixture::mission_snapshot const &)>;
 void run(resource_store const &resources, replay_tape const &tape,
          game_options const &options, unsigned ticks,
-         std::filesystem::path const &prefs, observer const &observe) {
+         std::filesystem::path const &prefs, observer const &observe, bool lunar = false) {
   auto start = prepare_demo(tape, options);
   demo_playback demo{tape};
   mission_probe probe;
@@ -42,10 +42,27 @@ void run(resource_store const &resources, replay_tape const &tape,
                            bytes.end());
     observe(fields);
   };
+  bool message_seen = false;
+  if(lunar) {
+    // DEMO3 toggles the pod with key 7 at record 179. The ticker scrolls
+    // in from the right. Count the red glyphs inside the border only.
+    probe.frame = [&](uint64_t tick, auto const &frame, auto const &palette){
+      if(tick < 185 || tick > 205) return;
+      int ink = 0;
+      for(int y = 201; y < 218; ++y) {
+        for(int x = 206; x < 435; ++x) {
+          auto colour = palette.colours[frame.pixels()[y * frame.width() + x]];
+          if((colour & 0xffffff) == 0xc00000) ++ink;
+        }
+      }
+      if(ink > 80) message_seen = true;
+    };
+  }
   window display{1};
   play_mission(display, resources, start.script, start.squad.members,
                start.flags, ticks, {}, nullptr, start.options, prefs, {}, false,
                0, &demo, &probe);
+  if(lunar && !message_seen) throw std::runtime_error{"missing DEMO3 jamming notice"};
 }
 void verify(resource_store const &resources,
             std::filesystem::path const &path) {
@@ -145,7 +162,7 @@ void verify(resource_store const &resources,
           }
           ++checked;
           ++snapshots;
-        });
+        }, tape_name == "tapes/demo3.tap");
     if(checked != rows) {
       file.fail(name + " missing snapshots");
     }
