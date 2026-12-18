@@ -30,13 +30,12 @@ Training missions display the original instructions and play the
 instructor recordings. Weapons, impacts, footsteps, fire loops and cockpit tones
 use the original sound catalogue. CD music streams from the included lossless
 tracks. Footsteps move the world projection behind the canopy; hits shake the
-cockpit and flash the original impact palette. We compare the simulator against 59 controlled
-v1.1 runs, including repeat visits and short prefixes. The three shipped demos also have
-complete-process comparisons, with two documented departures from an original
-pointer-derived animation timer. In 514 complete cockpit frames, the pixels, palette
-and presentation random state match the original during idle, movement, side glances,
-heads-down view changes, Razor flight, assault combat, lunar deployment, the first ten campaign missions, sound-enabled combat and
-the death camera. Further missions can extend the retained comparison coverage.
+cockpit and flash the original impact palette.
+
+[Mission runtime](docs/MISSION_RUNTIME.md) follows a sortie from the hangar
+to the debrief. The [Windows comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons)
+show which battles and cockpit views the tests cover and where the two
+games differ.
 
 ## Download and run
 
@@ -122,7 +121,7 @@ Alt+D drops a nav marker at the current position. P pauses, Q opens mission
 status and Ctrl+Q asks to exit. In the Razor, the
 movement pair controls roll and pitch; J/K control rudder and keypad +/- throttle.
 
-The live forward cockpit now includes weapon rows, ammo and capacitor gauges,
+The forward cockpit displays weapon rows, ammo and capacitor gauges,
 shield allocation labels and the scanner. Number keys select weapon rows;
 Alt plus a number toggles membership of the current fire group. The backtick key
 cycles the three groups, W and Alt+W cycle their weapons, and L links matching
@@ -157,7 +156,6 @@ the forward cockpit. Escape toggles forward/heads-down. F9 and F10 look left and
 right; Escape returns forward. V opens the outside view. Arrows orbit, with
 Space held to zoom; Enter or Tab alternates camera and HERC control. N visits
 squadmates, and V or Escape returns inside. Each HERC retains its own camera.
-Ctrl+F from outside opens the free camera.
 
 F11 shows the mission objectives. Q reports mission status and the first
 unfinished objective. P pauses; Ctrl+Q opens the exit confirmation. Return
@@ -182,22 +180,31 @@ produces a single longer simulation step, with the same cap as the Windows
 game. The presentation clock runs separately. `--frames` uses repeatable
 fixed steps for inspection and recorded demos keep their own timing.
 
+### Developer controls
+
+With `--developer` or `-SPRUNKNOWN`, Ctrl+F cycles through the outside, free
+and attached cameras. Ctrl+N and Ctrl+P select objects. Ctrl+T switches
+control between the camera and the HERC. The attached view can follow a
+squadmate, enemy or building with the player's cockpit overlay.
+
+Alt+S freezes or resumes the simulation. During demo playback it also
+works without developer mode. Alt+keypad + advances one step. Alt+arrows
+move the viewed HERC along its own axes. Ctrl+Left/Right changes its yaw.
+Ctrl+Alt+1 through 9 selects the movement and turn step. Ctrl+Alt+comma or
+period selects a component, starting at 0. Ctrl+Alt+D damages it. Ctrl+Alt+N
+damages the first nearby deployed Cybrid in the game's object list.
+
 ## Mission integration
 
-The mission world now joins component damage, shields, articulated collision,
-weapon charging and locks, radar contacts, and staged building destruction to
-shared model poses. Wreck replacement updates both the renderer and movement
-collision. An integration check walks the captured opening mission, fires through
-an enemy's actual geometry, checks shield interception and undeployed actors,
-follows travelling bullets and beam lifetimes, and completes a building collapse.
-Walking AI follows authored orders, acquires targets, aims and fires into live
-collision geometry. Native captures additionally cover world-point aiming,
-combat ratings and ramming movement. The launch-speed connection matches 24
-original dispatch captures covering
-walkers and flying HERCs. The live mission driver now advances ground and aircraft
-AI, movement, weapons, reinforcements and mission rules together. Five authored
-missions run with both player chassis classes in integration tests. The GLFW host
-uses this same driver. Remaining connections are tracked in [Mission runtime](docs/MISSION_RUNTIME.md).
+[One simulation tick](docs/MISSION_RUNTIME.md#one-simulation-tick) covers
+movement, AI, weapons, reinforcements and mission rules. The renderer and
+collision tests share the poses of the moving parts. When a building
+collapses, its wreck replaces it in both the scene and the collision map.
+
+The opening mission test follows a shot through an enemy's geometry,
+checks shield interception and follows a building through its collapse.
+Five missions exercise both walking and flying HERCs. Another 24 cases
+compare launch speeds with the Windows game.
 
 Armed structures use their original acquisition, aiming, barrel transforms and
 firing windows. The transport tracks three independent stations and loses their
@@ -228,7 +235,7 @@ check these effects in the live compositor, as described below.
 
 ## Validation
 
-A further 108 original model frames check Outlaw and Samson with standing,
+The 108 original model frames check Outlaw and Samson with standing,
 walking and death poses, bare and fitted weapons, multiple headings and up to
 three lights. Both retail Win95 executables produce the same expected images.
 The test preserves the original saved-node lighting behaviour and texture-edge
@@ -248,61 +255,46 @@ All 7,060 input records in the three original demos round-trip byte for byte.
 Their device packets and 1,024 synthetic steering/latch cases match the original
 input routine. Mission orchestration matches 2,048 original tick traces, including
 freeze, single-step, deferred effect removal, group deployment and ending dialogs.
-The subsystem callbacks are controlled in those tests. Separate complete-process
-captures now compare 251,232 tick snapshots and 1,998,171,880 values, including the full demo runs. They cover actor ordering,
-movement, AI, skeletons, combat, sensors, projectiles, flags and simulation RNG.
-The 59 controlled v1.1 cases cover driving and turret control, four-member squads,
-building and HERC destruction, all four missile ammunition types and Razor
-flight, plus the first four training missions through their success dialogs
-and byte-exact original `RESULTS.DAT` files. Assault, escort and reconnaissance
-recordings add live battles, escort failure and player death. A second reconnaissance
-capture checks explosion and fire pools on every tick, including ownership,
-render class, frame timers and delayed removal. Defence training adds a further unmodified prefix and
-separately labelled original runs with the destroyed-building bounds guard,
-including a complete defence outcome on tick 7,917. Later campaign openings
-C2_10, C4_10 and C5_10 add radar-mast LOS, boundary-status initialization and
-lunar terrain. C5_04 adds delayed base and enemy deployment through a disabled-player
-ending on tick 3,349, with identical result bytes and a matching campaign debrief.
-Their earlier shell progression uses supplied battle outcomes;
-these are not complete played campaigns.
-The long assault adds a death outcome at tick 6,055, identical result bytes and
-its own unchanged-prefix/guarded-run pair.
-The ten Alpha missions carry one pilot's results through the original shell.
-A failure in C1_02 leaves only two buildings standing at Alpha base. The pilot
-recovers, flies the loaned Razor, switches back to the Outlaw, completes the
-listening post upload and comes home to defend the base. The earlier losses
-already exceed the limit for the last mission. Both C1_02 and C1_10 need the
-documented bounds check in the original simulator.
+These tests supply the replies from the individual subsystems.
+[Runs of the full Windows game](docs/MISSION_RUNTIME.md#complete-original-process-comparisons)
+cover actor ordering, movement, AI, skeletons, combat, sensors, projectiles,
+flags and simulation randomness.
 
-For a separate chapter transfer we gave the shell nine wins and played C1_10
-with the base intact. The next launch into Delta and its return also match.
-In Omicron we processed the same patrol twice, with and without automatic
-repairs, then played both versions of the next mission. The 5,688-unit
-difference in salvage and the damage on the cockpit displays agree with
-the Windows game. Across 33 completed battles we check 34 debriefs and
-16 launches from earlier results, including the crew, inventory, mission
-flags, compiled script, save bytes and random state.
+The cockpit tests compare footstep and impact motion across 12,288 effect
+states, 3,072 frames with projection offsets and 2,880 palette pairs in
+both retail builds. The canopy and the world respond to a shake one frame
+apart. The [pixel checks](docs/MISSION_RUNTIME.md#reading-the-results)
+use the last image presented in each sampled tick, so they cover the end
+of a cockpit turn and leave out its intermediate frames.
 
-The protected Apocalypse finishes the night escort on tick 13,021. With
-skill raised one step or protection switched off, the same input ends while
-the mission is still in progress. The separate C5_10 victory follows 49
-supplied wins and reaches the campaign ending on tick 4,163.
-[The runtime notes](docs/MISSION_RUNTIME.md#campaign-and-cockpit-comparisons)
-describe the histories, controls and five images outside the exact count.
+### Battles and debriefs
 
-These longer runs exposed and fixed an interrupted pivot-stop animation error,
-Arachnitron blast ownership and self-destruction ordering, and disabled weapon
-rows that incorrectly retained their ammo or charge meters.
-The Landskimmer profile audit found only three active `SKIMMER.DAT` fields:
-nominal speed, bank limit and target name. Mutating its other fifteen numeric
-words in four original builds did not change the checked constructor or control
-paths. Several retain names from Earthsiege 1's older movement system; ES2 uses
-the separate `SKIMMER.FM` flight model. The existing implementation already reads
-the active fields.
+The [campaign comparisons](docs/MISSION_RUNTIME.md#campaign-and-cockpit-comparisons)
+follow one pilot through ten missions in Alpha. The loss of eight buildings
+in C1_02 decides the fate of the base in C1_10. A second run begins with
+the base intact and follows a victory into Delta. In Omicron the same patrol
+results go through the shell twice. Automatic repairs cost 5,688 salvage.
+The difference is visible on the damage display in the next mission.
 
-The missile runs include acquisition, EO steering and release. A v1.0 run matches through tick 328; its next visibility
-check differs because of the documented older terrain-ray bug. The reference
-remains v1.1. See [process comparisons](docs/MISSION_RUNTIME.md#complete-original-process-comparisons).
+The training runs include all four lessons, assault, escort, reconnaissance
+and base defence. Playing the same night escort with a higher enemy skill
+or with pilot protection disabled leaves the battle undecided when the
+recorded input ends. The lunar campaign
+tests start with supplied results for earlier battles, then compare the
+mission itself through death, disablement or victory.
+
+### Movement and combat
+
+The Landskimmer uses three `SKIMMER.DAT` fields for its nominal speed,
+bank limit and target name. Varying the other fifteen numeric words in
+four original builds left construction and flight controls unchanged.
+Several names come from Earthsiege 1's movement system. Earthsiege 2
+stores the flight model in `SKIMMER.FM`.
+
+Missile tests follow target acquisition, EO steering and trigger release.
+A [comparison with v1.0](docs/MISSION_RUNTIME.md#which-executable-and-which-inputs)
+reaches tick 328. A terrain visibility check on the next tick gives a
+different result in v1.1.
 
 Walking control matches 11,100 original gait snapshots across all twenty walking
 chassis. Another 13,400 steps check pivot stops interrupted by renewed turning or
@@ -316,8 +308,7 @@ time. Terrain-contact answers are controlled in the recovery fixtures; the compl
 process runs separately check movement against the actual mission terrain. Contact responses
 separately match 1,536 original cases covering object order, collision momentum,
 sliding and landing damage. Footstep and shadow handling match 3,200 cases,
-including 4,640 shadow placements, 367 sounds and 516 cockpit kicks. Shadows now
-render in their terrain cells, and landed drop pods leave their ground marks.
+including 4,640 shadow placements, 367 sounds and 516 cockpit kicks. Shadows render in their terrain cells, and landed drop pods leave their ground marks.
 An additional 48 original ground-shape frames check every pixel and the
 persistent four-probe terrain fits in both retail builds. Ground
 probes match 2,566 v1.1 terrain rays and 2,893 normals across eleven grids.
@@ -334,8 +325,8 @@ updates and the squadmates following its pitch and bank.
 Route following, formation placement and navigation dispatch match 5,288 original
 decisions, including 512 formations with pitched and banked leaders. Obstacle avoidance matches another 1,536 cases, including all 1,106
 probe endpoints and the original friendly firing-line and backing-bias rules.
-Their terrain and shape answers are supplied inputs. The mission AI adapter
-now connects these decisions to live walking, collision, aiming and combat.
+Their terrain and shape answers are supplied inputs. The AI uses those decisions
+when walking, avoiding obstacles, aiming and firing.
 
 Sensor and target-selection checks match 17,180 original gates, 896 cockpit
 cycling steps and 3,980 AI acquisitions, including 5,764 candidate scores and
@@ -361,7 +352,7 @@ loss of mobility, reactor damage, shield capacity, mount notifications, death,
 target release and kill credit, with complete RNG and AI-state jitter. Weapon
 notification and visual creation calls are captured at their boundaries.
 
-Saved squad health now matches 504 original restorations, and 273 damaged
+Saved squad health matches 504 original restorations, and 273 damaged
 spawns match all component values, mobility flags, shield values and final RNG
 states across all 21 chassis. Loadouts supply the damage and collision records
 used by each instance. Destruction visuals remain a separate callback boundary.
@@ -392,14 +383,12 @@ intersections, 2,688 blasts and 4,032 direct body hits, including the damage
 core, 13,620 effect requests and 1,325 destructions. Building/flyer recipients
 match 6,144 cases and 8,643 calls. Beam construction matches 768 original
 shots, 1,050 tracers, all 4,046 vertices and 10,500 lifetime updates. Recipient
-tests supply collision results and component positions; these establish the
-combat consumers without claiming a complete battle replay.
+tests supply collision results and component positions to isolate the damage
+calculation.
+
+### Shell, resources and rendering
 
 The shell widget paints match 84 original v1.1 reference cases, including clipped text, accented characters, pressed captions, caret placement, panel hatching and palette remapping. The harness runs the original widget and string-placement instructions with host adapters for elementary raster operations, glyph blits and the window context.
-
-```sh
-ctest --test-dir build -j --output-on-failure
-```
 
 Resource fixtures come from the independent Python analysis readers, including
 all effective payload checksums and decoded image/font/palette/string contents.
@@ -436,14 +425,16 @@ page transitions, tactical-map controls, squad commands, Razor flight, combat,
 deployment, campaign returns and the death camera. All 157,900,800 pixels and every
 palette entry match, including scrolling messages and their erasure, radio
 portraits, moving target brackets, ground shadows, lethal damage, cockpit shake
-and disabled weapon rows. Further battles and map interactions can extend this
-coverage.
+and disabled weapon rows. [Five differing frames](docs/MISSION_RUNTIME.md#reading-the-results)
+are counted separately.
 
 Mission-wide texture packing matches 4,400 original frame descriptors and all
 290 page checksums across ten worlds in both retail builds. The loading order
 and the affected live page also match captures from the untouched process.
 Another 990 original checks cover whole-model visibility at the near plane and
 screen edges, including the zero-radius explosion shapes.
+
+### Career and hangar
 
 Campaign checks compare sixteen generated careers across startup seeds and
 skill settings, including complete saves, pilot rosters, stock, mission scripts,
@@ -463,14 +454,22 @@ The shell workflow test covers fitting and returning stock, crew reassignment,
 purchases and refunds, scrap confirmation, launch refusal and saving an
 unassigned player without changing the last simulator handoff.
 
-The fixtures are retained in `tests/fixtures`; normal builds do not require Python or the
-analysis repository. `scripts/export_resource_fixtures.py` regenerates the reader
+### Running the tests
+
+```sh
+ctest --test-dir build -j --output-on-failure
+```
+
+The fixtures in `tests/fixtures` come with the source. Normal builds need
+neither Python nor the analysis repository. `scripts/export_resource_fixtures.py` regenerates the reader
 checksums and manifest using the analysis environment. Original-process fixtures
 come from separate capture/export tools described in the analysis repository
 under `docs/ORIGINAL_PROCESS_TRACES.md`.
 
-Original executable comparisons, remaining integration work and evidence
-boundaries are recorded in the analysis's `docs/ANALYSIS_STATUS.md`. [CI](https://github.com/Lost-Engines/earthsiege2-cpp/actions/workflows/build.yml)
+The analysis repository's `docs/ANALYSIS_STATUS.md` lists the Windows
+comparisons and their scope.
+
+[CI](https://github.com/Lost-Engines/earthsiege2-cpp/actions/workflows/build.yml)
 runs CTest on Linux, macOS and Windows Debug builds, and on Linux Release builds. It uses the checked-in original-game fixtures,
 including complete cockpit frames, continued campaign battles and sound event
 comparisons. Each run retains its test report and failure logs for 14 days.
@@ -489,57 +488,66 @@ to exercise miniaudio's real callback thread, voice completion and shutdown
 without needing a sound card. Local runs of that test require an available audio
 output.
 
-The GLFW/miniaudio migration keeps the software renderer, simulation, original
-input command words, mixer and saved-game paths. WAV conversion checks cover
-PCM levels, channel ordering and resampled duration. Joystick tests cover axis
+WAV conversion checks cover PCM levels, channel ordering and resampled
+duration. Joystick tests cover axis
 roles, a second controller supplying throttle/rudder, POV hats and disconnects.
 On Wayland, keyboard navigation still changes the selected control, but cannot
 reposition the desktop pointer because the compositor forbids cursor warping.
 
-The mission rule interpreter now joins real actor health to group orders,
-reinforcement triggers and objective state. Native fixtures cover the counter and
-objective decisions; a TRAIN8 integration check follows its reinforcement waves
-and base-defense objective. Player waypoint and transfer rules match 12,288
-persistent native observations. All eight transfer missions have joined tests,
-including C1_08's effect on later allied reinforcements. The GLFW mission host
-runs the connected world and recorded demos. View-transition pixels now match retained original frames. Additional
-original-process mission outcomes remain in progress. Drop pods follow
-their original trajectories and opening sequence, including obstructed arrivals;
-96 launches and 5,836 updates match original-executable captures.
+### Mission rules and cockpit
 
-The Targeting Pod now drives Tab component selection, the HUD aiming pip and
+Mission rules use actor health to issue group orders, trigger reinforcements
+and update objectives. The TRAIN8 test follows its reinforcement waves and
+base defence. The waypoint and data transfer tests compare 12,288 observations
+with the original. Mission tests cover all eight data transfers.
+A campaign test follows the effect of the C1_08 transmission on allied
+reinforcements. Drop pod tests cover 96 launches and 5,836 updates, including
+obstructed arrivals.
+
+The Targeting Pod drives Tab component selection, the HUD aiming pip and
 F5 body-region outlines. Its original range, damage decay, retained selection
 and missing-part rules are covered by 8,192 cross-build state observations and
 7,560 native display plans. Automatic turret tracking keeps its separate aim
-point. Details and test boundaries are in [MISSION_RUNTIME.md](docs/MISSION_RUNTIME.md).
+point. See [Targets and tracking](docs/MISSION_RUNTIME.md#targets-and-tracking).
 
-Outside views now use the original fixed-point camera. V opens the view, arrows
-orbit, Space plus Up/Down zooms, Enter or Tab swaps camera/HERC control, and N
-visits the squad. V or Escape returns inside. Camera angles and distance are
-retained separately for each squadmate. The walker and Razor death cameras
-are connected. Native tests cover 9,216 camera updates in both retail builds. External-view
-requests wait for the next simulation tick before the host displays the new
-view. This also fixes a host-loop bug, present before the GLFW migration, where
-a redraw between ticks could discard a camera change before applying it.
-Joystick chase selection is connected. With `--developer` (or `-SPRUNKNOWN`),
-Ctrl+F cycles outside/free/attached views, Ctrl+N/P selects objects and Ctrl+T
-changes camera input ownership. The attached view can ride a squadmate, enemy
-or building while keeping the player's cockpit overlay.
+The external camera tests cover 9,216 updates in both retail builds. A
+view request takes effect on the next simulation tick. The walker and
+Razor have different death cameras.
 
-The remaining original developer controls are connected too. Alt+S freezes or
-resumes the simulation, and Alt+keypad + advances one step. Alt+arrows move the
-viewed HERC along its own axes; Ctrl+Left/Right changes its yaw. Ctrl+Alt+1 through
-9 selects the movement and turn step. Ctrl+Alt+comma/period selects a component,
-Ctrl+Alt+D damages it, and Ctrl+Alt+N damages the first nearby deployed Cybrid in
-the original object order. These controls require `--developer`, except that
-Alt+S is also available during tape playback. The selected component starts at 0.
+Walking matches 3,440 original movement/control steps
+and 43,344 joint poses across twenty chassis. Its persistent histories cover
+turns, reversals and blocked-step recovery, with controlled contact inputs.
 
-Ten completed battle outcomes also pass through the original shell for debrief
-comparison. The reconstruction produces identical saved state and shell RNG for
-success, escort failure, death and campaign disablement, including the longer
-assault and defence runs and C5_04. The
-protected assault uses the game's existing training option and succeeds on tick
-7,317 with identical result bytes.
+Shared poses match 2,700 original-code movement steps
+(32,400 joint poses) on the captured first-mission terrain, including 21 blocked
+steps. Another 3,360 probes match the original building-footprint consumer.
+Other actors remain static in this capture; damage recipients and presentation
+are boundaries, and the RNG starts from an explicit reset state.
+
+The missile camera preserves the original 128-pixel focal length, side-mounted
+viewpoint, untextured ground, crosshair and impact flash. Eleven assembled
+missile-view frames match the original renderer across all ten theaters.
+Keyboard and mission tests cover guidance, trigger release, impact latching,
+automatic display switching and manual display overrides. These checks use
+explicit scene snapshots; a complete original cockpit run is a separate check.
+
+The heads-down damage renderer matches 257 complete indexed page images across
+all 21 chassis, three categories, mixed damage and missing weapons. Native
+constructors and tint loops supply these results; allocation, glyph writes and
+bitmap blits are explicit harness boundaries. Another 8,192 pan/zoom updates,
+360 view-command gates and 2,048 marker paint plans match original instructions.
+Real-resource tests cover all nine cockpit layouts and squad-command delivery.
+These subsystem checks are supplemented by the complete cockpit captures above.
+The cockpit tests also compare all 56 random words and both tap positions
+at each recorded picture. The separate simulation checks run every tick.
+
+Cockpit startup and sensor damage use the original staged arming, charge
+ramps, scanner animation and dropout sequences. Their native fixtures cover
+47,104 observations, with 2,048 additional coupled states agreeing across both
+retail builds. The Razor starts with its instruments ready. Mission-clock
+timing keeps automated runs repeatable; the complete cockpit regression checks
+startup and movement with a controlled original clock. Radio and display faults share the presentation RNG without
+changing simulation rolls.
 
 ## Deliberate fixes
 
@@ -557,8 +565,8 @@ Valid selections keep the original damage and attacker rules.
 A rocket allocated from a former bullet or beam slot starts its animation timer
 at zero. The original rocket constructor leaves that word untouched; after a
 homing bullet it contains half a target pointer. DEMO3 exposes two such delays.
-The regression keeps the original values and separately checks our safe zero
-values. It does not recreate an animation delay tied to original heap addresses.
+The [demo test](docs/MISSION_RUNTIME.md#pointer-derived-rocket-animation-timer)
+checks for 246 in the Windows captures and zero in C++.
 A preceding rocket's timer and the shared missile-warning latch are retained.
 
 The input layer clears an absent joystick instead of retaining the original
@@ -609,7 +617,6 @@ Target-box sizing uses a one-unit divisor if the target and player have identica
 horizontal coordinates. The original divides by zero in that case. The normal
 distance calculation, sizing limits and canopy clipping remain as authored.
 
-
 Replacing a fire in a full pool keeps the shared fire-sound count tied to the
 actual live entries. The original overwrites the least-lived fire and increments
 its sound counter without decrementing the old instance. After the last fire
@@ -622,14 +629,12 @@ an old owner's timer and loop count. They still occupy the pool until flushing.
 Original allocator checks cover 8,192 operations, including 3,012 replacements,
 in each of the four supplied executable families.
 
-
 Shell captions are repainted once per frame. The original can repaint a button's
 child label separately at a different baseline, leaving both impressions visible
-(for example, `ACCEPT` after entering a pilot name). The new shell preserves the
+(for example, `ACCEPT` after entering a pilot name). The shell preserves the
 original widget geometry and readout baselines without retaining stale caption
 pixels. The original registration refresh paths are `0043bdee` and `0043bfe1`
 in v1.0; the equivalent v1.1 widget paints are covered by the reference fixtures.
-
 
 An incomplete HERC's bay picture can ask for a frame beyond its construction
 artwork bank. The original reads beyond the frame table. Here the missing piece
@@ -662,22 +667,11 @@ west/east cell wrapping.
 See [NOTICE.md](NOTICE.md) and
 [assets/README.md](assets/README.md) for resource provenance and attribution.
 
-The joined walking actor also matches 3,440 original movement/control steps
-and 43,344 joint poses across twenty chassis. Its persistent histories cover
-turns, reversals and blocked-step recovery, with controlled contact inputs.
-
-Shared simulation/render poses now pass 2,700 original-code movement steps
-(32,400 joint poses) on the captured first-mission terrain, including 21 blocked
-steps. Another 3,360 probes match the original building-footprint consumer.
-Other actors remain static in this capture; damage recipients and presentation
-are boundaries, and the RNG starts from an explicit reset state.
-
 The F3 navigation map uses the original height-index contours, fixed 200000-unit
 view scale and hull-heading rotation. Its raster and nearest-texel placement are
 checked against complete original frames. The original builder reads beyond its
 height-colour table at the north edge in C2_08 and C3_09. Those undefined samples
 are transparent zero here; the map's remaining indexing and coverage are preserved.
-
 
 The original portrait scheduler can overwrite a pending callback when another
 pilot starts speaking. A native two-slot probe leaves the first face stuck on
@@ -686,33 +680,6 @@ single-speaker timing matches both retail executables, including exact event
 boundaries and frames skipped during a delayed update. Overlapping replies can
 therefore both finish. The original reply-selection weighting is retained: for
 three-recording replies, a nonzero roll still selects recording two.
-
-
-The missile camera preserves the original 128-pixel focal length, side-mounted
-viewpoint, untextured ground, crosshair and impact flash. Eleven assembled
-missile-view frames match the original renderer across all ten theaters.
-Keyboard and mission tests cover guidance, trigger release, impact latching,
-automatic display switching and manual display overrides. These checks use
-explicit scene snapshots; a complete original cockpit run is a separate check.
-
-The heads-down damage renderer matches 257 complete indexed page images across
-all 21 chassis, three categories, mixed damage and missing weapons. Native
-constructors and tint loops supply these results; allocation, glyph writes and
-bitmap blits are explicit harness boundaries. Another 8,192 pan/zoom updates,
-360 view-command gates and 2,048 marker paint plans match original instructions.
-Real-resource tests cover all nine cockpit layouts and squad-command delivery.
-These subsystem checks are supplemented by the complete cockpit captures above.
-The cockpit tests also compare all 56 random words and both tap positions
-at each recorded picture. The separate simulation checks run every tick.
-
-
-Cockpit startup and sensor damage now use the original staged arming, charge
-ramps, scanner animation and dropout sequences. Their native fixtures cover
-47,104 observations, with 2,048 additional coupled states agreeing across both
-retail builds. The Razor starts with its instruments ready. Mission-clock
-timing keeps automated runs repeatable; the complete cockpit regression checks
-startup and movement with a controlled original clock. Radio and display faults share the presentation RNG without
-changing simulation rolls.
 
 The sprite sequencer rejects an index equal to its sequence count. The original
 accepts it and reads beyond its array. Valid sequence timing and the shipped
@@ -733,12 +700,10 @@ samples retain their five-play repeat count, and the engine loop belongs to the
 Razor. Explosions advance the presentation random generator before choosing a
 sound variation; simulation randomness is separate.
 
-The host PCM mixer does not emulate HMI's audio device. Its sample-rate
-conversion, balance law, pitch stepping and 128-voice limit are implementation
-choices; final mixed output has not been shown to match the original driver
-sample for sample. The complete camera/audio scheduling order also needs a
-joined trace. [Mission runtime](docs/MISSION_RUNTIME.md) records these boundaries.
-
+The mixer resamples the original PCM, sets the stereo balance and pitch
+and mixes up to 128 voices. The sound tests compare sample data and
+[playback requests](docs/MISSION_RUNTIME.md#battle-audio-and-cd-soundtrack).
+The final mix can differ from HMI's output on Windows.
 
 ## Recorded demos
 
@@ -768,28 +733,8 @@ the reference settings. Loading and dialogs take extra time. For side-by-side
 footage, line up the first moving frames. DEMO3 runs through the recorded exit
 in both versions.
 
-The original seven live preference overrides, live KEYJOY switches and
-persistent playback button latches are retained. Controlled original-process
-captures now compare all three demos
-through their ending: death on ticks 921 and 857, then Q exit on tick 3350 in
-the Razor recording. DEMO2's full run uses the documented component-index guard,
-with its unchanged prefix retained separately. The 5,801 snapshots check
-93,992,696 values. Only two pointer-derived rocket timers intentionally differ;
-all other observed state agrees. See [demo evidence](docs/MISSION_RUNTIME.md#complete-original-demo-comparisons).
-
-Running the recordings exposed a crash in our laser renderer: the unshaded
-texture path incorrectly required a palette translation table. Fullbright laser
-draws now work without one. The native ribbon and raster comparisons still pass,
-and a regression test covers the complete laser draw.
-
-
-Cockpit motion now matches 12,288 original effect states, 3,072 joined
-frame/projection states and 2,880 persistent normal/impact palette pairs in both
-retail Win95 builds. The frame-order check executes the original simulator draw
-loop around its cockpit update, with scene and widget drawing isolated. It
-preserves the one-frame difference between canopy and world shake offsets.
-Shield rings keep their own colours in each palette and follow the original
-two-pass dirty flag. The compositor includes adjacent canopy rows during a
-forward/heads-down shake. Forward-view motion is covered by the complete-frame
-regression; side-view strip restoration still needs comparison. See
-[Mission runtime](docs/MISSION_RUNTIME.md) for the detailed boundaries.
+DEMO2 runs longer on unmodified Windows v1.1. At tick 670 an AI gunner
+aims at a destroyed building and tries to read a component with index -1.
+C++ aims at the building origin. That changes the rest of the battle.
+See the [demo timings](docs/MISSION_RUNTIME.md#recorded-demos) for both
+runs and the point where they diverge.
