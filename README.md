@@ -1,7 +1,13 @@
 # Earthsiege 2 C++
 
-A C++26 reconstruction of Dynamix's Earthsiege 2, using the original English
-Windows 95 v1.1 data. The companion analysis lives in `earthsiege2-reverse`.
+**New to Earthsiege 2? Start with [Earthsiege 2 Redux](https://github.com/Lost-Engines/earthsiege2-redux).**
+It runs at your screen's resolution, supports widescreen cockpits and lets you
+see terrain and enemy HERCs farther away.
+
+Earthsiege 2 C++ is the reference implementation. We use it to compare the
+simulation and 640 × 480 renderer with Dynamix's original Windows 95 release.
+The repository includes the C++26 source and English v1.1 game data. The analysis
+lives in `earthsiege2-reverse`.
 
 The implementation includes bounded resource readers, original archive priority
 rules, bitmap/font decoding, complete model hierarchies and animation, the
@@ -37,7 +43,7 @@ to the debrief. The [Windows comparisons](docs/MISSION_RUNTIME.md#complete-origi
 show which battles and cockpit views the tests cover and where the two
 games differ.
 
-## Download and run
+## Download the reference implementation
 
 [GitHub Releases](https://github.com/Lost-Engines/earthsiege2-cpp/releases/latest)
 provides archives for Linux x86-64, Windows x86-64 and Apple Silicon Macs.
