@@ -4,6 +4,7 @@
 #include "resources/resource_store.h"
 #include "simulation/demo_playback.h"
 #include "simulation/mission_clock.h"
+#include "simulation/joystick_input.h"
 using earthsiege2::binary_reader;
 using earthsiege2::default_options;
 using earthsiege2::demo_mouse_scope;
@@ -119,6 +120,15 @@ int main(int argc, char **argv) {
     player.poll(false, {});
     require(saved.command == 16 && saved.axes[0] == 12 && saved.delta == 221, "modal saved input block");
     require(outer == 3 && inner == 3 && twice, "modal receiver, release timing and shared cursor");
+    earthsiege2::joystick_input input;
+    input.enter_modal();
+    demo_playback steering{tape};
+    auto camera = steering.poll(false, input.steering_latch(true, false));
+    auto missile = steering.poll(true, input.steering_latch(false, true));
+    auto pilot = steering.poll(false, input.steering_latch(false, false));
+    require(camera.axes[0] == 12 && camera.axes[1] == 34, "camera steering after Continue");
+    require(missile.axes[0] == -12 && missile.axes[1] == 34, "missile steering and reverse control");
+    require(!pilot.axes[0] && !pilot.axes[1] && pilot.axes[2] == 56, "retain the pilot latch");
     player.cancel();
     require(player.stopped(), "live key cancels attract demo");
     std::cout << records

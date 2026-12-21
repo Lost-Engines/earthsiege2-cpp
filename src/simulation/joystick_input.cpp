@@ -66,6 +66,11 @@ void joystick_input::enter_modal() {
     latch(i);
   }
 }
+auto joystick_input::steering_latch(bool camera, bool missile) const->input_latch {
+  // DBSIM 1.1 at 0x45b5b8 routes the first axis pair directly to cameras
+  // and guided missiles, even while a dialog's trigger latch is still set.
+  return camera || missile ? input_latch{} : latches[0];
+}
 auto joystick_input::build(std::span<bool const, 14> keys, uint8_t keyboard_buttons, joystick_sample stick,
                            joystick_capabilities cap, game_options const &options, input_context context)
 ->device_input {
@@ -195,7 +200,8 @@ auto joystick_input::build(std::span<bool const, 14> keys, uint8_t keyboard_butt
   }
   int pair = !context.camera && !context.missile && stick_mode == 2 ? 2 : 0;
   camera_axes = {pair, pair + 1};
-  if(!context.camera && !context.missile && latches[0].enabled && latches[0].held) {
+  auto const steering = steering_latch(context.camera, context.missile);
+  if(steering.enabled && steering.held) {
     out.axes[pair] = out.axes[pair + 1] = 0;
   }
   if(context.reverse.backturn && out.axes[1] > 0) {

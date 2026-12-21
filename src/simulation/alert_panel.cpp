@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <stdexcept>
 namespace earthsiege2 {
-alert_panel_state::alert_panel_state(int value) : status{value} {
+alert_panel_state::alert_panel_state(int value, uint32_t now) : status{value}, refresh_after{now} {
   if(value < -1 || value >= 20) {
     throw std::runtime_error{"unknown alert panel status"};
   }
@@ -10,16 +10,17 @@ alert_panel_state::alert_panel_state(int value) : status{value} {
               ? 1
               : 2;
 }
-void alert_panel_state::click(int row) {
+void alert_panel_state::click(int row, uint32_t now) {
   if(row >= 0 && row < count && states[row] != 2) {
     close = status < 0 ? 1 : 2 + row;
+    refresh_after = now;
   }
 }
 void alert_panel_state::press(int row, uint32_t now) {
   if(row < 0 || row >= count || states[row] == 2) {
     return;
   }
-  click(row);
+  click(row, now);
   flashes[row] = now + 10;
 }
 auto alert_panel_state::event(uint16_t command, bool trigger, bool second, uint32_t now)->int {
@@ -56,7 +57,7 @@ auto alert_panel_state::event(uint16_t command, bool trigger, bool second, uint3
   }
   return -1;
 }
-void alert_panel_state::present(uint32_t now) {
+auto alert_panel_state::present(uint32_t now)->bool {
   bool flashing{false};
   for(int i{0}; i < count; ++i) {
     if(!flashes[i]) {
@@ -77,5 +78,12 @@ void alert_panel_state::present(uint32_t now) {
     close = pending;
     pending = 0;
   }
+  // Win95 1.1 0x454b51. Entry and button clicks reset the deadline.
+  // A tape can finish a whole dialog before the next 16 ms tick.
+  if(now <= refresh_after) {
+    return false;
+  }
+  refresh_after = now + 1;
+  return true;
 }
 } // namespace earthsiege2

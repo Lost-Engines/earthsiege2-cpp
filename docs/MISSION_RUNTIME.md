@@ -735,6 +735,26 @@ mouse active consumes an extra record when it takes focus. Changing the
 focused button does not. This is why the tape's record number and the
 simulation tick differ.
 
+### The camera over Williams
+
+With the joystick bindings intact, DEMO2 completes the base defence at
+tick 1,437. The tape selects **Continue** while the camera follows
+Williams. Taking focus consumes record 1,438 and the dialog reads another
+53 records. The game keeps running for 97 more updates.
+
+It's easy to miss the dialog entirely. The Windows panel checks its
+buttons on every poll but waits for the next 16 ms clock tick before
+drawing. Pressing a button restarts that wait. In the Win95 v1.1 capture
+the first press arrived before the deadline, then the tape held the
+trigger for eleven polls. The dialog closed without a single redraw.
+
+That leaves the pilot's trigger latched. The external camera and guided
+missiles take the first two axes directly, bypassing the latch
+(`DBSIM.EXE` at `0x45b5b8`). Record 1,492 starts the pitch change.
+The view pulls back from 6,500 to 19,300 units and swings around Williams.
+The [demo test](../tests/demo_trace.cpp) checks the recorded inputs and
+the camera position on the last turn against the Windows run.
+
 ### Why the 60 fps comparisons look slow
 
 At 60 fps a single long simulation step can occupy 13 video frames. A
@@ -742,7 +762,8 @@ At 60 fps a single long simulation step can occupy 13 video frames. A
 Paced playback waits for the cumulative recorded deadline and resets
 that deadline after a stall longer than 200 ms, keeping all the inputs.
 
-These measurements use the unmodified English v1.1 game under Wine.
+These measurements use the unmodified English v1.1 game under Wine,
+where the simulator detected no joystick.
 The times exclude loading and dialogs.
 
 | Tape | Mission | Updates | Seconds | Updates/s | Steps at the 450-unit limit |

@@ -4,6 +4,7 @@
 #include <iostream>
 #include "platform/mission_window.h"
 #include "simulation/demo_playback.h"
+#include "simulation/view_camera.h"
 #include "support/mission_snapshot.h"
 namespace fixture = earthsiege2::fixture;
 using earthsiege2::binary_reader;
@@ -175,6 +176,50 @@ void verify(resource_store const &resources,
             << " values checked; " << departures
             << " documented departures from original undefined state\n";
 }
+void verify_williams(resource_store const &resources) {
+  auto tape = read_replay(read_file(resources.loose_file("tapes/demo2.tap")));
+  auto start = prepare_demo(tape, earthsiege2::default_options());
+  demo_playback demo{tape};
+  window display{1, earthsiege2::headless_mode()};
+  mission_probe probe;
+  probe.joystick = []{
+    return std::vector<earthsiege2::host_joystick>{
+        {0, std::vector<float>(4), std::vector<uint8_t>(8), std::vector<uint8_t>(1)}};
+  };
+  unsigned checked{0};
+  auto check = [&](bool ok, char const *what){
+    if(!ok) throw std::runtime_error{what};
+    ++checked;
+  };
+  probe.tick = [&](mission_scene const &, mission_runtime &world, device_input const &input,
+                   bool ended, int alert){
+    auto tick = world.tick_count();
+    if(tick == 1437) {
+      // One focus read and 53 dialog polls between the two simulation ticks.
+      check(alert == 9 && !ended && demo.position() == 1491, "DEMO2 Continue");
+    } else if(tick > 1437 && tick < 1534) {
+      check(input.axes == tape.frames.at(tick + 53).axes, "DEMO2 camera steering after Continue");
+    }
+  };
+  // The Win95 trace samples the camera just before the following input poll.
+  probe.camera = [&](uint64_t tick, earthsiege2::view_camera const &view){
+    switch(tick) {
+    case 1437: check(view.angles[0] == -3072 && view.distance == 6500, "DEMO2 Williams"); break;
+    case 1445: check(view.angles[0] == 832, "DEMO2 camera pitch"); break;
+    case 1475: check(view.distance == 17908 && view.speed == 512, "DEMO2 camera zoom"); break;
+    case 1493: check(view.orbit[2] == 9920 && view.distance == 19300, "DEMO2 first camera turn"); break;
+    case 1533:
+      check(view.orbit[2] == -9856 && view.angles[2] == 27254 && view.position[0] == 300160 &&
+                view.position[1] == 693724 && view.position[2] == 14921, "DEMO2 final camera position");
+      break;
+    }
+  };
+  auto result = play_mission(display, resources, start.script, start.squad.members, start.flags, 1534,
+                             {}, nullptr, start.options, {}, {}, false, 0, &demo, &probe);
+  if(checked != 102 || !result.ended || result.status != 9 || result.demo_records != 1901) {
+    throw std::runtime_error{"DEMO2 ended outside the recorded sequence"};
+  }
+}
 } // anonymous namespace
 int main(int argc, char **argv) try {
   if(argc != 3 && argc != 6) {
@@ -186,6 +231,7 @@ int main(int argc, char **argv) try {
   // joystick subsystem restarts between the separate demo cases.
   if(argc == 3) {
     verify(resources, argv[2]);
+    verify_williams(resources);
     return EXIT_SUCCESS;
   }
   auto tape = read_replay(read_file(argv[2]));

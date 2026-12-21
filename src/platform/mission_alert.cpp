@@ -5,7 +5,8 @@ auto show_mission_alert(window &display, alert_art const &art, framebuffer const
                         std::optional<std::vector<std::string>> const &text,
                         std::function<device_input()> const &poll_input,
                         std::function<void(int)> const &latch, demo_playback *demo)->int {
-  alert_panel_state state{status};
+  auto panel_time = []{return uint32_t(ticks() >> 4);};
+  alert_panel_state state{status, panel_time()};
   auto saved_pointer = display.pointer_position();
   auto focus{[&]{
     auto b = art.button(state, state.focus);
@@ -21,7 +22,7 @@ auto show_mission_alert(window &display, alert_art const &art, framebuffer const
     if(e.up & 3) {
       int up = art.hit(state, e.position[0], e.position[1]);
       if(up >= 0 && (up == down || (e.up & 2))) {
-        state.click(up);
+        state.click(up, panel_time());
       }
       down = -1;
     }
@@ -78,7 +79,7 @@ auto show_mission_alert(window &display, alert_art const &art, framebuffer const
         auto p = display.pointer_position();
         int up = art.hit(state, p[0], p[1]);
         if(up >= 0 && (up == down || event.button == GLFW_MOUSE_BUTTON_RIGHT)) {
-          state.click(up);
+          state.click(up, panel_time());
         }
         down = -1;
       }
@@ -95,7 +96,7 @@ auto show_mission_alert(window &display, alert_art const &art, framebuffer const
         command = device.command;
       }
       auto old_focus = state.focus;
-      int button = state.event(command, device.trigger, device.buttons[1], uint32_t(ticks() >> 4));
+      int button = state.event(command, device.trigger, device.buttons[1], panel_time());
       if(button >= 0 && latch) {
         latch(button);
       }
@@ -103,11 +104,12 @@ auto show_mission_alert(window &display, alert_art const &art, framebuffer const
         focus();
       }
     }
-    state.present(uint32_t(ticks() >> 4));
-    auto frame = background;
-    auto p = display.pointer_position();
-    art.paint(frame, state, text, down >= 0 && art.hit(state, p[0], p[1]) == down ? down : -1);
-    display.present(frame, colours);
+    if(state.present(panel_time())) {
+      auto frame = background;
+      auto p = display.pointer_position();
+      art.paint(frame, state, text, down >= 0 && art.hit(state, p[0], p[1]) == down ? down : -1);
+      display.present(frame, colours);
+    }
     if(!state.close && !demo) {
       sleep_ms(8);
     }

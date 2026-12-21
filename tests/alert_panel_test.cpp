@@ -111,6 +111,17 @@ int main(int argc, char **argv) try {
     }
   }
   f.require_end();
+  // DEMO2 selects Continue with eleven held-trigger polls, then releases.
+  alert_panel_state brief{9, 100};
+  for(uint32_t now = 100; now <= 120; now += 2) {
+    brief.event(0, true, false, now);
+    if(brief.present(now) || brief.close) throw std::runtime_error{"held Continue flashed on screen"};
+  }
+  if(brief.present(120) || brief.close != 2) throw std::runtime_error{"Continue on release"};
+  alert_panel_state waiting{9, 100};
+  if(waiting.present(100) || !waiting.present(101) || waiting.present(102) || !waiting.present(103)) {
+    throw std::runtime_error{"alert refresh cadence"};
+  }
   std::cout << cases << " original alert rasters and " << observations
             << " layout/input/close observations match\n";
   return EXIT_SUCCESS;

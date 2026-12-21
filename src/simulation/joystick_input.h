@@ -31,6 +31,7 @@ public:
   int keyboard_hold{0};
   void latch(int button, bool held = true);
   void enter_modal();
+  auto steering_latch(bool camera, bool missile) const->input_latch;
   auto build(std::span<bool const, 14> keys, uint8_t keyboard_buttons, joystick_sample stick,
              joystick_capabilities capabilities, game_options const &options, input_context context)
 ->device_input;

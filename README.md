@@ -739,7 +739,11 @@ the reference settings. Loading and dialogs take extra time. For side-by-side
 footage, line up the first moving frames. DEMO3 runs through the recorded exit
 in both versions.
 
-DEMO2 runs longer on unmodified Windows v1.1. At tick 670 an AI gunner
+With a joystick detected and the target button assigned, DEMO2 lasts
+about 3m53s in both games. The tape selects Continue after the base is
+safe and the camera swings around Williams.
+
+Without a joystick, DEMO2 runs longer on Windows v1.1. At tick 670 an AI gunner
 aims at a destroyed building and tries to read a component with index -1.
 C++ aims at the building origin. That changes the rest of the battle.
 See the [demo timings](docs/MISSION_RUNTIME.md#recorded-demos) for both

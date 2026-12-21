@@ -1,5 +1,6 @@
 #pragma once
 #include <functional>
+#include "platform/joystick.h"
 #include "platform/window.h"
 #include "resources/mission.h"
 #include "resources/resource_store.h"
@@ -16,13 +17,16 @@ class cockpit_panels;
 struct mission_scene;
 class mission_runtime;
 struct combat_event;
+struct view_camera;
 struct mission_probe {
   // Optional host-audio boundary for deterministic sound-enabled captures.
   sample_output *audio{nullptr};
   std::function<void(mission_scene const &, mission_runtime &,
                      device_input const &, bool, int)>
       tick;
+  joystick_source joystick;
   std::function<device_input(uint64_t)> input;
+  std::function<void(uint64_t, view_camera const &)> camera;
   std::function<void(uint64_t, framebuffer const &, palette const &)> frame;
   std::function<void(uint64_t, combat_event const &, model_transform const &)> sound;
   std::function<void(uint64_t, random_state const &, cockpit_panels const &)> presentation;
